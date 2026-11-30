@@ -262,17 +262,48 @@ private struct PhoneViewDetail: View {
     @State private var view: JSONValue?
     @State private var requestID = UUID()
     @State private var error: String?
+    @State private var asking = false
     var body: some View {
         VStack(spacing: 0) {
             if let error { ErrorRow(error: error) { Task { await load() } }.padding() }
             if let view { PhoneSurface(workspace: workspace, values: ["mode": .string("view"), "view": view]) }
             else if error == nil { ProgressView("Opening view…").frame(maxWidth: .infinity, maxHeight: .infinity) }
         }.background(Color(.systemGroupedBackground)).navigationTitle(view?["title"].text ?? "View").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh view") } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { refreshControl } }
             .task(id: scene) {
                 guard scene == .active else { return }; await load()
                 while !Task.isCancelled { do { try await Task.sleep(for: .seconds(30)) } catch { break }; await load() }
             }
+    }
+    /// Like the web's Refresh: ask the maintaining agent (or one the person picks) to pull
+    /// fresh numbers and update every panel, then reload what is already there.
+    @ViewBuilder private var refreshControl: some View {
+        let maintainer = view?["maintainer"]["id"].text ?? ""
+        let agents = model.snapshots[workspace.id]?.agents ?? []
+        if asking { ProgressView() }
+        else if !model.mayWrite || view == nil { Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Reload view") }
+        else if !maintainer.isEmpty { Button { Task { await ask(maintainer, name: view?["maintainer"]["name"].text) } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Ask the agent to refresh this view") }
+        else {
+            Menu {
+                Section("Ask an agent to refresh") { ForEach(agents) { agent in Button(agent.name) { Task { await ask(agent.id, name: agent.name) } } } }
+                Button("Reload only", systemImage: "arrow.down.circle") { Task { await load() } }
+            } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh view")
+        }
+    }
+    private func ask(_ agentID: String, name: String?) async {
+        asking = true; defer { asking = false }
+        let body: [String: JSONValue] = ["targetAgentId": .string(agentID), "text": .string(Self.directive(id)), "clientMessageId": .string(UUID().uuidString)]
+        do {
+            _ = try await model.client.work(workspace, path: "chat", method: "POST", body: .object(body), commandID: UUID())
+            let who = name.flatMap { $0.isEmpty ? nil : $0 } ?? "The agent"
+            model.notice = "Asked \(who) to refresh this view. Panels update as it reports back."
+        } catch { model.notice = error.localizedDescription }
+        await load()
+    }
+    /// Same text as the server's viewRefreshDirective (src/lib/view-spec.ts).
+    static func directive(_ id: String) -> String {
+        let clean = String(id.filter { $0.isHexDigit || $0 == "-" }.prefix(36))
+        return "Please refresh the view \(clean) now: call get_view with viewId \(clean), pull fresh numbers from your sources, and call update_panel for each of its panels."
     }
     private func load() async {
         #if DEBUG
