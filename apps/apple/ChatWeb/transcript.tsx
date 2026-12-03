@@ -14,9 +14,9 @@ import type { ChatPreview } from '@/lib/chat/response-contract';
 import type { RunLive } from '@/lib/run-events';
 
 type File = { id: string; name: string; contentType?: string; sizeBytes?: number };
-type Message = { id: string; text: string; senderType: string; senderName?: string; senderId?: string; createdAt: string; clientMessageId?: string; metadataJson?: { attachments?: File[]; hasReasoning?: boolean }; preview?: ChatPreview };
-type Participant = { participantType: string; participantId: string; typingUntil?: string; currentActivity?: string };
-type Payload = SurfaceData & { participants: Participant[]; agentNames: Record<string, string>; messages: Message[]; previews: ChatPreview[]; liveRuns: RunLive[]; replyRuns: Record<string, ReplyRun>; hasMore: boolean; loaded: boolean; streaming: boolean; title: string; locale: string; mayWrite: boolean; forceBottom: number; dark: boolean; loadingOlder: boolean };
+type Message = { id: string; text: string; senderType: string; senderName?: string; senderId?: string; createdAt: string; clientMessageId?: string; deliveryState?: string | null; metadataJson?: { attachments?: File[]; hasReasoning?: boolean }; preview?: ChatPreview };
+type Participant = { participantType: string; participantId: string; typingUntil?: string; currentActivity?: string; lastReadAt?: string | null };
+type Payload = SurfaceData & { participants: Participant[]; agentNames: Record<string, string>; messages: Message[]; previews: ChatPreview[]; liveRuns: RunLive[]; replyRuns: Record<string, ReplyRun>; outgoing?: { text: string; attachments: File[] }; hasMore: boolean; loaded: boolean; streaming: boolean; title: string; locale: string; mayWrite: boolean; forceBottom: number; dark: boolean; loadingOlder: boolean };
 type NativeRequest = { type: string; [key: string]: unknown };
 declare global { interface Window { webkit?: { messageHandlers: { chat: { postMessage: (message: NativeRequest) => void } } }; emperor: { update: (payload: Payload) => void; resolve: (id: string, value: unknown, error?: string) => void } } }
 const pending = new Map<string, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
@@ -105,6 +105,8 @@ function Transcript() {
     // history (its timestamp can sort it above newer replies). The single live row at the
     // bottom represents it instead.
     const rows = withResponsePreviews(data.messages, data.previews.filter(preview => preview.text.trim()), preview => ({ id: preview.responseId, text: preview.text, senderType: 'agent', senderName: preview.agentName, createdAt: preview.updatedAt, preview }));
+    const lastHuman = data.outgoing ? null : [...rows].reverse().find(row => row.senderType === 'human' && !row.preview) ?? null;
+    const receipt = lastHuman ? receiptFor(lastHuman, data.participants) : null;
     return <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         {data.mode && data.mode !== 'chat' ? <OtherSurface data={data} post={post} /> : <><div id="transcript" ref={scroll} role="log" aria-label={spanish ? 'Conversación' : 'Conversation'} aria-live="off"
             onTouchMove={() => { follow.current = false; setFollowing(false); }}
@@ -134,17 +136,34 @@ function Transcript() {
                                     : <p className="preview-note" role="status">{preview.state === 'capped' ? (spanish ? 'Límite de vista previa alcanzado; esperando la respuesta final…' : 'Preview limit reached; waiting for the saved reply…') : (spanish ? 'Respuesta interrumpida' : 'Response interrupted')}</p>)}
                                 {!human && !preview && message.metadataJson?.hasReasoning && <MessageReasoningDisclosure messageId={message.id} />}
                                 {!human && !preview && data.replyRuns[message.id] && <ReplyRunFooter run={data.replyRuns[message.id]} />}
-                                {human && <p className="text-xs text-zinc-500">{spanish ? 'Recibido por el servidor' : 'Received by server'}</p>}
                             </SmoothHeight></div>
                         </RichMessageActionsContext.Provider>
+                        {human && message === lastHuman && receipt && <Receipt state={receipt} spanish={spanish} />}
                     </Row>;
                 })}
+                {data.outgoing && <Row key="outgoing" id="outgoing" animate className="chat-message human is-sending">
+                    <header>{spanish ? 'Tú' : 'You'}</header>
+                    <div className="body"><MarkdownRenderer content={data.outgoing.text} density="compact" />
+                        {data.outgoing.attachments.map(file => <AttachmentChip key={file.id} file={file} spanish={spanish} onOpen={() => {}} />)}</div>
+                    <Receipt state="sending" spanish={spanish} />
+                </Row>}
                 <Activity runs={runs} data={data} spanish={spanish} empty={data.loaded && rows.length === 0} animate={settled} />
             </div>
         </div>
         {!following && <button id="latest" onClick={() => { follow.current = true; setFollowing(true); if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }}>{spanish ? 'Último mensaje ↓' : 'Latest message ↓'}</button>}
         </>}
     </NextIntlClientProvider>;
+}
+type ReceiptState = 'sending' | 'delivered' | 'seen';
+/** Delivered once the server has it; seen once an agent picked it up or read the thread after it. */
+function receiptFor(message: Message, participants: Participant[]): ReceiptState {
+    if (message.deliveryState && ['seen', 'acting', 'resolved'].includes(message.deliveryState)) return 'seen';
+    const sent = new Date(message.createdAt).getTime();
+    return participants.some(p => p.participantType === 'agent' && p.lastReadAt && new Date(p.lastReadAt).getTime() >= sent) ? 'seen' : 'delivered';
+}
+function Receipt({ state, spanish }: { state: ReceiptState; spanish: boolean }) {
+    const label = state === 'sending' ? (spanish ? 'Enviando…' : 'Sending…') : state === 'delivered' ? (spanish ? 'Entregado' : 'Delivered') : (spanish ? 'Visto' : 'Seen');
+    return <p key={state} className={`receipt receipt-${state}`} role="status" aria-live="polite">{label}</p>;
 }
 function Activity({ runs, data, spanish, empty, animate }: { runs: ClientLiveRun[]; data: Payload; spanish: boolean; empty: boolean; animate: boolean }) {
     const [now, setNow] = useState(() => Date.now());

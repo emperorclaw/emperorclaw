@@ -117,7 +117,11 @@ struct ChatComposer: View {
             .accessibilityLabel("Record voice note")
             .transition(.scale(scale: 0.6).combined(with: .opacity))
         } else {
-            Button(action: onSend) {
+            Button {
+                // Like Messages: the keyboard goes away once the message is on its way.
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                onSend()
+            } label: {
                 Image(systemName: sending || uploading ? "ellipsis" : "arrow.up").font(.body.weight(.bold))
                     .foregroundStyle(canSend ? Color.white : Color.secondary)
                     .frame(width: 30, height: 30).background(canSend ? Color.accentColor : Color.secondary.opacity(0.2), in: Circle())

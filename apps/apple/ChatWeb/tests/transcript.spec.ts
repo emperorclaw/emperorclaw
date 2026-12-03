@@ -242,3 +242,17 @@ test('tables scroll sideways instead of breaking code letter by letter', async (
     const scrolls = await page.locator('table').first().evaluate(t => { const w = t.parentElement!; return w.scrollWidth > w.clientWidth; });
     expect(scrolls).toBe(true);
 });
+test('your latest message shows Sending…, then Delivered, then Seen', async ({ page }) => {
+    const mine = { ...message('20', 'Can you check the report?', 'human'), deliveryState: 'queued' };
+    await update(page, payload({ messages: [message('10', 'Hi')], outgoing: { text: 'Can you check the report?', attachments: [] } }));
+    await expect(page.locator('.receipt')).toHaveText('Sending…');
+    await update(page, payload({ messages: [message('10', 'Hi'), mine] }));
+    await expect(page.locator('.receipt')).toHaveText('Delivered');
+    await expect(page.locator('.chat-message.human')).toHaveCount(1);
+    await update(page, payload({ messages: [message('10', 'Hi'), mine], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:21:00Z' }] }));
+    await expect(page.locator('.receipt')).toHaveText('Seen');
+    await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'acting' }, message('21', 'Done')] }));
+    await expect(page.locator('.receipt')).toHaveText('Seen');
+    await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }] }));
+    await expect(page.locator('.receipt')).toHaveCount(1); await expect(page.locator('.receipt')).toHaveText('Delivered');
+});

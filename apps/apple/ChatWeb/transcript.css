@@ -180,3 +180,10 @@ body { font: -apple-system-body; background: transparent; color: var(--foregroun
 html, body { font-family: -apple-system, system-ui, sans-serif; }
 .surface-view h2, .surface-view h3, .surface-view .tabular-nums.text-3xl, .surface-view .tabular-nums.text-2xl, .desk-copy h2 { font-family: ui-rounded, -apple-system, system-ui, sans-serif; }
 .surface-view .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Read receipt under your latest message: Sending… → Delivered → Seen. */
+.receipt { margin: 4px 6px 0; text-align: right; font: 500 11px/1.2 ui-rounded, -apple-system, system-ui; color: var(--muted-foreground); animation: receipt-in .28s ease-out; }
+.receipt-seen { color: #2ab7d6; }
+.chat-message.is-sending .body { opacity: .7; }
+@keyframes receipt-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+.reduced-motion .receipt { animation: none; }

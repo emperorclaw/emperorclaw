@@ -413,6 +413,8 @@ struct ChatScreen: View {
     @State private var previewURL: URL?
     @State private var createTask = false
     @State private var attemptedText: String?
+    /// The message on its way, shown at once as "Sending…" until the server copy arrives.
+    @State private var outgoing: (text: String, files: [JSONValue])?
     @State private var painted = false
     @Environment(\.scenePhase) private var scene
     var key: String { "draft:\(workspace.id):\(workspace.companyID ?? ""):\(agentID ?? groupID ?? "team"):\(newChat ? "new-" + newChatKey.uuidString : directID ?? "main")" }
@@ -518,6 +520,7 @@ struct ChatScreen: View {
         data["agentNames"] = .object(Dictionary((model.snapshots[workspace.id]?.agents ?? []).map { ($0.id, JSONValue.string($0.name)) }, uniquingKeysWith: { _, b in b }))
         data["title"] = .string(title); data["locale"] = .string(Locale.current.identifier)
         data["mayWrite"] = .bool(model.mayWrite && !sending && !readOnly)
+        if let outgoing { data["outgoing"] = .object(["text": .string(outgoing.text), "attachments": .array(outgoing.files)]) }
         data["forceBottom"] = .number(Double(forceBottom))
         data["dark"] = .bool(colorScheme == .dark); data["loadingOlder"] = .bool(loadingOlder)
         return .object(data)
@@ -594,28 +597,42 @@ struct ChatScreen: View {
     }
     private func send() async -> Bool {
         guard !sending, model.mayWrite else { return false }
-        let requestKey = key
-        sending = true; defer { sending = false }
+        let requestKey = key, savedDraftKey = key
+        let sentDraft = draft, sentFiles = attachments
+        #if os(iOS)
+        let sentTray = tray
+        #endif
+        sending = true; defer { sending = false; outgoing = nil }
+        // Show the message right away ("Sending…") and clear the composer; a failure puts the draft back.
+        attemptedText = sentDraft
+        outgoing = (sentDraft, sentFiles); draft = ""; forceBottom += 1
+        #if os(iOS)
+        tray = []
+        #endif
         do {
-            let savedDraftKey = key
-            attemptedText = draft
             UserDefaults.standard.set(sendID.uuidString, forKey: key + ":command")
-            let text = context.map { draft.hasPrefix($0) ? draft : "\($0)\n\n\(draft)" } ?? draft
-            var body: [String: JSONValue] = ["text": .string(text), "clientMessageId": .string(sendID.uuidString), "attachments": .array(attachments.map { .string($0["id"].text) }.filter { $0 != .string("") })]
+            let text = context.map { sentDraft.hasPrefix($0) ? sentDraft : "\($0)\n\n\(sentDraft)" } ?? sentDraft
+            var body: [String: JSONValue] = ["text": .string(text), "clientMessageId": .string(sendID.uuidString), "attachments": .array(sentFiles.map { .string($0["id"].text) }.filter { $0 != .string("") })]
             if let agentID { body["targetAgentId"] = .string(agentID) }; if let groupID { body["threadId"] = .string(groupID) }; if let directID { body["directThreadId"] = .string(directID) }
             if newChat { body["newChat"] = .object(["clientKey": .string(sendID.uuidString)]) }
             let result = try await model.client.work(workspace, path: "chat", method: "POST", body: .object(body), commandID: sendID)
             guard key == requestKey else { return false }
             if newChat { directID = result["thread"]["id"].text; newChat = false }
-            draft = ""; attachments = []; sendID = UUID(); error = nil; forceBottom += 1
-            #if os(iOS)
-            tray = []
-            #endif
+            attachments = []; sendID = UUID(); error = nil; forceBottom += 1
             await load()
             UserDefaults.standard.removeObject(forKey: savedDraftKey)
             UserDefaults.standard.removeObject(forKey: savedDraftKey + ":command"); attemptedText = nil
             return true
-        } catch { if key == requestKey { self.error = error.localizedDescription }; return false }
+        } catch {
+            if key == requestKey {
+                self.error = error.localizedDescription
+                if draft.isEmpty { draft = sentDraft }
+                #if os(iOS)
+                if tray.isEmpty { tray = sentTray }
+                #endif
+            }
+            return false
+        }
     }
     #if os(iOS)
     /// Uploads immediately so sending is instant; the chip shows progress or failure.
