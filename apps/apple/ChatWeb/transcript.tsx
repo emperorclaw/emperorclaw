@@ -14,9 +14,9 @@ import type { ChatPreview } from '@/lib/chat/response-contract';
 import type { RunLive } from '@/lib/run-events';
 
 type File = { id: string; name: string; contentType?: string; sizeBytes?: number };
-type Message = { id: string; text: string; senderType: string; senderName?: string; senderId?: string; createdAt: string; clientMessageId?: string; deliveryState?: string | null; metadataJson?: { attachments?: File[]; hasReasoning?: boolean }; preview?: ChatPreview };
+type Message = { outgoing?: boolean; id: string; text: string; senderType: string; senderName?: string; senderId?: string; createdAt: string; clientMessageId?: string; deliveryState?: string | null; metadataJson?: { attachments?: File[]; hasReasoning?: boolean }; preview?: ChatPreview };
 type Participant = { participantType: string; participantId: string; typingUntil?: string; currentActivity?: string; lastReadAt?: string | null };
-type Payload = SurfaceData & { participants: Participant[]; agentNames: Record<string, string>; messages: Message[]; previews: ChatPreview[]; liveRuns: RunLive[]; replyRuns: Record<string, ReplyRun>; outgoing?: { text: string; attachments: File[] }; hasMore: boolean; loaded: boolean; streaming: boolean; title: string; locale: string; mayWrite: boolean; forceBottom: number; dark: boolean; loadingOlder: boolean };
+type Payload = SurfaceData & { participants: Participant[]; agentNames: Record<string, string>; messages: Message[]; previews: ChatPreview[]; liveRuns: RunLive[]; replyRuns: Record<string, ReplyRun>; outgoing?: { text: string; attachments: File[]; clientMessageId?: string }; hasMore: boolean; loaded: boolean; streaming: boolean; title: string; locale: string; mayWrite: boolean; forceBottom: number; dark: boolean; loadingOlder: boolean };
 type NativeRequest = { type: string; [key: string]: unknown };
 declare global { interface Window { webkit?: { messageHandlers: { chat: { postMessage: (message: NativeRequest) => void } } }; emperor: { update: (payload: Payload) => void; resolve: (id: string, value: unknown, error?: string) => void } } }
 const pending = new Map<string, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
@@ -104,9 +104,17 @@ function Transcript() {
     // A preview with no text yet carries nothing to read: it never takes a place in the
     // history (its timestamp can sort it above newer replies). The single live row at the
     // bottom represents it instead.
-    const rows = withResponsePreviews(data.messages, data.previews.filter(preview => preview.text.trim()), preview => ({ id: preview.responseId, text: preview.text, senderType: 'agent', senderName: preview.agentName, createdAt: preview.updatedAt, preview }));
-    const lastHuman = data.outgoing ? null : [...rows].reverse().find(row => row.senderType === 'human' && !row.preview) ?? null;
-    const receipt = lastHuman ? receiptFor(lastHuman, data.participants) : null;
+    const saved = withResponsePreviews(data.messages, data.previews.filter(preview => preview.text.trim()), preview => ({ id: preview.responseId, text: preview.text, senderType: 'agent', senderName: preview.agentName, createdAt: preview.updatedAt, preview }));
+    // The message on its way shares its key with the copy the server will return
+    // (clientMessageId), so the same bubble stays put and only its receipt changes.
+    const out = data.outgoing;
+    const rows: Message[] = out && !saved.some(row => out.clientMessageId && row.clientMessageId === out.clientMessageId)
+        ? [...saved, { id: `outgoing-${out.clientMessageId ?? ''}`, clientMessageId: out.clientMessageId, outgoing: true, text: out.text, senderType: 'human', createdAt: new Date().toISOString(), metadataJson: { attachments: out.attachments } }]
+        : saved;
+    const lastHuman = [...rows].reverse().find(row => row.senderType === 'human' && !row.preview) ?? null;
+    const receipt = lastHuman ? (lastHuman.outgoing ? 'sending' : receiptFor(lastHuman, data.participants)) : null;
+    // Seen and nothing back yet: the agent is on it, so show it thinking right away.
+    const awaiting = !!lastHuman && rows[rows.length - 1] === lastHuman && !lastHuman.outgoing && ['seen', 'acting'].includes(lastHuman.deliveryState ?? '');
     // Like Messages: names only where they help (several agents in one thread), and
     // back-to-back messages from the same sender sit together as one group.
     const senderOf = (row: Message) => row.senderType === 'human' ? 'human' : `agent:${row.senderId || row.senderName || ''}`;
@@ -132,7 +140,7 @@ function Transcript() {
                     }
                     const previous = rows[index - 1];
                     const continued = !!previous && senderOf(previous) === senderOf(message) && !/^\s*\[no-reply\]\s*$/i.test(previous.text);
-                    return <Row key={key} id={key} animate={settled} label={sender} className={`chat-message ${human ? 'human' : 'agent'}${continued ? ' continued' : ''}`}>
+                    return <Row key={key} id={key} animate={settled} label={sender} className={`chat-message ${human ? 'human' : 'agent'}${continued ? ' continued' : ''}${message.outgoing ? ' is-sending' : ''}`}>
                         {!human && groupChat && !continued && <header><span className="sender-dot" style={{ background: senderColor(message.senderId || sender) }} aria-hidden="true" />{sender}</header>}
                         <RichMessageActionsContext.Provider value={{ sendPrompt: data.mayWrite && !preview ? async prompt => { try { return await request('sendPrompt', { prompt }) === true; } catch { return false; } } : undefined, laterReplies: rows.slice(index + 1).filter(row => row.senderType === 'human').map(row => row.text) }}>
                             <div className={`body ${preview && !message.text.trim() ? 'is-typing' : ''}`}><SmoothHeight>{preview ? (message.text.trim() ? <><StreamingMarkdown text={message.text} />{preview.state === 'streaming' && <span className="stream-caret" aria-hidden="true" />}</> : <TypingDots />) : <MarkdownRenderer content={message.text} density="compact" />}
@@ -147,12 +155,7 @@ function Transcript() {
                         {human && message === lastHuman && receipt && <Receipt state={receipt} spanish={spanish} />}
                     </Row>;
                 })}
-                {data.outgoing && <Row key="outgoing" id="outgoing" animate label={spanish ? 'Tú' : 'You'} className={`chat-message human is-sending${rows.length && rows[rows.length - 1].senderType === 'human' ? ' continued' : ''}`}>
-                    <div className="body"><MarkdownRenderer content={data.outgoing.text} density="compact" />
-                        {data.outgoing.attachments.map(file => <AttachmentChip key={file.id} file={file} spanish={spanish} onOpen={() => {}} />)}</div>
-                    <Receipt state="sending" spanish={spanish} />
-                </Row>}
-                <Activity runs={runs} data={data} spanish={spanish} empty={data.loaded && rows.length === 0} animate={settled} />
+                <Activity runs={runs} data={data} spanish={spanish} empty={data.loaded && rows.length === 0} animate={settled} awaiting={awaiting} showNames={groupChat} />
             </div>
         </div>
         {!following && <button id="latest" onClick={() => { follow.current = true; setFollowing(true); if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }}>{spanish ? 'Último mensaje ↓' : 'Latest message ↓'}</button>}
@@ -166,11 +169,28 @@ function receiptFor(message: Message, participants: Participant[]): ReceiptState
     const sent = new Date(message.createdAt).getTime();
     return participants.some(p => p.participantType === 'agent' && p.lastReadAt && new Date(p.lastReadAt).getTime() >= sent) ? 'seen' : 'delivered';
 }
-function Receipt({ state, spanish }: { state: ReceiptState; spanish: boolean }) {
-    const label = state === 'sending' ? (spanish ? 'Enviando…' : 'Sending…') : state === 'delivered' ? (spanish ? 'Entregado' : 'Delivered') : (spanish ? 'Visto' : 'Seen');
-    return <p key={state} className={`receipt receipt-${state}`} role="status" aria-live="polite">{label}</p>;
+function receiptLabel(state: ReceiptState, spanish: boolean) {
+    return state === 'sending' ? (spanish ? 'Enviando…' : 'Sending…') : state === 'delivered' ? (spanish ? 'Enviado' : 'Sent') : (spanish ? 'Visto' : 'Seen');
 }
-function Activity({ runs, data, spanish, empty, animate }: { runs: ClientLiveRun[]; data: Payload; spanish: boolean; empty: boolean; animate: boolean }) {
+/** Sending… → Sent → Seen: the old word lifts away while the new one rises in. */
+function Receipt({ state, spanish }: { state: ReceiptState; spanish: boolean }) {
+    const [leaving, setLeaving] = useState<ReceiptState | null>(null);
+    const last = useRef(state);
+    useEffect(() => {
+        if (last.current === state) return;
+        setLeaving(last.current); last.current = state;
+        const timer = setTimeout(() => setLeaving(null), 360);
+        return () => clearTimeout(timer);
+    }, [state]);
+    return <p className={`receipt receipt-${state}`} role="status" aria-live="polite">
+        {leaving && <span key={`out-${leaving}`} className="receipt-label receipt-out" aria-hidden="true">{receiptLabel(leaving, spanish)}</span>}
+        <span key={state} className="receipt-label receipt-in">{state !== 'sending' && <Tick double={state === 'seen'} />}{receiptLabel(state, spanish)}</span>
+    </p>;
+}
+function Tick({ double }: { double: boolean }) {
+    return <svg className="receipt-tick" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5.5 4 8.5 10 1.5" />{double && <path d="M7.5 8.5 14.5 1.5" />}</svg>;
+}
+function Activity({ runs, data, spanish, empty, animate, awaiting, showNames }: { runs: ClientLiveRun[]; data: Payload; spanish: boolean; empty: boolean; animate: boolean; awaiting: boolean; showNames: boolean }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
     const active = runs.filter(run => run.status === 'running');
@@ -183,7 +203,7 @@ function Activity({ runs, data, spanish, empty, animate }: { runs: ClientLiveRun
         : [];
     const live = [
         ...pending.map(preview => <Row key={`pending-${preview.responseId}`} animate={animate} className="chat-message agent">
-            <header>{preview.agentName || data.agentNames[preview.agentId ?? ''] || data.title}</header>
+            {showNames && <header>{preview.agentName || data.agentNames[preview.agentId ?? ''] || data.title}</header>}
             <div className="body is-typing"><TypingDots /><span className="sr-only" role="status">{spanish ? 'Respondiendo…' : 'Responding…'}</span></div>
         </Row>),
         ...active.map(run => <Row as="section" className="activity" key={run.runId} animate={animate} label={spanish ? 'Actividad del agente' : 'Agent activity'}>
@@ -193,6 +213,9 @@ function Activity({ runs, data, spanish, empty, animate }: { runs: ClientLiveRun
         </Row>),
         ...typing.map(participant => <Row as="section" className="activity" key={participant.participantId} animate={animate}><p role="status" className="activity-line"><ThinkingGlyph /><span className="activity-name">{data.agentNames[participant.participantId] || data.title}</span> <span className="shimmer" key={participant.currentActivity}>{participant.currentActivity || (spanish ? 'Pensando…' : 'Thinking…')}</span></p></Row>),
     ];
+    if (live.length === 0 && awaiting) live.push(<Row key="thinking" animate className="chat-message agent">
+        <div className="body is-typing"><TypingDots /><span className="sr-only" role="status">{spanish ? 'Pensando…' : 'Thinking…'}</span></div>
+    </Row>);
     return <>
         <LiveArea open={live.length > 0}>{live}</LiveArea>
         {empty && live.length === 0 && <div className="chat-empty">

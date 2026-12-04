@@ -80,22 +80,56 @@ extension Agent {
 struct AgentMonogram: View {
     let agent: Agent
     var size: CGFloat = 44
+    /// Overrides the roster state when a screen knows better (a chat sees work as it happens).
+    var working: Bool? = nil
     var body: some View {
+        let busy = working ?? agent.isWorking
         // The agent's own pixel character on its hue: the same face as the Home
         // office and the Watch, so people recognise agents everywhere.
         PixelAvatar(look: CharacterLook.resolve(id: agent.id, appearance: agent.avatarAppearance),
-                    mood: agent.isWorking ? .focused : .neutral, size: size * 0.78, animated: agent.isWorking, seed: CharacterLook.hash(agent.id))
+                    mood: busy ? .focused : .neutral, size: size * 0.78, animated: busy, seed: CharacterLook.hash(agent.id))
             .frame(width: size, height: size)
             .background(LinearGradient(colors: [Color(hue: agent.hue, saturation: 0.35, brightness: 0.42), Color(hue: agent.hue, saturation: 0.55, brightness: 0.22)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing),
                         in: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: size * 0.32, style: .continuous).strokeBorder(.white.opacity(0.08)))
             .overlay(alignment: .bottomTrailing) {
-                Circle().fill(agent.statusColor).frame(width: size * 0.28, height: size * 0.28)
+                Circle().fill(busy && working != nil ? Color.green : agent.statusColor).frame(width: size * 0.28, height: size * 0.28)
                     .overlay(Circle().stroke(Color.groupedBackground, lineWidth: 2.5))
                     .offset(x: 3, y: 3)
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// The agent at the top of its chat, where the crown sits elsewhere: its face, name and
+/// what it is doing. While it works the character animates and a soft halo breathes.
+struct ChatAgentHeader: View {
+    let agent: Agent
+    let working: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        HStack(spacing: 8) {
+            AgentMonogram(agent: agent, size: 30, working: working)
+                .background {
+                    if working && !reduceMotion {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(Color(hue: agent.hue, saturation: 0.6, brightness: 0.9).opacity(0.55))
+                            .phaseAnimator([false, true]) { halo, glow in
+                                halo.scaleEffect(glow ? 1.32 : 1.0).opacity(glow ? 0 : 0.7)
+                            } animation: { _ in .easeOut(duration: 1.3) }
+                    }
+                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(agent.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(working ? "Working…" : agent.statusLabel)
+                    .font(.caption2).foregroundStyle(working ? Color.green : .secondary)
+                    .contentTransition(.opacity)
+            }
+        }
+        .animation(Motion.snap, value: working)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(agent.name), \(working ? "working" : agent.statusLabel)")
     }
 }
 

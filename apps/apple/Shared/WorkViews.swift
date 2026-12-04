@@ -414,7 +414,7 @@ struct ChatScreen: View {
     @State private var createTask = false
     @State private var attemptedText: String?
     /// The message on its way, shown at once as "Sending…" until the server copy arrives.
-    @State private var outgoing: (text: String, files: [JSONValue])?
+    @State private var outgoing: (text: String, files: [JSONValue], id: String)?
     @State private var painted = false
     @Environment(\.scenePhase) private var scene
     var key: String { "draft:\(workspace.id):\(workspace.companyID ?? ""):\(agentID ?? groupID ?? "team"):\(newChat ? "new-" + newChatKey.uuidString : directID ?? "main")" }
@@ -476,7 +476,7 @@ struct ChatScreen: View {
         }
         .navigationTitle(title)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(groupID != nil || title.count > 18 ? .inline : .large)
+        .navigationBarTitleDisplayMode(groupID != nil || agentID != nil || title.count > 18 ? .inline : .large)
         #endif
         .onAppear { draft = UserDefaults.standard.string(forKey: key) ?? ""; if let saved = UserDefaults.standard.string(forKey: key + ":command"), let id = UUID(uuidString: saved) { sendID = id }; if draft.isEmpty, let context { draft = "\(context)\n\n" } }
         .onChange(of: draft) { _, value in UserDefaults.standard.set(value, forKey: key); if let attemptedText, attemptedText != value, !sending { sendID = UUID(); self.attemptedText = nil; UserDefaults.standard.removeObject(forKey: key + ":command") } }
@@ -488,6 +488,9 @@ struct ChatScreen: View {
             }
         }
         .toolbar {
+            #if os(iOS)
+            if let agent = chatAgent { ToolbarItem(placement: .principal) { ChatAgentHeader(agent: agent, working: agentBusy) } }
+            #endif
             if agentID != nil { ToolbarItem(placement: .topBarTrailing) { Button("Chats") { Task { await listChats() } }.disabled(sending) } }
             #if os(iOS)
             ToolbarItem(placement: .topBarTrailing) { Button { createTask = true } label: { Image(systemName: "checklist") }.accessibilityLabel("Create task from conversation") }
@@ -515,12 +518,23 @@ struct ChatScreen: View {
         .quickLookPreview($previewURL)
         #endif
     }
+    private var chatAgent: Agent? { agentID.flatMap { id in model.snapshots[workspace.id]?.agents.first { $0.id == id } } }
+    /// The agent is doing something for this chat right now: a run, typing, a reply forming,
+    /// or it has picked up your message and not answered yet.
+    private var agentBusy: Bool {
+        if transcript.liveRuns.contains(where: { $0["status"].text == "running" }) { return true }
+        if transcript.previews.contains(where: { $0["state"].text == "streaming" }) { return true }
+        let now = Date()
+        if transcript.participants.contains(where: { $0["participantType"].text == "agent" && ((ISO8601DateFormatter.fractional.date(from: $0["typingUntil"].text) ?? ISO8601DateFormatter().date(from: $0["typingUntil"].text)).map { $0 > now } ?? false) }) { return true }
+        if let last = transcript.messages.last, last["senderType"].text == "human", ["seen", "acting"].contains(last["deliveryState"].text) { return true }
+        return false
+    }
     private var webPayload: JSONValue {
         guard case .object(var data) = transcript.payload else { return .null }
         data["agentNames"] = .object(Dictionary((model.snapshots[workspace.id]?.agents ?? []).map { ($0.id, JSONValue.string($0.name)) }, uniquingKeysWith: { _, b in b }))
         data["title"] = .string(title); data["locale"] = .string(Locale.current.identifier)
         data["mayWrite"] = .bool(model.mayWrite && !sending && !readOnly)
-        if let outgoing { data["outgoing"] = .object(["text": .string(outgoing.text), "attachments": .array(outgoing.files)]) }
+        if let outgoing { data["outgoing"] = .object(["text": .string(outgoing.text), "attachments": .array(outgoing.files), "clientMessageId": .string(outgoing.id)]) }
         data["forceBottom"] = .number(Double(forceBottom))
         data["dark"] = .bool(colorScheme == .dark); data["loadingOlder"] = .bool(loadingOlder)
         return .object(data)
@@ -605,7 +619,7 @@ struct ChatScreen: View {
         sending = true; defer { sending = false; outgoing = nil }
         // Show the message right away ("Sending…") and clear the composer; a failure puts the draft back.
         attemptedText = sentDraft
-        outgoing = (sentDraft, sentFiles); draft = ""; forceBottom += 1
+        outgoing = (sentDraft, sentFiles, sendID.uuidString); draft = ""; forceBottom += 1
         #if os(iOS)
         tray = []
         #endif

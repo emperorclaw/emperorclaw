@@ -190,8 +190,19 @@ html, body { font-family: -apple-system, system-ui, sans-serif; }
 .surface-view h2, .surface-view h3, .surface-view .tabular-nums.text-3xl, .surface-view .tabular-nums.text-2xl, .desk-copy h2 { font-family: ui-rounded, -apple-system, system-ui, sans-serif; }
 .surface-view .tabular-nums { font-variant-numeric: tabular-nums; }
 
-/* Read receipt under your latest message: Sending… → Delivered → Seen. */
-.receipt { margin: 4px 8px 0; text-align: right; font: 500 11px/1.2 ui-rounded, -apple-system, system-ui; color: var(--muted-foreground); animation: receipt-in .28s ease-out; }
-.chat-message.is-sending .body { opacity: .7; }
-@keyframes receipt-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
-.reduced-motion .receipt { animation: none; }
+/* Read receipt under your latest message: Sending… → Sent → Seen, cross-fading in place. */
+.receipt { display: grid; justify-items: end; margin: 4px 8px 0; font: 500 11px/1.3 ui-rounded, -apple-system, system-ui; color: var(--muted-foreground); }
+.receipt-label { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.receipt-in { animation: receipt-in .34s cubic-bezier(.2,.8,.2,1) both; }
+.receipt-out { animation: receipt-out .3s ease-in both; }
+.receipt-sending .receipt-in { animation: receipt-in .34s cubic-bezier(.2,.8,.2,1) both, receipt-breathe 1.4s ease-in-out .34s infinite; }
+.receipt-tick { width: 14px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.receipt-seen { color: color-mix(in srgb, #2ab7d6 70%, var(--muted-foreground)); }
+.receipt-seen .receipt-tick path:last-child { stroke-dasharray: 12; animation: tick-draw .35s ease-out .1s both; }
+.chat-message.is-sending .body { opacity: .72; transition: opacity .3s ease; }
+.chat-message .body { transition: opacity .3s ease; }
+@keyframes receipt-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes receipt-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-5px); } }
+@keyframes receipt-breathe { 50% { opacity: .45; } }
+@keyframes tick-draw { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+.reduced-motion .receipt-in, .reduced-motion .receipt-out, .reduced-motion .receipt-seen .receipt-tick path { animation: none; }

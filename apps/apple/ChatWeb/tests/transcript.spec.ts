@@ -253,17 +253,26 @@ test('tables scroll sideways instead of breaking code letter by letter', async (
     const scrolls = await page.locator('table').first().evaluate(t => { const w = t.parentElement!; return w.scrollWidth > w.clientWidth; });
     expect(scrolls).toBe(true);
 });
-test('your latest message shows Sending…, then Delivered, then Seen', async ({ page }) => {
-    const mine = { ...message('20', 'Can you check the report?', 'human'), deliveryState: 'queued' };
-    await update(page, payload({ messages: [message('10', 'Hi')], outgoing: { text: 'Can you check the report?', attachments: [] } }));
-    await expect(page.locator('.receipt')).toHaveText('Sending…');
+test('your latest message turns from Sending… to Sent to Seen in place, then the agent thinks', async ({ page }) => {
+    const client = '33333333-3333-4333-8333-333333333333';
+    const mine = { ...message('20', 'Can you check the report?', 'human'), clientMessageId: client, deliveryState: 'queued' };
+    const label = page.locator('.receipt .receipt-in');
+    await update(page, payload({ messages: [message('10', 'Hi')], outgoing: { text: 'Can you check the report?', attachments: [], clientMessageId: client } }));
+    await expect(label).toHaveText('Sending…');
+    await page.locator('.chat-message.human').evaluate(node => { (node as HTMLElement).dataset.marker = 'same'; });
     await update(page, payload({ messages: [message('10', 'Hi'), mine] }));
-    await expect(page.locator('.receipt')).toHaveText('Delivered');
+    await expect(label).toHaveText('Sent');
     await expect(page.locator('.chat-message.human')).toHaveCount(1);
-    await update(page, payload({ messages: [message('10', 'Hi'), mine], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:21:00Z' }] }));
-    await expect(page.locator('.receipt')).toHaveText('Seen');
-    await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'acting' }, message('21', 'Done')] }));
-    await expect(page.locator('.receipt')).toHaveText('Seen');
-    await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }] }));
-    await expect(page.locator('.receipt')).toHaveCount(1); await expect(page.locator('.receipt')).toHaveText('Delivered');
+    await expect(page.locator('.chat-message.human')).toHaveAttribute('data-marker', 'same');
+    await expect(page.locator('.chat-message.agent .typing-dots')).toHaveCount(0);
+    await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'seen' }] }));
+    await expect(label).toHaveText('Seen');
+    await expect(page.locator('.chat-message.agent .typing-dots')).toHaveCount(1);
+    await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'resolved' }, message('21', 'Done')] }));
+    await expect(label).toHaveText('Seen');
+    await expect(page.locator('.typing-dots')).toHaveCount(0);
+    await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:21:00Z' }] }));
+    await expect(page.locator('.receipt')).toHaveCount(1); await expect(label).toHaveText('Sent');
+    await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:23:00Z' }] }));
+    await expect(label).toHaveText('Seen');
 });
