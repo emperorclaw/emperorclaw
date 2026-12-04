@@ -9,14 +9,23 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 html { background: transparent; }
 body { font: -apple-system-body; background: transparent; color: var(--foreground); -webkit-text-size-adjust: 100%; }
 #transcript { height: 100%; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 14px; box-sizing: border-box; }
-.chat-message { margin: 0 0 14px; min-width: 0; overflow-wrap: anywhere; }
+/* Messages-style bubbles: as wide as their text, solid, grouped by sender. */
+.chat-message { margin: 14px 0 0; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: flex-start; }
+.chat-message.continued { margin-top: 4px; }
+.chat-message.agent { margin-right: 10%; }
 .chat-message > header { font: 600 12px/1.2 ui-rounded, -apple-system, system-ui; letter-spacing: .01em; color: var(--muted-foreground); margin: 0 4px 6px; }
-.chat-message.human { margin-left: 14%; }
-.chat-message.human > header { text-align: right; }
-.chat-message.agent .body { border-top-left-radius: 6px; }
-.chat-message.human .body { border-top-right-radius: 6px; }
-.chat-message .body { border-radius: 14px; padding: 12px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
-.chat-message.human .body { background: color-mix(in srgb, #2ab7d6 16%, transparent); }
+.chat-message.human { margin-left: 16%; align-items: flex-end; }
+.chat-message .body { width: fit-content; max-width: 100%; box-sizing: border-box; border-radius: 20px; padding: 9px 14px; background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+/* Rich replies (tables, code, charts, widgets) keep the full width. */
+.chat-message .body:has(table, pre, iframe, canvas, svg:not(.attachment svg), [role="tablist"]) { width: 100%; }
+.chat-message.human .body { background: #0f7593; color: #fff; }
+.chat-message.human .body, .chat-message.human .body *:not(.attachment, .attachment *) { color: #fff; }
+.chat-message.human .body a { text-decoration: underline; }
+/* No stray paragraph margins inside a bubble. */
+.chat-message .body .markdown-content > :first-child, .chat-message .body > div > :first-child { margin-top: 0; }
+.chat-message .body .markdown-content > :last-child, .chat-message .body > div > :last-child { margin-bottom: 0; }
+.chat-message.human .attachment { background: #ffffff22; border-color: #ffffff33; color: #fff; }
+.chat-message.human .attachment-detail { color: #ffffffb3; }
 .chat-message button, #transcript > button, .attachment { min-height: 44px; }
 #latest { position: fixed; bottom: 10px; right: 16px; min-height: 44px; padding: 6px 14px; border-radius: 24px; background: var(--background); border: 1px solid var(--border); box-shadow: 0 2px 8px #0003; }
 .attachment { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 320px; margin-top: 8px; padding: 8px 12px 8px 8px; text-align: left;
@@ -182,8 +191,7 @@ html, body { font-family: -apple-system, system-ui, sans-serif; }
 .surface-view .tabular-nums { font-variant-numeric: tabular-nums; }
 
 /* Read receipt under your latest message: Sending… → Delivered → Seen. */
-.receipt { margin: 4px 6px 0; text-align: right; font: 500 11px/1.2 ui-rounded, -apple-system, system-ui; color: var(--muted-foreground); animation: receipt-in .28s ease-out; }
-.receipt-seen { color: #2ab7d6; }
+.receipt { margin: 4px 8px 0; text-align: right; font: 500 11px/1.2 ui-rounded, -apple-system, system-ui; color: var(--muted-foreground); animation: receipt-in .28s ease-out; }
 .chat-message.is-sending .body { opacity: .7; }
 @keyframes receipt-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 .reduced-motion .receipt { animation: none; }

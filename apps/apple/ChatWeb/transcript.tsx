@@ -107,6 +107,10 @@ function Transcript() {
     const rows = withResponsePreviews(data.messages, data.previews.filter(preview => preview.text.trim()), preview => ({ id: preview.responseId, text: preview.text, senderType: 'agent', senderName: preview.agentName, createdAt: preview.updatedAt, preview }));
     const lastHuman = data.outgoing ? null : [...rows].reverse().find(row => row.senderType === 'human' && !row.preview) ?? null;
     const receipt = lastHuman ? receiptFor(lastHuman, data.participants) : null;
+    // Like Messages: names only where they help (several agents in one thread), and
+    // back-to-back messages from the same sender sit together as one group.
+    const senderOf = (row: Message) => row.senderType === 'human' ? 'human' : `agent:${row.senderId || row.senderName || ''}`;
+    const groupChat = new Set(rows.filter(row => row.senderType !== 'human').map(senderOf)).size > 1;
     return <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
         {data.mode && data.mode !== 'chat' ? <OtherSurface data={data} post={post} /> : <><div id="transcript" ref={scroll} role="log" aria-label={spanish ? 'Conversación' : 'Conversation'} aria-live="off"
             onTouchMove={() => { follow.current = false; setFollowing(false); }}
@@ -126,8 +130,10 @@ function Transcript() {
                             {sender} · {spanish ? 'sin nada que añadir' : 'nothing to add'}
                         </Row>;
                     }
-                    return <Row key={key} id={key} animate={settled} className={`chat-message ${human ? 'human' : 'agent'}`}>
-                        <header>{!human && <span className="sender-dot" style={{ background: senderColor(message.senderId || sender) }} aria-hidden="true" />}{sender}</header>
+                    const previous = rows[index - 1];
+                    const continued = !!previous && senderOf(previous) === senderOf(message) && !/^\s*\[no-reply\]\s*$/i.test(previous.text);
+                    return <Row key={key} id={key} animate={settled} label={sender} className={`chat-message ${human ? 'human' : 'agent'}${continued ? ' continued' : ''}`}>
+                        {!human && groupChat && !continued && <header><span className="sender-dot" style={{ background: senderColor(message.senderId || sender) }} aria-hidden="true" />{sender}</header>}
                         <RichMessageActionsContext.Provider value={{ sendPrompt: data.mayWrite && !preview ? async prompt => { try { return await request('sendPrompt', { prompt }) === true; } catch { return false; } } : undefined, laterReplies: rows.slice(index + 1).filter(row => row.senderType === 'human').map(row => row.text) }}>
                             <div className={`body ${preview && !message.text.trim() ? 'is-typing' : ''}`}><SmoothHeight>{preview ? (message.text.trim() ? <><StreamingMarkdown text={message.text} />{preview.state === 'streaming' && <span className="stream-caret" aria-hidden="true" />}</> : <TypingDots />) : <MarkdownRenderer content={message.text} density="compact" />}
                                 {message.metadataJson?.attachments?.map(file => <AttachmentChip key={file.id} file={file} spanish={spanish} onOpen={() => post({ type: 'attachment', file })} />)}
@@ -141,8 +147,7 @@ function Transcript() {
                         {human && message === lastHuman && receipt && <Receipt state={receipt} spanish={spanish} />}
                     </Row>;
                 })}
-                {data.outgoing && <Row key="outgoing" id="outgoing" animate className="chat-message human is-sending">
-                    <header>{spanish ? 'Tú' : 'You'}</header>
+                {data.outgoing && <Row key="outgoing" id="outgoing" animate label={spanish ? 'Tú' : 'You'} className={`chat-message human is-sending${rows.length && rows[rows.length - 1].senderType === 'human' ? ' continued' : ''}`}>
                     <div className="body"><MarkdownRenderer content={data.outgoing.text} density="compact" />
                         {data.outgoing.attachments.map(file => <AttachmentChip key={file.id} file={file} spanish={spanish} onOpen={() => {}} />)}</div>
                     <Receipt state="sending" spanish={spanish} />

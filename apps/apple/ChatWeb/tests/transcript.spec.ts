@@ -224,12 +224,23 @@ test('attachments render as typed chips and open through the native bridge', asy
 test('group readability: "[no-reply]" is a quiet note and agents carry a colour', async ({ page }) => {
     const agent = { ...message('10', '[no-reply]'), senderId: uuid, senderName: 'Builder' };
     const real = { ...message('20', 'Pushed the fix'), senderId: uuid, senderName: 'Builder' };
-    await update(page, payload({ messages: [agent, real] }));
+    const other = { ...message('30', 'Reviewed it'), senderId: '22222222-2222-4222-8222-222222222222', senderName: 'Reviewer' };
+    await update(page, payload({ messages: [agent, real, other] }));
     await expect(page.locator('.chat-quiet')).toHaveText('Builder · nothing to add');
-    await expect(page.locator('.chat-message')).toHaveCount(1);
+    await expect(page.locator('.chat-message')).toHaveCount(2);
     const colours = await page.locator('.sender-dot').evaluateAll(dots => dots.map(dot => getComputedStyle(dot).backgroundColor));
-    expect(colours).toHaveLength(2);
+    expect(colours).toHaveLength(3);
     expect(colours[0]).toBe(colours[1]);
+    expect(colours[2]).not.toBe(colours[0]);
+});
+test('one agent: no repeated names, and back-to-back messages group together', async ({ page }) => {
+    const mine = (id: string, text: string) => ({ ...message(id, text, 'human'), deliveryState: 'seen' });
+    await update(page, payload({ messages: [message('10', 'Hello'), mine('11', 'one'), mine('12', 'two'), message('13', 'Got it')] }));
+    await expect(page.locator('.chat-message header')).toHaveCount(0);
+    await expect(page.locator('.chat-message.continued')).toHaveCount(1);
+    const widths = await page.locator('.chat-message.human .body').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+    const full = await page.locator('#transcript').evaluate(node => node.clientWidth);
+    for (const width of widths) expect(width).toBeLessThan(full / 2);
 });
 test('tables scroll sideways instead of breaking code letter by letter', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
