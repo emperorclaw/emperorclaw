@@ -114,14 +114,19 @@ public actor MobileClient {
         return try await request(JSONValue.self, server: installation.server, path: "api/mobile/v1/companies/\(company)/work/\(path)", method: method, token: auth.accessToken, query: query, payload: try body.map { try JSONEncoder().encode($0) }, commandID: method == "GET" ? nil : commandID ?? UUID())
     }
 
-    public func upload(_ installation: Installation, data: Data, name: String, mime: String, commandID: UUID) async throws -> JSONValue {
+    /// Multipart upload: chat attachments by default, or Storage (`path: "storage/upload"`) with extra form fields such as the folder.
+    public func upload(_ installation: Installation, data: Data, name: String, mime: String, commandID: UUID, path: String = "attachments", fields: [String: String] = [:]) async throws -> JSONValue {
         guard data.count <= 25 * 1024 * 1024, let company = installation.companyID else { throw MobileFailure.responseTooLarge }
         let auth = try await credentials(for: installation)
         let boundary = "Emperor-\(commandID.uuidString)"
-        let safeName = name.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_")
-        var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\nContent-Type: \(mime)\r\n\r\n".utf8)
+        let clean: (String) -> String = { $0.replacingOccurrences(of: "\"", with: "_").replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_") }
+        var body = Data()
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(clean(key))\"\r\n\r\n\(clean(value))\r\n".utf8))
+        }
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(clean(name))\"\r\nContent-Type: \(mime)\r\n\r\n".utf8))
         body.append(data); body.append(Data("\r\n--\(boundary)--\r\n".utf8))
-        return try await request(JSONValue.self, server: installation.server, path: "api/mobile/v1/companies/\(company)/work/attachments", method: "POST", token: auth.accessToken, payload: body, commandID: commandID, contentType: "multipart/form-data; boundary=\(boundary)")
+        return try await request(JSONValue.self, server: installation.server, path: "api/mobile/v1/companies/\(company)/work/\(path)", method: "POST", token: auth.accessToken, payload: body, commandID: commandID, contentType: "multipart/form-data; boundary=\(boundary)")
     }
 
     public func download(_ installation: Installation, id: String, name: String) async throws -> URL {

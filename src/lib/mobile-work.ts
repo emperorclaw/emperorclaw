@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { and, eq, isNull, desc, lt, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { agents, mobileCommands, tasks } from "@/db/schema";
+import { agents, customers, mobileCommands, projects, tasks } from "@/db/schema";
 import { mobileCompanyAccess, mobileHash, mobileIdentity } from "@/lib/mobile-auth";
 import { mobileRequestContext } from "@/lib/mobile-context";
 import { mobileJson, mobileError } from "@/lib/mobile-response";
@@ -12,9 +12,13 @@ import { canAdmin } from "@/lib/role-matrix";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { approvalDecisionAccess } from "@/lib/approval-access";
 import { storedActionArgs } from "@/lib/action-policy-rules";
-import { mobileKnowledge, mobileNoteDetail, mobileVisibleResource, type LibraryResource } from "@/lib/mobile-library";
+import { mergeNoteBody, mobileKnowledge, mobileNoteDetail, mobileVisibleResource, slugifyNoteName, type LibraryResource } from "@/lib/mobile-library";
 
 type Handler = (req: NextRequest, params: Record<string, string>) => Promise<Response>;
+/** A JSON request with the same URL and session context, for routes the phone feeds a reshaped body. */
+function jsonRequest(r: NextRequest, method: string, body: unknown) {
+    return new NextRequest(r.url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
 // Static imports through literal dynamic import expressions keep Next's bundle
 // trace complete. There is no filesystem/router lookup based on user input.
 async function handler(method: string, path: string[]): Promise<Handler | null> {
@@ -35,15 +39,38 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
         case "POST inbox/state": return (await import("@/app/api/inbox/state/route")).POST;
         case "POST attachments": return (await import("@/app/api/chat/attachments/route")).POST;
         case "GET storage": return (await import("@/app/api/ui/artifacts/route")).GET;
-        case "GET knowledge": return async () => {
-            const res = await (await import("@/app/api/resources/route")).GET();
-            if (!res.ok) return res;
-            const body = await res.json() as { resources: LibraryResource[] };
-            return mobileJson(mobileKnowledge(body.resources));
+        case "GET storage/folder": return (await import("@/app/api/ui/folders/contents/route")).GET;
+        case "POST knowledge/folders/move": return async (r) => (await import("@/app/api/resources/folders/route")).POST(r);
+        case "DELETE knowledge/folders": return async (r) => (await import("@/app/api/resources/folders/route")).DELETE(r);
+        case "POST storage/folders": return (await import("@/app/api/ui/folders/route")).POST;
+        case "POST storage/upload": return (await import("@/app/api/ui/artifacts/upload/route")).POST;
+        case "POST knowledge": return async (r) => {
+            const body = await r.json() as { title?: unknown; body?: unknown; folder?: unknown };
+            const title = typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 200) : "Untitled note";
+            const created = jsonRequest(r, "POST", {
+                scopeType: "company", scopeId: null, provider: "knowledge", resourceType: "knowledge_base",
+                name: slugifyNoteName(title), displayName: title,
+                path: typeof body.folder === "string" ? body.folder : "",
+                configText: typeof body.body === "string" ? body.body : `# ${title}\n`, isShared: false,
+            });
+            return (await import("@/app/api/resources/route")).POST(created);
         };
     }
     if (path.length === 2 && /^[0-9a-f-]{36}$/i.test(path[1])) {
         if (path[0] === "views" && method === "GET") return async (r) => (await import("@/app/api/views/[id]/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });
+        if (path[0] === "knowledge" && method === "DELETE") return async (r) => (await import("@/app/api/resources/[id]/route")).DELETE(r, { params: Promise.resolve({ id: path[1] }) });
+        if (path[0] === "knowledge" && method === "PATCH") return async (r) => {
+            const edit = await r.json() as { title?: unknown; body?: unknown; folder?: unknown };
+            const list = await (await import("@/app/api/resources/route")).GET();
+            if (!list.ok) return list;
+            const note = (await list.json() as { resources: LibraryResource[] }).resources.find((resource) => resource.id === path[1]);
+            if (!note || !mobileVisibleResource(note)) return mobileJson({ error: "Note not found" }, 404);
+            const patch: Record<string, unknown> = {};
+            if (typeof edit.title === "string" && edit.title.trim()) patch.displayName = edit.title.trim().slice(0, 200);
+            if (typeof edit.body === "string") patch.configText = mergeNoteBody(note.configText ?? "", edit.body);
+            if (typeof edit.folder === "string") patch.path = edit.folder;
+            return (await import("@/app/api/resources/[id]/route")).PATCH(jsonRequest(r, "PATCH", patch), { params: Promise.resolve({ id: path[1] }) });
+        };
         if (path[0] === "knowledge" && method === "GET") return async () => {
             const res = await (await import("@/app/api/resources/route")).GET();
             if (!res.ok) return res;
@@ -54,6 +81,16 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
         if (path[0] === "approvals" && method === "GET") return async (r) => (await import("@/app/api/approvals/[id]/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });
         if (path[0] === "approvals" && method === "PATCH") return async (r) => (await import("@/app/api/approvals/[id]/route")).PATCH(r, { params: Promise.resolve({ id: path[1] }) });
         if (path[0] === "tasks" && method === "PATCH") return async (r) => (await import("@/app/api/tasks/[id]/route")).PATCH(r, { params: Promise.resolve({ id: path[1] }) });
+    }
+    if (path.length === 3 && path[0] === "storage" && /^[0-9a-f-]{36}$/i.test(path[2])) {
+        const id = path[2];
+        if (path[1] === "folders" && method === "PATCH") return async (r) => (await import("@/app/api/ui/folders/[id]/route")).PATCH(r, { params: Promise.resolve({ id }) } as never);
+        if (path[1] === "folders" && method === "DELETE") return async (r) => (await import("@/app/api/ui/folders/[id]/route")).DELETE(r, { params: Promise.resolve({ id }) } as never);
+        if (path[1] === "files" && method === "DELETE") return async (r) => (await import("@/app/api/ui/artifacts/[id]/delete/route")).DELETE(r, { params: Promise.resolve({ id }) });
+    }
+    if (path.length === 4 && path[0] === "storage" && path[1] === "files" && path[3] === "move" && method === "PATCH" && /^[0-9a-f-]{36}$/i.test(path[2])) {
+        const id = path[2];
+        return async (r) => (await import("@/app/api/ui/artifacts/[id]/move/route")).PATCH(r, { params: Promise.resolve({ id }) } as never);
     }
     if (path.length === 3 && /^[0-9a-f-]{36}$/i.test(path[1])) {
         if (path[0] === "runs" && path[2] === "events" && method === "GET") return async (r) => (await import("@/app/api/runs/[runId]/events/route")).GET(r, { params: Promise.resolve({ runId: path[1] }) });
@@ -109,6 +146,18 @@ export async function mobileWork(request: NextRequest, companyId: string, path: 
                 if (!canAdmin(ctx.role)) return mobileJson({ error: "Forbidden" }, 403);
                 const rows = await db.select({ cost: agents.monthlyCostCents, budget: agents.monthlyBudgetCents }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt)));
                 return mobileJson({ costCents: rows.reduce((n, row) => n + row.cost, 0), budgetCents: rows.reduce((n, row) => n + (row.budget ?? 0), 0), currency: "USD", period: "month", estimated: true });
+            }
+            if (request.method === "GET" && path.join("/") === "knowledge") {
+                const res = await (await import("@/app/api/resources/route")).GET();
+                if (!res.ok) return res;
+                const rows = (await res.json() as { resources: LibraryResource[] }).resources;
+                const ids = (type: string) => [...new Set(rows.filter((row) => row.scopeType === type && row.scopeId).map((row) => row.scopeId as string))];
+                const labels: Record<string, string> = {};
+                const customerIds = ids("customer"), projectIds = ids("project"), agentIds = ids("agent");
+                if (customerIds.length) for (const row of await db.select({ id: customers.id, name: customers.name }).from(customers).where(and(eq(customers.companyId, companyId), inArray(customers.id, customerIds)))) labels[row.id] = row.name;
+                if (projectIds.length) for (const row of await db.select({ id: projects.id, name: projects.goal }).from(projects).where(and(eq(projects.companyId, companyId), inArray(projects.id, projectIds)))) labels[row.id] = row.name ?? "Project";
+                if (agentIds.length) for (const row of await db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), inArray(agents.id, agentIds)))) labels[row.id] = row.name;
+                return mobileJson(mobileKnowledge(rows, labels));
             }
             const route = await handler(request.method, path);
             if (!route) return mobileJson({ error: "Unsupported mobile operation" }, 404);
