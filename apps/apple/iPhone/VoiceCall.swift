@@ -136,10 +136,11 @@ import EmperorCore
     private func delegate(id: String, prompt: String, context: String) async {
         guard let workspace, let client else { return }
         let messageID = UUID()
-        delegation = Delegation(id: id, messageID: messageID.uuidString, started: Date())
+        // The server returns ids in lowercase; compare the same way.
+        delegation = Delegation(id: id, messageID: messageID.uuidString.lowercased(), started: Date())
         working = String(localized: "Checking…")
         var body: [String: JSONValue] = [
-            "text": .string(String(prompt.prefix(4000))), "clientMessageId": .string(messageID.uuidString), "targetAgentId": .string(agentID),
+            "text": .string(String(prompt.prefix(4000))), "clientMessageId": .string(messageID.uuidString.lowercased()), "targetAgentId": .string(agentID),
             "voice": .object(["callId": .string(callID.uuidString), "delegationId": .string(id), "context": .string(String(context.suffix(6000)))]),
         ]
         if let directID { body["directThreadId"] = .string(directID) }
@@ -156,8 +157,9 @@ import EmperorCore
     /// "thinking" for the voice, finished sentences are handed over to be spoken.
     func observe(_ transcript: ChatTranscript) {
         guard active, var current = delegation else { return }
-        guard let asked = transcript.messages.first(where: { $0["clientMessageId"].text == current.messageID }) else { return }
-        let after = asked["createdAt"].text
+        // Replies come after the request; if its copy is not loaded yet, after the moment it was asked.
+        let asked = transcript.messages.first { $0["clientMessageId"].text.lowercased() == current.messageID }
+        let after = asked?["createdAt"].text ?? ISO8601DateFormatter.fractional.string(from: current.started.addingTimeInterval(-2))
         let replies = transcript.messages.filter { $0["senderType"].text == "agent" && $0["createdAt"].text > after && !$0["text"].text.isEmpty && $0["text"].text.trimmingCharacters(in: .whitespaces) != "[no-reply]" }
         let streaming = transcript.previews.last { $0["state"].text == "streaming" && !$0["text"].text.isEmpty && $0["finalMessageId"] == .null }
         let running = transcript.liveRuns.first { $0["status"].text == "running" && ($0["agentId"].text.isEmpty || $0["agentId"].text == agentID) }

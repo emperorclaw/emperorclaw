@@ -657,14 +657,14 @@ struct ChatScreen: View {
         sending = true; defer { sending = false; outgoing = nil }
         // Show the message right away ("Sending…") and clear the composer; a failure puts the draft back.
         attemptedText = sentDraft
-        outgoing = (sentDraft, sentFiles, sendID.uuidString); draft = ""; forceBottom += 1
+        outgoing = (sentDraft, sentFiles, sendID.uuidString.lowercased()); draft = ""; forceBottom += 1
         #if os(iOS)
         tray = []
         #endif
         do {
             UserDefaults.standard.set(sendID.uuidString, forKey: key + ":command")
             let text = context.map { sentDraft.hasPrefix($0) ? sentDraft : "\($0)\n\n\(sentDraft)" } ?? sentDraft
-            var body: [String: JSONValue] = ["text": .string(text), "clientMessageId": .string(sendID.uuidString), "attachments": .array(sentFiles.map { .string($0["id"].text) }.filter { $0 != .string("") })]
+            var body: [String: JSONValue] = ["text": .string(text), "clientMessageId": .string(sendID.uuidString.lowercased()), "attachments": .array(sentFiles.map { .string($0["id"].text) }.filter { $0 != .string("") })]
             if let agentID { body["targetAgentId"] = .string(agentID) }; if let groupID { body["threadId"] = .string(groupID) }; if let directID { body["directThreadId"] = .string(directID) }
             if newChat { body["newChat"] = .object(["clientKey": .string(sendID.uuidString)]) }
             let result = try await model.client.work(workspace, path: "chat", method: "POST", body: .object(body), commandID: sendID)
