@@ -9,6 +9,20 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.13] — 2026-12-05
+
+### Added
+
+- **Knowledge and Storage in the iPhone app.** Home has a Library shelf: Knowledge lists your notes, rules and references with folders, search and how each reaches agents, and opens a note in full; Storage shows your files with filters and opens them in Quick Look. The mobile API serves them through the web's access checks and never sends credential entries to phones.
+
+### Changed
+
+- **iPhone chat feels live.** Sending closes the keyboard and shows your message at once; it reads Sending…, then Sent, then Seen in place, the agent shows it is thinking right away, and agent chats show the agent's face at the top, animated while it works. Bubbles fit their text, and back-to-back messages group together.
+
+### Fixed
+
+- **iPhone view Refresh asks the maintaining agent to update the view**, like the web, instead of only reloading.
+
 ## [0.42.12] — 2026-11-24
 
 ### Changed
