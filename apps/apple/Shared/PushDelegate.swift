@@ -104,7 +104,19 @@ final class PushDelegate: NSObject, PushApplicationDelegate, UNUserNotificationC
         #endif
         receive(response.notification.request.content.userInfo); completionHandler()
     }
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) { completionHandler([.banner, .sound]) }
+    /// Conversations on screen right now (agent and thread ids), by screen.
+    @MainActor static var onScreen: [UUID: Set<String>] = [:]
+    /// A reply in the conversation the person is reading is already in front of them: no banner.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let content = notification.request.content
+        let event = content.userInfo["emperor"] as? [String: Any]
+        let ids = [event?["agent"], event?["thread"]].compactMap { $0 as? String }.filter { !$0.isEmpty }
+        let reply = content.threadIdentifier.hasPrefix("reply:")
+        Task { @MainActor in
+            let visible = Self.onScreen.values.reduce(into: Set<String>()) { $0.formUnion($1) }
+            completionHandler(reply && ids.contains(where: visible.contains) ? [] : [.banner, .sound])
+        }
+    }
     private func receive(_ info: [AnyHashable: Any]) {
         guard let event = info["emperor"] as? [String: String], let installationID = event["installation"] else { return }
         Task { @MainActor in

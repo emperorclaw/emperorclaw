@@ -60,7 +60,7 @@ test('shows actual run steps and reasoning and falls back to participant activit
     await expect(page.getByText(/Checking the result/)).toHaveCount(1);
     await update(page, payload({ participants: [{ participantType: 'agent', participantId: uuid, typingUntil: new Date(Date.now() + 60_000).toISOString(), currentActivity: 'Reading project files' }] }));
     await expect(page.getByRole('status')).toContainText('Reading project files');
-    await update(page, payload()); await expect(page.locator('.activity')).toHaveCount(0);
+    await update(page, payload()); await expect(page.locator('.live')).toHaveCount(0);
 });
 test('lazily reads reasoning and entity cards through scoped native capabilities', async ({ page }) => {
     const row = { ...message(uuid, `[Agent](emperor://agent/${uuid})`), metadataJson: { hasReasoning: true } };
@@ -180,8 +180,8 @@ test('shows motion, not status words, while a reply is on its way', async ({ pag
     await expect(page.getByText('Response interrupted')).toBeVisible();
     const run = { runId: uuid, agentId: uuid, status: 'running', startedAt: new Date().toISOString(), current: { kind: 'reasoning', summary: 'Reading project files', sinceMs: 1000 }, steps: [] };
     await update(page, payload({ liveRuns: [run] }));
-    await expect(page.locator('.activity .thinking-glyph')).toBeVisible();
-    await expect(page.locator('.activity .shimmer')).toHaveText('Reading project files');
+    await expect(page.locator('.live .thinking-glyph')).toBeVisible();
+    await expect(page.locator('.live .shimmer')).toHaveText('Reading project files');
 });
 test('one live indicator, always after the newest reply', async ({ page }) => {
     const empty = { responseId: uuid, runId: uuid, agentId: uuid, agentName: 'Builder', segmentIndex: 1, revision: 1, text: '', state: 'streaming', updatedAt: '2026-11-21T12:05:00Z', finalMessageId: null, runStatus: 'running' };
@@ -202,7 +202,7 @@ test('history appears still; new rows rise in; finished work collapses instead o
     await expect(page.locator('.chat-message.row-enter')).toHaveCount(1);
     const run = { runId: uuid, agentId: uuid, status: 'running', startedAt: new Date().toISOString(), current: { kind: 'reasoning', summary: 'Thinking it through', sinceMs: 1000 }, steps: [] };
     await update(page, payload({ messages: history, liveRuns: [run] }));
-    await expect(page.locator('.live-area.is-open .activity')).toHaveCount(1);
+    await expect(page.locator('.live-area.is-open .live')).toHaveCount(1);
     await update(page, payload({ messages: history, liveRuns: [{ ...run, status: 'completed' }] }));
     await expect(page.locator('.live-area.is-closing')).toHaveText(/Thinking it through/);
     await expect(page.locator('.live-area')).toHaveCount(0);
@@ -264,15 +264,35 @@ test('your latest message turns from Sending… to Sent to Seen in place, then t
     await expect(label).toHaveText('Sent');
     await expect(page.locator('.chat-message.human')).toHaveCount(1);
     await expect(page.locator('.chat-message.human')).toHaveAttribute('data-marker', 'same');
-    await expect(page.locator('.chat-message.agent .typing-dots')).toHaveCount(0);
+    await expect(page.locator('.chat-message.live')).toHaveCount(0);
     await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'seen' }] }));
     await expect(label).toHaveText('Seen');
-    await expect(page.locator('.chat-message.agent .typing-dots')).toHaveCount(1);
+    // No name in a one-to-one chat: the header already says who is thinking.
+    await expect(page.locator('.chat-message.live .shimmer')).toHaveText('Thinking…');
+    await expect(page.locator('.chat-message.live header')).toHaveCount(0);
+    // A stale poll never steps the receipt back.
+    await update(page, payload({ messages: [message('10', 'Hi'), mine] }));
+    await page.waitForTimeout(300); await expect(label).toHaveText('Seen');
     await update(page, payload({ messages: [message('10', 'Hi'), { ...mine, deliveryState: 'resolved' }, message('21', 'Done')] }));
     await expect(label).toHaveText('Seen');
-    await expect(page.locator('.typing-dots')).toHaveCount(0);
+    await expect(page.locator('.chat-message.live')).toHaveCount(0);
     await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:21:00Z' }] }));
     await expect(page.locator('.receipt')).toHaveCount(1); await expect(label).toHaveText('Sent');
     await update(page, payload({ messages: [message('10', 'Hi'), mine, { ...message('22', 'And the totals?', 'human'), deliveryState: 'queued' }], participants: [{ participantType: 'agent', participantId: uuid, lastReadAt: '2026-11-21T12:23:00Z' }] }));
     await expect(label).toHaveText('Seen');
+});
+test('a receipt that jumps straight to seen still reads Sent first, and is never blank', async ({ page }) => {
+    const client = '44444444-4444-4444-8444-444444444444';
+    await update(page, payload({ messages: [], outgoing: { text: 'Quick one', attachments: [], clientMessageId: client } }));
+    await expect(page.locator('.receipt .receipt-in')).toHaveText('Sending…');
+    await page.evaluate(() => {
+        const seen: string[] = []; (window as unknown as { receiptLog: string[] }).receiptLog = seen;
+        const tick = () => { const node = document.querySelector('.receipt'); seen.push(node ? (node.textContent ?? '') : '<none>'); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+    });
+    await update(page, payload({ messages: [{ ...message('30', 'Quick one', 'human'), clientMessageId: client, deliveryState: 'seen' }] }));
+    await expect(page.locator('.receipt .receipt-in')).toHaveText('Seen');
+    const log = await page.evaluate(() => (window as unknown as { receiptLog: string[] }).receiptLog);
+    expect(log.some(text => text.includes('Sent'))).toBe(true);
+    expect(log.filter(text => text.trim() === '' || text === '<none>')).toHaveLength(0);
 });

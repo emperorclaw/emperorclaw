@@ -172,23 +172,39 @@ function receiptFor(message: Message, participants: Participant[]): ReceiptState
 function receiptLabel(state: ReceiptState, spanish: boolean) {
     return state === 'sending' ? (spanish ? 'Enviando…' : 'Sending…') : state === 'delivered' ? (spanish ? 'Enviado' : 'Sent') : (spanish ? 'Visto' : 'Seen');
 }
-/** Sending… → Sent → Seen: the old word lifts away while the new one rises in. */
+const RECEIPT_ORDER: ReceiptState[] = ['sending', 'delivered', 'seen'];
+/** How long each word stays readable before the next one takes its place. */
+const RECEIPT_DWELL: Record<ReceiptState, number> = { sending: 350, delivered: 900, seen: 0 };
+/**
+ * Sending… → Sent → Seen, one step at a time and never backwards: each word stays
+ * long enough to read, then dissolves into the next in the same spot. The outgoing
+ * and incoming words change in one render, so no frame is ever empty.
+ */
 function Receipt({ state, spanish }: { state: ReceiptState; spanish: boolean }) {
-    const [leaving, setLeaving] = useState<ReceiptState | null>(null);
-    const last = useRef(state);
+    const [shown, setShown] = useState(state);
+    const [leaving, setLeaving] = useState<{ state: ReceiptState; id: number } | null>(null);
+    const since = useRef(Date.now());
     useEffect(() => {
-        if (last.current === state) return;
-        setLeaving(last.current); last.current = state;
-        const timer = setTimeout(() => setLeaving(null), 360);
+        const at = RECEIPT_ORDER.indexOf(shown);
+        if (RECEIPT_ORDER.indexOf(state) <= at) return;
+        const next = RECEIPT_ORDER[at + 1];
+        const timer = setTimeout(() => {
+            setLeaving({ state: shown, id: Date.now() }); setShown(next); since.current = Date.now();
+        }, Math.max(0, RECEIPT_DWELL[shown] - (Date.now() - since.current)));
         return () => clearTimeout(timer);
-    }, [state]);
-    return <p className={`receipt receipt-${state}`} role="status" aria-live="polite">
-        {leaving && <span key={`out-${leaving}`} className="receipt-label receipt-out" aria-hidden="true">{receiptLabel(leaving, spanish)}</span>}
-        <span key={state} className="receipt-label receipt-in">{state !== 'sending' && <Tick double={state === 'seen'} />}{receiptLabel(state, spanish)}</span>
+    }, [state, shown]);
+    useEffect(() => {
+        if (!leaving) return;
+        const timer = setTimeout(() => setLeaving(null), 520);
+        return () => clearTimeout(timer);
+    }, [leaving]);
+    return <p className="receipt" role="status" aria-live="polite">
+        {leaving && <span key={`out-${leaving.id}`} className={`receipt-label receipt-out is-${leaving.state}`} aria-hidden="true">{leaving.state !== 'sending' && <Tick double={leaving.state === 'seen'} still />}{receiptLabel(leaving.state, spanish)}</span>}
+        <span key={shown} className={`receipt-label receipt-in is-${shown}`}>{shown !== 'sending' && <Tick double={shown === 'seen'} />}{receiptLabel(shown, spanish)}</span>
     </p>;
 }
-function Tick({ double }: { double: boolean }) {
-    return <svg className="receipt-tick" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5.5 4 8.5 10 1.5" />{double && <path d="M7.5 8.5 14.5 1.5" />}</svg>;
+function Tick({ double, still }: { double: boolean; still?: boolean }) {
+    return <svg className={`receipt-tick${still ? ' is-still' : ''}`} viewBox="0 0 18 10" aria-hidden="true"><path d="M1 5.5 4 8.5 10 1.5" />{double && <path d="M7.5 8.5 14.5 1.5" />}</svg>;
 }
 function Activity({ runs, data, spanish, empty, animate, awaiting, showNames }: { runs: ClientLiveRun[]; data: Payload; spanish: boolean; empty: boolean; animate: boolean; awaiting: boolean; showNames: boolean }) {
     const [now, setNow] = useState(() => Date.now());
@@ -201,20 +217,25 @@ function Activity({ runs, data, spanish, empty, animate, awaiting, showNames }: 
     const pending = active.length === 0 && typing.length === 0
         ? data.previews.filter(preview => preview.state === 'streaming' && !preview.text.trim() && !preview.finalMessageId).slice(-1)
         : [];
-    const live = [
-        ...pending.map(preview => <Row key={`pending-${preview.responseId}`} animate={animate} className="chat-message agent">
-            {showNames && <header>{preview.agentName || data.agentNames[preview.agentId ?? ''] || data.title}</header>}
-            <div className="body is-typing"><TypingDots /><span className="sr-only" role="status">{spanish ? 'Respondiendo…' : 'Responding…'}</span></div>
-        </Row>),
-        ...active.map(run => <Row as="section" className="activity" key={run.runId} animate={animate} label={spanish ? 'Actividad del agente' : 'Agent activity'}>
-            <p role="status" className="activity-line"><ThinkingGlyph /><span className="activity-name">{data.agentNames[run.agentId ?? ''] || data.title}</span> <span className="shimmer" key={run.current.summary}>{run.current.summary || (spanish ? 'Pensando…' : 'Thinking…')}</span></p>
-            {lastReasoningLine(run) && <p className="mt-1 text-zinc-400">{lastReasoningLine(run)}</p>}
-            <LiveRunSteps steps={run.steps} usage={run.usage} />
-        </Row>),
-        ...typing.map(participant => <Row as="section" className="activity" key={participant.participantId} animate={animate}><p role="status" className="activity-line"><ThinkingGlyph /><span className="activity-name">{data.agentNames[participant.participantId] || data.title}</span> <span className="shimmer" key={participant.currentActivity}>{participant.currentActivity || (spanish ? 'Pensando…' : 'Thinking…')}</span></p></Row>),
+    // One calm card per working agent that changes its words in place (no swapping
+    // between a typing bubble and an activity box). The name only appears in group
+    // chats: in a one-to-one chat the header already says who is working.
+    const thinking = spanish ? 'Pensando…' : 'Thinking…';
+    const cards: { agent: string; status?: string; dots?: boolean; reasoning?: string | null; run?: ClientLiveRun }[] = [
+        ...active.map(run => ({ agent: run.agentId ?? '', status: run.current.summary || thinking, reasoning: lastReasoningLine(run), run })),
+        ...typing.map(participant => ({ agent: participant.participantId, status: participant.currentActivity || thinking })),
     ];
-    if (live.length === 0 && awaiting) live.push(<Row key="thinking" animate className="chat-message agent">
-        <div className="body is-typing"><TypingDots /><span className="sr-only" role="status">{spanish ? 'Pensando…' : 'Thinking…'}</span></div>
+    if (cards.length === 0 && pending.length) cards.push({ agent: pending[0].agentId ?? '', dots: true });
+    if (cards.length === 0 && awaiting) cards.push({ agent: '', status: thinking });
+    const live = cards.map((card, index) => <Row key={`live-${index}`} animate={animate} className="chat-message agent live" label={spanish ? 'Actividad del agente' : 'Agent activity'}>
+        {showNames && card.agent && <header>{data.agentNames[card.agent] || data.title}</header>}
+        <div className="live-card">
+            <p role="status" className="live-status"><ThinkingGlyph />
+                {card.dots ? <><TypingDots /><span className="sr-only">{spanish ? 'Respondiendo…' : 'Responding…'}</span></> : <span className="shimmer" key={card.status}>{card.status}</span>}
+            </p>
+            {card.reasoning && <p className="live-reasoning" key={card.reasoning}>{card.reasoning}</p>}
+            {card.run && <div className="live-steps"><LiveRunSteps steps={card.run.steps} usage={card.run.usage} /></div>}
+        </div>
     </Row>);
     return <>
         <LiveArea open={live.length > 0}>{live}</LiveArea>

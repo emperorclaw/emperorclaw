@@ -406,6 +406,7 @@ struct ChatScreen: View {
     #endif
     @State private var importing = false
     @State private var directID: String?
+    @State private var screenID = UUID()
     @State private var chatOptions: [WorkItem] = []
     @State private var showChats = false
     @State private var newChat = false
@@ -480,6 +481,8 @@ struct ChatScreen: View {
         #endif
         .onAppear { draft = UserDefaults.standard.string(forKey: key) ?? ""; if let saved = UserDefaults.standard.string(forKey: key + ":command"), let id = UUID(uuidString: saved) { sendID = id }; if draft.isEmpty, let context { draft = "\(context)\n\n" } }
         .onChange(of: draft) { _, value in UserDefaults.standard.set(value, forKey: key); if let attemptedText, attemptedText != value, !sending { sendID = UUID(); self.attemptedText = nil; UserDefaults.standard.removeObject(forKey: key + ":command") } }
+        .task(id: "\(agentID ?? ""):\(groupID ?? ""):\(directID ?? "")") { PushDelegate.onScreen[screenID] = Set([agentID, groupID, directID].compactMap { $0 }) }
+        .onDisappear { PushDelegate.onScreen[screenID] = nil }
         .task(id: "\(scene):\(key):\(conversationGeneration)") {
             guard scene == .active else { return }; await load()
             while !Task.isCancelled {
