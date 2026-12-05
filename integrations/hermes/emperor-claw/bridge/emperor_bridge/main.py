@@ -16,9 +16,9 @@ import logging
 import signal
 import time
 import uuid
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
-from . import intake, recovery, secrets_sync, supervisor as supervisor_mod
+from . import intake, recovery, secrets_sync, supervisor as supervisor_mod, voice
 from .compaction import Compactor
 from .config import AgentConfig, ConfigError, HostConfig, host_fingerprint, load_agent_configs
 from .context import ContextBuilder, compose_api_text, parse_server_capabilities
@@ -129,7 +129,8 @@ class AgentRuntime:
         await self.sink.start()
         await self.context.refresh()
         for name, coro in (("sync", intake.sync_loop(self)), ("control", self._control_loop()),
-                           ("housekeeping", self._housekeeping_loop()), ("health", self._health_loop())):
+                           ("housekeeping", self._housekeeping_loop()), ("health", self._health_loop()),
+                           ("voice", voice.voice_loop(self, log=self.log))):
             self._tasks.append(asyncio.create_task(coro, name=f"{self.cfg.profile_name}-{name}"))
         if self.cfg.secrets_sync_s > 0:
             self._tasks.append(asyncio.create_task(
@@ -299,7 +300,8 @@ class AgentRuntime:
                         queue_position=batch.position, queued_at=batch.queued_at), task_hash
         return Turn(thread_id=thread_id, trigger_id=str(trigger["id"]), text=text, api_text=api_text, policy=policy,
                     message_ids=tuple(str(r["id"]) for r in raws), author=author, attempt=batch.attempt,
-                    agent_id=self.identity.agent_id, queue_position=batch.position, queued_at=batch.queued_at), task_hash
+                    agent_id=self.identity.agent_id, queue_position=batch.position, queued_at=batch.queued_at,
+                    voice_context=voice_context_of(trigger)), task_hash
 
     async def _settle(self, batch: TurnBatch, turn: Turn, raws: list[dict[str, Any]], result: TurnResult,
                       *, task_hash: Optional[str] = None) -> Optional[TurnBatch]:
@@ -489,6 +491,17 @@ class AgentRuntime:
             await self.link_raw.close()
         self.health["stoppedAt"] = time.time()
         self.write_health()
+
+
+def voice_context_of(message: Mapping[str, Any]) -> Optional[str]:
+    """A request spoken during a voice call (`metadataJson.voiceLive`): the recent spoken exchange,
+    or None for an ordinary message."""
+    meta = message.get("metadataJson")
+    live = meta.get("voiceLive") if isinstance(meta, Mapping) else None
+    if not isinstance(live, Mapping):
+        return None
+    context = live.get("context")
+    return context[:6000] if isinstance(context, str) else ""
 
 
 class BridgeHost:

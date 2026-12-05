@@ -220,6 +220,10 @@ class TurnRunner:
                 params["turn_author"] = turn.author.to_wire()
             if turn.display_kind:
                 params["display_kind"] = turn.display_kind
+            if turn.voice_context is not None:  # spoken in a voice call: short, speakable reply
+                params["surface"] = "voice-live"
+                if turn.voice_context:
+                    params["voice_context"] = turn.voice_context
             tracker.mapper.submitted_at = self._clock()
             try:
                 return await self._link.turns.call("prompt.submit", params, timeout=self._config.rpc_timeout_s)

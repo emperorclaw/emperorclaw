@@ -417,6 +417,9 @@ struct ChatScreen: View {
     /// The message on its way, shown at once as "Sending…" until the server copy arrives.
     @State private var outgoing: (text: String, files: [JSONValue], id: String)?
     @State private var painted = false
+    #if os(iOS)
+    @StateObject private var call = VoiceCall()
+    #endif
     @Environment(\.scenePhase) private var scene
     var key: String { "draft:\(workspace.id):\(workspace.companyID ?? ""):\(agentID ?? groupID ?? "team"):\(newChat ? "new-" + newChatKey.uuidString : directID ?? "main")" }
     var query: [String: String] {
@@ -486,13 +489,21 @@ struct ChatScreen: View {
         .task(id: "\(scene):\(key):\(conversationGeneration)") {
             guard scene == .active else { return }; await load()
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(transcript.liveRuns.contains { $0["status"].text == "running" } || !transcript.previews.isEmpty ? 1500 : 3000)) } catch { break }
+                do { try await Task.sleep(for: .milliseconds(callActive ? 900 : transcript.liveRuns.contains { $0["status"].text == "running" } || !transcript.previews.isEmpty ? 1500 : 3000)) } catch { break }
                 await load()
             }
         }
         .toolbar {
             #if os(iOS)
             if let agent = chatAgent { ToolbarItem(placement: .principal) { ChatAgentHeader(agent: agent, working: agentBusy) } }
+            #endif
+            #if os(iOS)
+            if let agentID, model.mayWrite, !readOnly {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { startCall(agentID) } label: { Image(systemName: "phone.fill") }
+                        .accessibilityLabel("Call \(title)").disabled(call.active)
+                }
+            }
             #endif
             if agentID != nil { ToolbarItem(placement: .topBarTrailing) { Button("Chats") { Task { await listChats() } }.disabled(sending) } }
             #if os(iOS)
@@ -519,8 +530,32 @@ struct ChatScreen: View {
             }
         }
         .quickLookPreview($previewURL)
+        .fullScreenCover(isPresented: Binding(get: { call.phase != .idle }, set: { if !$0 { call.dismiss() } })) {
+            VoiceCallView(call: call, agent: chatAgent, name: chatAgent?.name ?? title)
+        }
+        .onChange(of: transcript) { call.observe(transcript) }
         #endif
     }
+    private var callActive: Bool {
+        #if os(iOS)
+        return call.active
+        #else
+        return false
+        #endif
+    }
+    #if os(iOS)
+    /// A voice call with this agent. The recent conversation seeds the voice, so it knows the context.
+    private func startCall(_ agentID: String) {
+        let history: [JSONValue] = transcript.messages.suffix(12).compactMap { message in
+            let text = String(message["text"].text.prefix(1200)).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty, ["human", "agent"].contains(message["senderType"].text) else { return nil }
+            let mine = message["senderType"].text == "human"
+            return .object(["type": .string("message"), "role": .string(mine ? "user" : "assistant"),
+                            "content": .array([.object(["type": .string(mine ? "input_text" : "output_text"), "text": .string(text)])])])
+        }
+        call.start(workspace: workspace, client: model.client, agentID: agentID, directID: directID, history: history) { Task { await load() } }
+    }
+    #endif
     private var chatAgent: Agent? { agentID.flatMap { id in model.snapshots[workspace.id]?.agents.first { $0.id == id } } }
     /// The agent is doing something for this chat right now: a run, typing, a reply forming,
     /// or it has picked up your message and not answered yet.

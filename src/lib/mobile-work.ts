@@ -26,6 +26,7 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
     switch (key) {
         case "GET chat": return (await import("@/app/api/chat/route")).GET;
         case "POST chat": return (await import("@/app/api/chat/route")).POST;
+        case "POST voice/session": return (await import("@/app/api/chat/call/route")).POST;
         case "GET chat/reasoning": return (await import("@/app/api/chat/reasoning/route")).GET;
         case "GET entities": return (await import("@/app/api/ui/entities/route")).GET;
         case "GET conversations": return (await import("@/app/api/chat/threads/route")).GET;

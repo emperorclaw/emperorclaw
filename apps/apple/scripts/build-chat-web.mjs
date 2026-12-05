@@ -16,4 +16,7 @@ const source = theme + '\n' + await readFile(path.join(root, 'apps/apple/ChatWeb
 const css = await postcss([tailwind({ base: root, optimize: true })]).process(source, { from: path.join(root, 'apps/apple/ChatWeb/transcript.css') });
 await writeFile(path.join(out, 'transcript.css'), css.css);
 await writeFile(path.join(out, 'index.html'), `<!doctype html><html class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src https: data: blob:; frame-src about:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'"><link rel="stylesheet" href="transcript.css"></head><body><div id="root"></div><script src="transcript.js"></script></body></html>`);
+// The voice call engine: WebRTC to OpenAI's live voice; native holds every credential.
+await build({ absWorkingDir: root, entryPoints: ['apps/apple/ChatWeb/call.ts'], outfile: path.join(out, 'call.js'), bundle: true, minify: true, platform: 'browser', target: 'safari17', format: 'iife' });
+await writeFile(path.join(out, 'call.html'), `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'"></head><body><script src="call.js"></script></body></html>`);
 console.log('Built offline chat transcript with shared web components');

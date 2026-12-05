@@ -125,6 +125,12 @@
 			"path" = "iPhone/ViewDesignPreview.swift";
 			"sourceTree" = "<group>";
 		};
+		"CBD39D833D85B2BCB290B457" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "iPhone/VoiceCall.swift";
+			"sourceTree" = "<group>";
+		};
 		"DF616F1C59212219EFE04B10" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -853,6 +859,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "7E356846EAEF22D467BFAF3C";
 		};
+		"441400FB9772D7CE6D94A60D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "CBD39D833D85B2BCB290B457";
+		};
 		"E9DA98BBDE6F948BA060C7FC" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
@@ -877,6 +887,7 @@
 				"B5F6B423C031F192A6244CA0",
 				"0F330CD07D91146BC03D6603",
 				"7C37340DEA24FC14E7F24312",
+				"441400FB9772D7CE6D94A60D",
 			);
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
@@ -1230,6 +1241,7 @@
 				"30D25A41EEDC2E24B272873F",
 				"D337EFD8AA828571879BA6FB",
 				"7E356846EAEF22D467BFAF3C",
+				"CBD39D833D85B2BCB290B457",
 				"DF616F1C59212219EFE04B10",
 				"D8F4ED7AE9500BB3D68312E5",
 				"01787B7201A6241F4779FA65",

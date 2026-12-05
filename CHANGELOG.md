@@ -9,6 +9,16 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.15] — 2026-12-05
+
+### Added
+
+- **Voice calls with Hermes agents (prototype).** Agent chats on iPhone have a call button. The call uses Hermes' GPT-Live mode: the phone talks to OpenAI's live voice model directly over WebRTC, and the agent's Hermes bridge opens the session with the agent's own OpenAI key, so no audio passes through Emperor or the agent's machine and agents behind home networks need no open ports. Whatever needs real work is sent to the agent as an ordinary chat message, answered as a short spoken reply, and stays in the chat. Needs Hermes bridge 0.42.15 (`emperor-hermes update`) and `OPENAI_API_KEY` (or `voice.gpt_live.api_key`) in the agent's profile.
+
+### Changed
+
+- **iPhone chat polish.** The Sent → Seen receipt steps through in place without flicker and never steps back; what the agent is doing shows as one calm card, spaced from the reply and without its name in one-to-one chats; a reply in the chat you have open no longer shows a notification banner.
+
 ## [0.42.14] — 2026-12-05
 
 ### Changed

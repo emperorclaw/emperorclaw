@@ -348,6 +348,7 @@ class Turn:
     queued_at: Optional[float] = None  # time.time() when the first message was queued
     display_kind: Optional[str] = None  # "hidden" for objective evaluation turns (D18 fallback)
     reply_message_id: Optional[str] = None  # message the plugin acks; defaults to trigger
+    voice_context: Optional[str] = None  # set for a request spoken in a voice call: a voice-live turn
 
     @property
     def submission_id(self) -> str:

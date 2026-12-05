@@ -92,6 +92,13 @@ class TurnRunnerFixtureTest(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self) -> None:
         self.tmp.cleanup()
 
+    async def test_voice_call_turn_is_a_voice_live_surface(self) -> None:
+        async with Harness("normal_turn", self.home) as h:
+            await asyncio.wait_for(h.runner.run(h.turn("fx-normal", voice_context="user: can you check the report")), 10)
+        submit = h.gw.requests("prompt.submit")[0]["params"]
+        self.assertEqual(submit["surface"], "voice-live")
+        self.assertEqual(submit["voice_context"], "user: can you check the report")
+
     async def test_normal_turn(self) -> None:
         async with Harness("normal_turn", self.home) as h:
             turn = h.turn("fx-normal")
