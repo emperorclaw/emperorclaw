@@ -9,6 +9,16 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.17] — 2026-12-06
+
+### Added
+
+- **Voice calls on the web.** Agent chats in the browser have a call button next to the microphone, for agents that can take calls (Hermes bridge 0.42.15 or newer, online). It works like the iPhone call: the browser talks to OpenAI's live voice model directly, the agent's bridge opens the session with the agent's own key, and the agent's answers are spoken and stay in the chat. The iPhone app and the web share one call engine.
+
+### Changed
+
+- **Stop shows only when there is something to stop.** In an agent chat, the Stop button and the "queue / replace" choice appear only while the agent is working on that chat or messages are waiting, instead of always.
+
 ## [0.42.16] — 2026-12-05
 
 ### Fixed

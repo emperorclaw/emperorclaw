@@ -4369,7 +4369,8 @@
       "archivedBadge": "已归档",
       "alreadyStarted": "这个聊天已用你的第一条消息开始。新内容没有发送，已放回输入框。",
       "queuedBusyElsewhere": "已排队。{name} 正在处理其他工作，接下来会处理这条。"
-    }
+    },
+    "callAgent": "呼叫 {name}"
   },
   "docs": {
     "contentNotFound": "未找到内容。",
@@ -6182,5 +6183,18 @@
     "stepComplete": "步骤已完成",
     "jumpToLatest": "跳至最新消息",
     "previewCapped": "预览已达上限 · 正在等待保存的回复"
+  },
+  "voiceCall": {
+    "title": "与 {name} 通话",
+    "connecting": "正在呼叫…",
+    "listening": "正在聆听",
+    "speaking": "{name} 正在说话",
+    "checking": "正在查看…",
+    "muted": "已静音",
+    "ended": "通话已结束",
+    "close": "关闭",
+    "mute": "静音",
+    "unmute": "取消静音",
+    "end": "结束通话"
   }
 }

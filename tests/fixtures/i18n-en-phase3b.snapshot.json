@@ -280,7 +280,8 @@
       "alreadyStarted": "This chat was already started with your first message. The new text was not sent; it is back in the box.",
       "queuedBusyElsewhere": "Queued. {name} is busy with other work; it will pick this up next."
     },
-    "attachFilesHint": "Attach files or paste images (Ctrl+V)"
+    "attachFilesHint": "Attach files or paste images (Ctrl+V)",
+    "callAgent": "Call {name}"
   },
   "agents": {
     "roles": {
@@ -1230,5 +1231,18 @@
     "stepComplete": "Step complete",
     "jumpToLatest": "Jump to latest",
     "previewCapped": "Preview limit reached · waiting for the saved reply"
+  },
+  "voiceCall": {
+    "title": "Call with {name}",
+    "connecting": "Calling…",
+    "listening": "Listening",
+    "speaking": "{name} is speaking",
+    "checking": "Checking…",
+    "muted": "Muted",
+    "ended": "Call ended",
+    "close": "Close",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "end": "End call"
   }
 }

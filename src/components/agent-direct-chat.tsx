@@ -16,7 +16,8 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useSession } from "next-auth/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCopy } from "@/lib/i18n/use-copy";
-import { IconArchive, IconArrowUp, IconPaperclip, IconPlayerStop, IconRestore, IconRobot, IconMicrophone, IconSend, IconSquare, IconTrash, IconUser } from "@tabler/icons-react";
+import { useVoiceCall, VoiceCallOverlay } from "@/components/chat/voice-call";
+import { IconArchive, IconArrowUp, IconPaperclip, IconPhone, IconPlayerStop, IconRestore, IconRobot, IconMicrophone, IconSend, IconSquare, IconTrash, IconUser } from "@tabler/icons-react";
 import { DeliveryInspector } from "@/components/delivery-inspector";
 import { ApprovalCard } from "@/components/approval-card";
 import { useLiveArrivals } from "@/lib/use-live-arrivals";
@@ -77,6 +78,8 @@ type ChatRuntime = {
     maxParallelTurns: number | null;
     /** The viewer may stop the agent in every chat (owners, admins, the agent's owner). */
     canStopAll?: boolean;
+    /** The agent's runtime takes voice calls (Hermes bridge with voice-call-v1). */
+    voiceCalls?: boolean;
 };
 
 /** A refused POST /api/chat: `{ error, code, ...extra }`. */
@@ -1226,6 +1229,32 @@ export function AgentDirectChat({
     const liveRun = runningRun(liveRuns, agentId);
     // The live row covers the whole turn, not just the bridge's typing window.
     const liveActive = isAgentTyping || Boolean(activeQueueItem) || Boolean(liveRun);
+    const chatBusy = liveActive || queueItems.length > 0;
+    const call = useVoiceCall({
+        agentId,
+        directThreadId: activeThreadId ?? thread?.id ?? null,
+        // The last few turns, so the voice knows what the chat was about.
+        history: () => messages.slice(-12).flatMap((message) => {
+            const text = message.text.trim().slice(0, 1200);
+            if (!text || (message.senderType !== "human" && message.senderType !== "agent")) return [];
+            const mine = message.senderType === "human";
+            return [{ type: "message", role: mine ? "user" : "assistant", content: [{ type: mine ? "input_text" : "output_text", text }] }];
+        }),
+        onSent: () => { void loadMessages(); },
+    });
+    const callObserve = call.observe;
+    useEffect(() => {
+        const streaming = previews.filter((preview) => preview.state === "streaming" && preview.text && !preview.finalMessageId).at(-1)?.text ?? null;
+        callObserve({ messages, streaming, running: liveRun ? { summary: liveRun.current?.summary ?? null } : null });
+    }, [messages, previews, liveRun, callObserve]);
+    // While a request is in flight, check for the answer often so it is spoken promptly.
+    const callWorking = call.active && Boolean(call.working);
+    useEffect(() => {
+        if (!callWorking) return;
+        const timer = window.setInterval(() => { void loadMessages().catch(() => undefined); }, 1000);
+        return () => window.clearInterval(timer);
+    }, [callWorking, loadMessages]);
+    const canCall = Boolean(runtime?.voiceCalls) && !newChatKey && Boolean(thread?.id) && canSend;
     const recentlyCancelledItems = useMemo(() => messages
         .filter((message) => message.senderType === "human" && message.deliveryState === "cancelled")
         .slice(-3).reverse(), [messages]);
@@ -1761,18 +1790,30 @@ export function AgentDirectChat({
                         >
                             <IconMicrophone className="h-4 w-4" />
                         </button>
+                        {canCall && <button
+                            type="button"
+                            onClick={() => void call.start()}
+                            disabled={call.active}
+                            title={t("callAgent", { name: agentName })}
+                            aria-label={t("callAgent", { name: agentName })}
+                            className={composerIconButton}
+                        >
+                            <IconPhone className="h-4 w-4" />
+                        </button>}
                         {/* A New chat has nothing to stop or replace yet; objectives run in an existing chat. */}
                         {!newChatKey && <AgentGoalControls agentId={agentId} />}
-                        {!newChatKey && <Select aria-label={t("nextPromptBehavior")} title={t("busyBehavior")} value={sendMode} onChange={e => setSendMode(e.target.value as "queue" | "replace")}
+                        {/* Queue/replace only matters while the agent is busy with this chat. */}
+                        {!newChatKey && chatBusy && <Select aria-label={t("nextPromptBehavior")} title={t("busyBehavior")} value={sendMode} onChange={e => setSendMode(e.target.value as "queue" | "replace")}
                             className="h-8 min-w-0 max-w-[7rem] cursor-pointer sm:max-w-[9.5rem] truncate rounded-full border border-transparent bg-transparent px-2 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                             <option value="queue">{t("queueAfter")}</option>
                             <option value="replace">{t("replaceCurrent")}</option>
                         </Select>}
                         <div className="ml-auto flex items-center gap-1.5">
-                            {!newChatKey && <button type="button" onClick={requestStop} disabled={isSending}
+                            {/* Stop shows only while there is something to stop in this chat. */}
+                            {!newChatKey && chatBusy && <button type="button" onClick={requestStop} disabled={isSending}
                                 title={stopNeedsConfirm ? tChats("stopAllChatsTitle", { name: agentName }) : thread?.ownerUserId ? tChats("stopThisChatTitle") : t("stopTitle")}
                                 aria-label={stopNeedsConfirm ? tChats("stopAllChatsLabel") : thread?.ownerUserId ? tChats("stopThisChatLabel") : t("stopLabel")}
-                                className={cn(composerIconButton, activeQueueItem ? "text-red-300 hover:bg-red-500/10 hover:text-red-200" : "")}>
+                                className={cn(composerIconButton, "text-red-300 hover:bg-red-500/10 hover:text-red-200")}>
                                 <IconPlayerStop className="h-4 w-4" />
                             </button>}
                             <button
@@ -1792,6 +1833,7 @@ export function AgentDirectChat({
             </form>
                 )}
             </div>}
+            <VoiceCallOverlay call={call} agentName={agentName} />
             {limitReached && (
                 <ChatLimitDialog
                     limit={limitReached.limit}

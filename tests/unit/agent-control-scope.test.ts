@@ -22,10 +22,11 @@ test("controlScopeFor: replace keeps its 0.9.3 behaviour; queue is never scoped"
 
 test("parseRuntimeTraits reads thread-kill-v1 and max-parallel-turns from capabilitiesJson", () => {
     assert.deepEqual(parseRuntimeTraits(["hermes-agent", "thread-kill-v1", "max-parallel-turns: 3"]),
-        { threadKill: true, maxParallelTurns: 3 });
-    assert.deepEqual(parseRuntimeTraits(["hermes-agent"]), { threadKill: false, maxParallelTurns: null });
-    assert.deepEqual(parseRuntimeTraits(null), { threadKill: false, maxParallelTurns: null });
-    assert.deepEqual(parseRuntimeTraits(["max-parallel-turns: 0", { maxParallelTurns: 4 }]), { threadKill: false, maxParallelTurns: null },
+        { threadKill: true, maxParallelTurns: 3, voiceCalls: false });
+    assert.deepEqual(parseRuntimeTraits(["hermes-agent"]), { threadKill: false, maxParallelTurns: null, voiceCalls: false });
+    assert.deepEqual(parseRuntimeTraits(null), { threadKill: false, maxParallelTurns: null, voiceCalls: false });
+    assert.deepEqual(parseRuntimeTraits(["max-parallel-turns: 0", { maxParallelTurns: 4 }]), { threadKill: false, maxParallelTurns: null, voiceCalls: false },
         "invalid or non-string entries are ignored");
     assert.equal(parseRuntimeTraits(["max-parallel-turns:1"]).maxParallelTurns, 1);
+    assert.equal(parseRuntimeTraits(["hermes-agent", "voice-call-v1"]).voiceCalls, true);
 });
