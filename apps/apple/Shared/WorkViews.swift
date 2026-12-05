@@ -1253,7 +1253,7 @@ struct ApprovalField: Identifiable {
         return k == "taskid" && UUID(uuidString: value) != nil ? value : nil
     }
     /// Bookkeeping keys that are not part of what the action does.
-    private static let hidden: Set<String> = ["kind", "actionKey", "actionLabel", "tokenId", "argsHash", "threadId", "cardMessageId"]
+    private static let hidden: Set<String> = ["kind", "actionKey", "actionLabel", "tokenId", "argsHash", "threadId", "cardMessageId", "createdBy", "source"]
     static func from(_ metadata: JSONValue) -> [ApprovalField] {
         var fields: [ApprovalField] = []
         // Action asks store [{field, value}] under "args" (lib/action-policy-rules.ts).
