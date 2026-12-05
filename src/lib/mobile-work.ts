@@ -12,6 +12,7 @@ import { canAdmin } from "@/lib/role-matrix";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { approvalDecisionAccess } from "@/lib/approval-access";
 import { storedActionArgs } from "@/lib/action-policy-rules";
+import { mobileKnowledge, mobileNoteDetail, mobileVisibleResource, type LibraryResource } from "@/lib/mobile-library";
 
 type Handler = (req: NextRequest, params: Record<string, string>) => Promise<Response>;
 // Static imports through literal dynamic import expressions keep Next's bundle
@@ -33,9 +34,23 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
         case "POST notifications/read": return (await import("@/app/api/notifications/read/route")).POST;
         case "POST inbox/state": return (await import("@/app/api/inbox/state/route")).POST;
         case "POST attachments": return (await import("@/app/api/chat/attachments/route")).POST;
+        case "GET storage": return (await import("@/app/api/ui/artifacts/route")).GET;
+        case "GET knowledge": return async () => {
+            const res = await (await import("@/app/api/resources/route")).GET();
+            if (!res.ok) return res;
+            const body = await res.json() as { resources: LibraryResource[] };
+            return mobileJson(mobileKnowledge(body.resources));
+        };
     }
     if (path.length === 2 && /^[0-9a-f-]{36}$/i.test(path[1])) {
         if (path[0] === "views" && method === "GET") return async (r) => (await import("@/app/api/views/[id]/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });
+        if (path[0] === "knowledge" && method === "GET") return async () => {
+            const res = await (await import("@/app/api/resources/route")).GET();
+            if (!res.ok) return res;
+            const body = await res.json() as { resources: LibraryResource[] };
+            const note = body.resources.find((resource) => resource.id === path[1]);
+            return note && mobileVisibleResource(note) ? mobileJson({ note: mobileNoteDetail(note) }) : mobileJson({ error: "Note not found" }, 404);
+        };
         if (path[0] === "approvals" && method === "GET") return async (r) => (await import("@/app/api/approvals/[id]/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });
         if (path[0] === "approvals" && method === "PATCH") return async (r) => (await import("@/app/api/approvals/[id]/route")).PATCH(r, { params: Promise.resolve({ id: path[1] }) });
         if (path[0] === "tasks" && method === "PATCH") return async (r) => (await import("@/app/api/tasks/[id]/route")).PATCH(r, { params: Promise.resolve({ id: path[1] }) });

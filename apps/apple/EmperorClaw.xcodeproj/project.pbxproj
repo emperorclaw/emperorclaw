@@ -95,6 +95,12 @@
 			"path" = "iPhone/HomeDashboard.swift";
 			"sourceTree" = "<group>";
 		};
+		"BFE00AFC46A16D568FFABAF4" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "iPhone/LibraryViews.swift";
+			"sourceTree" = "<group>";
+		};
 		"8B37B34B242FB344FFE0A71F" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -827,6 +833,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "9E088F045251A964F9335655";
 		};
+		"C2D55D2B4E4F807B3B7E364A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BFE00AFC46A16D568FFABAF4";
+		};
 		"AEA6E3B81E4BB0ACEB7BBFD8" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "8B37B34B242FB344FFE0A71F";
@@ -862,6 +872,7 @@
 				"E6E7515FDDBEF144E00D4288",
 				"773BD53107C50DFC3094822B",
 				"670DFDE6C3A3BB94A6D332A1",
+				"C2D55D2B4E4F807B3B7E364A",
 				"AEA6E3B81E4BB0ACEB7BBFD8",
 				"B5F6B423C031F192A6244CA0",
 				"0F330CD07D91146BC03D6603",
@@ -1214,6 +1225,7 @@
 				"AE5C370FCD3791D869306FB3",
 				"78492DAD9EAB974DA5EBE1E9",
 				"9E088F045251A964F9335655",
+				"BFE00AFC46A16D568FFABAF4",
 				"8B37B34B242FB344FFE0A71F",
 				"30D25A41EEDC2E24B272873F",
 				"D337EFD8AA828571879BA6FB",
