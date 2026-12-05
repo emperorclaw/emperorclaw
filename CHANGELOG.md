@@ -9,6 +9,12 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.14] — 2026-12-05
+
+### Changed
+
+- **iPhone Knowledge and Storage work like the Files app.** Knowledge opens folder by folder with subfolders, note counts and a breadcrumb, searches within the folder you are in, and shows each note's own type, status and tags. You can write, edit, move and delete notes and rename or delete folders. Storage shows its real folders, in icons or a list, with sorting and search; upload from Files or Photos, create folders, and open, share, rename, move or delete files (deleting asks first). The mobile API serves these through the web's existing endpoints and permissions.
+
 ## [0.42.13] — 2026-12-05
 
 ### Added
