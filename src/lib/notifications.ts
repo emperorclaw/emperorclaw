@@ -334,7 +334,9 @@ export async function notifyAgentMessage(companyId: string, message: typeof thre
         // A plain answer in your direct chat: a phone notification you can reply to.
         if (thread.type === "direct") {
             const already = new Set([...mentionOnly, ...decisionFor]);
-            const readers = (await threadHumans(companyId, thread)).filter((id) => !already.has(id));
+            // Nobody is buzzed about a reply in a chat they have open in front of them.
+            const { isViewing } = await import("@/lib/thread-presence");
+            const readers = (await threadHumans(companyId, thread)).filter((id) => !already.has(id) && !isViewing(companyId, thread.id, id));
             if (readers.length) {
                 const { pushOnlyToPhones } = await import("@/lib/mobile-push");
                 await pushOnlyToPhones(companyId, readers, {

@@ -514,6 +514,22 @@ export function AgentDirectChat({
         }, 3000);
     };
 
+    // While this chat is on screen, replies in it don't also buzz the person's phone.
+    useEffect(() => {
+        const threadId = thread?.id;
+        if (!threadId) return;
+        const report = (viewing: boolean) => void fetch("/api/chat/status", {
+            method: "POST", headers: { "Content-Type": "application/json" }, keepalive: !viewing,
+            body: JSON.stringify({ threadId, viewing }),
+        }).catch(() => {});
+        const beat = () => { if (document.visibilityState === "visible") report(true); };
+        const onVisibility = () => report(document.visibilityState === "visible");
+        beat();
+        const timer = window.setInterval(beat, 20_000);
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisibility); report(false); };
+    }, [thread?.id]);
+
     // Adaptive poll (§4.7): 1.5 s while a run is live, 3 s otherwise, a slow
     // fallback while the realtime socket is up (an invalidation of this thread
     // refetches at once), and none while the tab is hidden (it resumes at once

@@ -9,6 +9,7 @@ import { isAgentPairThread, isCompanyOwnerOrAdmin } from "@/lib/groups";
 import { companyRouteAccess } from "@/lib/company-access";
 import { canWrite } from "@/lib/role-matrix";
 import { memberMayUseAgent } from "@/lib/agent-access-server";
+import { markViewing, stopViewing } from "@/lib/thread-presence";
 
 export async function POST(req: NextRequest) {
     // Read receipts and typing are the viewer's own presence (any role);
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
     const userId = access.ctx.userId;
 
     try {
-        const { threadId, typing, markRead, executionState } = await req.json();
+        const { threadId, typing, markRead, executionState, viewing } = await req.json();
         if (!threadId) return NextResponse.json({ error: "threadId is required" }, { status: 400 });
         if (executionState !== undefined && executionState !== null && !canWrite(access.ctx.role)) {
             return NextResponse.json({ error: "Forbidden — viewers cannot change message state." }, { status: 403 });
@@ -38,6 +39,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Access denied: that conversation is private" }, { status: 403 });
         }
 
+        // The chat is open in front of this person: replies there skip their phone.
+        if (typeof viewing === "boolean" && typeof threadId === "string") {
+            if (viewing) markViewing(companyId, threadId, userId); else stopViewing(companyId, threadId, userId);
+            if (!markRead && typeof typing !== "boolean" && executionState === undefined) return NextResponse.json({ ok: true });
+        }
         let markedReadAt: Date | undefined;
         if (markRead) {
             // A pair thread is a private two-agent handoff: only owners/admins

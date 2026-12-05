@@ -9,6 +9,12 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.16] — 2026-12-05
+
+### Fixed
+
+- **No phone notification for a reply you are already reading on the web.** While an agent chat is open in a visible browser tab, the web reports it every 20 seconds; a reply in that chat then skips that person's phone. Hiding the tab or leaving the chat ends it at once, and a report counts for 45 seconds.
+
 ## [0.42.15] — 2026-12-05
 
 ### Added
