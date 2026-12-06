@@ -498,7 +498,7 @@ struct ChatScreen: View {
             if let agent = chatAgent { ToolbarItem(placement: .principal) { ChatAgentHeader(agent: agent, working: agentBusy) } }
             #endif
             #if os(iOS)
-            if let agentID, model.mayWrite, !readOnly {
+            if let agentID, model.mayWrite, !readOnly, transcript.runtime["voiceCalls"].flag || call.active {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { startCall(agentID) } label: { Image(systemName: "phone.fill") }
                         .accessibilityLabel("Call \(title)").disabled(call.active)

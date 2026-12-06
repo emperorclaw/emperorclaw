@@ -8,6 +8,8 @@ public struct ChatTranscript: Sendable, Equatable {
     public private(set) var participants: [JSONValue] = []
     public private(set) var liveRuns: [JSONValue] = []
     public private(set) var replyRuns: JSONValue = .object([:])
+    /// Direct chats: what the agent's runtime can do (`voiceCalls`, stop scope…).
+    public private(set) var runtime: JSONValue = .null
     public private(set) var hasMore = false
     public private(set) var loaded = false
     public private(set) var streaming = false
@@ -26,7 +28,7 @@ public struct ChatTranscript: Sendable, Equatable {
         if !loaded || older { hasMore = response["hasMore"].flag }
         loaded = true
         // Older pages must not replace current activity with stale information.
-        if !older { liveRuns = response["liveRuns"].items; participants = response["participants"].items }
+        if !older { liveRuns = response["liveRuns"].items; participants = response["participants"].items; runtime = response["runtime"] }
         if case .object(let old) = replyRuns, case .object(let new) = response["replyRuns"] {
             replyRuns = .object(old.merging(new) { _, new in new })
         }
