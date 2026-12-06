@@ -46,12 +46,12 @@ maybe("GET /api/chat tells the chat what Stop does and the runtime's real parall
     actAs(owner);
     const unknown = await call(GET, `/api/chat?targetAgentId=${agent.id}`);
     assert.equal(unknown.status, 200, unknown.text);
-    assert.deepEqual(unknown.json.runtime, { stopScope: "agent", maxParallelTurns: null, canStopAll: true }, "no runtime yet: agent-wide, limit unknown");
+    assert.deepEqual(unknown.json.runtime, { stopScope: "agent", maxParallelTurns: null, canStopAll: true, voiceCalls: false }, "no runtime yet: agent-wide, limit unknown");
 
     await register(rawToken, agent.id, ["hermes-agent", "thread-kill-v1", "max-parallel-turns: 3"]);
     actAs(owner);
     const modern = await call(GET, `/api/chat?targetAgentId=${agent.id}`);
-    assert.deepEqual(modern.json.runtime, { stopScope: "thread", maxParallelTurns: 3, canStopAll: true });
+    assert.deepEqual(modern.json.runtime, { stopScope: "thread", maxParallelTurns: 3, canStopAll: true, voiceCalls: false });
 
     const { GET: team } = await import("@/app/api/chat/route");
     actAs(owner);

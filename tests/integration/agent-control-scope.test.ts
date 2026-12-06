@@ -75,7 +75,7 @@ maybe("private mode: without thread-kill-v1 Kill falls back to agent-wide", asyn
     const all = await rows();
     assert.equal(stateOf(all, theirs.message!.id), "cancelled");
     assert.deepEqual(control(all)[0].runtimeControl, { action: "kill" });
-    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, killed.thread), { stopScope: "agent", maxParallelTurns: null },
+    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, killed.thread), { stopScope: "agent", maxParallelTurns: null, voiceCalls: false },
         "the chat can say this Stop stops all of the agent's chats");
 });
 
@@ -97,7 +97,7 @@ maybe("private mode: with thread-kill-v1 Kill stops only my chat, not my other c
     assert.equal(stateOf(all, main.message!.id), "queued", "my other chat keeps its queue");
     assert.equal(stateOf(all, theirs.message!.id), "queued", "another person's queue is untouched");
     assert.deepEqual(control(all), [{ threadId: second.id, runtimeControl: { action: "kill", scope: "thread" } }]);
-    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, second), { stopScope: "thread", maxParallelTurns: 2 });
+    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, second), { stopScope: "thread", maxParallelTurns: 2, voiceCalls: false });
 });
 
 maybe("private mode: an explicit agent-wide Stop stays agent-wide even with thread-kill-v1", async () => {
@@ -120,7 +120,7 @@ maybe("shared mode: Kill stays agent-wide even with thread-kill-v1", async () =>
     const killed = await requestAgentControl(companyId, userA, agent.id, "kill", "");
     assert.equal(killed.scope, "agent");
     assert.equal(stateOf(await rows(), theirs.message!.id), "cancelled");
-    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, killed.thread), { stopScope: "agent", maxParallelTurns: 2 });
+    assert.deepEqual(await chatRuntimeInfo(companyId, agent.id, killed.thread), { stopScope: "agent", maxParallelTurns: 2, voiceCalls: false });
 });
 
 maybe("shared mode: Replace keeps today's agent-wide behaviour", async () => {
