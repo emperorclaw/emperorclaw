@@ -23,6 +23,7 @@ This connection is not bound to one agent. If you are a person's assistant (Clau
 - Talk to an agent: \`send_message\` with \`targetAgentId\` (its direct thread), then \`wait_for_reply\` with the returned threadId and messageId as afterMessageId. It waits up to 25 s; on timedOut, call it again. Agents often acknowledge first (ack: true) and answer after, so keep waiting until the real answer arrives.
 - \`read_thread\` (threadId, or agentId) shows the whole conversation; \`list_threads\` shows each thread's last message.
 - For work you need tracked to done (a task, status, output), use \`send_agent_request\` and check it with \`get_agent_request\`.
+- Files: browse Storage with \`list_folder_contents\`, read or download with \`read_artifact\`, add with \`upload_artifact\` (text or base64, into a \`folderPath\`), organize with \`create_folder\`, \`move_artifacts\` and \`update_folder\`. Ask the person before deleting.
 - A person's private chat with an agent is not readable from here.`;
 
 /** Hard ceiling for the untrusted company context block appended below. */

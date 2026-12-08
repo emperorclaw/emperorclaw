@@ -9,6 +9,17 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [Unreleased]
+
+### Added
+
+- **Full file management over MCP.** Claude, ChatGPT, Codex and agents connected to Emperor's MCP server can now browse Storage (`list_folder_contents`), read and download files (`read_artifact`: text, images, or any file as a blob or base64), upload (`upload_artifact`, text or base64, straight into a folder path), edit in place (`replace_artifact`), move and rename in bulk (`move_artifacts`), delete (`delete_artifact`), and create, rename, move and delete folders (`create_folder`, `update_folder`, `delete_folder`). Before, MCP could only list files. The same scope and private-upload rules as the REST API apply, and each write is an agent action you can set to off, ask or allowed.
+
+### Fixed
+
+- **Moving a file no longer overwrites another file with the same name** in the target folder: the move is refused with the other file's id.
+- **Renaming a folder rebases the paths beneath it by prefix only**, so a folder name that repeats deeper in a path is no longer rewritten there too.
+
 ## [0.42.17] — 2026-12-06
 
 ### Added

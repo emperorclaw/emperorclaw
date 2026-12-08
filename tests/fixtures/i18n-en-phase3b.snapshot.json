@@ -422,6 +422,17 @@
         "showValue": "Show value",
         "hideValue": "Hide value"
       }
+    },
+    "actions": {
+      "catalog": {
+        "upload_artifact": "Upload files to Storage",
+        "replace_artifact": "Edit Storage files",
+        "move_artifacts": "Move and rename Storage files",
+        "delete_artifact": "Delete Storage files",
+        "create_folder": "Create Storage folders",
+        "update_folder": "Rename and move Storage folders",
+        "delete_folder": "Delete empty Storage folders"
+      }
     }
   },
   "messagingHub": {

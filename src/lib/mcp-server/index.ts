@@ -103,7 +103,7 @@ export async function buildMcpServer(companyId: string, callerAgentId?: string |
     registerTaskTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerProjectTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerKnowledgeTools(server, companyId, callerAgentId, tokenId ?? null, person);
-    registerStorageTools(server, companyId, callerAgentId);
+    registerStorageTools(server, companyId, callerAgentId, person);
     registerMessagingTools(server, companyId, callerAgentId);
     registerConversationTools(server, companyId, callerAgentId, tokenId ?? null);
     registerObjectiveTools(server, companyId, callerAgentId);

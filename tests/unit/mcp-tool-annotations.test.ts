@@ -24,7 +24,7 @@ test("every registered MCP tool has annotations, so Codex does not treat it as a
 
 test("reads are read-only and writes are not", () => {
     for (const [name, hints] of Object.entries(TOOL_ANNOTATIONS)) {
-        const isRead = /^(get|list|search|read)_/.test(name) || name === "wait_for_reply";
+        const isRead = /^(get|list|search|read|verify)_/.test(name) || name === "wait_for_reply";
         assert.equal(hints.readOnlyHint, isRead, `${name} readOnlyHint`);
         if (hints.readOnlyHint) assert.equal(hints.destructiveHint, false, `${name} is read-only yet destructive`);
     }

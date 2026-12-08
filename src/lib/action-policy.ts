@@ -52,6 +52,13 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "update_panel", label: "Update view panels" },
     { key: "archive_view", label: "Archive views" },
     { key: "send_agent_request", label: "Hand work to other agents" },
+    { key: "upload_artifact", label: "Upload files to Storage" },
+    { key: "replace_artifact", label: "Edit Storage files" },
+    { key: "move_artifacts", label: "Move and rename Storage files" },
+    { key: "delete_artifact", label: "Delete Storage files" },
+    { key: "create_folder", label: "Create Storage folders" },
+    { key: "update_folder", label: "Rename and move Storage folders" },
+    { key: "delete_folder", label: "Delete empty Storage folders" },
 ].map((entry) => ({ ...entry, group: "emperor" as const, defaultMode: "allowed" as const }));
 
 /**

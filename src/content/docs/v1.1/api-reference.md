@@ -1294,6 +1294,24 @@ Open on a Knowledge card selects the exact note. Open on a file card selects tha
 
 Native MCP tool `list_storage_files({search?, limit?})` returns `{files: [{id, title, name, contentType, sizeBytes, shareUrl}]}` (default 30, maximum 100), newest updated first. It excludes a person's private uploads unless the file is attached to a message you can read. `list_knowledge` includes `shareUrl` for Knowledge notes. Both tools are read-only.
 
+Storage is fully manageable from native MCP, so Claude, ChatGPT, Codex and agents can organize files without the REST API:
+
+| Tool | Does |
+|---|---|
+| `list_folder_contents({folderId?, folderPath?, search?, limit?})` | Subfolders and files of a folder (root when none); with only `search`, searches all of Storage. |
+| `get_artifact({artifactId})` | A file's details, folder and `shareUrl`. |
+| `read_artifact({artifactId, format?, offset?, maxChars?, maxBytes?})` | Downloads content: text in pages, PNG/JPEG/GIF/WebP as an image, other files as an embedded blob or base64 (`format: "base64"`), up to 10 MB. |
+| `verify_artifact({artifactId})` | Checks stored bytes against the recorded size and sha256. |
+| `upload_artifact({name, content? \| contentBase64?, folderId? \| folderPath?, createFolders?, ifExists?, ...})` | Uploads text or base64 into a folder; `folderPath` creates missing levels; `ifExists` is `error`, `replace` or `rename`. |
+| `replace_artifact({artifactId, content? \| contentBase64?, title?, artifactClass?, importance?, metadata?})` | Edits a file in place (same id and link). |
+| `move_artifacts({artifactIds, folderId? \| folderPath?, newName?})` | Moves up to 100 files and/or renames one; never overwrites a file at the target. |
+| `delete_artifact({artifactId, purge?})` | Removes a file; its bytes are kept for recovery unless `purge`. |
+| `create_folder({name, parentFolderId?} \| {path})` | Creates a folder or a whole path; idempotent. |
+| `update_folder({folderId, name?, parentFolderId?, projectId?, customerId?})` | Renames or moves a folder with everything inside it. |
+| `delete_folder({folderId})` | Deletes an empty folder; refuses one that still has content. |
+
+The same scope and privacy rules as the REST routes apply: files of projects/customers outside an agent's scope read as not found, a person's chat upload is readable only through a message you can read and is never changed, and nothing is written into a person's uploads folder. Each write is an agent action (Agent → Actions) that can be set to off, ask or allowed.
+
 ### Retrying guided agent and team setup
 
 `POST /api/agents/easy-setup` accepts an optional UUID `requestId` on each item in `agents`. Reuse it when retrying the same profile after a lost response. An existing matching Hermes profile is returned with `reused: true`; credentials, scope, doctrine, and the runtime are retained. Changing the requested company, name, or role under the same ID is rejected. Use the existing agent's runtime repair action when needed. Clients that omit these fields keep the existing create behavior.
