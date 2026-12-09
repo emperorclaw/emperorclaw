@@ -596,7 +596,13 @@ inside_main() {
     section "update"
     pid=$(mainpid emperor-hermes-bridge@qa)
     pid2=$(mainpid emperor-hermes-gateway@qa)
+    journalctl --user -o cat -f >"$F/journal" 2>/dev/null &
+    jpid=$!
+    fails_before=$FAIL
     check "update to 0.9.1" eh update --bundle "$bundle2"
+    kill "$jpid" 2>/dev/null || true
+    wait "$jpid" 2>/dev/null || true
+    if [ "$FAIL" -gt "$fails_before" ]; then tail -n 40 "$F/journal" | sed 's/^/    ~ /' >&2; fi
     eq "current -> 0.9.1" "$(readlink "$HOME/.hermes/emperor-bridge/current")" releases/0.9.1
     check_not "bridge restarted" test "$(mainpid emperor-hermes-bridge@qa)" = "$pid"
     eq "gateway kept (Hermes unchanged)" "$(mainpid emperor-hermes-gateway@qa)" "$pid2"
