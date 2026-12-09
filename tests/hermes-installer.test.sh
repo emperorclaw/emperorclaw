@@ -662,6 +662,16 @@ print(d["ok"], s.get("growth"), s.get("viktor"), s.get("qa"))' "$F/status-skippe
     check "growth back" eh restart-gateway --profile growth
     check "status ok again" eh status
 
+    # A unit restarted five times inside 10 s trips systemd's default start limit, and from
+    # then on every start fails with "Start request repeated too quickly" until somebody
+    # resets it by hand. update, rollback and update again in quick succession does exactly
+    # that on a real host, so the next update has to bring the bridge back instead of dying
+    # in the restart phase. This forces the state instead of waiting for a slow runner.
+    for _ in 1 2 3 4 5; do systemctl --user restart emperor-hermes-bridge@qa >/dev/null 2>&1 || true; done
+    check "update recovers a bridge that hit the start limit" eh update --bundle "$bundle" --restart-gateways
+    check "bridge@qa runs after the start limit" active emperor-hermes-bridge@qa
+    check "status ok after the start limit" eh status
+
     section "restart-gateway"
     pid=$(mainpid emperor-hermes-gateway@qa)
     mkdir -p "$HOME/.hermes/profiles/qa/emperor"
