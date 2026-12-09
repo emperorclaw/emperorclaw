@@ -809,14 +809,14 @@ pin_environment() { # install key, venv python -> records the venv in facts.json
     case "$target" in */bin/python) venv=${target%/bin/python} ;; *) return 0 ;; esac
     facts="$HERMES_ROOT/installs/$key/facts.json"
     [ -r "$facts" ] || return 0
-    python3 - "$facts" "$venv" 2>/dev/null <<'PIN' || log "  warning: could not pin $facts to $venv (wrapper falls back to the newest environment)"
+    python3 - "$facts" "$venv" 2>/dev/null <<'PIN' || log "  warning: left $facts unreadable or unwritable; could not pin it to $venv"
 import json, os, sys, tempfile
 path, venv = sys.argv[1], sys.argv[2]
 try:
     with open(path) as handle:
         facts = json.load(handle)
-except (OSError, ValueError):
-    facts = {}
+except (OSError, ValueError) as error:
+    sys.exit(3)  # never rewrite a facts.json we could not read: that would drop Hermes' keys
 if facts.get("environment") == venv:
     sys.exit(0)
 facts["environment"] = venv

@@ -111,7 +111,12 @@ eh() { "$EH" "$@"; }
 sqlite_has() { python3 -c 'import sqlite3, sys
 rows = [r[0] for r in sqlite3.connect(sys.argv[1]).execute("select id from sessions")]
 sys.exit(0 if sys.argv[2] in rows else 1)' "$1" "$2"; }
-json_get() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$1" "$2"; }
+json_get() { python3 -c '
+import json, sys
+value = json.load(open(sys.argv[1]))
+for part in sys.argv[2].split("."):
+    value = value.get(part) if isinstance(value, dict) else None
+print(value)' "$1" "$2"; }
 
 write_fakes() {
     F=$HOME/fakes
