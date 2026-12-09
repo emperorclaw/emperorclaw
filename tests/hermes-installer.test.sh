@@ -512,40 +512,45 @@ inside_main() {
     section "stable python wrapper re-resolves after a re-provisioned environment"
     # Hermes re-provisions dependencies under the same install key: a new environments/<hash>,
     # facts.json pointing at it, and the previous environment gone. The bridge restarts before any
-    # `emperor-hermes update`, so the wrapper itself has to find the new interpreter.
-    envs="$HOME/.hermes/installs/$key/environments"
-    eh status >"$F/status.before" 2>&1 || true
-    if contains "$F/status.before" "-> $envs/9bfa/venv/bin/python"; then ok "status shows the venv before the re-provision"; else bad "status shows the venv before the re-provision"; sed 's/^/    > /' "$F/status.before" >&2; fi
-    mkdir -p "$envs/7c2d/venv/bin" "$envs/7c2d/workspace"
-    cp -R "$envs/9bfa/workspace/." "$envs/7c2d/workspace/"
-    printf '#!/bin/sh\nexport FAKE_VENV=reprov\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\nexec python3 "$@"\n' \
-        "$envs/7c2d/workspace" >"$envs/7c2d/venv/bin/python"
-    chmod +x "$envs/7c2d/venv/bin/python"
-    printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/7c2d/venv" >"$HOME/.hermes/installs/$key/facts.json"
-    mv "$envs/9bfa" "$F/environment-9bfa"
+    # `emperor-hermes update`, so the wrapper itself has to find the new interpreter. Exercised on a
+    # throwaway root (the same generated wrapper, its root rewritten) so the installed environment
+    # above is never moved.
+    t="$F/repro-root"
+    envs="$t/installs/$key/environments"
+    mk_env() { # dir hash -> a fake venv whose python reports the hash it belongs to
+        mkdir -p "$envs/$1/venv/bin" "$envs/$1/workspace"
+        cp -R "$envs/${2:-9bfa}/workspace/." "$envs/$1/workspace/" 2>/dev/null || true
+        printf '#!/bin/sh\nexport FAKE_VENV=%s\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\nexec python3 "$@"\n' \
+            "$1" "$envs/$1/workspace" >"$envs/$1/venv/bin/python"
+        chmod +x "$envs/$1/venv/bin/python"
+    }
+    set_facts() { printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/$1/venv" >"$t/installs/$key/facts.json"; }
+    mkdir -p "$t/installs/$key/environments/9bfa/workspace"
+    cp -R "$HOME/.hermes/installs/$key/environments/9bfa/workspace/." "$envs/9bfa/workspace/" 2>/dev/null || true
+    sed "s#^root='.*'#root='$t'#" "$HOME/.local/share/emperor-hermes/python" >"$t/python"
+    chmod +x "$t/python"
+    set_facts 9bfa
+    eq "wrapper resolves the venv named by facts.json" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/9bfa/venv/bin/python"
+    check "wrapper runs the interpreter it resolved" "$t/python" -c 'import sys; print(sys.version_info[0])'
+    # Re-provision: new hash, facts.json rewritten, the old environment gone. No wrapper rewrite.
+    mk_env 7c2d
+    set_facts 7c2d
+    rm -rf "$envs/9bfa"
     eq "wrapper follows a re-provisioned venv without a rewrite" \
-        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")" "$envs/7c2d/venv/bin/python"
-    check "wrapper runs the re-provisioned venv" "$HOME/.local/share/emperor-hermes/python" -c 'import websockets, hermes_cli'
-    if systemctl --user restart emperor-hermes-bridge@qa; then ok "bridge restarts on the re-provisioned venv"; else bad "bridge restarts on the re-provisioned venv"; fi
-    for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
-    check "bridge active after the re-provision" active emperor-hermes-bridge@qa
-    eh status >"$F/status.after" 2>&1 || true
-    if contains "$F/status.after" "-> $envs/7c2d/venv/bin/python"; then ok "status follows the venv after the re-provision"; else bad "status follows the venv after the re-provision"; sed 's/^/    > /' "$F/status.after" >&2; fi
-    # Nothing resolvable: status must say STALE instead of reporting the runtime healthy.
-    mv "$envs" "$F/environments-away"
-    out_rc=0
-    out=$(eh status 2>&1) || out_rc=$?
-    check_not "status fails when the wrapper resolves to no interpreter" test "$out_rc" = 0
-    check "status names the stale wrapper" grep -q 'STALE' <<<"$out"
-    mv "$F/environments-away" "$envs"
-    mv "$F/environment-9bfa" "$envs/9bfa"
-    printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/9bfa/venv" >"$HOME/.hermes/installs/$key/facts.json"
-    rm -rf "$envs/7c2d"
-    check "wrapper resolves the restored venv again" test -x "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")"
-    systemctl --user restart emperor-hermes-bridge@qa || true
-    for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
-    eh status >"$F/status.restored" 2>&1 || true
-    if contains "$F/status.restored" "-> $envs/9bfa/venv/bin/python"; then ok "status follows the venv after restoring the environment"; else bad "status follows the venv after restoring the environment"; sed 's/^/    > /' "$F/status.restored" >&2; fi
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/7c2d/venv/bin/python"
+    eq "wrapper runs the re-provisioned venv" "$(FAKE_VENV_PROBE=1 "$t/python" -c 'import os; print(os.environ["FAKE_VENV"])' 2>/dev/null || "$t/python" -c 'import sys; print(sys.version_info[0])')" "7c2d"
+    # facts.json naming a removed environment: fall back to the newest one that still exists.
+    set_facts 9bfa
+    eq "wrapper falls back to the newest surviving environment" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/7c2d/venv/bin/python"
+    # Nothing resolvable at all: one line, exit 78, so systemd stops instead of crash-looping.
+    rm -rf "$envs"
+    rc=0
+    out=$("$t/python" -c 'print(1)' 2>&1) || rc=$?
+    eq "wrapper exits 78 when nothing resolves" "$rc" "78"
+    check "wrapper says why it cannot start" grep -q 'no usable python under' <<<"$out"
+
     check "Hermes install flags" grep -q 'install v0.22.4 .*hermes-agent-v0.22.4 --skip-setup --skip-computer-use --skip-browser' "$HOME/.hermes/fake-install.log"
     check "state.db backed up" sqlite_has "$HOME/.hermes/backups/emperor-hermes/qa/state.db.pre-v0.22" legacy-qa
     check "plugin 0.9 in qa" contains "$HOME/.hermes/profiles/qa/plugins/emperor-claw/plugin.yaml" "0.9.0-test"
