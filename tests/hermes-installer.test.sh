@@ -495,11 +495,43 @@ inside_main() {
     key=$(python3 -c 'import hashlib, os, sys; print(hashlib.sha256(os.path.realpath(sys.argv[1]).encode()).hexdigest()[:16])' "$HOME/.hermes/hermes-agent-v0.22.4")
     check "facts.json where Hermes keys the checkout" test -f "$HOME/.hermes/installs/$key/facts.json"
     check_not "stable python is not a symlink" test -L "$HOME/.local/share/emperor-hermes/python"
-    eq "stable python wraps the venv named by facts.json" "$(sed -n 2p "$HOME/.local/share/emperor-hermes/python")" \
-        "exec \"$HOME/.hermes/installs/$key/environments/9bfa/venv/bin/python\" \"\$@\""
+    eq "stable wrapper resolves the venv named by facts.json" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")" \
+        "$HOME/.hermes/installs/$key/environments/9bfa/venv/bin/python"
+    check_not "stable wrapper pins no environment hash of its own" \
+        grep -q 'environments/9bfa' "$HOME/.local/share/emperor-hermes/python"
     check "wrapper runs the venv (websockets importable)" "$HOME/.local/share/emperor-hermes/python" -c 'import websockets, hermes_cli'
     check "status names the venv python" bash -c "\"$EH\" status --profile qa | grep -q 'venv/bin/python'"
     check "local bin hermes untouched until finalize" cmp "$HOME/.local/bin/hermes" "$F/legacy-launcher.orig"
+
+    section "stable python wrapper re-resolves after a re-provisioned environment"
+    # Hermes re-provisions dependencies under the same install key: a new environments/<hash>,
+    # facts.json pointing at it, and the previous environment gone. The bridge restarts before any
+    # `emperor-hermes update`, so the wrapper itself has to find the new interpreter.
+    envs="$HOME/.hermes/installs/$key/environments"
+    cp -a "$envs/9bfa" "$envs/7c2d"
+    printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/7c2d/venv" >"$HOME/.hermes/installs/$key/facts.json"
+    mv "$envs/9bfa" "$F/environment-9bfa"
+    eq "wrapper follows a re-provisioned venv without a rewrite" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")" "$envs/7c2d/venv/bin/python"
+    check "wrapper runs the re-provisioned venv" "$HOME/.local/share/emperor-hermes/python" -c 'import websockets, hermes_cli'
+    if systemctl --user restart emperor-hermes-bridge@qa; then ok "bridge restarts on the re-provisioned venv"; else bad "bridge restarts on the re-provisioned venv"; fi
+    for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
+    check "bridge active after the re-provision" active emperor-hermes-bridge@qa
+    check "status ok after the re-provision" eh status
+    # Nothing resolvable: status must say STALE instead of reporting the runtime healthy.
+    mv "$envs" "$F/environments-away"
+    out_rc=0
+    out=$(eh status 2>&1) || out_rc=$?
+    check_not "status fails when the wrapper resolves to no interpreter" test "$out_rc" = 0
+    check "status names the stale wrapper" grep -q 'STALE' <<<"$out"
+    mv "$F/environments-away" "$envs"
+    printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/9bfa/venv" >"$HOME/.hermes/installs/$key/facts.json"
+    rm -rf "$envs/7c2d" "$F/environment-9bfa"
+    check "wrapper resolves the restored venv again" test -x "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")"
+    systemctl --user restart emperor-hermes-bridge@qa || true
+    for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
+    check "status ok after restoring the environment" eh status
     check "Hermes install flags" grep -q 'install v0.22.4 .*hermes-agent-v0.22.4 --skip-setup --skip-computer-use --skip-browser' "$HOME/.hermes/fake-install.log"
     check "state.db backed up" sqlite_has "$HOME/.hermes/backups/emperor-hermes/qa/state.db.pre-v0.22" legacy-qa
     check "plugin 0.9 in qa" contains "$HOME/.hermes/profiles/qa/plugins/emperor-claw/plugin.yaml" "0.9.0-test"

@@ -723,9 +723,60 @@ ensure_hermes() { # profiles (for the browser decision)
     log "  pinned: $(git -C "$HERMES_DIR" describe --tags 2>/dev/null || true) $HERMES_SHA"
 }
 
-python_target() { # the venv interpreter the stable wrapper execs ("" when none)
+python_target() { # the venv interpreter the stable wrapper resolves to ("" when it resolves to none)
     [ -f "$STABLE_PYTHON" ] || return 0
+    # Current wrappers resolve their interpreter at every start, so ask the wrapper (older pinned
+    # wrappers do not advertise the flag and are read straight out of the file).
+    if grep -q 'EMPEROR_HERMES_PRINT_TARGET' "$STABLE_PYTHON" 2>/dev/null; then
+        EMPEROR_HERMES_PRINT_TARGET=1 sh "$STABLE_PYTHON" 2>/dev/null | head -n 1
+        return 0
+    fi
     sed -n 's/^exec "\(.*\)" "\$@"$/\1/p' "$STABLE_PYTHON" | head -n 1
+}
+
+install_key_of() { # venv python -> the installs/<key> it lives under ("" outside that layout)
+    printf '%s\n' "$1" | sed -n 's#^.*/installs/\([^/][^/]*\)/environments/.*$#\1#p' | head -n 1
+}
+
+write_python_wrapper() { # venv python, install key -> $STABLE_PYTHON, atomically
+    local target=$1 key=$2 tmp
+    tmp="$STABLE_PYTHON.new.$$"
+    if [ -n "$key" ]; then
+        # The install key is stable; the environment hash under it is not. Resolving on every start
+        # means a re-provisioned venv is picked up without rewriting this file (and without an
+        # `emperor-hermes update` in between), which is what a bridge restart needs.
+        {
+            cat <<'WRAPPER_HEAD'
+#!/bin/sh
+# Stable bridge interpreter (written by emperor-hermes; do not edit).
+# Resolves the venv named by installs/<key>/facts.json on every start, falling back to the newest
+# environment under that key. EMPEROR_HERMES_PRINT_TARGET=1 prints the target instead of running it.
+WRAPPER_HEAD
+            printf "root='%s'\n" "$HERMES_ROOT"
+            printf "key='%s'\n" "$key"
+            cat <<'WRAPPER_BODY'
+facts="$root/installs/$key/facts.json"
+target=""
+if [ -r "$facts" ]; then
+    env_dir=$(sed -n 's/^[[:space:]]*"environment"[[:space:]]*:[[:space:]]*"\([^"]*\)".*$/\1/p' "$facts" | head -n 1)
+    [ -n "$env_dir" ] && target="$env_dir/bin/python"
+fi
+if [ ! -x "$target" ]; then
+    target=$(ls -1dt "$root/installs/$key"/environments/*/venv/bin/python 2>/dev/null | head -n 1)
+fi
+if [ -z "$target" ] || [ ! -x "$target" ]; then
+    printf 'emperor-hermes: no usable python under %s/installs/%s (run: emperor-hermes update)\n' "$root" "$key" >&2
+    exit 78
+fi
+if [ "${EMPEROR_HERMES_PRINT_TARGET:-0}" = 1 ]; then printf '%s\n' "$target"; exit 0; fi
+exec "$target" "$@"
+WRAPPER_BODY
+        } >"$tmp"
+    else
+        printf '#!/bin/sh\nexec "%s" "$@"\n' "$target" >"$tmp"
+    fi
+    chmod 755 "$tmp"
+    mv -f "$tmp" "$STABLE_PYTHON"
 }
 
 venv_from_facts() { # checkout -> venv python named by ~/.hermes/installs/<key>/facts.json
@@ -739,7 +790,7 @@ print(os.path.join(facts["packages"]["venv"]["environment"], "bin", "python"))' 
 }
 
 resolve_python() { # writes the stable wrapper (not a symlink: a venv is detected from the unresolved path)
-    local target tmp
+    local target
     if [ -n "${HERMES_PYTHON:-}" ]; then
         target=$HERMES_PYTHON
     else
@@ -753,11 +804,8 @@ major = int(websockets.__version__.split(".")[0])
 sys.exit(0 if major >= 13 and sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1 ||
         die "$target needs Python >= 3.11 and websockets >= 13"
     mkdir -p "$DATA_DIR"
-    tmp="$STABLE_PYTHON.new.$$"
-    printf '#!/bin/sh\nexec "%s" "$@"\n' "$target" >"$tmp"
-    chmod 755 "$tmp"
-    mv -f "$tmp" "$STABLE_PYTHON"
-    log "  bridge python: $STABLE_PYTHON (wrapper) -> $target"
+    write_python_wrapper "$target" "$(install_key_of "$target")"
+    log "  bridge python: $STABLE_PYTHON (wrapper) -> $(python_target)"
 }
 
 host_state() { env_get "$HOST_STATE" "$1"; }
@@ -1746,7 +1794,7 @@ cmd_update() {
     [ -f "$HOST_ENV" ] || die "nothing to update: run emperor-hermes install first"
     preflight 1
     load_host
-    old_py=$(python_target)
+    old_py=$(python_target || true)
     old_launcher=$(host_get HERMES_LAUNCHER)
     mapfile -t profiles < <(managed_profiles)
     # Decided before anything changes: only profiles whose units were enabled or running (and
@@ -1759,7 +1807,7 @@ cmd_update() {
     step "Hermes $HERMES_REF"
     ensure_hermes "${profiles[@]}"
     resolve_python
-    new_py=$(python_target)
+    new_py=$(python_target || true)
     step "Bridge bundle"
     install_bundle
     install_units
@@ -2065,8 +2113,13 @@ cmd_status() {
     printf 'emperor-hermes %s on %s (%s)\n' "$EMPEROR_HERMES_VERSION" "$(uname -n)" "$(uname -m)"
     printf '  hermes:   %s %s\n' "$HERMES_DIR" "$([ "$head" = "$HERMES_SHA" ] && printf '(%s, pinned)' "$HERMES_REF" || printf '(NOT at %s: %s)' "$HERMES_REF" "${head:-missing}")"
     [ "$head" = "$HERMES_SHA" ] || bad=1
-    printf '  python:   %s -> %s\n' "$STABLE_PYTHON" "$(python_target)"
-    [ -x "$STABLE_PYTHON" ] || bad=1
+    local py
+    py=$(python_target || true)
+    printf '  python:   %s -> %s\n' "$STABLE_PYTHON" "${py:-MISSING}"
+    if [ ! -x "$STABLE_PYTHON" ] || [ -z "$py" ] || [ ! -x "$py" ]; then
+        printf '  python:   STALE: the wrapper does not resolve to an executable interpreter (run: emperor-hermes update)\n'
+        bad=1
+    fi
     printf '  bridge:   %s\n' "$(bridge_version)"
     printf '  finalized: %s\n' "$( [ "$(host_state finalized)" = 1 ] && printf yes || printf no)"
     if [ -f "$HOSTD_ENV" ]; then
@@ -2193,7 +2246,7 @@ cmd_status_json() { # one JSON object on stdout; exit 1 when anything is wrong (
     if [ -n "$OPT_PROFILES" ]; then mapfile -t profiles < <(split_csv "$OPT_PROFILES"); else mapfile -t profiles < <(recorded_profiles); fi
     head=$(checkout_head "$HERMES_DIR")
     [ "$head" = "$HERMES_SHA" ] || bad=1
-    [ -x "$STABLE_PYTHON" ] || bad=1
+    { local py; py=$(python_target); [ -x "$STABLE_PYTHON" ] && [ -n "$py" ] && [ -x "$py" ]; } || bad=1
     if report_watchdogs >/dev/null; then bad=1; fi
     if [ -n "$(shared_list)" ]; then
         shared_gw=$(sc is-active emperor-hermes-gateway-shared.service 2>/dev/null || true)
