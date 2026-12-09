@@ -93,7 +93,7 @@ A token rotation takes effect on the agent's next tool call. A model key rotatio
 | --- | --- |
 | `~/.local/bin/emperor-hermes` | The installer |
 | `~/.hermes/hermes-agent-v0.22.4/` | Pinned Hermes checkout. `~/.local/bin/hermes` is only repointed by `emperor-hermes finalize` |
-| `~/.local/share/emperor-hermes/python` | Small wrapper that runs Hermes' own Python. The bridge runs on it |
+| `~/.local/share/emperor-hermes/python` | Small wrapper that runs Hermes' own Python. The bridge runs on it. It resolves `~/.hermes/installs/<key>/facts.json` on every start (newest environment under that key as fallback), so a re-provisioned environment needs no rewrite |
 | `~/.hermes/emperor-bridge/releases/<version>/`, `current` | Bridge bundles |
 | `~/.config/emperor-hermes/host.env` | Install paths for the units. Rewritten by `emperor-hermes update` |
 | `~/.config/systemd/user/emperor-hermes-*.service` | Unit templates and a daily log rotation timer |

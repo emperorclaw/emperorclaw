@@ -87,9 +87,14 @@ F=""
 ok() { PASS=$((PASS + 1)); printf '  ok   %s\n' "$*"; }
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL %s\n' "$*"; }
 check() { # description command...
-    local d=$1
+    local d=$1 out
     shift
-    if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi
+    if out=$("$@" 2>&1); then
+        ok "$d"
+    else
+        bad "$d"
+        printf '%s\n' "$out" | tail -n 10 | sed 's/^/    ! /' >&2
+    fi
 }
 check_not() {
     local d=$1
@@ -495,11 +500,57 @@ inside_main() {
     key=$(python3 -c 'import hashlib, os, sys; print(hashlib.sha256(os.path.realpath(sys.argv[1]).encode()).hexdigest()[:16])' "$HOME/.hermes/hermes-agent-v0.22.4")
     check "facts.json where Hermes keys the checkout" test -f "$HOME/.hermes/installs/$key/facts.json"
     check_not "stable python is not a symlink" test -L "$HOME/.local/share/emperor-hermes/python"
-    eq "stable python wraps the venv named by facts.json" "$(sed -n 2p "$HOME/.local/share/emperor-hermes/python")" \
-        "exec \"$HOME/.hermes/installs/$key/environments/9bfa/venv/bin/python\" \"\$@\""
+    eq "stable wrapper resolves the venv named by facts.json" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")" \
+        "$HOME/.hermes/installs/$key/environments/9bfa/venv/bin/python"
+    check_not "stable wrapper pins no environment hash of its own" \
+        grep -q 'environments/9bfa' "$HOME/.local/share/emperor-hermes/python"
     check "wrapper runs the venv (websockets importable)" "$HOME/.local/share/emperor-hermes/python" -c 'import websockets, hermes_cli'
     check "status names the venv python" bash -c "\"$EH\" status --profile qa | grep -q 'venv/bin/python'"
     check "local bin hermes untouched until finalize" cmp "$HOME/.local/bin/hermes" "$F/legacy-launcher.orig"
+
+    section "stable python wrapper re-resolves after a re-provisioned environment"
+    # Hermes re-provisions dependencies under the same install key: a new environments/<hash>,
+    # facts.json pointing at it, and the previous environment gone. The bridge restarts before any
+    # `emperor-hermes update`, so the wrapper itself has to find the new interpreter. Exercised on a
+    # throwaway root (the same generated wrapper, its root rewritten) so the installed environment
+    # above is never moved.
+    t="$F/repro-root"
+    envs="$t/installs/$key/environments"
+    mk_env() { # dir hash -> a fake venv whose python reports the hash it belongs to
+        mkdir -p "$envs/$1/venv/bin" "$envs/$1/workspace"
+        cp -R "$envs/${2:-9bfa}/workspace/." "$envs/$1/workspace/" 2>/dev/null || true
+        printf '#!/bin/sh\nexport FAKE_VENV=%s\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\nexec python3 "$@"\n' \
+            "$1" "$envs/$1/workspace" >"$envs/$1/venv/bin/python"
+        chmod +x "$envs/$1/venv/bin/python"
+    }
+    set_facts() { printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/$1/venv" >"$t/installs/$key/facts.json"; }
+    mk_env 9bfa
+    cp -R "$HOME/.hermes/installs/$key/environments/9bfa/workspace/." "$envs/9bfa/workspace/"
+    sed "s#^root='.*'#root='$t'#" "$HOME/.local/share/emperor-hermes/python" >"$t/python"
+    chmod +x "$t/python"
+    set_facts 9bfa
+    eq "wrapper resolves the venv named by facts.json" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/9bfa/venv/bin/python"
+    check "wrapper runs the interpreter it resolved" "$t/python" -c 'import sys; print(sys.version_info[0])'
+    # Re-provision: new hash, facts.json rewritten, the old environment gone. No wrapper rewrite.
+    mk_env 7c2d
+    set_facts 7c2d
+    rm -rf "$envs/9bfa"
+    eq "wrapper follows a re-provisioned venv without a rewrite" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/7c2d/venv/bin/python"
+    eq "wrapper runs the re-provisioned venv" "$(FAKE_VENV_PROBE=1 "$t/python" -c 'import os; print(os.environ["FAKE_VENV"])' 2>/dev/null || "$t/python" -c 'import sys; print(sys.version_info[0])')" "7c2d"
+    # facts.json naming a removed environment: fall back to the newest one that still exists.
+    set_facts 9bfa
+    eq "wrapper falls back to the newest surviving environment" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/7c2d/venv/bin/python"
+    # Nothing resolvable at all: one line, exit 78, so systemd stops instead of crash-looping.
+    rm -rf "$envs"
+    rc=0
+    out=$("$t/python" -c 'print(1)' 2>&1) || rc=$?
+    eq "wrapper exits 78 when nothing resolves" "$rc" "78"
+    check "wrapper says why it cannot start" grep -q 'no usable python under' <<<"$out"
+
     check "Hermes install flags" grep -q 'install v0.22.4 .*hermes-agent-v0.22.4 --skip-setup --skip-computer-use --skip-browser' "$HOME/.hermes/fake-install.log"
     check "state.db backed up" sqlite_has "$HOME/.hermes/backups/emperor-hermes/qa/state.db.pre-v0.22" legacy-qa
     check "plugin 0.9 in qa" contains "$HOME/.hermes/profiles/qa/plugins/emperor-claw/plugin.yaml" "0.9.0-test"
@@ -550,7 +601,13 @@ inside_main() {
     section "update"
     pid=$(mainpid emperor-hermes-bridge@qa)
     pid2=$(mainpid emperor-hermes-gateway@qa)
+    journalctl --user -o cat -f >"$F/journal" 2>/dev/null &
+    jpid=$!
+    fails_before=$FAIL
     check "update to 0.9.1" eh update --bundle "$bundle2"
+    kill "$jpid" 2>/dev/null || true
+    wait "$jpid" 2>/dev/null || true
+    if [ "$FAIL" -gt "$fails_before" ]; then tail -n 40 "$F/journal" | sed 's/^/    ~ /' >&2; fi
     eq "current -> 0.9.1" "$(readlink "$HOME/.hermes/emperor-bridge/current")" releases/0.9.1
     check_not "bridge restarted" test "$(mainpid emperor-hermes-bridge@qa)" = "$pid"
     eq "gateway kept (Hermes unchanged)" "$(mainpid emperor-hermes-gateway@qa)" "$pid2"
@@ -565,6 +622,10 @@ inside_main() {
     sed -i '/^EMPEROR_CLAW_API_TOKEN=/d' "$HOME/.hermes/profiles/viktor/.env"
     pid=$(mainpid emperor-hermes-bridge@viktor)
     check "update --restart-gateways" eh update --bundle "$bundle" --restart-gateways
+    if ! active emperor-hermes-bridge@qa; then
+        systemctl --user show -p ExecStart -p ExecMainStatus emperor-hermes-bridge@qa | sed 's/^/    ~ /' >&2
+        journalctl --user -u emperor-hermes-bridge@qa -n 25 --no-pager | sed 's/^/    ~ /' >&2
+    fi
     check_not "disabled gateway@growth not started" active emperor-hermes-gateway@growth
     check_not "disabled bridge@growth not started" active emperor-hermes-bridge@growth
     check_not "bridge@growth still disabled" enabled emperor-hermes-bridge@growth
