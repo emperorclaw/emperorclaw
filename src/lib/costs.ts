@@ -58,6 +58,9 @@ export type CostPrice = {
     model: string;
     inputCentsPer1M: number;
     outputCentsPer1M: number;
+    /** Null/absent = no cache tariff: cached tokens are priced at the input rate. */
+    cacheReadCentsPer1M?: number | null;
+    cacheWriteCentsPer1M?: number | null;
 };
 
 /**
@@ -92,7 +95,13 @@ export function priceFact(fact: CostFact, prices: CostPrice[]): { basis: CostBas
         if (fact.inputTokens + fact.outputTokens === 0) return { basis: "reported", costCents: 0 };
         return { basis: "unpriced", costCents: 0 };
     }
-    const costCents = (fact.inputTokens * price.inputCentsPer1M + fact.outputTokens * price.outputCentsPer1M) / 1_000_000;
+    // Cache reads are a subset of inputTokens: price them at the cache tariff, the
+    // rest as fresh input (meter v2, BB52F596).
+    const cacheRead = Math.min(Math.max(0, fact.cacheReadTokens), Math.max(0, fact.inputTokens));
+    const freshInput = Math.max(0, fact.inputTokens) - cacheRead;
+    const cacheRate = price.cacheReadCentsPer1M ?? price.inputCentsPer1M;
+    const costCents = (freshInput * price.inputCentsPer1M + cacheRead * cacheRate
+        + fact.outputTokens * price.outputCentsPer1M) / 1_000_000;
     return { basis: "estimated", costCents };
 }
 

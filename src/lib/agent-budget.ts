@@ -2,7 +2,8 @@ import { and, eq, isNull, inArray } from "drizzle-orm";
 import { pricingModelRefs } from "@/lib/pricing-model-refs";
 import { db } from "@/db";
 import { agents, llmPricing } from "@/db/schema";
-import { nextBudgetStatus, type BudgetStatus } from "@/lib/billing";
+import { nextBudgetStatus, METER_VERSION, type BudgetStatus } from "@/lib/billing";
+import { reconcileFromLedger, sumReportedCostCents } from "@/lib/monthly-cost-reconcile";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -45,21 +46,53 @@ export async function readAgentBudget(companyId: string, agentId: string) {
         const agent = await lockAgentBudget(tx, companyId, agentId);
         if (!agent) return null;
         const pricing = agent.llmModel ? await lookupUsagePricing(tx, agent.llmModel) : null;
-        const budgetStatus = nextBudgetStatus({
-            spentCents: agent.monthlyCostCents,
+        let monthlyCostCents = agent.monthlyCostCents;
+        let budgetStatus = nextBudgetStatus({
+            spentCents: monthlyCostCents,
             budgetCents: agent.monthlyBudgetCents ?? 0,
             current: agent.budgetStatus as BudgetStatus,
         });
-        if (budgetStatus !== agent.budgetStatus) {
+        // A pause stamped by an older meter is a metering error, not a spend: recompute
+        // the month from the runtime's own cost ledger before blocking the agent again.
+        const fromOlderMeter = agent.budgetStatus === "paused"
+            && (agent.budgetPausedMeterVersion ?? 1) < METER_VERSION;
+        if (fromOlderMeter) {
+            const reported = await sumReportedCostCents(tx, agentId);
+            const reconciled = reconcileFromLedger({
+                reported,
+                budgetCents: agent.monthlyBudgetCents ?? 0,
+                currentStatus: agent.budgetStatus as BudgetStatus,
+                pausedMeterVersion: agent.budgetPausedMeterVersion ?? 1,
+            });
+            if (reconciled) {
+                monthlyCostCents = reconciled.monthlyCostCents;
+                budgetStatus = reconciled.budgetStatus;
+                await tx.update(agents).set({
+                    monthlyCostCents, budgetStatus,
+                    budgetPausedMeterVersion: budgetStatus === "paused" ? METER_VERSION : null,
+                }).where(eq(agents.id, agentId));
+                console.info(`budget reconcile ${agentId}: ledger ${reconciled.runs} runs -> ` +
+                    `${monthlyCostCents}c, status ${budgetStatus} (was paused by meter v${agent.budgetPausedMeterVersion ?? 1})`);
+            } else {
+                // Nothing reported to reconcile against: keep the pause, but stamp it so
+                // it reads as seen by the current meter instead of a metering error.
+                await tx.update(agents).set({ budgetPausedMeterVersion: METER_VERSION })
+                    .where(eq(agents.id, agentId));
+            }
+        } else if (budgetStatus !== agent.budgetStatus) {
             await tx.update(agents).set({ budgetStatus }).where(eq(agents.id, agentId));
         }
         // Return only the fields needed by runtime guards, never credentials.
         return {
             id: agent.id, monthlyBudgetCents: agent.monthlyBudgetCents ?? 0,
-            monthlyCostCents: agent.monthlyCostCents, monthlyTokenUsage: agent.monthlyTokenUsage,
+            monthlyCostCents, monthlyTokenUsage: agent.monthlyTokenUsage,
             lastResetMonth: agent.lastResetMonth, budgetStatus,
             executionAllowed: budgetStatus !== "paused" && ((agent.monthlyBudgetCents ?? 0) <= 0 || Boolean(pricing)),
-            budgetBlockReason: budgetStatus === "paused" ? "Budget exhausted" :
+            budgetBlockReason: budgetStatus === "paused"
+                ? ((fromOlderMeter || agent.budgetPausedMeterVersion === METER_VERSION)
+                    ? "Budget exhausted (meter v2: month recomputed from the runtime cost ledger)"
+                    : "Budget exhausted")
+                :
                 (agent.monthlyBudgetCents ?? 0) > 0 && !pricing ? "Active model pricing required for capped agents" : null,
         };
     });

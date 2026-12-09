@@ -198,3 +198,20 @@ test("money formatting never shows sub-cent spend as zero", () => {
     assert.equal(formatUsd(0.4), "<$0.01");
     assert.equal(formatUsd(123456), "$1,234.56");
 });
+
+test("estimated cost prices prompt-cache reads at the cache tariff, not as fresh input", () => {
+    const withCache: CostPrice[] = [
+        { provider: "deepseek", model: "deepseek-chat", inputCentsPer1M: 27, outputCentsPer1M: 110, cacheReadCentsPer1M: 3 },
+    ];
+    const priced = priceFact(fact({ hint: "estimated", reportedCents: 0, inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 900_000 }), withCache);
+    assert.equal(priced.basis, "estimated");
+    // 100k fresh at 27c + 900k cached at 3c, not 1M at 27c
+    assert.equal(priced.costCents, (100_000 * 27 + 900_000 * 3) / 1_000_000);
+    const noTariff = priceFact(fact({ hint: "estimated", reportedCents: 0, inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 900_000 }), PRICES);
+    assert.equal(noTariff.costCents, 27, "no cache tariff keeps the conservative input-rate price");
+});
+
+test("a run without cache reads prices the same as before the meter change", () => {
+    const unchanged = priceFact(fact({ hint: "estimated", reportedCents: 0, inputTokens: 200_000, outputTokens: 10_000, cacheReadTokens: 0 }), PRICES);
+    assert.equal(unchanged.costCents, (200_000 * 27 + 10_000 * 110) / 1_000_000);
+});
