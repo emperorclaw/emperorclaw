@@ -625,6 +625,18 @@ inside_main() {
     if ! active emperor-hermes-bridge@qa; then
         systemctl --user show -p ExecStart -p ExecMainStatus emperor-hermes-bridge@qa | sed 's/^/    ~ /' >&2
         journalctl --user -u emperor-hermes-bridge@qa -n 25 --no-pager | sed 's/^/    ~ /' >&2
+        if [ -f "$HOME/.config/emperor-hermes/host.env" ]; then
+            sed 's/^/    ~ host.env: /' "$HOME/.config/emperor-hermes/host.env" >&2
+        fi
+        if [ -f "$HOME/.hermes/profiles/qa/bridge.log" ]; then
+            tail -n 20 "$HOME/.hermes/profiles/qa/bridge.log" | sed 's/^/    ~ bridge.log: /' >&2
+        fi
+        for d in "$HOME"/.hermes/installs/*/environments/*/; do
+            if [ -d "$d" ]; then printf '    ~ env: %s\n' "${d%/}" >&2; fi
+        done
+        for f in "$HOME"/.hermes/installs/*/facts.json; do
+            if [ -f "$f" ]; then grep -o '"environment"[^,]*' "$f" | sed 's/^/    ~ facts: /' >&2; fi
+        done
     fi
     check_not "disabled gateway@growth not started" active emperor-hermes-gateway@growth
     check_not "disabled bridge@growth not started" active emperor-hermes-bridge@growth
@@ -649,6 +661,16 @@ print(d["ok"], s.get("growth"), s.get("viktor"), s.get("qa"))' "$F/status-skippe
     systemctl --user enable --now emperor-hermes-gateway@growth.service emperor-hermes-bridge@growth.service >/dev/null 2>&1
     check "growth back" eh restart-gateway --profile growth
     check "status ok again" eh status
+
+    # A unit restarted five times inside 10 s trips systemd's default start limit, and from
+    # then on every start fails with "Start request repeated too quickly" until somebody
+    # resets it by hand. update, rollback and update again in quick succession does exactly
+    # that on a real host, so the next update has to bring the bridge back instead of dying
+    # in the restart phase. This forces the state instead of waiting for a slow runner.
+    for _ in 1 2 3 4 5; do systemctl --user restart emperor-hermes-bridge@qa >/dev/null 2>&1 || true; done
+    check "update recovers a bridge that hit the start limit" eh update --bundle "$bundle" --restart-gateways
+    check "bridge@qa runs after the start limit" active emperor-hermes-bridge@qa
+    check "status ok after the start limit" eh status
 
     section "restart-gateway"
     pid=$(mainpid emperor-hermes-gateway@qa)
