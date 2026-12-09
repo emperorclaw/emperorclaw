@@ -117,6 +117,8 @@ export async function loadCostPrices(): Promise<CostPrice[]> {
     const rows = await db.select({
         provider: llmPricing.provider, model: llmPricing.model,
         inputCentsPer1M: llmPricing.inputPricePer1k, outputCentsPer1M: llmPricing.outputPricePer1k,
+        cacheReadCentsPer1M: llmPricing.cacheReadPricePer1k,
+        cacheWriteCentsPer1M: llmPricing.cacheWritePricePer1k,
     }).from(llmPricing).where(eq(llmPricing.active, true));
     return rows;
 }

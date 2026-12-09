@@ -7,6 +7,14 @@
 export type BudgetStatus = "active" | "warning" | "paused";
 
 /**
+ * Version of the usage meter. v1 billed prompt-cache reads at the fresh-input
+ * rate because it never received them; v2 takes them as a separate count and
+ * prices them at the cache tariff. A pause stamped with an older version is a
+ * metering error and is recomputed from the ledger on the next preflight.
+ */
+export const METER_VERSION = 2;
+
+/**
  * Split a legacy total token count into input/output using an 80/20 estimate.
  * Used when a caller reports only `tokensUsed` without an input/output split.
  */
@@ -29,12 +37,63 @@ export function priceUsageCents(args: {
     outputTokens: number;
     inputCentsPer1M: number;
     outputCentsPer1M: number;
+    /** Prompt-cache reads: a subset of inputTokens, never charged as fresh input. */
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+    cacheReadCentsPer1M?: number | null;
+    cacheWriteCentsPer1M?: number | null;
 }): number {
     const inputTokens = Math.max(0, args.inputTokens || 0);
     const outputTokens = Math.max(0, args.outputTokens || 0);
     const inputCentsPer1M = Math.max(0, args.inputCentsPer1M || 0);
     const outputCentsPer1M = Math.max(0, args.outputCentsPer1M || 0);
-    return (inputTokens * inputCentsPer1M + outputTokens * outputCentsPer1M) / 1_000_000;
+    const cacheReadTokens = Math.min(inputTokens, Math.max(0, args.cacheReadTokens || 0));
+    const cacheWriteTokens = Math.min(inputTokens - cacheReadTokens, Math.max(0, args.cacheWriteTokens || 0));
+    const freshInputTokens = inputTokens - cacheReadTokens - cacheWriteTokens;
+    // No cache tariff on the row: price the cached share at the input rate, which
+    // is what the fallback means and why the caller also records cachePricing.
+    const cacheReadCentsPer1M = args.cacheReadCentsPer1M ?? inputCentsPer1M;
+    const cacheWriteCentsPer1M = args.cacheWriteCentsPer1M ?? inputCentsPer1M;
+    return (freshInputTokens * inputCentsPer1M
+        + cacheReadTokens * cacheReadCentsPer1M
+        + cacheWriteTokens * cacheWriteCentsPer1M
+        + outputTokens * outputCentsPer1M) / 1_000_000;
+}
+
+/** Whether cached prompt tokens were priced at their own tariff or the input rate. */
+export function cachePricingSource(args: {
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+    cacheReadCentsPer1M?: number | null;
+    cacheWriteCentsPer1M?: number | null;
+}): "none" | "configured" | "input-rate-fallback" {
+    const cached = (args.cacheReadTokens || 0) + (args.cacheWriteTokens || 0);
+    if (cached <= 0) return "none";
+    const readConfigured = args.cacheReadCentsPer1M !== null && args.cacheReadCentsPer1M !== undefined
+        && (args.cacheReadTokens || 0) > 0;
+    const writeConfigured = args.cacheWriteCentsPer1M !== null && args.cacheWriteCentsPer1M !== undefined
+        && (args.cacheWriteTokens || 0) > 0;
+    const readMissing = (args.cacheReadTokens || 0) > 0 && !readConfigured;
+    const writeMissing = (args.cacheWriteTokens || 0) > 0 && !writeConfigured;
+    return readMissing || writeMissing ? "input-rate-fallback" : "configured";
+}
+
+/**
+ * Status for a spend recomputed from the ledger. Unlike nextBudgetStatus this is
+ * not monotonic: a pause produced by an older meter must be able to clear once
+ * the corrected figure is in. Only call it for a pause whose meter version is
+ * older than METER_VERSION (or for a fresh reconciliation of the current month).
+ */
+export function statusForRecomputedSpend(args: {
+    spentCents: number;
+    budgetCents: number;
+}): BudgetStatus {
+    const budgetCents = args.budgetCents || 0;
+    if (budgetCents <= 0) return "active";
+    const pct = Math.max(0, args.spentCents || 0) / budgetCents;
+    if (pct >= 1.0) return "paused";
+    if (pct >= 0.8) return "warning";
+    return "active";
 }
 
 /**

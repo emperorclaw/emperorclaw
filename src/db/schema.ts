@@ -366,6 +366,8 @@ export const agents = pgTable("agents", {
     monthlyCostCents: doublePrecision("monthly_cost_cents").default(0).notNull(), // calculated spend in cents
     lastResetMonth: text("last_reset_month"), // "2026-07" — resets counters when month changes
     budgetStatus: text("budget_status").default("active").notNull(), // active | warning | paused
+    /** Meter version in force when the budget paused this agent (null = paused by a person). */
+    budgetPausedMeterVersion: integer("budget_paused_meter_version"),
     status: text("status").notNull().default('offline'),
     lastSeenAt: timestamp("last_seen_at"),
     currentLoad: integer("current_load").default(0).notNull(),
@@ -393,6 +395,11 @@ export const llmPricing = pgTable("llm_pricing", {
     label: text("label").notNull(),       // human-friendly name
     inputPricePer1k: integer("input_price_per_1k").notNull(),   // cents per 1M input tokens (14 = $0.14/1M)
     outputPricePer1k: integer("output_price_per_1k").notNull(), // cents per 1M output tokens
+    // Cents per 1M prompt-cache tokens. Null = no cache tariff configured for this
+    // row, so the meter prices cached tokens at the input rate and records that it
+    // did (never silently, never as fresh input).
+    cacheReadPricePer1k: integer("cache_read_price_per_1k"),
+    cacheWritePricePer1k: integer("cache_write_price_per_1k"),
     active: boolean("active").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => [
@@ -406,6 +413,12 @@ export const tokenUsageLog = pgTable("token_usage_log", {
     model: text("model").notNull(),           // which model was used
     inputTokens: integer("input_tokens").default(0).notNull(),
     outputTokens: integer("output_tokens").default(0).notNull(),
+    // Prompt-cache reads are recorded apart from the prompt total in input_tokens,
+    // so they are never billed at the fresh-input rate (meter v2, migration 0095).
+    cacheReadTokens: integer("cache_read_tokens").default(0).notNull(),
+    cacheWriteTokens: integer("cache_write_tokens").default(0).notNull(),
+    /** Meter version that produced cost_cents: 1 = cache reads billed as fresh input. */
+    meterVersion: integer("meter_version").default(2).notNull(),
     costCents: doublePrecision("cost_cents").default(0).notNull(), // calculated cost in cents
     reportedAt: timestamp("reported_at").defaultNow().notNull(),
 }, (t) => [
