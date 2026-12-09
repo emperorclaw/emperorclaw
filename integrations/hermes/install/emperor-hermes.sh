@@ -182,7 +182,15 @@ EOF
 # ── small helpers ───────────────────────────────────────────────────────────────────────────
 
 have() { command -v "$1" >/dev/null 2>&1; }
-sc() { systemctl --user "$@"; }
+sc() {
+    # systemd keeps a per-unit start limit (default: 5 starts in 10 s). Re-running
+    # `emperor-hermes update`, a rollback right after it, or any script that restarts a
+    # bridge a few times in a row trips it, and from then on every start fails with
+    # "Start request repeated too quickly" until someone resets the unit by hand.
+    # Clear the counter before a restart so the restart is the only thing that decides.
+    if [ "${1:-}" = restart ]; then systemctl --user reset-failed "${2:-}" 2>/dev/null || true; fi
+    systemctl --user "$@"
+}
 unit_active() { systemctl --user is-active --quiet "$1" 2>/dev/null; }
 unit_enabled() { systemctl --user is-enabled --quiet "$1" 2>/dev/null; }
 unit_truly_enabled() { # unit -> 0 only when is-enabled reports a real "enabled" (static/indirect/generated/transient do not count)
