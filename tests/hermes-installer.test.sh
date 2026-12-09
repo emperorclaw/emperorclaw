@@ -509,7 +509,11 @@ inside_main() {
     # facts.json pointing at it, and the previous environment gone. The bridge restarts before any
     # `emperor-hermes update`, so the wrapper itself has to find the new interpreter.
     envs="$HOME/.hermes/installs/$key/environments"
-    cp -a "$envs/9bfa" "$envs/7c2d"
+    mkdir -p "$envs/7c2d/venv/bin" "$envs/7c2d/workspace"
+    cp -R "$envs/9bfa/workspace/." "$envs/7c2d/workspace/"
+    printf '#!/bin/sh\nexport FAKE_VENV=reprov\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\nexec python3 "$@"\n' \
+        "$envs/7c2d/workspace" >"$envs/7c2d/venv/bin/python"
+    chmod +x "$envs/7c2d/venv/bin/python"
     printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/7c2d/venv" >"$HOME/.hermes/installs/$key/facts.json"
     mv "$envs/9bfa" "$F/environment-9bfa"
     eq "wrapper follows a re-provisioned venv without a rewrite" \
@@ -526,8 +530,9 @@ inside_main() {
     check_not "status fails when the wrapper resolves to no interpreter" test "$out_rc" = 0
     check "status names the stale wrapper" grep -q 'STALE' <<<"$out"
     mv "$F/environments-away" "$envs"
+    mv "$F/environment-9bfa" "$envs/9bfa"
     printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/9bfa/venv" >"$HOME/.hermes/installs/$key/facts.json"
-    rm -rf "$envs/7c2d" "$F/environment-9bfa"
+    rm -rf "$envs/7c2d"
     check "wrapper resolves the restored venv again" test -x "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")"
     systemctl --user restart emperor-hermes-bridge@qa || true
     for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
