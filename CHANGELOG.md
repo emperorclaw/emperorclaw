@@ -9,6 +9,16 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.19] — 2026-12-09
+
+### Fixed
+
+- **The Hermes installer survives a re-provisioned environment.** `emperor-hermes.sh` now writes the bridge interpreter as a small wrapper that reads `installs/<key>/facts.json` on every start and falls back to the newest `environments/*/venv/bin/python` under that key, instead of pinning one `environments/<hash>/venv/bin/python`. When Hermes re-provisioned the environment behind the same install key, the old pinned wrapper pointed at a directory that no longer existed, the bridge failed to restart, and `emperor-hermes status` still reported the runtime as healthy. `status` now reports such a wrapper as `STALE`, and `EMPEROR_HERMES_PRINT_TARGET=1` prints the interpreter it resolves.
+
+### Changed
+
+- **Bridge 0.42.19 carries no protocol change.** The number moves only so the release publishes the installer: `emperor-hermes.sh` and the bridge bundle are attached to a `v*` tag only when the tag equals the bridge version, so an installer-only fix cannot ship under an app-only tag.
+
 ## [0.42.18] — 2026-12-08
 
 ### Added
