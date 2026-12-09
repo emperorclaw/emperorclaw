@@ -625,7 +625,13 @@ def s_restart_unknown(entry: dict) -> None:
     key = uuid.uuid4().hex[:8]
     msg = inject(p.agent_id, f"[[hangonce:{key}]] retry me")
     wait_for(lambda: "turn.started" in kinds(events_of(run_for(msg["id"]))), 30, "turn.started")
-    time.sleep(1)
+    # Kill while the model call is provably in flight. Sleeping a fixed second racing the runner was
+    # how this scenario failed on loaded machines: the kill landed before the gateway had issued the
+    # request, so the never-hung KEY stayed armed and the *retry* took the 120 s hang instead of
+    # answering - the reply then never arrived inside the 90 s budget.
+    wait_for(lambda: any(r.get("decision") == f"hangonce:{key}:hang" for r in read_jsonl(FAKE_LLM_LOG)),
+             30, "the hung model call before the kill")
+    time.sleep(0.2)
     gw.stop(signal.SIGKILL)
     gw.start()
     reps = wait_for(lambda: final_replies_to(msg["id"]), 90, "reply after the automatic retry")
