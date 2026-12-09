@@ -625,7 +625,13 @@ def s_restart_unknown(entry: dict) -> None:
     key = uuid.uuid4().hex[:8]
     msg = inject(p.agent_id, f"[[hangonce:{key}]] retry me")
     wait_for(lambda: "turn.started" in kinds(events_of(run_for(msg["id"]))), 30, "turn.started")
-    time.sleep(1)
+    # Kill while the model call is provably in flight. Sleeping a fixed second racing the runner was
+    # how this scenario failed on loaded machines: the kill landed before the gateway had issued the
+    # request, so the never-hung KEY stayed armed and the *retry* took the 120 s hang instead of
+    # answering - the reply then never arrived inside the 90 s budget.
+    wait_for(lambda: any(r.get("decision") == f"hangonce:{key}:hang" for r in read_jsonl(FAKE_LLM_LOG)),
+             30, "the hung model call before the kill")
+    time.sleep(0.2)
     gw.stop(signal.SIGKILL)
     gw.start()
     reps = wait_for(lambda: final_replies_to(msg["id"]), 90, "reply after the automatic retry")
@@ -696,8 +702,18 @@ def s_compaction(entry: dict) -> None:
     r = turn(p, "trigger compaction", thread)
     t_reply = r["replies"][0]["t"]
     aux = wait_for(lambda: [x for x in llm_rows_since(n0) if x.get("kind") == "aux"], 30, "compression aux call")
-    st = state()
-    comp = [e for evs in st["events"].values() for e in evs if str(e.get("kind", "")).startswith("compaction.")]
+
+    def compaction_events() -> list:
+        return [e for evs in state()["events"].values() for e in evs if str(e.get("kind", "")).startswith("compaction.")]
+
+    # The aux call is written when the summary request starts; compaction.end only lands when the
+    # compress returns, so sampling the events once here raced it (start seen, end not yet emitted).
+    def compaction_closed_after_reply() -> list:
+        evs = compaction_events()
+        ended = [e for e in evs if e.get("kind") == "compaction.end" and str(e.get("ts", "")) >= t_reply]
+        return evs if ended and "compaction.start" in kinds(evs) else None
+
+    comp = wait_for(compaction_closed_after_reply, 30, "compaction.start and a compaction.end after the reply")
     entry["evidence"].update(compaction_events=comp, reply_at=t_reply)
     check(entry, aux, "compress ran after the reply (aux summary call)")
     check(entry, {"compaction.start", "compaction.end"} <= set(kinds(comp)), "compaction.start/end events")

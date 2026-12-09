@@ -4,19 +4,29 @@ Called by the runtime after a reply was delivered. Runs `session.mutate operatio
 with fresh `expected_revision`/`expected_generation` from a maintenance-socket resume, timeout
 660 s. A turn submitted meanwhile queues inside Hermes and runs right after (S-17), so the thread
 queue is not held. `session_busy` is retried after the next settle, at most 3 times.
+
+`revision_conflict`/`stale_generation` is *not* a busy thread: the reply's commit can land between
+the resume and the mutate, so the snapshot the compress was fenced against is one revision behind.
+That is retried inline, re-resuming for a fresh snapshot (a few hundred ms is enough — measured on
+the contract stacks), before the compaction is deferred to the next settle.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from .events import EventMapper
 from .gateway.sessions import SessionManager
 from .interfaces import (CompactionConfig, EventSinkPort, GatewayLinkPort, GatewayUnavailable, RpcError,
                          RpcTimeout, ThreadSession)
+
+
+_STALE_SNAPSHOT = ("revision_conflict", "stale_generation")
+_RETRIABLE = ("session_busy", *_STALE_SNAPSHOT)
 
 
 @dataclass(frozen=True)
@@ -33,7 +43,8 @@ class CompactionResult:
 class Compactor:
     def __init__(self, link: GatewayLinkPort, sessions: SessionManager, sink: Optional[EventSinkPort], *,
                  is_busy: Callable[[str], bool], config: CompactionConfig = CompactionConfig(),
-                 logger: Optional[logging.Logger] = None, clock: Callable[[], float] = time.monotonic) -> None:
+                 logger: Optional[logging.Logger] = None, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], Any] = asyncio.sleep) -> None:
         self._link = link
         self._sessions = sessions
         self._sink = sink
@@ -41,6 +52,7 @@ class Compactor:
         self._config = config
         self._log = logger or logging.getLogger("emperor_bridge.compaction")
         self._clock = clock
+        self._sleep = sleep
         self._busy_retries: dict[str, int] = {}
         self._running: set[str] = set()
         self.compactions: dict[str, int] = {}
@@ -81,22 +93,38 @@ class Compactor:
         before = context_used if context_used is not None else session.context_used
         mapper = EventMapper(clock=self._clock)
         started = self._clock()
+        attempt = 0
         try:
-            snapshot = await self._sessions.attach_maintenance(session)
-            if snapshot.get("running") or snapshot.get("pending"):
-                return self._note_busy(thread_id)
-            self._emit(run_id, mapper.bridge_event("compaction.start", data={"before": before}))
-            result = await self._link.maintenance.call("session.mutate", {
-                "session_id": session.session_id, "request_id": f"compress-{uuid.uuid4()}",
-                "expected_revision": int(snapshot.get("revision") or 0),
-                "expected_generation": int(snapshot.get("execution_generation") or 0),
-                "operation": "compress", "payload": {"partial": True, "keep_last": self._config.keep_last}},
-                timeout=self._config.timeout_s)
+            while True:
+                attempt += 1
+                snapshot = await self._sessions.attach_maintenance(session)
+                if snapshot.get("running") or snapshot.get("pending"):
+                    return self._note_busy(thread_id)
+                if attempt == 1:
+                    self._emit(run_id, mapper.bridge_event("compaction.start", data={"before": before}))
+                try:
+                    result = await self._link.maintenance.call("session.mutate", {
+                        "session_id": session.session_id, "request_id": f"compress-{uuid.uuid4()}",
+                        "expected_revision": int(snapshot.get("revision") or 0),
+                        "expected_generation": int(snapshot.get("execution_generation") or 0),
+                        "operation": "compress",
+                        "payload": {"partial": True, "keep_last": self._config.keep_last}},
+                        timeout=self._config.timeout_s)
+                except RpcError as exc:
+                    if exc.reason in _STALE_SNAPSHOT and attempt <= self._config.max_stale_retries:
+                        # The reply's commit landed after the resume: re-resume and try the same
+                        # compress against the fresh fence instead of waiting for another turn.
+                        self._log.info("compaction of %s stale snapshot (%s), retry %d/%d", thread_id, exc.reason,
+                                       attempt, self._config.max_stale_retries)
+                        await self._sleep(self._config.retry_backoff_s * attempt)
+                        continue
+                    if exc.reason in _RETRIABLE:
+                        self._emit(run_id, mapper.bridge_event("compaction.end", status="interrupted",
+                                                                summary=exc.reason, data={"before": before}))
+                        return self._note_busy(thread_id)
+                    raise
+                break
         except RpcError as exc:
-            if exc.reason in ("session_busy", "revision_conflict", "stale_generation"):
-                self._emit(run_id, mapper.bridge_event("compaction.end", status="interrupted", summary=exc.reason,
-                                                        data={"before": before}))
-                return self._note_busy(thread_id)
             return self._failed(session, run_id, mapper, before, started, str(exc))
         except (GatewayUnavailable, RpcTimeout) as exc:
             return self._failed(session, run_id, mapper, before, started, str(exc))

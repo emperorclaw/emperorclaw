@@ -545,6 +545,10 @@ class CompactionConfig:
     keep_last: int = 6
     timeout_s: float = 660.0
     max_busy_retries: int = 3
+    # A compress fenced against a snapshot the reply's own commit moved past is retried inline with
+    # a fresh resume, this many extra attempts, backing off this many seconds per attempt.
+    max_stale_retries: int = 2
+    retry_backoff_s: float = 0.4
 
 
 @dataclass(frozen=True)

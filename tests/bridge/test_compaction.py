@@ -118,6 +118,48 @@ class CompactorTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.compactor.maybe_compact(self.session, run_id="r")).status, "busy")
         self.assertEqual((await self.compactor.maybe_compact(self.session, run_id="r")).status, "compressed")
 
+    async def test_revision_conflict_resumes_for_a_fresh_snapshot(self) -> None:
+        """The reply's own commit can land between the resume and the mutate: re-resume, don't wait a turn."""
+        self.link.maintenance.answers["session.resume"] = [
+            {"revision": 4, "execution_generation": 4, "running": False, "pending": []},
+            {"revision": 5, "execution_generation": 5, "running": False, "pending": []}]
+        self.link.maintenance.answers["session.mutate"] = [
+            RpcError(-32000, "revision_conflict", {"reason": "revision_conflict"}), COMPRESS_OK]
+        slept: list[float] = []
+
+        async def fake_sleep(seconds: float) -> None:
+            slept.append(seconds)
+
+        self.compactor._sleep = fake_sleep
+        result = await self.compactor.maybe_compact(self.session, run_id="run-1")
+        self.assertEqual(result.status, "compressed")
+        resumes = [c for c in self.link.maintenance.calls if c[0] == "session.resume"]
+        mutates = [c for c in self.link.maintenance.calls if c[0] == "session.mutate"]
+        self.assertEqual(len(resumes), 2)
+        self.assertEqual([m[1]["expected_revision"] for m in mutates], [4, 5])
+        self.assertEqual(len(slept), 1)
+        self.assertEqual(self.compactor._busy_retries, {})  # not deferred to the next settle
+        kinds = [e.kind for _, e in self.sink.events]
+        self.assertEqual(kinds, ["compaction.start", "compaction.end"])
+        self.assertEqual(self.sink.events[1][1].status, "ok")
+
+    async def test_a_stale_snapshot_is_retried_at_most_two_extra_times(self) -> None:
+        self.link.maintenance.answers["session.mutate"] = [
+            RpcError(-32000, "revision_conflict", {"reason": "revision_conflict"})]
+        slept: list[float] = []
+
+        async def fake_sleep(seconds: float) -> None:
+            slept.append(seconds)
+
+        self.compactor._sleep = fake_sleep
+        result = await self.compactor.maybe_compact(self.session, run_id="run-1")
+        self.assertEqual(result.status, "busy")
+        self.assertEqual(len([c for c in self.link.maintenance.calls if c[0] == "session.mutate"]), 3)
+        self.assertEqual(len(slept), 2)
+        self.assertEqual(self.compactor._busy_retries, {"t": 1})  # still wants a retry on the next settle
+        self.assertEqual([e.kind for _, e in self.sink.events], ["compaction.start", "compaction.end"])
+        self.assertEqual(self.sink.events[1][1].status, "interrupted")
+
     async def test_running_session_snapshot_counts_as_busy(self) -> None:
         self.link.maintenance.answers["session.resume"] = [{"revision": 6, "execution_generation": 7,
                                                             "running": True, "pending": [{"admission_id": "x"}]}]
