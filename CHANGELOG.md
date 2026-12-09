@@ -9,6 +9,16 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [0.42.19] — 2026-12-09
+
+### Fixed
+
+- **A bridge starts again after Hermes re-provisions its environment.** The stable python wrapper (`~/.local/share/emperor-hermes/python`, what every bridge unit runs) used to be written once with the absolute path of the venv provisioned at install time. Hermes re-provisioning rotates that path and deletes the old venv, so the wrapper pointed at an interpreter that no longer existed: the bridge died with `exit 78` and could not be restarted until someone ran a full update. The wrapper now reads the venv from `installs/<key>/facts.json` on every start, falls back to the newest environment that still exists, and says `no usable python … (run: emperor-hermes update)` in one line instead of a traceback. `emperor-hermes status` prints the interpreter the wrapper resolves and marks it `STALE` when it cannot.
+
+### Changed
+
+- **This release publishes the installer and bridge bundle again.** v0.42.16 through v0.42.18 were app-only releases (the bridge did not change, so no `emperor-hermes.sh` asset was uploaded). The bridge version and the installer constant now both read 0.42.19, so `releases/download/v0.42.19/emperor-hermes.sh` exists for a fresh install.
+
 ## [0.42.18] — 2026-12-08
 
 ### Added
