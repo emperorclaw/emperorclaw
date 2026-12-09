@@ -525,8 +525,8 @@ inside_main() {
         chmod +x "$envs/$1/venv/bin/python"
     }
     set_facts() { printf '{"packages": {"venv": {"environment": "%s"}}}\n' "$envs/$1/venv" >"$t/installs/$key/facts.json"; }
-    mkdir -p "$t/installs/$key/environments/9bfa/workspace"
-    cp -R "$HOME/.hermes/installs/$key/environments/9bfa/workspace/." "$envs/9bfa/workspace/" 2>/dev/null || true
+    mk_env 9bfa
+    cp -R "$HOME/.hermes/installs/$key/environments/9bfa/workspace/." "$envs/9bfa/workspace/"
     sed "s#^root='.*'#root='$t'#" "$HOME/.local/share/emperor-hermes/python" >"$t/python"
     chmod +x "$t/python"
     set_facts 9bfa
@@ -622,6 +622,10 @@ inside_main() {
     sed -i '/^EMPEROR_CLAW_API_TOKEN=/d' "$HOME/.hermes/profiles/viktor/.env"
     pid=$(mainpid emperor-hermes-bridge@viktor)
     check "update --restart-gateways" eh update --bundle "$bundle" --restart-gateways
+    if ! active emperor-hermes-bridge@qa; then
+        systemctl --user show -p ExecStart -p ExecMainStatus emperor-hermes-bridge@qa | sed 's/^/    ~ /' >&2
+        journalctl --user -u emperor-hermes-bridge@qa -n 25 --no-pager | sed 's/^/    ~ /' >&2
+    fi
     check_not "disabled gateway@growth not started" active emperor-hermes-gateway@growth
     check_not "disabled bridge@growth not started" active emperor-hermes-bridge@growth
     check_not "bridge@growth still disabled" enabled emperor-hermes-bridge@growth
