@@ -625,6 +625,12 @@ inside_main() {
     if ! active emperor-hermes-bridge@qa; then
         systemctl --user show -p ExecStart -p ExecMainStatus emperor-hermes-bridge@qa | sed 's/^/    ~ /' >&2
         journalctl --user -u emperor-hermes-bridge@qa -n 25 --no-pager | sed 's/^/    ~ /' >&2
+        sed 's/^/    ~ host.env: /' "$HOME/.config/emperor-hermes/host.env" >&2 2>/dev/null || true
+        tail -n 20 "$HOME/.hermes/profiles/qa/bridge.log" 2>/dev/null | sed 's/^/    ~ bridge.log: /' >&2 || true
+        ls -1 "$HOME/.hermes/installs"/*/environments 2>/dev/null | sed 's/^/    ~ env: /' >&2 || true
+        for f in "$HOME"/.hermes/installs/*/facts.json; do
+            grep -o '"environment"[^,]*' "$f" 2>/dev/null | sed "s#^#    ~ $(basename "$(dirname "$f")"): #" >&2 || true
+        done
     fi
     check_not "disabled gateway@growth not started" active emperor-hermes-gateway@growth
     check_not "disabled bridge@growth not started" active emperor-hermes-bridge@growth
