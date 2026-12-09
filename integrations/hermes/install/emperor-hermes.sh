@@ -766,7 +766,20 @@ WRAPPER_HEAD
 facts="$root/installs/$key/facts.json"
 target=""
 if [ -r "$facts" ]; then
-    env_dir=$(sed -n 's/^[[:space:]]*"environment"[[:space:]]*:[[:space:]]*"\([^"]*\)".*$/\1/p' "$facts" | head -n 1)
+    # packages.venv.environment is the venv Hermes provisioned for this checkout; the top-level
+    # "environment" is the one this installer pinned. Both beat guessing by modification time.
+    env_dir=$(python3 - "$facts" 2>/dev/null <<'PIN'
+import json, sys
+try:
+    facts = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit(3)
+print((facts.get("packages", {}).get("venv", {}) or {}).get("environment")
+      or facts.get("environment") or "")
+PIN
+) || env_dir=""
+    [ -n "$env_dir" ] || env_dir=$(grep -o '"environment"[[:space:]]*:[[:space:]]*"[^"]*"' "$facts" 2>/dev/null |
+        head -n 1 | sed 's/^[^:]*:[[:space:]]*"//; s/"$//')
     [ -n "$env_dir" ] && target="$env_dir/bin/python"
 fi
 if [ ! -x "$target" ]; then
@@ -785,6 +798,35 @@ WRAPPER_BODY
     fi
     chmod 755 "$tmp"
     mv -f "$tmp" "$STABLE_PYTHON"
+}
+
+pin_environment() { # install key, venv python -> records the venv in facts.json's top-level "environment"
+    # The pin the design describes: the install key is stable, the environments/<hash> under it is not,
+    # so facts.json says which one this install uses instead of leaving the wrapper to resolve by mtime.
+    # Non-fatal: an unwritable facts.json leaves the wrapper on its documented fallback.
+    local key=$1 target=$2 venv facts
+    [ -n "$key" ] || return 0
+    case "$target" in */bin/python) venv=${target%/bin/python} ;; *) return 0 ;; esac
+    facts="$HERMES_ROOT/installs/$key/facts.json"
+    [ -r "$facts" ] || return 0
+    python3 - "$facts" "$venv" 2>/dev/null <<'PIN' || log "  warning: could not pin $facts to $venv (wrapper falls back to the newest environment)"
+import json, os, sys, tempfile
+path, venv = sys.argv[1], sys.argv[2]
+try:
+    with open(path) as handle:
+        facts = json.load(handle)
+except (OSError, ValueError):
+    facts = {}
+if facts.get("environment") == venv:
+    sys.exit(0)
+facts["environment"] = venv
+directory = os.path.dirname(os.path.abspath(path))
+fd, tmp = tempfile.mkstemp(dir=directory, prefix=".facts.")
+with os.fdopen(fd, "w") as handle:
+    json.dump(facts, handle, indent=1, sort_keys=True)
+    handle.write("\n")
+os.replace(tmp, path)
+PIN
 }
 
 venv_from_facts() { # checkout -> venv python named by ~/.hermes/installs/<key>/facts.json
@@ -812,6 +854,7 @@ major = int(websockets.__version__.split(".")[0])
 sys.exit(0 if major >= 13 and sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1 ||
         die "$target needs Python >= 3.11 and websockets >= 13"
     mkdir -p "$DATA_DIR"
+    pin_environment "$(install_key_of "$target")" "$target"
     write_python_wrapper "$target" "$(install_key_of "$target")"
     log "  bridge python: $STABLE_PYTHON (wrapper) -> $(python_target)"
 }
