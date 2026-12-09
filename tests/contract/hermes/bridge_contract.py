@@ -702,8 +702,18 @@ def s_compaction(entry: dict) -> None:
     r = turn(p, "trigger compaction", thread)
     t_reply = r["replies"][0]["t"]
     aux = wait_for(lambda: [x for x in llm_rows_since(n0) if x.get("kind") == "aux"], 30, "compression aux call")
-    st = state()
-    comp = [e for evs in st["events"].values() for e in evs if str(e.get("kind", "")).startswith("compaction.")]
+
+    def compaction_events() -> list:
+        return [e for evs in state()["events"].values() for e in evs if str(e.get("kind", "")).startswith("compaction.")]
+
+    # The aux call is written when the summary request starts; compaction.end only lands when the
+    # compress returns, so sampling the events once here raced it (start seen, end not yet emitted).
+    def compaction_closed_after_reply() -> list:
+        evs = compaction_events()
+        ended = [e for e in evs if e.get("kind") == "compaction.end" and str(e.get("ts", "")) >= t_reply]
+        return evs if ended and "compaction.start" in kinds(evs) else None
+
+    comp = wait_for(compaction_closed_after_reply, 30, "compaction.start and a compaction.end after the reply")
     entry["evidence"].update(compaction_events=comp, reply_at=t_reply)
     check(entry, aux, "compress ran after the reply (aux summary call)")
     check(entry, {"compaction.start", "compaction.end"} <= set(kinds(comp)), "compaction.start/end events")
