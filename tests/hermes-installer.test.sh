@@ -111,7 +111,12 @@ eh() { "$EH" "$@"; }
 sqlite_has() { python3 -c 'import sqlite3, sys
 rows = [r[0] for r in sqlite3.connect(sys.argv[1]).execute("select id from sessions")]
 sys.exit(0 if sys.argv[2] in rows else 1)' "$1" "$2"; }
-json_get() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$1" "$2"; }
+json_get() { python3 -c '
+import json, sys
+value = json.load(open(sys.argv[1]))
+for part in sys.argv[2].split("."):
+    value = value.get(part) if isinstance(value, dict) else None
+print(value)' "$1" "$2"; }
 
 write_fakes() {
     F=$HOME/fakes
@@ -499,6 +504,12 @@ inside_main() {
     eq "host.env python" "$(sed -n 's/^HERMES_PYTHON="\(.*\)"/\1/p' "$HOME/.config/emperor-hermes/host.env")" "$HOME/.local/share/emperor-hermes/python"
     key=$(python3 -c 'import hashlib, os, sys; print(hashlib.sha256(os.path.realpath(sys.argv[1]).encode()).hexdigest()[:16])' "$HOME/.hermes/hermes-agent-v0.22.4")
     check "facts.json where Hermes keys the checkout" test -f "$HOME/.hermes/installs/$key/facts.json"
+    eq "facts.json pins the environment the install uses" \
+        "$(json_get "$HOME/.hermes/installs/$key/facts.json" environment)" \
+        "$HOME/.hermes/installs/$key/environments/9bfa/venv"
+    eq "pinning keeps the facts Hermes wrote" \
+        "$(json_get "$HOME/.hermes/installs/$key/facts.json" packages.venv.environment)" \
+        "$HOME/.hermes/installs/$key/environments/9bfa/venv"
     check_not "stable python is not a symlink" test -L "$HOME/.local/share/emperor-hermes/python"
     eq "stable wrapper resolves the venv named by facts.json" \
         "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")" \
@@ -544,6 +555,19 @@ inside_main() {
     set_facts 9bfa
     eq "wrapper falls back to the newest surviving environment" \
         "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/7c2d/venv/bin/python"
+    # The pin, not modification time: two environments where facts.json names the older one. Before
+    # the wrapper read facts.json this resolved 7c2d (newest) and would switch interpreters under a
+    # running bridge the moment a re-provision added one.
+    mk_env 9bfa
+    touch -d '2020-01-01 00:00:00' "$envs/9bfa/venv/bin/python"
+    set_facts 9bfa
+    check "the pinned venv is the older one" test "$envs/9bfa/venv/bin/python" -ot "$envs/7c2d/venv/bin/python"
+    eq "wrapper resolves the venv facts.json names, not the newest" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/9bfa/venv/bin/python"
+    # Top-level pin only (Hermes' nested key absent): the same answer.
+    printf '{"schema": 1, "environment": "%s"}\n' "$envs/9bfa/venv" >"$t/installs/$key/facts.json"
+    eq "wrapper resolves a top-level pin" \
+        "$(EMPEROR_HERMES_PRINT_TARGET=1 "$t/python")" "$envs/9bfa/venv/bin/python"
     # Nothing resolvable at all: one line, exit 78, so systemd stops instead of crash-looping.
     rm -rf "$envs"
     rc=0
