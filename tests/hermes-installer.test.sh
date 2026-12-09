@@ -509,6 +509,7 @@ inside_main() {
     # facts.json pointing at it, and the previous environment gone. The bridge restarts before any
     # `emperor-hermes update`, so the wrapper itself has to find the new interpreter.
     envs="$HOME/.hermes/installs/$key/environments"
+    if eh status >"$F/status.before" 2>&1; then ok "status ok before the re-provision"; else bad "status ok before the re-provision"; sed 's/^/    > /' "$F/status.before" >&2; fi
     mkdir -p "$envs/7c2d/venv/bin" "$envs/7c2d/workspace"
     cp -R "$envs/9bfa/workspace/." "$envs/7c2d/workspace/"
     printf '#!/bin/sh\nexport FAKE_VENV=reprov\nexport PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}"\nexec python3 "$@"\n' \
@@ -522,7 +523,7 @@ inside_main() {
     if systemctl --user restart emperor-hermes-bridge@qa; then ok "bridge restarts on the re-provisioned venv"; else bad "bridge restarts on the re-provisioned venv"; fi
     for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
     check "bridge active after the re-provision" active emperor-hermes-bridge@qa
-    check "status ok after the re-provision" eh status
+    if eh status >"$F/status.after" 2>&1; then ok "status ok after the re-provision"; else bad "status ok after the re-provision"; sed 's/^/    > /' "$F/status.after" >&2; fi
     # Nothing resolvable: status must say STALE instead of reporting the runtime healthy.
     mv "$envs" "$F/environments-away"
     out_rc=0
@@ -536,7 +537,7 @@ inside_main() {
     check "wrapper resolves the restored venv again" test -x "$(EMPEROR_HERMES_PRINT_TARGET=1 "$HOME/.local/share/emperor-hermes/python")"
     systemctl --user restart emperor-hermes-bridge@qa || true
     for _ in $(seq 1 30); do active emperor-hermes-bridge@qa && break; sleep 0.5; done
-    check "status ok after restoring the environment" eh status
+    if eh status >"$F/status.restored" 2>&1; then ok "status ok after restoring the environment"; else bad "status ok after restoring the environment"; sed 's/^/    > /' "$F/status.restored" >&2; fi
     check "Hermes install flags" grep -q 'install v0.22.4 .*hermes-agent-v0.22.4 --skip-setup --skip-computer-use --skip-browser' "$HOME/.hermes/fake-install.log"
     check "state.db backed up" sqlite_has "$HOME/.hermes/backups/emperor-hermes/qa/state.db.pre-v0.22" legacy-qa
     check "plugin 0.9 in qa" contains "$HOME/.hermes/profiles/qa/plugins/emperor-claw/plugin.yaml" "0.9.0-test"
