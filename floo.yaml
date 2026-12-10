@@ -1,0 +1,48 @@
+# Floo deployment manifest — hosted deploy for EmperorClaw.
+# https://getfloo.com/docs/guides/mcp
+#
+# This is the Floo counterpart of render.yaml: it describes the same two
+# resources (a managed Postgres database and the app, from the prebuilt
+# image) and the same environment variables, so an agent connected to Floo
+# through its MCP server (https://api.getfloo.com/mcp, Authorization:
+# Bearer $FLOO_KEY) can provision and deploy them as described in
+# src/content/docs/v1.1/installation.md ("Optional: deploy on Floo").
+#
+# Notes:
+#  - The Docker image runs database migrations on startup, so no separate
+#    migrate step is needed after the database is attached.
+#  - Like other hosted services without Docker socket access, Hermes
+#    workers run on a separate machine (see the Hermes runtime setup doc).
+#  - Local storage is ephemeral across redeploys, so uploaded artifacts do
+#    not survive a redeploy. For durable storage set STORAGE_BACKEND=bunny
+#    with the BUNNY_* vars, as in render.yaml.
+
+databases:
+  - name: emperorclaw-db
+    databaseName: emperor
+    user: emperor
+
+services:
+  - type: web
+    name: emperorclaw
+    runtime: image
+    image:
+      url: ghcr.io/emperorclaw/emperorclaw:latest
+    healthCheckPath: /api/health
+    envVars:
+      # Connection string of the managed Postgres database above.
+      - key: POSTGRES_CONNECTION_STRING
+        fromDatabase:
+          name: emperorclaw-db
+          property: connectionString
+      # Generated once and kept stable across deploys.
+      - key: NEXTAUTH_SECRET
+        generateValue: true
+      - key: EMPEROR_CLAW_MASTER_KEY
+        generateValue: true
+      - key: STORAGE_BACKEND
+        value: local
+      # Enter the email you'll register your admin account with — it unlocks
+      # the /ops panel and the in-app Update button.
+      - key: EMPEROR_PLATFORM_ADMIN_EMAILS
+        sync: false
