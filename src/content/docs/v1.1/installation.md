@@ -124,6 +124,38 @@ stops with concrete recovery instructions on startup failure instead of claiming
 success. If a worker was created but failed to start, retry local setup for that
 worker instead of repeatedly creating new profiles.
 
+## Optional: deploy on Floo
+
+Floo runs production web apps for agents: hosting, managed Postgres, auth,
+scheduled jobs and storage, managed through its MCP server and API. The
+[`floo.yaml`](https://github.com/emperorclaw/emperorclaw/blob/main/floo.yaml)
+manifest at the repo root is the Floo counterpart of `render.yaml`: it
+describes the same app (from the prebuilt GHCR image) and the same managed
+Postgres database, with the same environment variables.
+
+To deploy with an agent connected to Floo:
+
+1. Connect the agent to the Floo MCP server at `https://api.getfloo.com/mcp`
+   (OAuth, or `Authorization: Bearer` with your Floo API key in `FLOO_KEY`).
+2. Ask the agent to provision the resources in `floo.yaml`: one Floo app for
+   `ghcr.io/emperorclaw/emperorclaw:latest` with health check `/api/health`,
+   and one managed Postgres database.
+3. Set the app's environment from the manifest: `POSTGRES_CONNECTION_STRING`
+   from the Floo Postgres database, freshly generated `NEXTAUTH_SECRET`
+   (`openssl rand -base64 32`) and `EMPEROR_CLAW_MASTER_KEY`
+   (`openssl rand -hex 32`), `STORAGE_BACKEND=local`, and
+   `EMPEROR_PLATFORM_ADMIN_EMAILS` set to the email you will register your
+   admin account with.
+4. Deploy. The image runs database migrations on startup, so there is no
+   separate migrate step. When the service URL is live, open
+   `<service-url>/signup` and create your admin account.
+
+Floo offers a 7-day free trial. Local storage is ephemeral across redeploys,
+so uploaded artifacts do not survive a redeploy; for durable storage set
+`STORAGE_BACKEND=bunny` with the `BUNNY_*` vars, as in `render.yaml`. Like
+Render, Floo provides no Docker socket, so Hermes workers run on a separate
+machine: use [Hermes runtime setup](/docs/v1.1/hermes-runtime) for them.
+
 ## Other deployment paths
 
 Hosted services without Docker socket access can run Emperor, but require a
