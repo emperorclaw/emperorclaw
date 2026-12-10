@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.42.21] — 2026-12-10
+
 ### Fixed
 
 - **A governed ask can no longer stay pending forever.** The expiry sweep was an
@@ -24,6 +26,18 @@ ships in the release notes.
   never approves anything — the requester is told not to act and to ask again.
   An ask pending when this ships is swept on the next tick, by design; see
   `docs/design/approval-expiry.md`.
+
+- **The Hermes installer pins the interpreter it resolved.** `emperor-hermes update`
+  wrote only `packages` and `schema` into `facts.json`, so the generated wrapper fell
+  through to the newest `environments/*/venv` by mtime; a second environment appearing
+  on the host would silently change which interpreter every profile executes at its
+  next restart. `pin_environment` now writes the resolved venv to `facts.json`, and the
+  wrapper reads `packages.venv.environment` and that pin before the mtime fallback.
+
+- **A fenced compaction retries instead of failing the turn.** A `session.mutate`
+  refused against a stale snapshot (`compaction.end status=interrupted
+  summary=revision_conflict`) surfaced as "timed out waiting for compression aux call";
+  the compress RPC now retries against a fresh snapshot.
 
 ## [0.42.19] — 2026-12-09
 
