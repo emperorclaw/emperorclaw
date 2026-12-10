@@ -11,6 +11,29 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.42.22] — 2026-12-10
+
+### Fixed
+
+- **`deploy` is an action an agent can ask for.** It was governed everywhere
+  except where the ask is written: the policy catalog and the UI knew `deploy`,
+  while neither `request_approval` schema named it — the MCP server tool and the
+  Hermes plugin both offered only `task_done`, `send_email`, `spend`, `publish`,
+  `delete`. A release ask was therefore born as `publish`, which mis-reports what
+  is being approved, and an agent had no way to say what it was actually asking
+  for. Both schemas now name `deploy` and say to use it for a release, never
+  `publish`; `deploy` also joins `EXTERNAL_ACTION_TYPES`, so labels and expiry
+  vocabulary treat it as the governed external action it is. A new test fails
+  whenever a governed action type is offered by one surface and not the other,
+  which is the shape of this defect. Policy is unchanged: this decides whether a
+  governed deploy ask can be raised and decided, not who may deploy.
+
+- **A deploy ask is proven decidable, not assumed.** An integration test raises a
+  `deploy` ask over the MCP tool and over REST, asserts the card records
+  `actionType=deploy` with a real approver chain (not the chain-less legacy shape
+  `decide_approval` answers 404 on), decides it as an approver, and asserts the
+  approved deploy resumes the task instead of closing it.
+
 ## [0.42.21] — 2026-12-10
 
 ### Fixed
