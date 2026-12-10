@@ -20,7 +20,7 @@ export type ApprovalDecision = "approved" | "rejected" | "dismissed";
  * expiry is default-include and excludes only {@link TASK_CLOSURE_ACTION_TYPES},
  * so an action type missing from this list can no longer become immortal.
  */
-export const EXTERNAL_ACTION_TYPES = ["send_email", "publish", "spend", "delete"] as const;
+export const EXTERNAL_ACTION_TYPES = ["send_email", "publish", "spend", "delete", "deploy"] as const;
 export type ExternalActionType = (typeof EXTERNAL_ACTION_TYPES)[number];
 
 /**

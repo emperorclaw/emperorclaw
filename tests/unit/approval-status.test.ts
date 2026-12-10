@@ -24,6 +24,16 @@ test("mayProceed is true only for an explicit approval", () => {
     }
 });
 
+test("a deploy ask is a governed external action that expires like any other", () => {
+    // The type a release belongs to: governed, and never immortal.
+    assert.equal(isExternalAction("deploy"), true);
+    assert.equal(isTaskClosureAsk("deploy"), false);
+    const asked = 1_000_000;
+    assert.equal(isExpirableApproval({ status: "pending", actionType: "deploy", requestedAtMs: asked }, asked + 49 * H), true);
+    assert.equal(isExpirableApproval({ status: "pending", actionType: "deploy", requestedAtMs: asked }, asked + 1 * H), false);
+    assert.equal(isExternalAction("task_done"), false);
+});
+
 test("external actions are the outward/irreversible ones, never task_done", () => {
     for (const action of EXTERNAL_ACTION_TYPES) assert.equal(isExternalAction(action), true);
     assert.equal(isExternalAction("task_done"), false);
