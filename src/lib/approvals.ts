@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
-import { and, desc, eq, inArray, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
-import { ACTION_APPROVAL_KIND, ALWAYS_ALLOWED_KEY, isActionApproval, wasAlwaysAllowed } from "./action-policy-rules";
+import { and, desc, eq, inArray, isNull, lt, ne, notExists, notInArray, sql } from "drizzle-orm";
+import { ALWAYS_ALLOWED_KEY, isActionApproval, wasAlwaysAllowed } from "./action-policy-rules";
 import { updateActionPolicies } from "./action-policy-server";
 import { actionLabel } from "./action-policy";
 import { db } from "@/db";
@@ -13,9 +13,9 @@ import {
   ApprovalDecision,
   EXPIRED_RESOLUTION_NOTE,
   EXTERNAL_APPROVAL_TTL_MS,
-  EXTERNAL_ACTION_TYPES,
   resolutionTaskState,
   selectPendingDecisions,
+  TASK_CLOSURE_ACTION_TYPES,
 } from "./approval-status";
 import { auditTaskTitle, humanActor, recordAudits, taskChangeEntries } from "@/lib/audit";
 import { queueTaskOutcomeReport } from "@/lib/organization-routing";
@@ -269,19 +269,28 @@ async function loadLinkedTasks(companyId: string, approvalId: string) {
 const EXPIRE_BATCH_SIZE = 200;
 
 /**
- * Expire pending approvals of external actions that have waited longer than
- * {@link EXTERNAL_APPROVAL_TTL_MS}. A stale "send / publish / spend / delete"
- * must never be acted on just because a human pressed the one button the UI
- * offered days later. Runs from the periodic sweep (see lifecycle.ts); the
- * update is guarded on `pending`, so a concurrent human decision wins and a
- * repeat pass is a no-op. Returns how many approvals expired.
+ * Expire pending approvals that have waited longer than
+ * {@link EXTERNAL_APPROVAL_TTL_MS}. A stale ask must never be acted on just
+ * because a human pressed the one button the UI offered days later.
+ *
+ * Default-include: everything expires except a task closure
+ * ({@link TASK_CLOSURE_ACTION_TYPES}), so an action type nobody listed —
+ * `deploy`, a `request_approval` card that carries no `metadata.kind`, a key
+ * added next year — cannot become immortal by omission. Routing is deliberately
+ * not part of this predicate: a card on the owners/admins fallback expires like
+ * any other, which is the only self-propelled exit that tier has, since
+ * escalateStaleApprovals skips `approverKind = admins`.
+ *
+ * Runs from the periodic sweep (see lifecycle.ts); the update is guarded on
+ * `pending`, so a concurrent human decision wins and a repeat pass is a no-op.
+ * Returns how many approvals expired.
  */
 export async function expireStaleApprovals(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - EXTERNAL_APPROVAL_TTL_MS);
   const candidates = await db.select().from(approvals).where(and(
     eq(approvals.status, "pending"),
-    // An agent's ask-first action is as time-sensitive as an external action.
-    or(inArray(approvals.actionType, [...EXTERNAL_ACTION_TYPES]), sql`${approvals.metadataJson}->>'kind' = ${ACTION_APPROVAL_KIND}`),
+    // Default-include: only a task closure may wait. Mirrors isExpirableApproval.
+    notInArray(approvals.actionType, [...TASK_CLOSURE_ACTION_TYPES]),
     lt(approvals.requestedAt, cutoff),
   )).orderBy(approvals.requestedAt).limit(EXPIRE_BATCH_SIZE);
 
