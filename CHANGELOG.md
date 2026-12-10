@@ -9,6 +9,22 @@ tagged (e.g. `## [1.2.0] — 2026-07-22`). The release workflow publishes the
 top-most section of this file as the GitHub release body, so anything under it
 ships in the release notes.
 
+## [Unreleased]
+
+### Fixed
+
+- **A governed ask can no longer stay pending forever.** The expiry sweep was an
+  allow-list: it expired `send_email`, `publish`, `spend`, `delete` and
+  action-policy cards, so a `deploy` (or any later key) raised through
+  `request_approval` — which writes no `metadata.kind` — never expired, and cards
+  routed to the owners/admins fallback had no timer at all because escalation
+  skips that tier. Expiry is now default-include: every pending ask expires after
+  48 h except a task closure (`TASK_CLOSURE_ACTION_TYPES`, exactly `task_done`),
+  which is a sign-off on live work rather than an intent to act. Expiry still
+  never approves anything — the requester is told not to act and to ask again.
+  An ask pending when this ships is swept on the next tick, by design; see
+  `docs/design/approval-expiry.md`.
+
 ## [0.42.19] — 2026-12-09
 
 ### Fixed

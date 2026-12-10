@@ -16,13 +16,33 @@ export type ApprovalDecision = "approved" | "rejected" | "dismissed";
 
 /**
  * Action types with an effect outside the company or that is hard to undo.
- * A pending approval of one of these that sits too long is expired: an agent
- * must never act on a stale external request just because a human clicked the
- * only button the UI offered. `task_done` is deliberately absent — closing a
- * task can wait.
+ * Descriptive vocabulary (labels, copy) — it does NOT decide expiry any more:
+ * expiry is default-include and excludes only {@link TASK_CLOSURE_ACTION_TYPES},
+ * so an action type missing from this list can no longer become immortal.
  */
 export const EXTERNAL_ACTION_TYPES = ["send_email", "publish", "spend", "delete"] as const;
 export type ExternalActionType = (typeof EXTERNAL_ACTION_TYPES)[number];
+
+/**
+ * The asks whose staleness is harmless — and therefore the only exclusion from
+ * expiry.
+ *
+ * A `task_done` ask is a sign-off on live work. Expiring it would discard a
+ * decision the human never refused and force the card to be raised again for
+ * nothing, so it waits as long as it needs to. Everything else is an intent to
+ * act, and a stale intent must never stay approvable.
+ *
+ * That is why the sweep is default-include rather than a list of types to
+ * expire: a missing list entry used to mean "immortal", and a `deploy` ask
+ * raised through `request_approval` (which writes no `metadata.kind`) sat
+ * pending for 35 days. Adding a closure ask means adding it here — the SQL sweep
+ * and the pure predicate both derive from this list.
+ */
+export const TASK_CLOSURE_ACTION_TYPES = ["task_done"] as const;
+
+export function isTaskClosureAsk(actionType: string | null | undefined): boolean {
+    return (TASK_CLOSURE_ACTION_TYPES as readonly (string | null | undefined)[]).includes(actionType);
+}
 
 /** A pending external action older than this expires without a decision (48h). */
 export const EXTERNAL_APPROVAL_TTL_MS = 48 * 60 * 60 * 1000;
@@ -41,13 +61,21 @@ export function isExternalAction(actionType: string | null | undefined): boolean
     return Boolean(actionType) && (EXTERNAL_ACTION_TYPES as readonly string[]).includes(actionType as string);
 }
 
-/** Is a pending approval a stale external action that the sweep should expire? */
+/**
+ * Is a pending approval a stale ask that the sweep should expire?
+ *
+ * Default-include: every ask expires on the TTL except a task closure
+ * ({@link TASK_CLOSURE_ACTION_TYPES}). The rule deliberately does not ask what
+ * kind of action it is, so an unknown type, a `deploy`, or a card that carries
+ * no type at all cannot slip through — and the owners/admins fallback tier needs
+ * no special case, because routing never enters this predicate.
+ */
 export function isExpirableApproval(
     input: { status: string; actionType: string; requestedAtMs: number },
     nowMs: number,
 ): boolean {
     return input.status === "pending"
-        && isExternalAction(input.actionType)
+        && !isTaskClosureAsk(input.actionType)
         && nowMs - input.requestedAtMs > EXTERNAL_APPROVAL_TTL_MS;
 }
 

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
     EXTERNAL_ACTION_TYPES,
     EXTERNAL_APPROVAL_TTL_MS,
+    TASK_CLOSURE_ACTION_TYPES,
+    isTaskClosureAsk,
     approvalAgeDays,
     approvalDecisionMessage,
     isExpirableApproval,
@@ -29,14 +31,39 @@ test("external actions are the outward/irreversible ones, never task_done", () =
     assert.ok(!(EXTERNAL_ACTION_TYPES as readonly string[]).includes("task_done"));
 });
 
-test("isExpirableApproval: only pending, only external, only older than the TTL", () => {
+test("isExpirableApproval: every ask expires on the TTL except a task closure", () => {
     const now = 100 * H;
-    const justUnder = { status: "pending", actionType: "send_email", requestedAtMs: now - EXTERNAL_APPROVAL_TTL_MS + H };
-    const overTtl = { status: "pending", actionType: "send_email", requestedAtMs: now - EXTERNAL_APPROVAL_TTL_MS - H };
-    assert.equal(isExpirableApproval(justUnder, now), false, "under 48h stays pending");
-    assert.equal(isExpirableApproval(overTtl, now), true, "over 48h expires");
-    assert.equal(isExpirableApproval({ ...overTtl, actionType: "task_done" }, now), false, "internal action never expires");
-    assert.equal(isExpirableApproval({ ...overTtl, status: "approved" }, now), false, "resolved approvals never expire");
+    const ask = (actionType: string, stale = true) => ({
+        status: "pending",
+        actionType,
+        requestedAtMs: now - (stale ? EXTERNAL_APPROVAL_TTL_MS + H : EXTERNAL_APPROVAL_TTL_MS - H),
+    });
+
+    // Default-include: a stale intent to act expires whether or not anyone
+    // remembered to list the type. `deploy` and a request_approval card carrying
+    // an unlisted key are the two shapes that used to stay pending for weeks.
+    for (const actionType of [
+        "send_email", "publish", "spend", "delete",
+        "deploy", "release", "post_social", "spend_money", "delete_data",
+        "some_future_key", "",
+    ]) {
+        assert.equal(isExpirableApproval(ask(actionType), now), true, `${actionType || "<empty>"} must expire on the TTL`);
+    }
+
+    // The one documented exception: a closure sign-off waits as long as it needs to.
+    assert.equal(isExpirableApproval(ask("task_done"), now), false, "a task_done ask never auto-expires");
+
+    assert.equal(isExpirableApproval(ask("deploy", false), now), false, "under 48h stays pending");
+    assert.equal(isExpirableApproval({ ...ask("deploy"), status: "approved" }, now), false, "resolved approvals never expire");
+    assert.equal(isExpirableApproval({ ...ask("deploy"), status: "dismissed" }, now), false, "only pending asks are swept");
+});
+
+test("the expiry exclusion is exactly the closure asks and nothing else", () => {
+    assert.deepEqual([...TASK_CLOSURE_ACTION_TYPES], ["task_done"], "adding a closure ask is a deliberate, reviewable edit");
+    assert.equal(isTaskClosureAsk("task_done"), true);
+    for (const actionType of ["deploy", "publish", "send_email", "spend", "delete", "", "task_done_x", null, undefined]) {
+        assert.equal(isTaskClosureAsk(actionType), false, `${String(actionType)} is an intent to act`);
+    }
 });
 
 test("isStaleApproval and approvalAgeDays flag any approval older than 48h", () => {

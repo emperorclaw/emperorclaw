@@ -193,3 +193,44 @@ maybe("external approvals expire after 48h and tell the agent not to act; task_d
     // Idempotent: a second sweep finds nothing pending to expire.
     assert.equal(await expireStaleApprovals(), 0);
 });
+
+maybe("an expiry sweep reaches deploy asks and unlisted action types, with or without a metadata kind", async () => {
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, { name: "Deployer", provider: "hermes" });
+    const deployTask = await seedTask(companyId, agent.id, "Deploy v0.43 to production");
+    const unknownTask = await seedTask(companyId, agent.id, "Act on a key nobody listed");
+    const closeTask = await seedTask(companyId, agent.id, "Close the release notes");
+    const db = await getDb();
+    const { approvals, threadMessages } = await getSchema();
+    const { eq } = await import("drizzle-orm");
+
+    const { requestApprovalForTasks, expireStaleApprovals } = await import("@/lib/approvals");
+    // Exactly the shape of the card that sat pending for 35 days: raised through
+    // request_approval, so no metadata.kind, and routed past every agent to a tier
+    // with no escalation.
+    const deploy = await requestApprovalForTasks({ companyId, taskIds: [deployTask.id], requesterAgentId: agent.id, rationale: "Ship it", actionType: "deploy" });
+    const unknown = await requestApprovalForTasks({ companyId, taskIds: [unknownTask.id], requesterAgentId: agent.id, rationale: "Act on it", actionType: "some_future_key" });
+    const closing = await requestApprovalForTasks({ companyId, taskIds: [closeTask.id], requesterAgentId: agent.id, rationale: "Close it", actionType: "task_done" });
+
+    const rows = (await db.select().from(approvals).where(eq(approvals.companyId, companyId))).filter((row) => row.id === deploy!.id || row.id === unknown!.id);
+    for (const row of rows) {
+        assert.equal((row.metadataJson as Record<string, unknown> | null)?.["kind"], undefined, "request_approval writes no metadata.kind");
+        assert.notEqual(row.approverKind, "agent", "not routed to an agent step: the sweep must not depend on routing");
+    }
+    assert.equal(rows.length, 2);
+
+    await db.update(approvals).set({ requestedAt: new Date(Date.now() - 49 * 60 * 60 * 1000) }).where(eq(approvals.companyId, companyId));
+
+    assert.equal(await expireStaleApprovals(), 2, "deploy and the unlisted key expire; the closure does not");
+
+    const statusOf = async (id: string) => (await db.select().from(approvals).where(eq(approvals.id, id)))[0].status;
+    assert.equal(await statusOf(deploy!.id), "expired", "a deploy ask can no longer stay pending forever");
+    assert.equal(await statusOf(unknown!.id), "expired", "an action type nobody listed fails closed");
+    assert.equal(await statusOf(closing!.id), "pending", "a task_done ask is the documented exception");
+
+    const told = (await db.select().from(threadMessages)).find((m) => (m.metadataJson as Record<string, unknown>).approvalId === deploy!.id && (m.metadataJson as Record<string, unknown>).approvalDecision === "expired");
+    assert.ok(told, "the requester is told the deploy ask expired");
+    assert.match(told!.text, /do NOT perform this action/);
+    assert.match(told!.text, /Ask again if it is still needed/);
+});
