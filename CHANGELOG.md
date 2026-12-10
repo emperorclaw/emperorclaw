@@ -11,6 +11,23 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.42.23] — 2026-12-10
+
+### Fixed
+
+- **`search_knowledge` matches words, not one literal phrase.** A multi-word query
+  was applied as a single `%query%` substring, so `lease_owner claim lease_until`
+  returned 0 while `lease_owner` found the note. Queries are now tokenised
+  (stopwords dropped, accents folded — `aprobacion` finds `aprobación`), every
+  token must appear in the note, and a sentence that matches nothing is retried
+  on its leading half before the answer is "no results". The rules live in
+  `src/lib/knowledge-search.ts` with unit tests.
+- **`PATCH /api/mcp/tasks/{id}` keeps `blockedReason`.** The MCP route never
+  forwarded it, so `{state:"blocked", blockedReason:"..."}` answered 400 and an
+  agent's blocker left the card sitting in `in_progress`. The human route already
+  forwarded it; this closes the same class of drop that `blockedByTaskIds` hit in
+  0.42.9.
+
 ## [0.42.22] — 2026-12-10
 
 ### Fixed
