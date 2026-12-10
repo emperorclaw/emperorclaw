@@ -1,7 +1,13 @@
 import { resourceContextPriority } from "@/lib/resource-context-priority";
 import { randomUUID } from "crypto";
-import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import {
+  SEARCH_FOLD_FROM,
+  SEARCH_FOLD_TO,
+  searchTokenAttempts,
+} from "@/lib/knowledge-search";
 import {
   resourceAccessLogs,
   resourceLinks,
@@ -167,19 +173,40 @@ async function queryKnowledgeRows(input: {
     isNull(scopedResources.deletedAt),
   ];
   if (input.inject) conditions.push(eq(scopedResources.inject, input.inject));
-  if (input.search) {
-    const term = `%${escapeLikePattern(input.search)}%`;
-    const condition = or(
-      ilike(scopedResources.name, term),
-      ilike(scopedResources.displayName, term),
-      ilike(scopedResources.summary, term),
-      ilike(sql`substring(${scopedResources.configText}, 1, ${KNOWLEDGE_SEARCH_BODY_PREFIX_MAX_CHARS})`, term),
-    );
-    if (condition) conditions.push(condition);
+
+  const run = (search?: SQL) =>
+    db.select(KNOWLEDGE_INDEX_COLUMNS).from(scopedResources)
+      .where(and(...(search ? [...conditions, search] : conditions)))
+      .orderBy(desc(scopedResources.updatedAt));
+
+  if (!input.search) return run();
+
+  // A search is words, not a phrase. Matching the whole query as one substring
+  // meant "lease_owner claim lease_until" found nothing while "lease_owner"
+  // found the note (reported 2026-12-10). Each token must appear somewhere in
+  // the note; the first attempt demands every token, and a note that matches
+  // only some of them is still better than an empty answer, so the token list
+  // is relaxed once if nothing matched.
+  for (const tokens of searchTokenAttempts(input.search)) {
+    const rows = await run(and(...tokens.map(searchTokenCondition)));
+    if (rows.length > 0) return rows;
   }
-  return db.select(KNOWLEDGE_INDEX_COLUMNS).from(scopedResources)
-    .where(and(...conditions))
-    .orderBy(desc(scopedResources.updatedAt));
+  return run();
+}
+
+function searchTokenCondition(token: string): SQL {
+  const term = `%${escapeLikePattern(token)}%`;
+  const fold = (column: SQL | PgColumn) =>
+    sql`translate(lower(${column}), ${SEARCH_FOLD_FROM}, ${SEARCH_FOLD_TO})`;
+  return or(
+    ilike(fold(scopedResources.name), term),
+    ilike(fold(scopedResources.displayName), term),
+    ilike(fold(scopedResources.summary), term),
+    ilike(
+      fold(sql`substring(${scopedResources.configText}, 1, ${KNOWLEDGE_SEARCH_BODY_PREFIX_MAX_CHARS})`),
+      term,
+    ),
+  )!;
 }
 
 /** `always` notes plus a bounded body prefix; the only path that reads content. */
