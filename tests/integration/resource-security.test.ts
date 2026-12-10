@@ -156,3 +156,47 @@ maybe("free-text search matches a word that only appears in the note body", asyn
     const listed = await callJson(client, "list_knowledge", { search: unique });
     assert.deepEqual((listed.json.resources as { id: string }[]).map((resource) => resource.id), [note.id]);
 });
+
+maybe("a multi-word search matches the words, not the phrase, and keeps the scope filter", async () => {
+    // Reported 2026-12-10 (v0.42.21): the query was matched as one literal
+    // substring, so "lease_owner claim lease_until" returned 0 for a note that
+    // contains every word. Fixed in 1f51e2f7; this pins the behaviour.
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const otherCompany = await seedCompanyWithToken();
+    const stamp = randomUUID().slice(0, 8);
+    const claimWord = `claim${stamp}`;
+    const untilWord = `until${stamp}`;
+    const body = `# Leases\n\n${claimWord} is the owner; ${untilWord} is not.`;
+    const note = await createNote(companyId, {
+        scopeType: "company",
+        name: "Lease state",
+        configText: body,
+    });
+
+    // Same words in another company: the scope filter must still apply.
+    await createNote(otherCompany.companyId, {
+        scopeType: "company",
+        name: "Lease state",
+        configText: body,
+    });
+
+    const query = `${untilWord} is ${claimWord}`;
+    assert.equal(body.includes(query), false, "the query must not be a literal phrase of the note");
+
+    const { listScopedResources } = await import("@/lib/resources");
+    const byWords = await listScopedResources({ companyId, search: query });
+    assert.deepEqual(byWords.map((row) => row.id), [note.id]);
+
+    // The reported tool, end to end.
+    const client = await mcpClient(companyId, null);
+    const searched = await callJson(client, "search_knowledge", { query });
+    assert.deepEqual((searched.json.results as { id: string }[]).map((resource) => resource.id), [note.id]);
+
+    // A word the caller did not finish is a substring, not a miss.
+    const partial = await listScopedResources({
+        companyId,
+        search: `${claimWord} ${untilWord.slice(0, Math.max(2, untilWord.length - 3))}`,
+    });
+    assert.deepEqual(partial.map((row) => row.id), [note.id]);
+});
