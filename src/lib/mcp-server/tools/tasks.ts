@@ -24,7 +24,7 @@ export function registerTaskTools(server: McpServer, companyId: string, callerAg
         inputSchema: {
             taskId: z.string().describe("The task this approval is for"),
             rationale: z.string().min(1).describe("What exactly needs approval and why, with the evidence a person needs to decide"),
-            actionType: z.string().optional().describe("e.g. task_done (default), send_email, spend, publish, delete"),
+            actionType: z.string().optional().describe("e.g. task_done (default), send_email, spend, publish, delete, deploy — use deploy for a release/deploy to production, never publish"),
             threadId: z.string().optional().describe("The chat thread you are asking from; the approval card and the decision go there (default: your direct chat)"),
             agentId: z.string().optional().describe("Requesting agent id or name (operator connections only)"),
         },

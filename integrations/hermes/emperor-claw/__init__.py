@@ -1860,7 +1860,7 @@ def register(ctx: Any) -> None:
             {
                 "taskId": {"type": "string"},
                 "rationale": {"type": "string", "description": "What exactly needs approval and why, with the evidence needed to decide"},
-                "actionType": {"type": "string", "description": "task_done (default), send_email, spend, publish, delete"},
+                "actionType": {"type": "string", "description": "task_done (default), send_email, spend, publish, delete, deploy — use deploy for a release/deploy to production, never publish"},
             },
             ["taskId", "rationale"],
         ),
