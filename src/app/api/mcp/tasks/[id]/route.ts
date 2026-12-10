@@ -150,6 +150,11 @@ export async function PATCH(
             // blocker answered 200 with nothing written. Shape, existence,
             // company and cycles are refused inside updateTaskForCompany.
             blockedByTaskIds: body.blockedByTaskIds,
+            // Same class of drop as blockedByTaskIds above (reported 2026-12-10):
+            // the human route forwards blockedReason, this one did not, so
+            // `{state:"blocked", blockedReason:"..."}` answered 400 and agents'
+            // blocker notes left the card sitting in in_progress.
+            blockedReason: typeof body.blockedReason === "string" ? body.blockedReason : undefined,
             // A status change or a reassignment is signed by the token alone.
             // `agentId` in the body is a claim by the caller, and with a company
             // token it would let the writer declare itself the assignee and pass
