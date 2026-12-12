@@ -2,11 +2,11 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { agentTokenMayUseThread, isPrivateDirectThread } from "@/lib/direct-chat-mode";
 import { db } from "@/db";
 import { agents, companies, messageThreads, threadMessages, threadParticipants } from "@/db/schema";
-import { appendThreadMessage, currentAgentStreak, ensureDirectThread, ensureTeamThread } from "@/lib/control-plane";
+import { appendThreadMessage, currentAgentStreak, ensureDirectThread, ensureTeamThread, VIA_ASSISTANT_KEY } from "@/lib/control-plane";
 import { resolveAgentId } from "@/lib/mcp";
 import { BOUND_AGENT_MISMATCH, McpUnreachableAgentError, mcpAccessForAgent, mcpMayReachAgent, mcpMayUseThread } from "@/lib/mcp-access";
 import { broadcastMcpEvent } from "@/lib/pubsub";
-import { ensureAgentPairThread, GROUP_THREAD_TYPE, isAgentGroupMember, isAgentPairThread, pairThreadCounterpart } from "@/lib/groups";
+import { ensureAgentPairThread, GROUP_THREAD_TYPE, isAgentGroupMember, isAgentPairThread, joinGroupAsHuman, pairThreadCounterpart } from "@/lib/groups";
 import { agentLoopHardCap, agentPairLoopHardCap, mentionedAgentIds, NO_WAKE_KEY, unreachableMentionsOf } from "@/lib/message-routing";
 import { ChatArchivedError } from "@/lib/multi-chat";
 
@@ -135,12 +135,22 @@ export async function sendThreadMessageFromMcp(input: {
   // `false` posts an FYI: visible to everyone, wakes no agent (stored with the
   // server-set `noWake` flag and no target). Omitted/true keeps today's routing.
   wake?: boolean;
+  // A person's own connection (Claude, ChatGPT…: a company-wide token with no
+  // agent bound): the person it belongs to. With no agent named, the message
+  // is theirs, posted as a human message "via <assistant>", so agents answer it
+  // exactly as if the person had typed it (a direct chat wakes its agent, a
+  // mention or @all in a group wakes the members, the agent-loop guard resets).
+  operatorUserId?: string | null;
+  assistantLabel?: string | null;
 }) {
   const noWake = input.wake === false;
   const senderId = input.fromUserId || input.agentId || input.callerAgentId || null;
   const resolvedSenderId = senderId
     ? await resolveAgentId(input.companyId, senderId)
     : null;
+  // A wake:false FYI keeps the anonymous system-like post: a person's message
+  // always reaches its addressee, so it cannot carry "wake nobody".
+  const asPerson = !input.callerAgentId && !resolvedSenderId && Boolean(input.operatorUserId) && !noWake;
   // A token bound to an agent only ever speaks as that agent (agentId or
   // from_user_id naming another agent would impersonate it).
   if (input.callerAgentId && resolvedSenderId !== input.callerAgentId) {
@@ -197,6 +207,16 @@ export async function sendThreadMessageFromMcp(input: {
 
     if (!existingThread) throw new Error("Thread not found");
     await assertAgentMayPostInThread(input.companyId, existingThread, resolvedSenderId);
+    if (asPerson) {
+      // As in the app: another person's private chat is not theirs to write
+      // in, and an agent pair thread is read-only for people.
+      if (isPrivateDirectThread(existingThread) && existingThread.ownerUserId && existingThread.ownerUserId !== input.operatorUserId) {
+        throw new Error("Thread not found");
+      }
+      if (isAgentPairThread(existingThread)) {
+        throw new Error("Read-only: people cannot post in a private agent pair thread");
+      }
+    }
     // An archived private chat is read-only, for its agent as for its owner.
     if (existingThread.archivedAt && isPrivateDirectThread(existingThread)) throw new ChatArchivedError();
 
@@ -265,15 +285,18 @@ export async function sendThreadMessageFromMcp(input: {
   // a person writes. Compliant runtimes stop well before (routeReason "loop_paused").
   // A wake:false post wakes nobody, so it cannot extend a loop: it is never refused.
   const hardCap = isAgentPair ? agentPairLoopHardCap() : agentLoopHardCap();
-  if (!noWake && responseThread.type !== "direct" && (await currentAgentStreak(input.companyId, responseThread.id)) >= hardCap) {
+  if (!asPerson && !noWake && responseThread.type !== "direct" && (await currentAgentStreak(input.companyId, responseThread.id)) >= hardCap) {
     throw new Error("Loop guard: too many agent messages in a row in this thread; retry after five minutes of inactivity or ask a person to write");
   }
+
+  // Posting in a group makes the person a member of it, as in the app.
+  if (asPerson && isGroup) await joinGroupAsHuman(input.companyId, targetThreadId, input.operatorUserId!);
 
   const message = await appendThreadMessage({
     companyId: input.companyId,
     threadId: targetThreadId,
-    senderType: "agent",
-    senderId: resolvedSenderId,
+    senderType: asPerson ? "human" : "agent",
+    senderId: asPerson ? input.operatorUserId! : resolvedSenderId,
     // A group message is addressed by @mention, never to one agent — EXCEPT a
     // pair thread, which is a two-agent handoff: keep targetAgentId set there so
     // runtimes that only understand `targeted` still route it to the counterpart.
@@ -287,6 +310,7 @@ export async function sendThreadMessageFromMcp(input: {
       ...(input.ack ? { ack: true } : {}),
       ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       ...(noWake ? { [NO_WAKE_KEY]: true } : {}),
+      ...(asPerson ? { [VIA_ASSISTANT_KEY]: input.assistantLabel || "AI assistant" } : {}),
     },
     mirrorToLegacyChat: !effectiveTargetAgentId && !isGroup,
   });
@@ -304,6 +328,7 @@ export async function sendThreadMessageFromMcp(input: {
     ok: true,
     messageId: message.id,
     threadId: targetThreadId,
+    ...(asPerson ? { postedAs: "person", sender: (message.metadataJson as Record<string, unknown>)?.senderName ?? null } : {}),
     ...(noWake ? { wake: false, wakeNotice: "Posted without waking any agent (wake:false)." } : {}),
     ...(unreachableNames.length > 0
       ? { notice: `Posted, but you can't reach ${unreachableNames.join(", ")}: ${unreachableNames.length > 1 ? "those agents are" : "that agent is"} outside your scope, so the mention did not notify ${unreachableNames.length > 1 ? "them" : "it"}.`, unreachableAgents: unreachableNames }

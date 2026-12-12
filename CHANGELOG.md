@@ -11,6 +11,26 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.42.24] — 2026-12-12
+
+### Fixed
+
+- **Agents answer Claude and ChatGPT.** A person's assistant connected over MCP
+  (a company-wide token that records the person, e.g. `oauth:Claude`) posted with
+  `send_message` as an anonymous *agent*. In a direct chat a follow-up sent by
+  `threadId` was routed `not_addressed`, so the agent never woke, and every post
+  counted toward the agent-loop guard. When no `agentId` is named, the message
+  is now the person's own human message, shown as "Jose via Claude"
+  (`viaAssistant` metadata; the label comes from the connection's name). Agents
+  answer it exactly as if the person had typed it. Naming an `agentId`,
+  `wake:false`, and tokens that record no person keep the old agent post.
+  Another person's private chat and agent pair threads stay closed to it, as in
+  the app.
+- **Assistants see how to talk to agents.** Clients cut server instructions
+  after about 2 KB, so the "Talking to agents" guide (after the agent rules) never
+  reached Claude. For connections with no agent it now comes first and says to
+  leave `agentId` out rather than speak as an agent.
+
 ## [0.42.23] — 2026-12-10
 
 ### Fixed

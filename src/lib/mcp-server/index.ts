@@ -104,7 +104,7 @@ export async function buildMcpServer(companyId: string, callerAgentId?: string |
     registerProjectTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerKnowledgeTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerStorageTools(server, companyId, callerAgentId, person);
-    registerMessagingTools(server, companyId, callerAgentId);
+    registerMessagingTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerConversationTools(server, companyId, callerAgentId, tokenId ?? null);
     registerObjectiveTools(server, companyId, callerAgentId);
     registerViewTools(server, companyId, callerAgentId, tokenId ?? null, person);

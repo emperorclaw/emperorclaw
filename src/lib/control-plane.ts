@@ -53,6 +53,13 @@ const USER_ID_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  * cross-company ids resolve to null, so the agent falls back to a generic
  * label. Never throws.
  */
+/**
+ * Server-set on a person's message that their own assistant (Claude, ChatGPT…)
+ * posted through MCP: the assistant's name. The sender is still that person;
+ * the name shows as "Jose via Claude" to people and agents alike.
+ */
+export const VIA_ASSISTANT_KEY = "viaAssistant";
+
 async function resolveHumanSender(companyId: string, senderId: string, executor: Executor = db): Promise<{
     senderName: string;
     senderEmail: string | null;
@@ -1017,6 +1024,9 @@ export async function prepareThreadMessage(input: AppendThreadMessageInput, exec
             metadataJson: {
                 ...metadata,
                 ...(senderIdentity || {}),
+                ...(senderIdentity && typeof metadata[VIA_ASSISTANT_KEY] === "string"
+                    ? { senderName: `${senderIdentity.senderName} via ${metadata[VIA_ASSISTANT_KEY]}` }
+                    : {}),
                 ...(input.attachments && input.attachments.length > 0
                     ? { attachments: input.attachments }
                     : {}),

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/db";
-import { messageThreads } from "@/db/schema";
+import { companyTokens, messageThreads } from "@/db/schema";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { sendThreadMessageFromMcp } from "@/lib/openclaw/messaging";
 import { jsonResult, errorResult } from "../result";
@@ -21,11 +21,27 @@ import { resolveAgentId } from "@/lib/mcp";
 import { mcpThreadReadRefusals } from "@/lib/thread-access";
 import { assertMcpMayAddAgents, mcpAccessForAgent } from "@/lib/mcp-access";
 import { lastMessagePreviews } from "./conversations";
+import { assistantLabelFromTokenName, GENERIC_ASSISTANT_LABEL } from "@/lib/mcp-assistant-label";
 
-export function registerMessagingTools(server: McpServer, companyId: string, callerAgentId?: string | null) {
+async function assistantLabelForToken(tokenId: string | null | undefined): Promise<string> {
+    if (!tokenId) return GENERIC_ASSISTANT_LABEL;
+    try {
+        const [row] = await db.select({ name: companyTokens.name }).from(companyTokens).where(eq(companyTokens.id, tokenId)).limit(1);
+        return assistantLabelFromTokenName(row?.name);
+    } catch {
+        return GENERIC_ASSISTANT_LABEL;
+    }
+}
+
+/**
+ * `operatorUserId`: the person a company-wide connection belongs to. Their
+ * assistant's messages that name no agent are posted as that person "via
+ * <assistant>", so agents treat them like the person's own words.
+ */
+export function registerMessagingTools(server: McpServer, companyId: string, callerAgentId?: string | null, tokenId?: string | null, operatorUserId?: string | null) {
     server.registerTool("send_message", {
         title: "Send Message",
-        description: "Reply in the exact thread where the request arrived; never move a private conversation or its contents to a group/team chat unless the person explicitly asks. Pass replyToMessageId to anchor the reply. Send a message to team chat (visible to all agents, use for informational updates or @mentioning a specific agent) , a direct thread (private, one human and one agent; a person can keep several chats with the same agent, each its own thread, so reply with the threadId you were asked in), or a group chat (pass its threadId; only the group's members receive it, @mention a member to get a reply; a human's @all reaches every member, never post @all yourself; you must be a member to post). Only act on a team chat message if your own @name is explicitly mentioned in it. Set wake:false for status updates, confirmations and FYIs: the message is posted and people see it, but it wakes no agent (not even in a pair thread); only wake an agent when you need it to act. text is GitHub Markdown and may include rich blocks the chat renders as UI: ```stats (JSON list of {label, value, delta?, hint?, progress?}), ```chart (JSON {type: bar|line|area|pie|donut, labels, series:[{name, data}]}), ````tabs (Markdown split by `=== Label` lines), ```html (self-contained sandboxed widget; no network; theme via CSS vars like var(--card)), and ```choices (JSON {question, options:[{label, prompt?}]} rendered as reply buttons). Link records as [label](emperor://task|project|agent|knowledge|artifact/<id>) to show their live status. Use a standalone knowledge link to open its note; a standalone artifact link shows a file card with Open/Download and a preview for PNG/JPEG/GIF/WebP. Use real IDs from list_knowledge/list_storage_files or uploads. Links do not change access. Use them when data reads better visually.",
+        description: "Talking to agents as a person's assistant (this connection is no agent): leave agentId out and the message is posted as that person, shown as \"<name> via <assistant>\", so agents answer it like a message the person typed: in a direct chat the agent replies, in team or group chat @mention whom you need. Reply in the exact thread where the request arrived; never move a private conversation or its contents to a group/team chat unless the person explicitly asks. Pass replyToMessageId to anchor the reply. Send a message to team chat (visible to all agents, use for informational updates or @mentioning a specific agent) , a direct thread (private, one human and one agent; a person can keep several chats with the same agent, each its own thread, so reply with the threadId you were asked in), or a group chat (pass its threadId; only the group's members receive it, @mention a member to get a reply; a human's @all reaches every member, never post @all yourself; you must be a member to post). Only act on a team chat message if your own @name is explicitly mentioned in it. Set wake:false for status updates, confirmations and FYIs: the message is posted and people see it, but it wakes no agent (not even in a pair thread); only wake an agent when you need it to act. text is GitHub Markdown and may include rich blocks the chat renders as UI: ```stats (JSON list of {label, value, delta?, hint?, progress?}), ```chart (JSON {type: bar|line|area|pie|donut, labels, series:[{name, data}]}), ````tabs (Markdown split by `=== Label` lines), ```html (self-contained sandboxed widget; no network; theme via CSS vars like var(--card)), and ```choices (JSON {question, options:[{label, prompt?}]} rendered as reply buttons). Link records as [label](emperor://task|project|agent|knowledge|artifact/<id>) to show their live status. Use a standalone knowledge link to open its note; a standalone artifact link shows a file card with Open/Download and a preview for PNG/JPEG/GIF/WebP. Use real IDs from list_knowledge/list_storage_files or uploads. Links do not change access. Use them when data reads better visually.",
         inputSchema: {
             text: z.string().min(1),
             threadId: z.string().optional().describe("Existing thread to reply in; must match replyToMessageId when both are supplied"),
@@ -38,7 +54,13 @@ export function registerMessagingTools(server: McpServer, companyId: string, cal
         },
     }, async ({ text, threadId, replyToMessageId, agentId, targetAgentId, threadType, private: isPrivate, wake }) => {
         try {
-            const result = await sendThreadMessageFromMcp({ companyId, text, threadId, replyToMessageId, agentId, callerAgentId: callerAgentId ?? null, targetAgentId, threadType, private: isPrivate === true, wake: wake === false ? false : undefined });
+            const asPerson = !callerAgentId && !agentId && Boolean(operatorUserId);
+            const result = await sendThreadMessageFromMcp({
+                companyId, text, threadId, replyToMessageId, agentId, callerAgentId: callerAgentId ?? null, targetAgentId, threadType,
+                private: isPrivate === true, wake: wake === false ? false : undefined,
+                operatorUserId: asPerson ? operatorUserId : null,
+                assistantLabel: asPerson ? await assistantLabelForToken(tokenId) : null,
+            });
             return jsonResult({
                 ...result,
                 hint: `To see the answer, call wait_for_reply with threadId=${result.threadId} and afterMessageId=${result.messageId}; read_thread shows the whole conversation.`,
