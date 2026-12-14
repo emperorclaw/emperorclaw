@@ -11,6 +11,16 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.42.25] — 2026-12-14
+
+### Fixed
+
+- **No phone alert for agent work that isn't for you.** When the system or
+  another agent gave an agent work (a task assigned, an org-chart report), the
+  agent's answer in its direct chat buzzed the last person who had written there,
+  as if it were a reply to them. A direct-chat reply now pushes only when it
+  answers a person's message.
+
 ## [0.42.24] — 2026-12-12
 
 ### Fixed

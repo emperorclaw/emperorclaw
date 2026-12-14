@@ -198,3 +198,25 @@ maybe("database-generated and explicit message timestamps use the same UTC timel
     assert.ok(Math.abs(rows[0].createdAt.getTime() - rows[1].createdAt.getTime()) < 1000,
         "SQL now() must agree with JavaScript dates on hosts with a local timezone");
 });
+
+maybe("a direct-chat reply buzzes the phone only when it answers a person", async () => {
+    await resetDb();
+    const { companyId, userId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, { name: "Architect", provider: "hermes" });
+    const db = await getDb();
+    const { messageThreads } = await getSchema();
+    const [thread] = await db.insert(messageThreads).values({ companyId, type: "direct", directAgentId: agent.id, createdByType: "system" }).returning();
+    const { appendThreadMessage } = await import("@/lib/control-plane");
+    const { answersAHuman } = await import("@/lib/notifications");
+
+    const ask = await appendThreadMessage({ companyId, threadId: thread.id, senderType: "human", senderId: userId, text: "How is the SEO work going?" });
+    const answer = await appendThreadMessage({ companyId, threadId: thread.id, senderType: "agent", senderId: agent.id, text: "Almost done.", metadataJson: { replyToMessageId: ask.id } });
+    assert.equal(await answersAHuman(companyId, answer), true, "an answer to the person");
+
+    const assigned = await appendThreadMessage({ companyId, threadId: thread.id, senderType: "system", text: "New task assigned to you: fix sitemap" });
+    const ack = await appendThreadMessage({ companyId, threadId: thread.id, senderType: "agent", senderId: agent.id, text: "Picked up.", metadataJson: { replyToMessageId: assigned.id } });
+    assert.equal(await answersAHuman(companyId, ack), false, "work for the system is not a reply to the person");
+
+    const unlinked = await appendThreadMessage({ companyId, threadId: thread.id, senderType: "agent", senderId: agent.id, text: "Done with the sitemap." });
+    assert.equal(await answersAHuman(companyId, unlinked), false, "the last non-agent message was the system's");
+});
