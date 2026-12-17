@@ -31,7 +31,16 @@
 
 **如果说 Hermes 或 OpenClaw 是员工，那么 EmperorClaw 就是他们办公的地方。**
 
-一个智能体只是一件工具。五个分别负责销售、客服、调研和内容的智能体就是一支团队，而团队需要组织架构、任务看板、共享记忆，还需要有人盯着账单。EmperorClaw 为你的 AI 员工提供这一切：部署在你自己的服务器上，并配有一个用手机就能管理的仪表盘。
+一个智能体只是一件工具。五个分别负责销售、客服、调研和内容的智能体就是一支团队，而团队需要组织架构、任务看板、共享记忆，还需要有人盯着账单。EmperorClaw 为你的 AI 员工提供这一切：部署在你自己的服务器上，配有网页仪表盘，以及原生的 [iPhone 和 Apple Watch 应用](https://apps.apple.com/app/emperorclaw/id6838681838)。
+
+> **真实生产环境：** 两家公司共 17 个 Hermes 智能体。2026 年 12 月 1 日至 17 日，其中一家公司的 9 个智能体共使用 18.3 亿 tokens，花费 112 美元，主要使用 DeepSeek V4 Flash。每一笔费用都在 EmperorClaw 中按智能体和客户记录。
+
+```bash
+# 一行安装（Docker），然后打开 http://localhost:3000/signup
+curl -fsSL https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/install.sh | bash
+```
+
+更多安装方式（Windows、服务器、Render）见[快速开始](#快速开始)。
 
 <br/>
 
@@ -106,7 +115,7 @@ codex mcp add emperorclaw --url https://your-emperorclaw-host/mcp \
 | **多家模型供应商** | 模型与供应商按智能体设置；运行时支持的模型都能用。 |
 | **智能体评测** | 没有内建评测——智能体自己跑测试，证据留在任务上。 |
 | **插件生态** | 插件属于运行时（Hermes、OpenClaw）；EmperorClaw 的扩展面是 MCP。 |
-| **移动端** | 响应式网页，手机上带底部标签栏；没有原生应用。 |
+| **移动端** | 原生 iPhone 和 Apple Watch 应用（iOS 17+、watchOS 10+）：聊天、审批、通知和语音通话。其他手机使用响应式网页；没有 Android 应用。 |
 
 ### 和 Paperclip 对比时要注意
 
