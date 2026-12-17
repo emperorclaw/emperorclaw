@@ -187,7 +187,7 @@ Decisions:
 - **Repeat the call, don't replay a stored diff.** That is how every other approval in Emperor works (the grant is tied to the call's arguments), so agents learn one rule. It also removes the stale-diff problem: the agent repeats with the version it now reads, and the normal version check applies.
 - **Other fields still save.** An agent that sets `next_step` and asks for `won` in one call keeps the `next_step`.
 - **Agents cannot create a record directly in a gated stage**; they create it earlier and move it.
-- Rejected, dismissed or expired: nothing applies, because the agent never gets a grant. The approval itself records the outcome. A timeline line for it is a follow-up.
+- Every outcome (approved, rejected, dismissed, expired) is written to the record's history as an `approval_outcome` event, from the same place that tells the agent (`tellAgentAboutDecision`). Rejected, dismissed and expired never apply: the agent gets no grant, and asking again for the same move after a rejection is refused, not re-asked.
 
 ## 7. Events → pipelines
 

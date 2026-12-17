@@ -74,7 +74,7 @@ export async function resetDb() {
             const text = [error, (error as { cause?: unknown })?.cause]
                 .map((part) => String((part as Error)?.message ?? part ?? ""))
                 .join(" | ");
-            if (attempt >= 10 || !/lock timeout|canceling statement/i.test(text)) throw error;
+            if (attempt >= 10 || !/lock timeout|canceling statement|deadlock detected/i.test(text)) throw error;
             await new Promise((resolve) => setTimeout(resolve, 250));
         }
     }

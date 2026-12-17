@@ -197,7 +197,7 @@ export function RecordDialog({ recordId, collection, names, canEdit, onClose }: 
                                 <ol className="space-y-1.5 text-xs">
                                     {detail.events.map((e) => (
                                         <li key={e.id} className="rounded-lg bg-muted/30 px-3 py-2">
-                                            <span className="font-medium">{e.actor.name ?? t("someone")}</span>{" "}
+                                            <span className="font-medium">{e.actor.name ?? (e.actor.type === "system" ? t("system") : t("someone"))}</span>{" "}
                                             <span className="text-muted-foreground">{eventText(e, collection.fields, t)} · {timeAgo(e.createdAt)}</span>
                                             {e.note && <p className="mt-1 whitespace-pre-wrap text-foreground">{e.note}</p>}
                                         </li>
@@ -238,6 +238,7 @@ function eventText(e: EventView, fields: FieldDef[], t: T): string {
     if (e.kind === "linked") return t("events.linked");
     if (e.kind === "unlinked") return t("events.unlinked");
     if (e.kind === "approval") return t("events.stagePending");
+    if (e.kind === "approval_outcome") return t("events.approvalOutcome");
     if (changes && typeof changes === "object") {
         const labels = Object.keys(changes).map((k) => fields.find((f) => f.key === k)?.label ?? k);
         if (labels.length) return t("events.changed", { fields: labels.join(", ") });

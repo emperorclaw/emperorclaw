@@ -260,7 +260,7 @@ struct RecordScreen: View {
                         ForEach(detail["events"].items, id: \.self["id"].text) { event in
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
-                                    Text(event["actor"]["name"].text.isEmpty ? "Someone" : event["actor"]["name"].text).font(.subheadline.weight(.semibold))
+                                    Text(event["actor"]["name"].text.isEmpty ? (event["actor"]["type"].text == "system" ? "Emperor" : "Someone") : event["actor"]["name"].text).font(.subheadline.weight(.semibold))
                                     Text(eventText(event)).font(.subheadline).foregroundStyle(.secondary)
                                     Spacer()
                                     if let age = LibraryLook.age(event["createdAt"].text) { Text(age).font(.caption2).foregroundStyle(.tertiary) }
@@ -309,6 +309,7 @@ struct RecordScreen: View {
         case "linked": return "linked it"
         case "unlinked": return "removed a link"
         case "approval": return "asked for approval"
+        case "approval_outcome": return "approval update"
         case "archived": return "archived it"
         case "restored": return "restored it"
         case "stage_changed": return "moved the stage"

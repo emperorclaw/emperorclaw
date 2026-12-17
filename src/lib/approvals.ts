@@ -766,6 +766,15 @@ export async function deciderName(companyId: string, approval: typeof approvals.
  */
 async function tellAgentAboutDecision(companyId: string, approval: typeof approvals.$inferSelect, linked: (typeof tasks.$inferSelect)[]) {
   await markApprovalCardDecided(companyId, approval);
+  // A record's gated stage (typed-records): put the outcome on its history.
+  if (approval.actionType === "record_gated_stage") {
+    try {
+      const { noteStageApprovalOutcome } = await import("./records");
+      await noteStageApprovalOutcome(companyId, approval);
+    } catch (error) {
+      console.error(`[approvals] could not note the outcome on the record for ${approval.id}:`, error);
+    }
+  }
   // A boss agent that was asked and has not acted yet is not woken for it any more.
   if (approval.approverKind) {
     const { settleApprovalWakes } = await import("./approval-routing-server");

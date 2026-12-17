@@ -50,7 +50,7 @@
 
 **FR-16** — When an agent moves a record into a stage option with `requiresApproval: true`, the system MUST NOT apply the stage change; it MUST create an approval (action key `record_gated_stage`) and return `pendingStage.status = "approval_pending"`. Other field changes in the same call MUST still apply.
 
-**FR-17** — When that approval is approved, the agent's repeat of the same call MUST apply the stage change. While it is pending, rejected, dismissed or expired, a repeat MUST NOT apply it. (A timeline line for rejected/expired outcomes is deferred.)
+**FR-17** — When that approval is approved, the agent's repeat of the same call MUST apply the stage change. While it is pending, rejected, dismissed or expired, a repeat MUST NOT apply it. Every outcome MUST be noted on the record's history.
 
 **FR-18** — People moving a record into an approval-gated stage MUST NOT need an approval.
 

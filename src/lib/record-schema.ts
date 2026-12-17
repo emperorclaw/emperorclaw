@@ -222,6 +222,23 @@ export type SchemaChangePlan = {
  * kept as hidden, never dropped; a key never changes type except along a safe
  * path; removed options are reported for the caller to check against data.
  */
+/**
+ * Equal as JSON, ignoring object key order: Postgres jsonb stores keys in its
+ * own order, so a value read back never stringifies like the one sent.
+ */
+export function sameJson(a: unknown, b: unknown): boolean {
+    return stableJson(a) === stableJson(b);
+}
+
+function stableJson(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+    if (value && typeof value === "object") {
+        return `{${Object.keys(value as object).filter((k) => (value as Record<string, unknown>)[k] !== undefined).sort()
+            .map((k) => `${JSON.stringify(k)}:${stableJson((value as Record<string, unknown>)[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(value ?? null);
+}
+
 export function planSchemaChange(before: FieldDef[], after: FieldDef[]): Result<SchemaChangePlan> {
     const next: FieldDef[] = [];
     const removedOptions: { field: string; option: string }[] = [];
@@ -244,7 +261,7 @@ export function planSchemaChange(before: FieldDef[], after: FieldDef[]): Result<
         if (!afterKeys.has(old.key)) next.push({ ...old, hidden: true });
     }
     if (next.length > COLLECTION_MAX_FIELDS) return fail(`at most ${COLLECTION_MAX_FIELDS} fields (hidden fields count; they keep their data)`);
-    const changed = JSON.stringify(next) !== JSON.stringify(before);
+    const changed = !sameJson(next, before);
     return ok({ fields: next, removedOptions, changed });
 }
 
@@ -424,7 +441,7 @@ export function validateRecordData(fields: FieldDef[], input: unknown, options: 
         const before = base[key] ?? null;
         if (parsed.value === null) delete base[key];
         else base[key] = parsed.value;
-        if (JSON.stringify(before) !== JSON.stringify(parsed.value)) changedKeys.push(key);
+        if (!sameJson(before, parsed.value)) changedKeys.push(key);
     }
     const checkRequired = options.mode === "create" ? writable : writable.filter((f) => changedKeys.includes(f.key));
     for (const field of checkRequired) {

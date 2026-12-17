@@ -1,0 +1,277 @@
+/**
+ * Collections (openspec/changes/typed-records) against a real Postgres: the
+ * CRM pack install, an agent working deals through MCP (including the gated
+ * "won" stage and its approval), access for restricted people and agents,
+ * live record tables in views, CSV, and global search.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { dbAvailable, getDb, getSchema, resetDb, seedAgent } from "./_helper";
+import { actAs, call, mcpClientFor, seedHuman, seedTwoTenantsOfWork } from "./_access-helper";
+
+const maybe = dbAvailable ? test : test.skip;
+
+async function world() {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Records Co", createdByUserId: creator.id }).returning();
+    const companyId = company.id;
+    const work = await seedTwoTenantsOfWork(companyId);
+    const owner = await seedHuman(companyId, "owner");
+    const restricted = await seedHuman(companyId, "member", { scope: { mode: "restricted", customerIds: [work.customerIn.id] } });
+    const seller = await seedAgent(companyId, { name: "Seller" });
+    const scopedAgent = await seedAgent(companyId, { name: "Scoped", scopeJson: { mode: "restricted", customerIds: [work.customerIn.id], projectIds: [] } });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(companyId, { userId: owner.userId, role: "owner" }, "crm");
+    return { companyId, ...work, owner, restricted, seller, scopedAgent, installed };
+}
+
+const parse = (r: { text: string }) => JSON.parse(r.text);
+
+maybe("the CRM pack installs collections, a view and a note, and installing again changes nothing", async () => {
+    const w = await world();
+    assert.deepEqual(w.installed.collections.map((c) => [c.key, c.created]), [["contact", true], ["deal", true]]);
+    assert.deepEqual(w.installed.viewsCreated, ["Sales pipeline"]);
+    assert.deepEqual(w.installed.notesCreated, ["How we sell"]);
+    const { applyPack, listPacks } = await import("@/lib/packs");
+    const again = await applyPack(w.companyId, { userId: w.owner.userId, role: "owner" }, "crm");
+    assert.deepEqual(again.collections.map((c) => c.changed), [false, false]);
+    assert.deepEqual(again.viewsCreated, []);
+    assert.deepEqual(again.notesCreated, []);
+    const [crm] = await listPacks(w.companyId);
+    assert.equal(crm.installedVersion, 1);
+});
+
+maybe("an agent creates and moves a deal; Won waits for approval and applies when the call is repeated", async () => {
+    const w = await world();
+    const mcp = await mcpClientFor(w.companyId, w.seller.id);
+    const created = await mcp.tool("create_record", {
+        collection: "deal",
+        data: { name: "Acme retainer", customer: w.customerIn.id, stage: "lead", value: 12000 },
+    });
+    assert.equal(created.isError, false, created.text);
+    const deal = parse(created).record;
+    assert.equal(deal.owner.type, "agent");
+    assert.deepEqual(deal.data.value, { amount: 12000, currency: "EUR" });
+
+    // An ungated move applies directly.
+    const moved = parse(await mcp.tool("update_record", { recordId: deal.id, data: { stage: "negotiation" }, version: deal.version, note: "Budget approved" }));
+    assert.equal(moved.record.stage, "negotiation");
+
+    // Won is gated: next_step saves, the stage waits.
+    const args = { recordId: deal.id, data: { stage: "won", next_step: "Kickoff" }, version: moved.record.version };
+    const asked = parse(await mcp.tool("update_record", args));
+    assert.equal(asked.stage.status, "approval_pending", asked.message);
+    assert.equal(asked.record.stage, "negotiation");
+    assert.equal(asked.record.data.next_step, "Kickoff");
+
+    // Not approved yet: repeating does not move it.
+    assert.equal(parse(await mcp.tool("update_record", args)).record.stage, "negotiation");
+
+    actAs(w.owner);
+    try {
+        const route = await import("@/app/api/approvals/[id]/route");
+        const res = await call(route.PATCH as never, `/api/approvals/${asked.stage.approvalId}`, { method: "PATCH", body: { status: "approved" }, params: { id: asked.stage.approvalId } });
+        assert.equal(res.status, 200, res.text);
+    } finally {
+        actAs(null);
+    }
+
+    const done = parse(await mcp.tool("update_record", args));
+    assert.equal(done.stage, undefined, done.message);
+    assert.equal(done.record.stage, "won");
+
+    const story = parse(await mcp.tool("get_record", { recordId: deal.id }));
+    const kinds = story.events.map((e: { kind: string }) => e.kind);
+    for (const kind of ["created", "stage_changed", "note", "approval", "updated"]) assert.ok(kinds.includes(kind), `timeline has ${kind}: ${kinds}`);
+
+    const summary = parse(await mcp.tool("summarize_records", { collection: "deal", groupBy: "stage", measures: [{ op: "count" }, { op: "sum", field: "value" }] }));
+    const won = summary.rows.find((r: { group: string }) => r.group === "won");
+    assert.equal(won.values.count, 1);
+    assert.equal(won.values.sum_value, 12000);
+});
+
+maybe("a person moves a deal to Won directly; a stale version on the same field is refused", async () => {
+    const w = await world();
+    const { createRecords, updateRecord } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    const [deal] = await createRecords(w.companyId, owner, "deal", [{ data: { name: "Beta", customer: w.customerIn.id, stage: "proposal" } }]);
+    const first = await updateRecord(w.companyId, owner, { id: deal.id, data: { stage: "won" }, version: deal.version });
+    assert.equal(first.pendingStage, null);
+    assert.equal(first.record.stage, "won");
+    await assert.rejects(updateRecord(w.companyId, owner, { id: deal.id, data: { stage: "lost" }, version: deal.version }), /changed since version/);
+    // A different field with the old version is fine.
+    const other = await updateRecord(w.companyId, owner, { id: deal.id, data: { next_step: "Invoice" }, version: deal.version });
+    assert.equal(other.record.data.next_step, "Invoice");
+});
+
+maybe("records filed under a customer are hidden from people and agents outside it", async () => {
+    const w = await world();
+    const { createRecords, listRecords, getRecord, memberRecordCaller } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    const [inDeal, outDeal] = await createRecords(w.companyId, owner, "deal", [
+        { data: { name: "In deal", customer: w.customerIn.id, stage: "lead" } },
+        { data: { name: "Out deal", customer: w.customerOut.id, stage: "lead" } },
+    ]);
+
+    actAs(w.restricted);
+    try {
+        const route = await import("@/app/api/collections/[key]/records/route");
+        const res = await call(route.GET as never, "/api/collections/deal/records", { params: { key: "deal" } });
+        assert.equal(res.status, 200, res.text);
+        assert.deepEqual((res.json.records as { id: string }[]).map((r) => r.id), [inDeal.id]);
+        const one = await import("@/app/api/records/[id]/route");
+        assert.equal((await call(one.GET as never, `/api/records/${outDeal.id}`, { params: { id: outDeal.id } })).status, 404);
+        // Members cannot define collections.
+        const defineRoute = await import("@/app/api/collections/route");
+        const define = await call(defineRoute.POST as never, "/api/collections", { method: "POST", body: { name: "Invoice", fields: [{ key: "number", type: "text" }] } });
+        assert.equal(define.status, 403);
+    } finally {
+        actAs(null);
+    }
+
+    const mcp = await mcpClientFor(w.companyId, w.scopedAgent.id);
+    const seen = parse(await mcp.tool("list_records", { collection: "deal" }));
+    assert.deepEqual(seen.records.map((r: { id: string }) => r.id), [inDeal.id]);
+    const hidden = await mcp.tool("get_record", { recordId: outDeal.id });
+    assert.equal(hidden.isError, true);
+    const filing = await mcp.tool("create_record", { collection: "deal", data: { name: "Sneaky", customer: w.customerOut.id, stage: "lead" } });
+    assert.equal(filing.isError, true, "an agent cannot file a record under a customer outside its scope");
+
+    const page = await listRecords(w.companyId, memberRecordCaller({ userId: w.owner.userId, scope: null, role: "owner" }), { collection: "deal" });
+    assert.equal(page.total, 2);
+    await getRecord(w.companyId, owner, outDeal.id);
+});
+
+maybe("the Sales pipeline view fills its tables live with the viewer's access", async () => {
+    const w = await world();
+    const { createRecords } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    await createRecords(w.companyId, owner, "deal", [
+        { data: { name: "In open", customer: w.customerIn.id, stage: "proposal", value: 1000, next_step: "Call", next_step_date: "2020-01-01" } },
+        { data: { name: "Out open", customer: w.customerOut.id, stage: "proposal", value: 5000 } },
+    ]);
+    const { listViews, getView, memberViewCaller } = await import("@/lib/views");
+    const ownerCaller = memberViewCaller({ userId: w.owner.userId, scope: null, role: "owner" });
+    const [summary] = (await listViews(w.companyId, ownerCaller)).filter((v) => v.title === "Sales pipeline");
+    const full = await getView(w.companyId, ownerCaller, summary.id);
+    const byStage = full.panels.find((p) => p.id === "by-stage")!.data as { rows: Record<string, unknown>[] };
+    assert.deepEqual(byStage.rows.map((r) => [r.group, r.count, r.sum_value]), [["Proposal", 2, 6000]]);
+    const overdue = full.panels.find((p) => p.id === "overdue")!.data as { rows: Record<string, unknown>[] };
+    assert.deepEqual(overdue.rows.map((r) => r.name), ["In open"]);
+
+    const { loadMemberScope } = await import("@/lib/member-scope");
+    const scope = await loadMemberScope(w.restricted.userId, w.companyId);
+    const restrictedView = await getView(w.companyId, memberViewCaller({ userId: w.restricted.userId, scope, role: "member" }), summary.id);
+    const open = restrictedView.panels.find((p) => p.id === "open-deals")!.data as { rows: Record<string, unknown>[] };
+    assert.deepEqual(open.rows.map((r) => r.name), ["In open"], "a restricted member sees only their customer's deals");
+});
+
+maybe("CSV import validates rows and export returns what the person sees", async () => {
+    const w = await world();
+    actAs(w.owner);
+    try {
+        const importRoute = await import("@/app/api/collections/[key]/import/route");
+        const csv = "Name,Email,Role\nAna Ruiz,ana@example.com,CTO\n,broken,\nBo Li,bo@example.com,CEO\n";
+        const dry = await call(importRoute.POST as never, "/api/collections/contact/import", { method: "POST", body: { csv, dryRun: true }, params: { key: "contact" } });
+        assert.equal(dry.status, 200, dry.text);
+        assert.deepEqual([dry.json.total, dry.json.valid, (dry.json.invalid as unknown[]).length], [3, 2, 1]);
+        const run = await call(importRoute.POST as never, "/api/collections/contact/import", { method: "POST", body: { csv }, params: { key: "contact" } });
+        assert.equal(run.json.created, 2, run.text);
+
+        const exportRoute = await import("@/app/api/collections/[key]/export/route");
+        const out = await call(exportRoute.GET as never, "/api/collections/contact/export", { params: { key: "contact" } });
+        assert.equal(out.status, 200);
+        assert.match(out.text, /Ana Ruiz,ana@example.com/);
+        assert.match(out.text, /Bo Li,bo@example.com/);
+    } finally {
+        actAs(null);
+    }
+});
+
+maybe("global search finds records the person may see", async () => {
+    const w = await world();
+    const { createRecords } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    await createRecords(w.companyId, owner, "deal", [
+        { data: { name: "Zephyr platform migration", customer: w.customerIn.id, stage: "lead" } },
+        { data: { name: "Zephyr secret expansion", customer: w.customerOut.id, stage: "lead" } },
+    ]);
+    const { searchCompany } = await import("@/lib/search");
+    const { loadMemberScope } = await import("@/lib/member-scope");
+    const all = await searchCompany({ companyId: w.companyId, userId: w.owner.userId, isAdmin: true, scope: null }, { q: "zephyr", types: ["record"], limit: 10 });
+    assert.equal(all.results.length, 2);
+    assert.match(all.results[0].href, /^\/collections\/deal\?record=/);
+    const scope = await loadMemberScope(w.restricted.userId, w.companyId);
+    const mine = await searchCompany({ companyId: w.companyId, userId: w.restricted.userId, isAdmin: false, scope }, { q: "zephyr", types: ["record"], limit: 10 });
+    assert.deepEqual(mine.results.map((r) => r.title), ["Zephyr platform migration"]);
+});
+
+maybe("record events start matching event automations", async () => {
+    const w = await world();
+    const db = await getDb();
+    const { pipelines, pipelineRuns } = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const [pipeline] = await db.insert(pipelines).values({
+        companyId: w.companyId, name: "Draft proposal", trigger: "event", status: "active",
+        triggerConfig: { event: "record.stage_changed", collection: "deal", to: "proposal" },
+        stepsJson: [{ name: "Draft" }], ownerAgentId: w.seller.id, createdByType: "agent", createdById: w.seller.id,
+    }).returning();
+    const { createRecords, updateRecord } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    const [deal] = await createRecords(w.companyId, owner, "deal", [{ data: { name: "Gamma", customer: w.customerIn.id, stage: "lead" } }]);
+    await updateRecord(w.companyId, owner, { id: deal.id, data: { stage: "qualified" } });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal((await db.select().from(pipelineRuns).where(eq(pipelineRuns.pipelineId, pipeline.id))).length, 0, "other stages do not trigger");
+    await updateRecord(w.companyId, owner, { id: deal.id, data: { stage: "proposal" } });
+    let runs: unknown[] = [];
+    for (let i = 0; i < 20 && runs.length === 0; i++) {
+        await new Promise((r) => setTimeout(r, 150));
+        runs = await db.select().from(pipelineRuns).where(eq(pipelineRuns.pipelineId, pipeline.id));
+    }
+    assert.equal(runs.length, 1);
+});
+
+maybe("a rejected or expired stage approval shows on the record's history and never moves it", async () => {
+    const w = await world();
+    const mcp = await mcpClientFor(w.companyId, w.seller.id);
+    const deal = parse(await mcp.tool("create_record", { collection: "deal", data: { name: "Delta", customer: w.customerIn.id, stage: "negotiation" } })).record;
+    const args = { recordId: deal.id, data: { stage: "won" } };
+    const asked = parse(await mcp.tool("update_record", args));
+    assert.equal(asked.stage.status, "approval_pending");
+
+    actAs(w.owner);
+    try {
+        const route = await import("@/app/api/approvals/[id]/route");
+        const res = await call(route.PATCH as never, `/api/approvals/${asked.stage.approvalId}`, { method: "PATCH", body: { status: "rejected", resolutionNote: "Not signed yet" }, params: { id: asked.stage.approvalId } });
+        assert.equal(res.status, 200, res.text);
+    } finally {
+        actAs(null);
+    }
+    let story = parse(await mcp.tool("get_record", { recordId: deal.id }));
+    const outcome = story.events.find((e: { kind: string }) => e.kind === "approval_outcome");
+    assert.ok(outcome, "the rejection is on the history");
+    assert.match(outcome.note, /^Rejected: move to won\. Not signed yet/);
+    assert.equal(story.record.stage, "negotiation");
+
+    // Asking the same thing again after a rejection is refused, not re-asked.
+    assert.equal(parse(await mcp.tool("update_record", args)).stage.status, "refused");
+
+    // Another deal's ask that nobody answers expires.
+    const other = parse(await mcp.tool("create_record", { collection: "deal", data: { name: "Epsilon", customer: w.customerIn.id, stage: "negotiation" } })).record;
+    const again = parse(await mcp.tool("update_record", { recordId: other.id, data: { stage: "won" } }));
+    assert.equal(again.stage.status, "approval_pending");
+    const db = await getDb();
+    const { approvals } = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    await db.update(approvals).set({ requestedAt: new Date(Date.now() - 49 * 3600_000) }).where(eq(approvals.id, again.stage.approvalId));
+    const { expireStaleApprovals } = await import("@/lib/approvals");
+    assert.ok(await expireStaleApprovals() >= 1);
+    story = parse(await mcp.tool("get_record", { recordId: other.id }));
+    const notes = story.events.filter((e: { kind: string }) => e.kind === "approval_outcome").map((e: { note: string }) => e.note);
+    assert.ok(notes.some((n: string) => n.startsWith("Expired: move to won")), notes.join(" | "));
+    assert.equal(story.record.stage, "negotiation");
+});

@@ -25,12 +25,12 @@ Built on branch `feat/typed-records`: phases 1–5 except the items below.
 | Item | State |
 |---|---|
 | 1.8 feature flag | Done as the `collections` module (Settings → Modules), not an instance setting |
-| 2.3 stage approvals | Done with the repeat-the-call model (design §6); timeline line on reject/expire deferred |
+| 2.3 stage approvals | Done with the repeat-the-call model (design §6), outcomes on the record history |
 | 4.1 records panel | Done as `table.source` (design §10) |
 | 4.2 gallery | On the Collections page, not Settings |
 | 4.5 dogfood on brain.malecu.eu | Not started: needs deploy |
 | 5.x iOS | In `apps/apple` (this repo); 5.3 reuses the approvals push unchanged |
-| Integration tests against Postgres | Not run: no local database. Unit tests, tsc, eslint and the Swift typecheck pass |
+| Integration tests against Postgres | `tests/integration/records.test.ts` (9 tests) pass on a local Postgres 16 with the full migration chain |
 
 ## Phase 1 — Core (strict TDD)
 

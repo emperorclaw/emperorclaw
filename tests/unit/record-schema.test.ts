@@ -10,6 +10,7 @@ import {
     relationTargets,
     stageOption,
     validateRecordData,
+    sameJson,
     type FieldDef,
 } from "../../src/lib/record-schema";
 
@@ -163,4 +164,16 @@ test("deriveColumns, stageOption, relationTargets", () => {
         { field: "contacts", targetType: "record", ids: [ID2] },
     ]);
     assert.match(describeFields(c.fields), /won \[needs approval\] \[end\]/);
+});
+
+test("schema and value comparisons ignore jsonb key order", () => {
+    const c = deal();
+    // What Postgres hands back: same content, keys reordered.
+    const reordered = JSON.parse(JSON.stringify(c.fields)).map((f: Record<string, unknown>) =>
+        Object.fromEntries(Object.entries(f).sort(([a], [b]) => a.length - b.length || a.localeCompare(b))));
+    const plan = planSchemaChange(reordered, c.fields);
+    assert.ok(plan.ok);
+    assert.equal(plan.ok && plan.value.changed, false);
+    assert.equal(sameJson({ type: "agent", id: "x" }, { id: "x", type: "agent" }), true);
+    assert.equal(sameJson({ a: [1, 2] }, { a: [2, 1] }), false);
 });

@@ -956,3 +956,24 @@ export async function recordPageNames(companyId: string, ctx: { userId: string; 
         records: recordsMap,
     };
 }
+
+/**
+ * A gated-stage approval was decided or expired: say so on the record's
+ * history, so people reading the record see why the stage did or did not
+ * move. Approved only means the agent may now repeat its call.
+ */
+export async function noteStageApprovalOutcome(companyId: string, approval: { id: string; status: string; resolutionNote: string | null }): Promise<void> {
+    const [asked] = await db.select({ recordId: recordEvents.recordId, diff: recordEvents.diffJson }).from(recordEvents)
+        .where(and(eq(recordEvents.companyId, companyId), eq(recordEvents.kind, "approval"), sql`${recordEvents.diffJson}->>'approvalId' = ${approval.id}`)).limit(1);
+    if (!asked) return;
+    const stage = String((asked.diff as { stage?: unknown } | null)?.stage ?? "");
+    const word: Record<string, string> = { approved: "Approved", rejected: "Rejected", dismissed: "Dismissed", expired: "Expired" };
+    if (!word[approval.status]) return;
+    const note = `${word[approval.status]}: move to ${stage}${approval.status === "approved" ? " (the agent applies it when it repeats the change)" : ""}${approval.resolutionNote && approval.status !== "expired" ? `. ${approval.resolutionNote.slice(0, 500)}` : ""}`;
+    await db.insert(recordEvents).values({
+        companyId, recordId: asked.recordId, kind: "approval_outcome", actorType: "system", actorId: null,
+        diffJson: { approvalId: approval.id, stage, status: approval.status }, noteText: note,
+    });
+    const [row] = await db.select({ collectionId: records.collectionId }).from(records).where(eq(records.id, asked.recordId)).limit(1);
+    if (row) void broadcastMcpEvent(companyId, { type: "record_changed", collectionId: row.collectionId, recordId: asked.recordId });
+}

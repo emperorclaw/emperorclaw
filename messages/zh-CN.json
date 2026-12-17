@@ -6315,8 +6315,10 @@
         "noted": "添加了备注",
         "linked": "添加了关联",
         "unlinked": "移除了关联",
-        "stagePending": "申请审批以移动阶段"
-      }
+        "stagePending": "申请审批以移动阶段",
+        "approvalOutcome": "审批结果"
+      },
+      "system": "Emperor"
     },
     "editor": {
       "newTitle": "新建数据集",

@@ -60,6 +60,9 @@ const SHARED_TOOLS = [
     "update_project", "update_task", "update_view", "upload_artifact", "verify_artifact", "wait_for_reply",
     // Approval routing: a boss agent's asks to decide.
     "decide_approval", "list_pending_approvals",
+    // Collections (typed records).
+    "list_collections", "get_collection", "define_collection", "list_records", "get_record", "summarize_records",
+    "create_record", "update_record", "archive_record",
 ];
 
 maybe("tool lists: operator connections add the request tools; both get read_thread and wait_for_reply", async () => {

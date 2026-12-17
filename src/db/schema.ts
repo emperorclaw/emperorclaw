@@ -1924,7 +1924,7 @@ export const recordEvents = pgTable("record_events", {
     id: uuid("id").primaryKey().defaultRandom(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
     recordId: uuid("record_id").notNull().references(() => records.id, { onDelete: 'cascade' }),
-    kind: text("kind").notNull(), // created | updated | stage_changed | note | linked | unlinked | archived | restored | approval
+    kind: text("kind").notNull(), // created | updated | stage_changed | note | linked | unlinked | archived | restored | approval | approval_outcome
     actorType: text("actor_type").notNull(),
     actorId: uuid("actor_id"),
     diffJson: jsonb("diff_json"),

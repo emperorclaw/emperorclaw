@@ -1381,8 +1381,10 @@
         "noted": "added a note",
         "linked": "linked it",
         "unlinked": "removed a link",
-        "stagePending": "asked for approval to move it"
-      }
+        "stagePending": "asked for approval to move it",
+        "approvalOutcome": "approval update"
+      },
+      "system": "Emperor"
     },
     "editor": {
       "newTitle": "New collection",
