@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-    IconArrowRight, IconBook, IconBuildingStore, IconCommand, IconFileText, IconFolder, IconInbox, IconKeyboard, IconListCheck, IconMessage, IconMessagePlus, IconPlus, IconRobot,
+    IconArrowRight, IconBook, IconBuildingStore, IconCommand, IconFileText, IconFolder, IconInbox, IconKeyboard, IconListCheck, IconMessage, IconMessagePlus, IconPlus, IconRobot, IconDatabase,
     IconSearch, IconUserPlus,
 } from "@tabler/icons-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -49,6 +49,7 @@ const MATCH_ICON: Record<SearchType, typeof IconSearch> = {
     project: IconFolder,
     customer: IconBuildingStore,
     agent: IconRobot,
+    record: IconDatabase,
 };
 
 const EMPTY: PaletteData = { agents: [], projects: [], customers: [], tasks: [] };

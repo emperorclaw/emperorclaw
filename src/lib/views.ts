@@ -22,6 +22,7 @@ import {
     viewPanelData, viewPins, viewShares, views, viewVersions,
 } from "@/db/schema";
 import { recordAudit, type AuditActor } from "@/lib/audit";
+import { resolveRecordPanels } from "@/lib/view-record-source";
 import { broadcastMcpEvent, broadcastUserEvent } from "@/lib/pubsub";
 import { NextResponse } from "next/server";
 import { mcpAccessErrorResponse, mcpAccessForAgent, mcpMayUseResource, mcpMayWriteResourceScope, type McpAgentAccess } from "@/lib/mcp-access";
@@ -659,7 +660,7 @@ export async function getView(
         refreshEveryMinutes: metadata ? null : row.refreshEveryMinutes,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
-        panels: metadata ? [] : spec.panels.map((panel) => {
+        panels: metadata ? [] : await resolveRecordPanels(companyId, caller, spec.panels.map((panel) => {
             const stored = byPanel.get(panel.id);
             return {
                 ...panel,
@@ -667,7 +668,7 @@ export async function getView(
                 updatedAt: stored ? stored.updatedAt.toISOString() : null,
                 updatedBy: stored ? { type: stored.updatedByType, id: stored.updatedById, name: nameOf(names, stored.updatedByType, stored.updatedById) } : null,
             };
-        }),
+        })),
     };
 }
 

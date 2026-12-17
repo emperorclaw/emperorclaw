@@ -26,7 +26,9 @@ export type EmperorManualSection = {
 /** Lines that describe one module's tools (lib/modules.ts); left out while that module is off. */
 const VIEWS_LINE = `- Views (create_view / update_panel): dashboard pages of live numbers (metrics, charts, tables) that you build when asked for "a view of …" and keep fresh with update_panel on your own schedule.`;
 const VIEWS_PRIVACY_LINE = `- A view asked for in someone's private chat is theirs and private to them (pass that threadId to create_view). Never repeat a private view's numbers in team or group chats; discuss them only in its owner's private chat with you. Set refreshEveryMinutes so people can see when a view is overdue.`;
-const MODULE_LINES: Partial<Record<ModuleKey, readonly string[]>> = { views: [VIEWS_LINE, VIEWS_PRIVACY_LINE] };
+const COLLECTIONS_LINE = `- Collections (list_collections / list_records / create_record / update_record): the company's typed lists such as Deals, Contacts and Invoices. Use them for anything people filter, count or move through stages; get_collection before writing, update_record with a note to log a touch, and summarize_records for totals. Prose and process stay in Knowledge & Rules. define_collection changes the company's structure and asks a person first.`;
+const COLLECTIONS_LOOK_LINE = `- Deals, contacts, invoices and other typed lists: list_collections, then list_records / get_record / summarize_records.`;
+const MODULE_LINES: Partial<Record<ModuleKey, readonly string[]>> = { views: [VIEWS_LINE, VIEWS_PRIVACY_LINE], collections: [COLLECTIONS_LINE, COLLECTIONS_LOOK_LINE] };
 
 const OVERVIEW = `Emperor Claw is the durable source of truth for this company's agents, projects, tasks, task notes, knowledge, and messages. Hermes, Codex, and other runtimes are the thinking layers; Emperor holds the state.
 
@@ -38,6 +40,7 @@ Write information to the right surface:
 - Storage (create_folder / upload_artifact): deliverables, exports, reports, evidence, uploads, and working files.
 ${VIEWS_LINE}
 ${VIEWS_PRIVACY_LINE}
+${COLLECTIONS_LINE}
 
 Emperor tool names are LLM tools, not shell commands. If a runtime defers them behind tool_search, discover the tool, inspect its schema, and invoke it. Never run a tool name in the terminal. If a tool is unavailable, report the limitation rather than inventing its result. Never claim a task is done, an agent was created, or a message was sent unless the corresponding call actually succeeded. If local memory and Emperor disagree, prefer Emperor and surface the mismatch.
 
@@ -112,6 +115,7 @@ const WHERE_TO_LOOK = `Use this map instead of guessing:
 - Knowledge & Rules: the lean index (GET /api/mcp/context/lean) plus get_knowledge_note / search_knowledge; REST GET /api/mcp/resources or GET /api/mcp/resources/{id}.
 - The full Emperor manual: get_emperor_manual (or GET /api/mcp/manual).
 - Storage files, deliverables, evidence: GET /api/mcp/artifacts.
+${COLLECTIONS_LOOK_LINE}
 - External APIs or websites: terminal/curl, web, or a dedicated plugin — not an Emperor tool.`;
 
 export const EMPEROR_MANUAL_SECTIONS: readonly EmperorManualSection[] = [

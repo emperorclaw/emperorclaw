@@ -17,7 +17,7 @@ export type AuditActor = { type: AuditActorType; id: string | null; tokenId?: st
 
 export const AUDIT_TARGET_TYPES = [
     "agent", "task", "approval", "member", "invitation", "company", "organization", "project", "customer", "knowledge_note",
-    "pricing", "view", "runtime_host", "pipeline", "thread",
+    "pricing", "view", "runtime_host", "pipeline", "thread", "collection", "record",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
 
@@ -113,6 +113,15 @@ export const AUDIT_FIELD_ALLOWLIST: Record<AuditTargetType, Record<string, Field
         provider: "enum", model: "enum", inputPricePer1k: "number", outputPricePer1k: "number", active: "bool",
     },
     // A view's title, scope and shape only: never panel values.
+    // Typed records (typed-records): schema changes and row changes, never the values themselves.
+    collection: {
+        key: "enum", name: "label", scopeType: "enum", scopeId: "id", version: "number", fieldCount: "number",
+        archived: "bool", packKey: "enum", packVersion: "number",
+    },
+    record: {
+        title: "label", collectionKey: "enum", stage: "enum", fromStage: "enum", ownerType: "enum", ownerId: "id",
+        customerId: "id", projectId: "id", version: "number", changedFields: "number", archived: "bool", approvalId: "id",
+    },
     view: {
         title: "label", scopeType: "enum", scopeId: "id", panelCount: "number", version: "number",
         archived: "bool", pinnedToHome: "bool", fromVersion: "number",

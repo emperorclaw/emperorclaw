@@ -1,0 +1,241 @@
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { jsonResult, errorResult } from "../result";
+import { mcpAccessForAgent } from "@/lib/mcp-access";
+import { mcpActor } from "@/lib/audit";
+import {
+    createRecords, defineCollection, getCollection, getRecord, listCollections, listRecords, setRecordArchived, summarizeRecords, updateRecord,
+    RecordRefusedError, RECORDS_BULK_MAX, type RecordCaller,
+} from "@/lib/records";
+import { describeFields, FIELD_TYPES, COLLECTION_SCOPE_TYPES } from "@/lib/record-schema";
+import { FILTER_OPS, MEASURE_OPS } from "@/lib/record-query";
+
+/** The field format, taught once for define_collection. */
+export const FIELDS_DESCRIPTION = [
+    `Fields in display order (at most 40). Each: {key?, label, type, description?, required?, options?, currency?, target?, multiple?, scopes?}. Types: ${FIELD_TYPES.join(", ")}.`,
+    "key: a stable lowercase slug (derived from label when omitted); never rename it later. description: tell other agents when and how to fill the field.",
+    "select/multiselect/stage need options: [\"Lead\", \"Won\"] or [{value, label, color?}]. A stage option may set terminal: true (the end, e.g. won/lost) and requiresApproval: true (an agent moving a record there must get a person's approval).",
+    "currency: {type: \"currency\", currency: \"EUR\"}; values are amounts or {amount, currency}.",
+    "record: points at another collection's records, {target: \"contact\", multiple?: true}; define the target collection first.",
+    "customer / project: points at an Emperor customer or project. scopes: true also files the record under it, so only people and agents who can see that customer/project see the record.",
+    "person: {type: \"user\"|\"agent\", id}. One text field is the title (titleField, default the first text field); at most one stage field drives the board.",
+].join(" ");
+
+const FILTERS_DESCRIPTION = `Filters, all must hold: [{field, op, value}]. op: ${FILTER_OPS.join(", ")}. Values use the field's own form (stage/select option value or label, number, YYYY-MM-DD, id). Built-in fields: owner, created_at, updated_at, customer, project, title.`;
+
+const filterInput = z.object({
+    field: z.string(),
+    op: z.enum(FILTER_OPS),
+    value: z.unknown().optional(),
+});
+
+const linkInput = z.object({
+    targetType: z.enum(["record", "task", "project", "customer", "artifact", "knowledge_note", "thread"]),
+    targetId: z.string(),
+    relation: z.string().optional().describe("Free label such as \"proposal\" or \"invoice\""),
+});
+
+const ownerInput = z.object({ type: z.enum(["agent", "user"]), id: z.string() });
+
+/**
+ * Collections and records: typed lists a company defines (deals, contacts,
+ * invoices…). Access is lib/records.ts: collections and records outside the
+ * agent's customers/projects do not exist for it.
+ */
+export function registerRecordTools(server: McpServer, companyId: string, callerAgentId?: string | null, tokenId: string | null = null, operatorUserId: string | null = null) {
+    const caller = async (): Promise<RecordCaller> => ({
+        kind: "agent",
+        access: await mcpAccessForAgent(companyId, callerAgentId ?? null),
+        actor: mcpActor(callerAgentId, tokenId, operatorUserId),
+        channel: "mcp_server",
+        tokenId,
+    });
+    const fail = (e: unknown) => {
+        if (e instanceof RecordRefusedError && e.details) return { ...jsonResult({ error: e.message, ...e.details }), isError: true };
+        return errorResult(e);
+    };
+
+    server.registerTool("list_collections", {
+        title: "List Collections",
+        description: "List the company's collections (typed lists such as Deals, Contacts, Invoices) you can see, with their fields summary and how many records you can see in each. Check here before defining a collection so you extend an existing one instead of making a duplicate.",
+        inputSchema: { includeArchived: z.boolean().optional() },
+    }, async ({ includeArchived }) => {
+        try {
+            const list = await listCollections(companyId, await caller(), { includeArchived });
+            return jsonResult({
+                count: list.length,
+                collections: list.map((c) => ({
+                    key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount,
+                    titleField: c.titleField, stageField: c.stageField, scope: c.scopeType === "company" ? "company" : `${c.scopeType}:${c.scopeId}`,
+                    pack: c.packKey, fields: c.fields.filter((f) => !f.hidden).map((f) => `${f.key}:${f.type}`).join(", "), archived: c.archived,
+                })),
+            });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("get_collection", {
+        title: "Get Collection",
+        description: "Load one collection's full definition: every field with its type, options (and which stages need approval), whether it is required, and its description. Read it before creating or updating records so you send valid values.",
+        inputSchema: { collection: z.string().describe("Collection key (e.g. \"deal\") or id") },
+    }, async ({ collection }) => {
+        try {
+            const c = await getCollection(companyId, await caller(), collection);
+            return jsonResult({ collection: c, fieldsSummary: describeFields(c.fields) });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("define_collection", {
+        title: "Define Collection",
+        description: [
+            "Create a collection (a typed list the whole company uses, e.g. Deals with stage, value and close date), or change the one with the same key.",
+            "Calling it again with the same key updates it in place and is safe to repeat: fields you leave out are hidden (their data is kept), types only change in safe ways, and an option still used by records cannot be removed.",
+            "This changes the company's structure, so by default a person approves it first. Prefer one collection with a stage field over one per stage, and use the existing Emperor customers instead of a \"Company\" collection (customer field with scopes: true).",
+            "Process and prose (how we sell, templates) belong in knowledge notes, not in fields.",
+        ].join(" "),
+        inputSchema: {
+            key: z.string().optional().describe("Stable lowercase slug, e.g. \"deal\" (derived from name when omitted)"),
+            name: z.string().describe("Singular, e.g. \"Deal\""),
+            pluralName: z.string().optional().describe("e.g. \"Deals\""),
+            description: z.string().optional().describe("What this collection is for; shown to other agents"),
+            icon: z.string().optional().describe("Icon name, e.g. briefcase, user, receipt"),
+            fields: z.array(z.record(z.string(), z.unknown())).min(1).max(40).describe(FIELDS_DESCRIPTION),
+            titleField: z.string().optional(),
+            stageField: z.string().optional(),
+            scopeType: z.enum(COLLECTION_SCOPE_TYPES).optional().describe("Default company. A customer or project collection exists only inside it."),
+            scopeId: z.string().optional(),
+        },
+    }, async (args) => {
+        try {
+            const result = await defineCollection(companyId, await caller(), args);
+            return jsonResult({
+                message: result.created ? "Collection created" : result.changed ? "Collection updated" : "No change: it already looks like that",
+                url: `/collections/${result.collection.key}`,
+                collection: result.collection,
+            });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("list_records", {
+        title: "List Records",
+        description: "Find records in a collection: filter, search, sort and page. Use summarize_records instead when you only need counts or totals.",
+        inputSchema: {
+            collection: z.string().describe("Collection key or id"),
+            where: z.array(filterInput).max(20).optional().describe(FILTERS_DESCRIPTION),
+            search: z.string().optional().describe("Words to find in the title or any value"),
+            sort: z.array(z.object({ field: z.string(), dir: z.enum(["asc", "desc"]).optional() })).max(3).optional(),
+            limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
+            cursor: z.string().optional().describe("nextCursor from the previous page"),
+            includeArchived: z.boolean().optional(),
+        },
+    }, async ({ collection, where, search, sort, limit, cursor, includeArchived }) => {
+        try {
+            const page = await listRecords(companyId, await caller(), { collection, where, search, sort, limit, cursor, includeArchived });
+            return jsonResult({ collection: page.collection.key, total: page.total, nextCursor: page.nextCursor, records: page.records });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("get_record", {
+        title: "Get Record",
+        description: "Load one record: its values, owner, version, links (tasks, files, notes, other records), records that point to it, and the latest 20 timeline events (changes, notes, approvals). Pass its version back to update_record.",
+        inputSchema: { recordId: z.string() },
+    }, async ({ recordId }) => {
+        try {
+            return jsonResult(await getRecord(companyId, await caller(), recordId));
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("summarize_records", {
+        title: "Summarize Records",
+        description: "Counts and totals over a collection without loading every record, e.g. pipeline value by stage: {collection: \"deal\", groupBy: \"stage\", measures: [{op: \"count\"}, {op: \"sum\", field: \"value\"}]}. groupBy: a select/stage/text/person/customer/owner field, or \"<date field>:month\". Currency totals are split by currency.",
+        inputSchema: {
+            collection: z.string(),
+            where: z.array(filterInput).max(20).optional().describe(FILTERS_DESCRIPTION),
+            search: z.string().optional(),
+            groupBy: z.string().optional(),
+            measures: z.array(z.object({ op: z.enum(MEASURE_OPS), field: z.string().optional() })).max(6).optional().describe("Default [{op: \"count\"}]"),
+        },
+    }, async ({ collection, where, search, groupBy, measures }) => {
+        try {
+            const s = await summarizeRecords(companyId, await caller(), { collection, where, search, groupBy, measures });
+            return jsonResult({ collection: s.collection.key, groupBy: s.groupBy, measures: s.measures, rows: s.rows });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("create_record", {
+        title: "Create Record",
+        description: `Add one record, or up to ${RECORDS_BULK_MAX} at once with records: [...] (all or nothing, for imports). data is {fieldKey: value} using the collection's fields (get_collection). You own what you create unless you set owner. Look for an existing record first (list_records with search) so you do not create duplicates. Agents cannot create a record directly in a stage that needs approval.`,
+        inputSchema: {
+            collection: z.string(),
+            data: z.record(z.string(), z.unknown()).optional().describe("One record's values"),
+            owner: ownerInput.optional(),
+            links: z.array(linkInput).max(20).optional().describe("Link it to tasks, files, notes, chats or other records"),
+            records: z.array(z.object({ data: z.record(z.string(), z.unknown()), owner: ownerInput.optional(), links: z.array(linkInput).max(20).optional() })).max(RECORDS_BULK_MAX).optional(),
+        },
+    }, async ({ collection, data, owner, links, records }) => {
+        try {
+            const items = records?.length ? records : data ? [{ data, owner, links }] : [];
+            const created = await createRecords(companyId, await caller(), collection, items);
+            return jsonResult(created.length === 1
+                ? { message: "Record created", url: `/collections/${created[0].collection}?record=${created[0].id}`, record: created[0] }
+                : { message: `${created.length} records created`, ids: created.map((r) => r.id) });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("update_record", {
+        title: "Update Record",
+        description: [
+            "Change a record: only the fields in data change (null clears one). Also: owner, a timeline note (log calls, emails, decisions here, not in knowledge notes), and links to add or remove.",
+            "Pass the version you read: if someone else changed the same fields since, it is refused so you can re-read.",
+            "Moving a record into a stage that needs approval saves your other changes and asks a person (stage status approval_pending). Do not work around it; when told it is approved, repeat the same call once.",
+        ].join(" "),
+        inputSchema: {
+            recordId: z.string(),
+            data: z.record(z.string(), z.unknown()).optional(),
+            version: z.number().int().optional().describe("The version from get_record or list_records"),
+            owner: ownerInput.optional(),
+            note: z.string().optional().describe("Adds a line to the record's timeline"),
+            links: z.object({ add: z.array(linkInput).max(20).optional(), remove: z.array(linkInput).max(20).optional() }).optional(),
+        },
+    }, async ({ recordId, data, version, owner, note, links }) => {
+        try {
+            const result = await updateRecord(companyId, await caller(), { id: recordId, data, version, owner, note, links });
+            return jsonResult({
+                message: result.pendingStage
+                    ? `${result.changedKeys.length ? "Other changes saved. " : ""}${result.pendingStage.message}`
+                    : result.unchanged ? "No change" : "Record updated",
+                stage: result.pendingStage ? { requested: result.pendingStage.stage, status: result.pendingStage.status, approvalId: result.pendingStage.approvalId, mayProceed: false } : undefined,
+                changedFields: result.changedKeys,
+                record: result.record,
+            });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("archive_record", {
+        title: "Archive Record",
+        description: "Archive a record (hidden from lists, kept with its history) or restore it with archived: false. Prefer a terminal stage (won, lost, paid) for records that simply ended.",
+        inputSchema: { recordId: z.string(), archived: z.boolean().optional().describe("Default true") },
+    }, async ({ recordId, archived }) => {
+        try {
+            const record = await setRecordArchived(companyId, await caller(), recordId, archived ?? true);
+            return jsonResult({ message: record.archived ? "Record archived" : "Record restored", record });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+}

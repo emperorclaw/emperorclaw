@@ -225,6 +225,25 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                   ${when(sql`ag.id = ANY(${agents})`)}
                 ORDER BY score DESC ${limit})`,
         },
+        {
+            type: "record",
+            sql: sql`(SELECT 'record'::text AS type, r.id::text AS id, coalesce(nullif(r.title, ''), 'Untitled') AS title,
+                    r.data_json::text AS body,
+                    col.name AS context, col.key AS a1, NULL::text AS a2, NULL::text AS a3,
+                    r.updated_at AS updated_at, ${score(sql`r.search_vector`, sql`r.updated_at`)} AS score
+                FROM records r
+                JOIN collections col ON col.id = r.collection_id AND col.company_id = ${companyId}::uuid AND col.archived_at IS NULL
+                CROSS JOIN q
+                WHERE r.company_id = ${companyId}::uuid AND r.archived_at IS NULL AND r.search_vector @@ q.query
+                  ${when(sql`coalesce(CASE col.scope_type
+                        WHEN 'customer' THEN col.scope_id = ANY(${customers})
+                        WHEN 'project' THEN EXISTS (SELECT 1 FROM projects sp WHERE sp.id = col.scope_id AND sp.company_id = ${companyId}::uuid AND (sp.customer_id = ANY(${customers}) OR sp.id = ANY(${grantedProjects})))
+                        ELSE TRUE
+                    END, FALSE)
+                    AND (r.customer_id IS NULL OR r.customer_id = ANY(${customers}))
+                    AND (r.project_id IS NULL OR EXISTS (SELECT 1 FROM projects rp WHERE rp.id = r.project_id AND rp.company_id = ${companyId}::uuid AND (rp.customer_id = ANY(${customers}) OR rp.id = ANY(${grantedProjects}))))`)}
+                ORDER BY score DESC ${limit})`,
+        },
     ];
 }
 
@@ -253,6 +272,7 @@ export function searchResultHref(row: Pick<Row, "type" | "id" | "a1" | "a2" | "a
         case "project": return `/projects?project=${encodeURIComponent(row.id)}`;
         case "customer": return "/customers";
         case "agent": return `/agents?agent=${encodeURIComponent(row.id)}`;
+        case "record": return `/collections/${encodeURIComponent(row.a1 ?? "")}?record=${encodeURIComponent(row.id)}`;
     }
 }
 

@@ -17,7 +17,7 @@ export type NavBadgeKey = "live" | "inbox" | "messages";
 
 export type NavId =
     | "home" | "inbox" | "messages" | "projects" | "timeline" | "views" | "automations" | "files"
-    | "customers" | "knowledge" | "agents" | "org" | "people" | "costs" | "activity" | "ops" | "settings";
+    | "customers" | "collections" | "knowledge" | "agents" | "org" | "people" | "costs" | "activity" | "ops" | "settings";
 
 /** Sections with a visible title (the attention cluster and Settings row have none). */
 export type NavSectionTitleId = "work" | "clients" | "team" | "admin";
@@ -81,6 +81,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
         {
             title: "Clients & knowledge", id: "clients", collapsible: true, items: [
                 { id: "customers", name: "Customers", href: "/customers", keywords: "clients accounts" },
+                { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline" },
                 { id: "knowledge", name: "Knowledge base", href: "/resources", keywords: "brain doctrine notes resources" },
             ],
         },

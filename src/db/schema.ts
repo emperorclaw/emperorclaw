@@ -1858,3 +1858,94 @@ export const opsCleanupBackups = pgTable("ops_cleanup_backups", {
     payload: jsonb("payload").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// ---- Collections and records (typed-records, openspec/changes/typed-records) ----
+// A collection is a schema a company defines (fields_json, lib/record-schema.ts);
+// records are its typed rows, values in data_json. title and stage are copied
+// out of data_json so lists, search and boards need no JSON lookups. Access is
+// the views/knowledge rule (lib/records.ts): the collection's scope is the
+// ceiling and a record's customer/project narrows it.
+
+export const collections = pgTable("collections", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    pluralName: text("plural_name").notNull(),
+    description: text("description").default('').notNull(),
+    icon: text("icon"),
+    fieldsJson: jsonb("fields_json").default('[]').notNull(),
+    titleField: text("title_field").notNull(),
+    stageField: text("stage_field"),
+    scopeType: text("scope_type").default('company').notNull(),
+    scopeId: uuid("scope_id"),
+    packKey: text("pack_key"),
+    packVersion: integer("pack_version"),
+    version: integer("version").default(1).notNull(),
+    createdByType: text("created_by_type").notNull(),
+    createdById: uuid("created_by_id"),
+    updatedByType: text("updated_by_type").notNull(),
+    updatedById: uuid("updated_by_id"),
+    archivedAt: timestamp("archived_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+    companyKeyUnique: uniqueIndex("collections_company_key_unique").on(table.companyId, table.key).where(sql`${table.archivedAt} IS NULL`),
+    scopeTypeCheck: check("collections_scope_type_check", sql`${table.scopeType} IN ('company', 'customer', 'project')`),
+}));
+
+export const records = pgTable("records", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    collectionId: uuid("collection_id").notNull().references(() => collections.id, { onDelete: 'cascade' }),
+    title: text("title").default('').notNull(),
+    stage: text("stage"),
+    dataJson: jsonb("data_json").default('{}').notNull(),
+    customerId: uuid("customer_id").references(() => customers.id, { onDelete: 'set null' }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: 'set null' }),
+    ownerType: text("owner_type").notNull(),
+    ownerId: uuid("owner_id"),
+    version: integer("version").default(1).notNull(),
+    createdByType: text("created_by_type").notNull(),
+    createdById: uuid("created_by_id"),
+    updatedByType: text("updated_by_type").notNull(),
+    updatedById: uuid("updated_by_id"),
+    archivedAt: timestamp("archived_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => ({
+    collectionUpdatedIdx: index("records_collection_updated_idx").on(table.companyId, table.collectionId, table.updatedAt.desc()),
+    collectionStageIdx: index("records_collection_stage_idx").on(table.collectionId, table.stage),
+    dataGinIdx: index("records_data_gin_idx").using("gin", sql`${table.dataJson} jsonb_path_ops`),
+    ownerTypeCheck: check("records_owner_type_check", sql`${table.ownerType} IN ('user', 'agent')`),
+}));
+
+export const recordEvents = pgTable("record_events", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    recordId: uuid("record_id").notNull().references(() => records.id, { onDelete: 'cascade' }),
+    kind: text("kind").notNull(), // created | updated | stage_changed | note | linked | unlinked | archived | restored | approval
+    actorType: text("actor_type").notNull(),
+    actorId: uuid("actor_id"),
+    diffJson: jsonb("diff_json"),
+    noteText: text("note_text"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+    recordCreatedIdx: index("record_events_record_created_idx").on(table.recordId, table.createdAt.desc()),
+}));
+
+export const recordLinks = pgTable("record_links", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    recordId: uuid("record_id").notNull().references(() => records.id, { onDelete: 'cascade' }),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    relation: text("relation").default('').notNull(),
+    createdByType: text("created_by_type").notNull(),
+    createdById: uuid("created_by_id"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+    linkUnique: uniqueIndex("record_links_unique").on(table.recordId, table.targetType, table.targetId, table.relation),
+    targetIdx: index("record_links_target_idx").on(table.companyId, table.targetType, table.targetId),
+    targetTypeCheck: check("record_links_target_type_check", sql`${table.targetType} IN ('record', 'task', 'project', 'customer', 'artifact', 'knowledge_note', 'thread')`),
+}));

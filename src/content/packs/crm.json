@@ -1,0 +1,70 @@
+{
+  "key": "crm",
+  "version": 1,
+  "name": "CRM",
+  "description": "Contacts and deals on top of your customers, a sales pipeline view, and the rules your agents sell by.",
+  "collections": [
+    {
+      "key": "contact",
+      "name": "Contact",
+      "pluralName": "Contacts",
+      "icon": "user",
+      "description": "People we talk to at customers and prospects. One contact per person; link them to deals.",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "email", "label": "Email", "type": "email" },
+        { "key": "phone", "label": "Phone", "type": "phone" },
+        { "key": "role", "label": "Role", "type": "text", "description": "Their job title or role in the buying decision" },
+        { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The Emperor customer they work for. Create the customer first if it does not exist." },
+        { "key": "linkedin", "label": "LinkedIn", "type": "url" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] }
+      ]
+    },
+    {
+      "key": "deal",
+      "name": "Deal",
+      "pluralName": "Deals",
+      "icon": "briefcase",
+      "description": "A sale we are working on. One deal per opportunity; it moves through the stages until won or lost.",
+      "fields": [
+        { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Customer + what they buy, e.g. \"Acme website retainer\"" },
+        { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+        { "key": "contacts", "label": "Contacts", "type": "record", "target": "contact", "multiple": true },
+        { "key": "stage", "label": "Stage", "type": "stage", "options": [
+          { "value": "lead", "label": "Lead", "color": "slate" },
+          { "value": "qualified", "label": "Qualified", "color": "blue" },
+          { "value": "proposal", "label": "Proposal", "color": "violet" },
+          { "value": "negotiation", "label": "Negotiation", "color": "amber" },
+          { "value": "won", "label": "Won", "color": "green", "terminal": true, "requiresApproval": true },
+          { "value": "lost", "label": "Lost", "color": "red", "terminal": true }
+        ] },
+        { "key": "value", "label": "Value", "type": "currency", "currency": "EUR", "description": "Expected contract value" },
+        { "key": "probability", "label": "Probability", "type": "percent" },
+        { "key": "close_date", "label": "Close date", "type": "date", "description": "When we expect a decision" },
+        { "key": "next_step", "label": "Next step", "type": "text", "description": "The very next concrete action; set it on every stage change" },
+        { "key": "next_step_date", "label": "Next step date", "type": "date" },
+        { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] },
+        { "key": "lost_reason", "label": "Lost reason", "type": "text" }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "title": "Sales pipeline",
+      "description": "Live from the Deals collection: value by stage, open deals by close date, and overdue next steps.",
+      "panels": [
+        { "id": "by-stage", "type": "table", "title": "Pipeline by stage", "w": 6, "h": 3, "data": { "source": { "collection": "deal", "groupBy": "stage", "measures": [{ "op": "count" }, { "op": "sum", "field": "value" }] } } },
+        { "id": "overdue", "type": "table", "title": "Next steps overdue", "w": 6, "h": 3, "data": { "source": { "collection": "deal", "where": [{ "field": "stage", "op": "nin", "value": ["won", "lost"] }, { "field": "next_step_date", "op": "lt", "value": "$today" }], "fields": ["name", "next_step", "next_step_date", "owner"], "sort": [{ "field": "next_step_date" }] } } },
+        { "id": "open-deals", "type": "table", "title": "Open deals by close date", "w": 12, "h": 4, "data": { "source": { "collection": "deal", "where": [{ "field": "stage", "op": "nin", "value": ["won", "lost"] }], "fields": ["name", "customer", "stage", "value", "close_date", "owner"], "sort": [{ "field": "close_date" }], "limit": 50 } } }
+      ]
+    }
+  ],
+  "knowledgeNotes": [
+    {
+      "name": "How we sell",
+      "folder": "Sales",
+      "inject": "index",
+      "content": "# How we sell\n\nOur pipeline lives in the Deals collection (CRM pack). Accounts are Emperor customers; people are Contacts.\n\n## Rules\n- New inbound lead: find or create the customer, then the contact, then a deal at Lead. The agent who handles it owns the deal.\n- Every stage change sets Next step and Next step date.\n- Log calls, emails and decisions on the deal with a note (update_record note), not in chat or knowledge.\n- Won needs a person's approval. Never mark a deal won yourself without it.\n- Lost: set the lost reason.\n- Weekly: post the pipeline by stage (summarize_records) to the team channel.\n\nEdit this note to match how your company sells."
+    }
+  ]
+}

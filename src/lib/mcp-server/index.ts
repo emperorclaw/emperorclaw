@@ -10,6 +10,7 @@ import { registerStorageTools } from "./tools/storage";
 import { registerRequestTools } from "./tools/requests";
 import { registerObjectiveTools } from "./tools/objectives";
 import { registerViewTools } from "./tools/views";
+import { registerRecordTools } from "./tools/records";
 import { registerActionPolicyTools } from "./tools/action-policies";
 import { registerAutomationTools } from "./tools/automations";
 import { MCP_ACTOR_ARG_TOOLS, isActionKey } from "@/lib/action-policy";
@@ -108,6 +109,7 @@ export async function buildMcpServer(companyId: string, callerAgentId?: string |
     registerConversationTools(server, companyId, callerAgentId, tokenId ?? null);
     registerObjectiveTools(server, companyId, callerAgentId);
     registerViewTools(server, companyId, callerAgentId, tokenId ?? null, person);
+    registerRecordTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerActionPolicyTools(server, companyId, callerAgentId, tokenId ?? null);
     registerAutomationTools(server, companyId, callerAgentId, tokenId ?? null, person);
     // Handing work to an agent from outside is an operator action, not an agent one.

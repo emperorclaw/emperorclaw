@@ -109,6 +109,16 @@ export function eventTopicsFor(payload: unknown, subject: RealtimeSubject | null
             addId(topics, "view", p.viewId);
             topics.add("views");
             break;
+        // lib/records.ts: a collection's schema or one record changed (ids only).
+        case "collection_changed":
+            addId(topics, "collection", p.collectionId);
+            topics.add("collections");
+            break;
+        case "record_changed":
+            addId(topics, "collection", p.collectionId);
+            addId(topics, "record", p.recordId);
+            topics.add("collections");
+            break;
         // lib/audit.ts: a new activity entry (the event carries no details).
         case "audit_recorded":
             topics.add("activity");

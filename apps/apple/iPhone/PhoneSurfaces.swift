@@ -80,6 +80,8 @@ struct PhoneHome: View {
                             if !model.expired.contains(workspace.id) {
                                 LibraryShelf(workspace: workspace, refreshKey: refreshTick)
                                     .frame(maxWidth: 760, alignment: .leading)
+                                CollectionsShelf(workspace: workspace, refreshKey: refreshTick)
+                                    .frame(maxWidth: 760, alignment: .leading)
                             }
                             if let snapshot = model.snapshots[workspace.id] {
                                 VStack(alignment: .leading, spacing: 6) {

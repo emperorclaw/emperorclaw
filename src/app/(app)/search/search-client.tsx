@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
-    IconBook, IconBuildingStore, IconFileText, IconFolder, IconListCheck, IconLoader2, IconMessage, IconRobot, IconSearch, IconX,
+    IconBook, IconBuildingStore, IconFileText, IconFolder, IconListCheck, IconLoader2, IconMessage, IconRobot, IconDatabase, IconSearch, IconX,
 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,6 +25,7 @@ const TYPE_ICON: Record<SearchType, typeof IconSearch> = {
     project: IconFolder,
     customer: IconBuildingStore,
     agent: IconRobot,
+    record: IconDatabase,
 };
 
 const DEBOUNCE_MS = 200;

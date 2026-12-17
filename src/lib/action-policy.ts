@@ -59,7 +59,21 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "create_folder", label: "Create Storage folders" },
     { key: "update_folder", label: "Rename and move Storage folders" },
     { key: "delete_folder", label: "Delete empty Storage folders" },
+    { key: "create_record", label: "Create records" },
+    { key: "update_record", label: "Edit records" },
+    { key: "archive_record", label: "Archive records" },
 ].map((entry) => ({ ...entry, group: "emperor" as const, defaultMode: "allowed" as const }));
+
+/**
+ * Emperor changes that ask first by default. define_collection changes the
+ * company's structure (installing a pack is one approval); record_gated_stage
+ * is not a tool: update_record checks it when an agent moves a record into a
+ * stage marked "needs approval" (lib/records.ts).
+ */
+const EMPEROR_ASK_ACTIONS: readonly ActionCatalogEntry[] = [
+    { key: "define_collection", label: "Create and change collections", group: "emperor", defaultMode: "ask" },
+    { key: "record_gated_stage", label: "Move records into stages that need approval", group: "emperor", defaultMode: "ask" },
+];
 
 /**
  * Things an agent does outside Emperor with its own tools (email, terminal,
@@ -76,7 +90,7 @@ const EXTERNAL_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "run_shell", label: "Run shell commands", defaultMode: "allowed" },
 ].map((entry) => ({ ...entry, group: "external" as const, defaultMode: entry.defaultMode as ActionMode }));
 
-export const ACTION_CATALOG: readonly ActionCatalogEntry[] = [...EXTERNAL_ACTIONS, ...EMPEROR_ACTIONS];
+export const ACTION_CATALOG: readonly ActionCatalogEntry[] = [...EXTERNAL_ACTIONS, ...EMPEROR_ACTIONS, ...EMPEROR_ASK_ACTIONS];
 export const EXTERNAL_ACTION_KEYS = EXTERNAL_ACTIONS.map((entry) => entry.key) as readonly string[];
 
 const CATALOG_BY_KEY = new Map(ACTION_CATALOG.map((entry) => [entry.key, entry]));

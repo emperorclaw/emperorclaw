@@ -29,7 +29,7 @@ test("templates set the starting modules", () => {
     const operations = templateModules("operations");
     assert.equal(operations.approvals, true);
     assert.equal(operations.automations, true);
-    assert.deepEqual(MODULE_KEYS.filter((k) => operations[k]).sort(), ["approvals", "automations"]);
+    assert.deepEqual(MODULE_KEYS.filter((k) => operations[k]).sort(), ["approvals", "automations", "collections"]);
     assert.ok(isCompanyTemplateId("agency") && !isCompanyTemplateId("enterprise"));
     assert.deepEqual(COMPANY_TEMPLATES.map((t) => t.id), ["agency", "product", "operations"]);
 });

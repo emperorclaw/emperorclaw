@@ -32,6 +32,7 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
         case "GET conversations": return (await import("@/app/api/chat/threads/route")).GET;
         case "GET groups": return (await import("@/app/api/groups/route")).GET;
         case "GET views": return (await import("@/app/api/views/route")).GET;
+        case "GET collections": return (await import("@/app/api/collections/route")).GET;
         case "GET projects": return (await import("@/app/api/projects/route")).GET;
         case "POST tasks": return (await import("@/app/api/tasks/route")).POST;
         case "GET approvals": return (await import("@/app/api/approvals/route")).GET;
@@ -56,6 +57,21 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
             });
             return (await import("@/app/api/resources/route")).POST(created);
         };
+    }
+    // Collections (typed-records): keys are slugs, records are uuids.
+    if (path[0] === "collections" && path.length >= 2 && /^[a-z][a-z0-9_]{1,39}$/.test(path[1])) {
+        const params = { params: Promise.resolve({ key: path[1] }) };
+        if (path.length === 2 && method === "GET") return async (r) => (await import("@/app/api/collections/[key]/route")).GET(r, params);
+        if (path.length === 3 && path[2] === "records" && method === "GET") return async (r) => (await import("@/app/api/collections/[key]/records/route")).GET(r, params);
+        if (path.length === 3 && path[2] === "records" && method === "POST") return async (r) => (await import("@/app/api/collections/[key]/records/route")).POST(r, params);
+        if (path.length === 3 && path[2] === "summary" && method === "GET") return async (r) => (await import("@/app/api/collections/[key]/summary/route")).GET(r, params);
+        return null;
+    }
+    if (path.length === 2 && path[0] === "records" && /^[0-9a-f-]{36}$/i.test(path[1])) {
+        const params = { params: Promise.resolve({ id: path[1] }) };
+        if (method === "GET") return async (r) => (await import("@/app/api/records/[id]/route")).GET(r, params);
+        if (method === "PATCH") return async (r) => (await import("@/app/api/records/[id]/route")).PATCH(r, params);
+        return null;
     }
     if (path.length === 2 && /^[0-9a-f-]{36}$/i.test(path[1])) {
         if (path[0] === "views" && method === "GET") return async (r) => (await import("@/app/api/views/[id]/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });

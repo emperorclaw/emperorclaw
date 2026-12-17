@@ -158,6 +158,25 @@ const chartData = z.object({
 const COLUMN_KEY_RE = /^[A-Za-z0-9_.-]{1,40}$/;
 const cell = z.union([text(500), finite, z.boolean(), z.null()]);
 
+/**
+ * A live table (typed-records): instead of pushed rows, the server reads a
+ * collection with the viewer's own access every time the view is opened
+ * (lib/view-record-source.ts). List mode shows records; with groupBy or
+ * measures it shows a summary. The resolved panel is a plain table, so every
+ * client renders it.
+ */
+export const recordSourceSchema = z.object({
+    collection: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, "must be a collection key"),
+    where: z.array(z.object({ field: z.string().max(60), op: z.string().max(12), value: z.unknown().optional() }).strict()).max(20).optional(),
+    search: text(200).optional(),
+    sort: z.array(z.object({ field: z.string().max(60), dir: z.enum(["asc", "desc"]).optional() }).strict()).max(3).optional(),
+    fields: z.array(z.string().max(60)).max(VIEW_TABLE_MAX_COLUMNS).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+    groupBy: z.string().max(60).optional(),
+    measures: z.array(z.object({ op: z.enum(["count", "sum", "avg", "min", "max"]), field: z.string().max(60).optional() }).strict()).max(6).optional(),
+}).strict();
+export type RecordSource = z.infer<typeof recordSourceSchema>;
+
 const tableData = z.object({
     columns: z.array(z.object({
         key: z.string().regex(COLUMN_KEY_RE, "must be 1-40 letters, digits, _ . or -"),
@@ -165,9 +184,11 @@ const tableData = z.object({
         align: z.enum(["left", "right", "center"]).optional(),
         format: z.enum(["text", "number", "integer", "percent", "currency", "date"]).optional(),
         currency: z.string().regex(/^[A-Z]{3}$/, "must be a 3-letter currency code").optional(),
-    }).strict()).min(1).max(VIEW_TABLE_MAX_COLUMNS),
-    rows: z.array(z.record(z.string(), cell)).max(VIEW_TABLE_MAX_ROWS, `a table holds at most ${VIEW_TABLE_MAX_ROWS} rows`),
+    }).strict()).max(VIEW_TABLE_MAX_COLUMNS).default([]),
+    rows: z.array(z.record(z.string(), cell)).max(VIEW_TABLE_MAX_ROWS, `a table holds at most ${VIEW_TABLE_MAX_ROWS} rows`).default([]),
+    source: recordSourceSchema.optional(),
 }).strict().superRefine((data, ctx) => {
+    if (!data.source && data.columns.length === 0) ctx.addIssue({ code: "custom", path: ["columns"], message: "a table needs at least one column (or a source collection)" });
     const keys = new Set<string>();
     data.columns.forEach((column, index) => {
         if (keys.has(column.key)) ctx.addIssue({ code: "custom", path: ["columns", index, "key"], message: `duplicate column key "${column.key}"` });

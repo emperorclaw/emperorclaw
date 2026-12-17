@@ -42,7 +42,10 @@ test("defaults: Emperor tools are allowed, risky external actions ask first", ()
     }
     assert.equal(resolveActionMode("browse_web", {}, {}).mode, "allowed");
     assert.equal(resolveActionMode("run_shell", {}, {}).mode, "allowed");
-    assert.ok(ACTION_CATALOG.filter((e) => e.group === "emperor").every((e) => e.defaultMode === "allowed"));
+    // Changing the company's structure and gated record stages ask first; every other Emperor tool is allowed.
+    const asks = new Set(["define_collection", "record_gated_stage"]);
+    assert.ok(ACTION_CATALOG.filter((e) => e.group === "emperor" && !asks.has(e.key)).every((e) => e.defaultMode === "allowed"));
+    for (const key of asks) assert.equal(resolveActionMode(key, {}, {}).mode, "ask", key);
     assert.deepEqual([...EXTERNAL_ACTION_KEYS].sort(), ["browse_web", "delete_data", "deploy", "post_social", "run_shell", "send_email", "spend_money"]);
 });
 

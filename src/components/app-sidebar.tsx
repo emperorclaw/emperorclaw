@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { LayoutGroup, motion } from "framer-motion";
 import { Collapse, PopPresence } from "@/components/ui/motion";
 import {
-    IconBook, IconBuildingStore, IconChevronDown, IconCoin, IconDeviceSdCard, IconFileText, IconFolder, IconGitBranch, IconHierarchy2, IconHistory, IconHome, IconInbox, IconKey,
+    IconBook, IconBuildingStore, IconChevronDown, IconDatabase, IconCoin, IconDeviceSdCard, IconFileText, IconFolder, IconGitBranch, IconHierarchy2, IconHistory, IconHome, IconInbox, IconKey,
     IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconMenu2, IconMessage, IconPlus, IconRobot, IconSearch, IconServerCog, IconTimeline, IconUser, IconUsers,
 } from "@tabler/icons-react";
 import { ThemeToggle } from "./theme-toggle";
@@ -55,6 +55,7 @@ const NAV_ICONS: Record<NavId, typeof IconFolder> = {
     automations: IconGitBranch,
     files: IconDeviceSdCard,
     customers: IconBuildingStore,
+    collections: IconDatabase,
     knowledge: IconFileText,
     agents: IconRobot,
     org: IconHierarchy2,

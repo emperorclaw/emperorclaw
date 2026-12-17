@@ -6,7 +6,7 @@
  * No DB access: safe for unit tests and client components.
  */
 
-export const SEARCH_TYPES = ["task", "message", "knowledge", "file", "project", "customer", "agent"] as const;
+export const SEARCH_TYPES = ["task", "message", "knowledge", "file", "project", "customer", "agent", "record"] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
 export const SEARCH_TYPE_LABELS: Record<SearchType, string> = {
@@ -17,6 +17,7 @@ export const SEARCH_TYPE_LABELS: Record<SearchType, string> = {
     project: "Projects",
     customer: "Customers",
     agent: "Agents",
+    record: "Records",
 };
 
 export type SearchResult = {

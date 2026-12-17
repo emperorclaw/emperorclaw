@@ -74,7 +74,8 @@
     "costs": "成本",
     "activity": "动态",
     "ops": "运维",
-    "settings": "设置"
+    "settings": "设置",
+    "collections": "数据集"
   },
   "navSections": {
     "work": "工作",
@@ -99,7 +100,8 @@
     "costs": "成本 预算 花费 费用 令牌 模型",
     "activity": "动态 审计 日志 历史 变更",
     "ops": "运维 平台 运行时 公司 用户 存储 错误",
-    "settings": "设置 工作区 偏好 令牌 通知"
+    "settings": "设置 工作区 偏好 令牌 通知",
+    "collections": "crm 商机 联系人 发票 记录 列表 表格 销售漏斗"
   },
   "shell": {
     "sidebar": {
@@ -166,7 +168,8 @@
         "file": "文件",
         "project": "项目",
         "customer": "客户",
-        "agent": "智能体"
+        "agent": "智能体",
+        "record": "记录"
       }
     },
     "shortcuts": {
@@ -897,6 +900,10 @@
         "views": {
           "label": "视图",
           "description": "智能体构建并持续更新的仪表盘。"
+        },
+        "collections": {
+          "label": "数据集",
+          "description": "自定义的结构化列表（商机、联系人、发票等），提供表格、看板和 CRM 等模板包。"
         },
         "displays": {
           "label": "显示屏幕",
@@ -2526,7 +2533,12 @@
         "delete_data": "删除数据或文件",
         "deploy": "部署或发布到生产环境",
         "browse_web": "浏览网页",
-        "run_shell": "运行 shell 命令"
+        "run_shell": "运行 shell 命令",
+        "create_record": "创建记录",
+        "update_record": "编辑记录",
+        "archive_record": "归档记录",
+        "define_collection": "创建和修改数据集",
+        "record_gated_stage": "将记录移入需要审批的阶段"
       },
       "thisAgent": "此智能体",
       "loadFailed": "无法加载权限",
@@ -6203,5 +6215,178 @@
     "mute": "静音",
     "unmute": "取消静音",
     "end": "结束通话"
+  },
+  "collections": {
+    "list": {
+      "eyebrow": "客户与知识",
+      "title": "数据集",
+      "description": "带字段的自定义列表：商机、联系人、发票，任何需要跟踪的内容。智能体填写和推进记录，你在这里查看和修改。",
+      "yours": "你的数据集",
+      "new": "新建数据集",
+      "emptyTitle": "还没有数据集",
+      "emptyDescription": "在下方安装一个模板包，或者让智能体：“用阶段、金额和成交日期跟踪我们的商机”。",
+      "askAgent": "询问智能体",
+      "count": "{count} 条记录",
+      "fromPack": "{pack} 模板包"
+    },
+    "packs": {
+      "title": "模板包",
+      "description": "一键安装现成的数据集、看板和智能体遵循的规则。重复安装不会改变任何内容；升级只会新增。",
+      "includes": "包含 {list}",
+      "install": "安装",
+      "upgrade": "升级",
+      "installing": "正在安装…",
+      "installed": "模板包已安装",
+      "upToDate": "已安装",
+      "adminOnly": "仅所有者和管理员可以安装模板包",
+      "failed": "无法安装模板包"
+    },
+    "page": {
+      "eyebrow": "数据集",
+      "allCollections": "全部数据集",
+      "search": "搜索{name}",
+      "searchLabel": "搜索记录",
+      "allStages": "全部{label}",
+      "showArchived": "已归档",
+      "layout": "布局",
+      "table": "表格",
+      "board": "看板",
+      "export": "导出 CSV",
+      "import": "导入",
+      "editFields": "字段",
+      "new": "新建{name}",
+      "noMatches": "没有匹配项",
+      "noMatchesHint": "换个搜索词或阶段试试。",
+      "emptyTitle": "还没有{name}",
+      "emptyDescription": "在这里添加、导入 CSV，或让智能体来填写。",
+      "showing": "显示 {shown} / {total}",
+      "owner": "负责人",
+      "untitled": "未命名",
+      "moveFailed": "无法移动记录",
+      "noStage": "无阶段",
+      "needsApproval": "智能体移入此阶段需要审批",
+      "boardLimit": "看板显示最近更新的 {count} 条"
+    },
+    "record": {
+      "newTitle": "新建{name}",
+      "newDescription": "先填写已知信息，之后都可以修改。",
+      "untitled": "未命名",
+      "meta": "负责人 {owner} · {when}更新",
+      "someone": "某人",
+      "loading": "加载中…",
+      "notFound": "该记录不可用",
+      "choose": "请选择…",
+      "remove": "移除",
+      "searchIn": "搜索 {name}…",
+      "gatedHint": "智能体将记录移入“{stage}”需要审批；你的修改会直接生效。",
+      "note": "添加备注",
+      "notePlaceholder": "一次通话、一个决定、下一步…",
+      "links": "关联",
+      "history": "历史",
+      "copyReference": "复制引用",
+      "copyHint": "粘贴到聊天中，让智能体知道你指的是哪条记录",
+      "reference": "数据集 {collection} 中的记录“{title}”（id {id}）",
+      "copied": "已复制引用",
+      "archive": "归档",
+      "restore": "恢复",
+      "archived": "记录已归档",
+      "restored": "记录已恢复",
+      "create": "创建",
+      "save": "保存",
+      "saving": "正在保存…",
+      "created": "记录已创建",
+      "saved": "已保存",
+      "saveFailed": "无法保存",
+      "linkTypes": {
+        "record": "记录",
+        "task": "任务",
+        "project": "项目",
+        "customer": "客户",
+        "artifact": "文件",
+        "knowledge_note": "笔记",
+        "thread": "聊天"
+      },
+      "events": {
+        "created": "创建了记录",
+        "updated": "更新了记录",
+        "changed": "修改了 {fields}",
+        "archived": "归档了记录",
+        "restored": "恢复了记录",
+        "noted": "添加了备注",
+        "linked": "添加了关联",
+        "unlinked": "移除了关联",
+        "stagePending": "申请审批以移动阶段"
+      }
+    },
+    "editor": {
+      "newTitle": "新建数据集",
+      "editTitle": "{name} 的字段",
+      "description": "数据集是带字段的列表。智能体会读取这些名称和说明，请写得简单明了。",
+      "name": "名称（单条）",
+      "namePlaceholder": "商机",
+      "pluralName": "复数名称",
+      "pluralPlaceholder": "商机",
+      "purpose": "用途",
+      "purposePlaceholder": "我们正在推进的销售，从首次接触到签约。",
+      "purposeHint": "智能体据此判断何时使用该数据集。",
+      "fields": "字段",
+      "fieldsHint": "移除字段只会隐藏它，数值会保留。",
+      "fieldLabel": "字段名称",
+      "fieldType": "类型",
+      "required": "必填",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "removeField": "移除字段",
+      "options": "选项",
+      "optionsPlaceholder": "每行一个选项",
+      "terminal": "最终",
+      "needsApproval": "需要审批",
+      "target": "指向数据集",
+      "multiple": "多个",
+      "currency": "货币",
+      "scopes": "记录的访问权限跟随此字段",
+      "addField": "添加字段",
+      "cancel": "取消",
+      "save": "保存",
+      "saving": "正在保存…",
+      "saved": "数据集已保存",
+      "created": "数据集已创建",
+      "saveFailed": "无法保存数据集"
+    },
+    "import": {
+      "title": "导入{name}",
+      "description": "第一行必须是列名。有错误的行会被跳过并列出。",
+      "file": "CSV 文件",
+      "tooLarge": "文件太大（最多 2 MB）",
+      "column": "第 {n} 列",
+      "skip": "跳过",
+      "recheck": "重新检查",
+      "summary": "{total} 行中有 {valid} 行可导入",
+      "rowError": "第 {row} 行：{errors}",
+      "cancel": "取消",
+      "create": "创建 {count} 条记录",
+      "done": "已创建 {count} 条记录",
+      "failed": "导入失败"
+    },
+    "fieldTypes": {
+      "text": "文本",
+      "longtext": "长文本",
+      "number": "数字",
+      "currency": "金额",
+      "percent": "百分比",
+      "date": "日期",
+      "datetime": "日期和时间",
+      "boolean": "是 / 否",
+      "select": "单选",
+      "multiselect": "多选",
+      "stage": "阶段",
+      "email": "邮箱",
+      "url": "链接",
+      "phone": "电话",
+      "person": "人员或智能体",
+      "record": "记录",
+      "customer": "客户",
+      "project": "项目"
+    }
   }
 }

@@ -15,6 +15,7 @@ export const VIEW_PANELS_DESCRIPTION = [
     "metric {value: number|string, unit?, delta?: number, deltaLabel? e.g. \"vs last week\", trend?: \"up\"|\"down\"|\"flat\" or a number[] sparkline, goodDirection?: \"up\"|\"down\"}.",
     "line | bar {series: [{name, points: [{x: string|number, y: number}]}] (≤12 series, ≤500 points each), xLabel?, yLabel?, unit?, stacked?}.",
     "table {columns: [{key, label, align?: left|right|center, format?: text|number|integer|percent|currency|date, currency?: \"EUR\"}], rows: [{<key>: string|number|boolean|null}] (≤500 rows)}.",
+    "Live table from a collection: table {source: {collection: \"deal\", where?: [{field, op, value}], search?, sort?: [{field, dir?}], fields?: [keys], limit?: ≤100}} lists records, or with groupBy?: \"stage\" and measures?: [{op: count|sum|avg|min|max, field?}] a summary. The server fills it every time someone opens the view, with that person's access, so never push its rows and never refresh it with update_panel. Dates in where may be \"$today\", \"$today-7\", \"$today+30\".",
     "list {items: [{title, subtitle?, value?, href?}] (≤200; href is an https URL or an app path like /projects)}.",
     "markdown {text} (≤20,000 chars; no HTML and no images; links only to https URLs or app paths like /projects). progress {value, max, label?, unit?}.",
 ].join(" ");

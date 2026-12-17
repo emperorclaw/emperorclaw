@@ -74,7 +74,8 @@
     "costs": "Costs",
     "activity": "Activity",
     "ops": "Operations",
-    "settings": "Settings"
+    "settings": "Settings",
+    "collections": "Collections"
   },
   "navSections": {
     "work": "Work",
@@ -99,7 +100,8 @@
     "costs": "budgets spend money tokens clients models",
     "activity": "audit log history who changed",
     "ops": "platform runtimes companies users storage errors",
-    "settings": "workspace preferences tokens notifications"
+    "settings": "workspace preferences tokens notifications",
+    "collections": "crm deals contacts invoices records lists tables pipeline"
   },
   "shell": {
     "sidebar": {
@@ -166,7 +168,8 @@
         "file": "Files",
         "project": "Projects",
         "customer": "Customers",
-        "agent": "Agents"
+        "agent": "Agents",
+        "record": "Records"
       }
     },
     "shortcuts": {
@@ -897,6 +900,10 @@
         "views": {
           "label": "Views",
           "description": "Dashboards that agents build and keep up to date."
+        },
+        "collections": {
+          "label": "Collections",
+          "description": "Your own typed lists (deals, contacts, invoices…) with tables, boards and packs like CRM."
         },
         "displays": {
           "label": "Display screens",
@@ -2526,7 +2533,12 @@
         "delete_data": "Delete data or files",
         "deploy": "Deploy or release to production",
         "browse_web": "Browse the web",
-        "run_shell": "Run shell commands"
+        "run_shell": "Run shell commands",
+        "create_record": "Create records",
+        "update_record": "Edit records",
+        "archive_record": "Archive records",
+        "define_collection": "Create and change collections",
+        "record_gated_stage": "Move records into stages that need approval"
       },
       "thisAgent": "This agent",
       "loadFailed": "Couldn't load permissions",
@@ -6203,5 +6215,178 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "end": "End call"
+  },
+  "collections": {
+    "list": {
+      "eyebrow": "Clients & knowledge",
+      "title": "Collections",
+      "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
+      "yours": "Your collections",
+      "new": "New collection",
+      "emptyTitle": "No collections yet",
+      "emptyDescription": "Install a pack below, or ask an agent: \"Track our deals with stage, value and close date\".",
+      "askAgent": "Ask an agent",
+      "count": "{count, plural, one {# record} other {# records}}",
+      "fromPack": "{pack} pack"
+    },
+    "packs": {
+      "title": "Packs",
+      "description": "Ready-made collections, a dashboard and the rules your agents follow, installed in one step. Installing again changes nothing; an upgrade only adds.",
+      "includes": "Includes {list}",
+      "install": "Install",
+      "upgrade": "Upgrade",
+      "installing": "Installing…",
+      "installed": "Pack installed",
+      "upToDate": "Installed",
+      "adminOnly": "Owners and admins install packs",
+      "failed": "Could not install the pack"
+    },
+    "page": {
+      "eyebrow": "Collection",
+      "allCollections": "All collections",
+      "search": "Search {name}",
+      "searchLabel": "Search records",
+      "allStages": "Every {label}",
+      "showArchived": "Archived",
+      "layout": "Layout",
+      "table": "Table",
+      "board": "Board",
+      "export": "Export CSV",
+      "import": "Import",
+      "editFields": "Fields",
+      "new": "New {name}",
+      "noMatches": "Nothing matches",
+      "noMatchesHint": "Try another search or stage.",
+      "emptyTitle": "No {name} yet",
+      "emptyDescription": "Add one here, import a CSV, or ask an agent to fill it.",
+      "showing": "Showing {shown} of {total}",
+      "owner": "Owner",
+      "untitled": "Untitled",
+      "moveFailed": "Could not move the record",
+      "noStage": "No stage",
+      "needsApproval": "Moving here needs approval for agents",
+      "boardLimit": "The board shows the {count} most recently updated"
+    },
+    "record": {
+      "newTitle": "New {name}",
+      "newDescription": "Fill in what you know; everything can change later.",
+      "untitled": "Untitled",
+      "meta": "Owned by {owner} · updated {when}",
+      "someone": "Someone",
+      "loading": "Loading…",
+      "notFound": "This record is not available",
+      "choose": "Choose…",
+      "remove": "Remove",
+      "searchIn": "Search {name}…",
+      "gatedHint": "{stage} needs approval when an agent moves a record there; your change applies directly.",
+      "note": "Add a note",
+      "notePlaceholder": "A call, a decision, what happens next…",
+      "links": "Linked",
+      "history": "History",
+      "copyReference": "Copy reference",
+      "copyHint": "Paste it in a chat so an agent knows which record you mean",
+      "reference": "Record \"{title}\" in collection {collection} (id {id})",
+      "copied": "Reference copied",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archived": "Record archived",
+      "restored": "Record restored",
+      "create": "Create",
+      "save": "Save",
+      "saving": "Saving…",
+      "created": "Record created",
+      "saved": "Saved",
+      "saveFailed": "Could not save",
+      "linkTypes": {
+        "record": "Record",
+        "task": "Task",
+        "project": "Project",
+        "customer": "Customer",
+        "artifact": "File",
+        "knowledge_note": "Note",
+        "thread": "Chat"
+      },
+      "events": {
+        "created": "created it",
+        "updated": "updated it",
+        "changed": "changed {fields}",
+        "archived": "archived it",
+        "restored": "restored it",
+        "noted": "added a note",
+        "linked": "linked it",
+        "unlinked": "removed a link",
+        "stagePending": "asked for approval to move it"
+      }
+    },
+    "editor": {
+      "newTitle": "New collection",
+      "editTitle": "Fields of {name}",
+      "description": "A collection is a list with fields. Agents read these names and descriptions, so make them plain.",
+      "name": "Name (one record)",
+      "namePlaceholder": "Deal",
+      "pluralName": "Plural",
+      "pluralPlaceholder": "Deals",
+      "purpose": "What it is for",
+      "purposePlaceholder": "Sales we are working on, from first contact to signed.",
+      "purposeHint": "Agents read this to decide when to use the collection.",
+      "fields": "Fields",
+      "fieldsHint": "Removing a field hides it; its values are kept.",
+      "fieldLabel": "Field name",
+      "fieldType": "Type",
+      "required": "Required",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeField": "Remove field",
+      "options": "Options",
+      "optionsPlaceholder": "One option per line",
+      "terminal": "Final",
+      "needsApproval": "Needs approval",
+      "target": "Points to collection",
+      "multiple": "Several",
+      "currency": "Currency",
+      "scopes": "Records follow this field's access",
+      "addField": "Add field",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Collection saved",
+      "created": "Collection created",
+      "saveFailed": "Could not save the collection"
+    },
+    "import": {
+      "title": "Import {name}",
+      "description": "The first row must be the column names. Rows with errors are skipped and listed.",
+      "file": "CSV file",
+      "tooLarge": "The file is too large (2 MB at most)",
+      "column": "Column {n}",
+      "skip": "Skip",
+      "recheck": "Check again",
+      "summary": "{valid} of {total} rows are ready",
+      "rowError": "Row {row}: {errors}",
+      "cancel": "Cancel",
+      "create": "{count, plural, one {Create # record} other {Create # records}}",
+      "done": "{count, plural, one {# record created} other {# records created}}",
+      "failed": "Import failed"
+    },
+    "fieldTypes": {
+      "text": "Text",
+      "longtext": "Long text",
+      "number": "Number",
+      "currency": "Money",
+      "percent": "Percent",
+      "date": "Date",
+      "datetime": "Date and time",
+      "boolean": "Yes / no",
+      "select": "Choice",
+      "multiselect": "Several choices",
+      "stage": "Stage",
+      "email": "Email",
+      "url": "Link",
+      "phone": "Phone",
+      "person": "Person or agent",
+      "record": "Record",
+      "customer": "Customer",
+      "project": "Project"
+    }
   }
 }

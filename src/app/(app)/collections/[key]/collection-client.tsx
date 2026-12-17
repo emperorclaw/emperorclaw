@@ -1,0 +1,311 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { IconDownload, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CollectionEditor } from "@/components/collections/collection-editor";
+import { FieldValue, OptionBadge, type RefNames } from "@/components/collections/field-value";
+import { RecordDialog } from "@/components/collections/record-dialog";
+import type { FieldDef, RecordData } from "@/lib/record-schema";
+import { cn } from "@/lib/utils";
+
+export type PageRecord = { id: string; title: string; stage: string | null; data: RecordData; owner: { name: string | null }; updatedAt: string; archived: boolean };
+export type PageCollection = {
+    key: string; name: string; pluralName: string; description: string; fields: FieldDef[];
+    titleField: string; stageField: string | null; packKey: string | null;
+};
+
+const BOARD_LIMIT_NOTE = 200;
+
+/** The URL holds the view: ?view=board&q=&stage=&archived=1&record=<id>. */
+function useUrlState() {
+    const router = useRouter();
+    const pathname = usePathname();
+    const params = useSearchParams();
+    const set = (patch: Record<string, string | null>) => {
+        const next = new URLSearchParams(params.toString());
+        for (const [k, v] of Object.entries(patch)) {
+            if (v === null || v === "") next.delete(k);
+            else next.set(k, v);
+        }
+        const qs = next.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    };
+    return { params, set };
+}
+
+export function CollectionView({ collection, records, total, names, canEdit, canAdmin, collectionKeys }: {
+    collection: PageCollection;
+    records: PageRecord[];
+    total: number;
+    names: RefNames;
+    canEdit: boolean;
+    canAdmin: boolean;
+    collectionKeys: { key: string; name: string }[];
+}) {
+    const t = useTranslations("collections.page");
+    const { params, set } = useUrlState();
+    const view = params.get("view") === "board" && collection.stageField ? "board" : "table";
+    const stageField = collection.stageField ? collection.fields.find((f) => f.key === collection.stageField) : undefined;
+    const [query, setQuery] = useState(params.get("q") ?? "");
+    const [editing, setEditing] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const openRecord = params.get("record");
+
+    useEffect(() => {
+        const timer = setTimeout(() => { if ((params.get("q") ?? "") !== query) set({ q: query }); }, 300);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
+
+    const exportHref = useMemo(() => {
+        const qs = new URLSearchParams();
+        if (params.get("q")) qs.set("search", params.get("q")!);
+        if (params.get("stage") && stageField) qs.set("where", JSON.stringify([{ field: stageField.key, op: "eq", value: params.get("stage") }]));
+        return `/api/collections/${encodeURIComponent(collection.key)}/export${qs.toString() ? `?${qs}` : ""}`;
+    }, [params, stageField, collection.key]);
+
+    return (
+        <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-48 flex-1">
+                    <IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input className="pl-9" value={query} placeholder={t("search", { name: collection.pluralName.toLowerCase() })} aria-label={t("searchLabel")} onChange={(e) => setQuery(e.target.value)} />
+                </div>
+                {stageField && view === "table" && (
+                    <Select className="w-44" value={params.get("stage") ?? ""} aria-label={stageField.label} onChange={(e) => set({ stage: e.target.value })}>
+                        <option value="">{t("allStages", { label: stageField.label.toLowerCase() })}</option>
+                        {stageField.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </Select>
+                )}
+                <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <input type="checkbox" className="size-3.5" checked={params.get("archived") === "1"} onChange={(e) => set({ archived: e.target.checked ? "1" : null })} />{t("showArchived")}
+                </label>
+                {stageField && (
+                    <div className="inline-flex rounded-xl border border-border p-0.5" role="tablist" aria-label={t("layout")}>
+                        <button type="button" role="tab" aria-selected={view === "table"} onClick={() => set({ view: null })}
+                            className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs", view === "table" ? "bg-muted text-foreground" : "text-muted-foreground")}>
+                            <IconTable className="size-3.5" aria-hidden />{t("table")}
+                        </button>
+                        <button type="button" role="tab" aria-selected={view === "board"} onClick={() => set({ view: "board", stage: null })}
+                            className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs", view === "board" ? "bg-muted text-foreground" : "text-muted-foreground")}>
+                            <IconLayoutKanban className="size-3.5" aria-hidden />{t("board")}
+                        </button>
+                    </div>
+                )}
+                <div className="ml-auto flex gap-2">
+                    <a href={exportHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs text-foreground hover:bg-muted"><IconDownload className="size-3.5" aria-hidden />{t("export")}</a>
+                    {canEdit && <Button variant="outline" size="sm" onClick={() => setImporting(true)}><IconUpload />{t("import")}</Button>}
+                    {canAdmin && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</Button>}
+                    {canEdit && <Button size="sm" onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
+                </div>
+            </div>
+
+            {records.length === 0 ? (
+                <EmptyState icon={IconTable} title={params.get("q") || params.get("stage") ? t("noMatches") : t("emptyTitle", { name: collection.pluralName.toLowerCase() })}
+                    description={params.get("q") || params.get("stage") ? t("noMatchesHint") : t("emptyDescription")} />
+            ) : view === "board" && stageField ? (
+                <Board collection={collection} stageField={stageField} records={records} names={names} canEdit={canEdit} onOpen={(id) => set({ record: id })} />
+            ) : (
+                <RecordTable collection={collection} records={records} names={names} onOpen={(id) => set({ record: id })} />
+            )}
+            {total > records.length && <p className="text-xs text-muted-foreground">{t("showing", { shown: records.length, total })}</p>}
+
+            <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} onClose={() => set({ record: null })} />
+            {canAdmin && editing && (
+                <CollectionEditor open={editing} onOpenChange={setEditing} collection={collection} collectionKeys={collectionKeys} />
+            )}
+            {canEdit && importing && <ImportDialog collection={collection} onClose={() => setImporting(false)} />}
+        </div>
+    );
+}
+
+function RecordTable({ collection, records, names, onOpen }: { collection: PageCollection; records: PageRecord[]; names: RefNames; onOpen: (id: string) => void }) {
+    const t = useTranslations("collections.page");
+    const columns = collection.fields.filter((f) => !f.hidden && f.type !== "longtext").slice(0, 7);
+    return (
+        <div className="overflow-x-auto rounded-2xl border border-border">
+            <table className="w-full min-w-[640px] text-sm">
+                <thead className="bg-muted/30 text-left text-xs text-muted-foreground">
+                    <tr>
+                        {columns.map((f) => <th key={f.key} scope="col" className="px-3 py-2 font-medium">{f.label}</th>)}
+                        <th scope="col" className="px-3 py-2 font-medium">{t("owner")}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {records.map((r) => (
+                        <tr key={r.id} className={cn("cursor-pointer border-t border-border hover:bg-muted/30", r.archived && "opacity-60")} onClick={() => onOpen(r.id)}>
+                            {columns.map((f, i) => (
+                                <td key={f.key} className="max-w-64 truncate px-3 py-2">
+                                    {i === 0 ? (
+                                        <button type="button" className="truncate text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }}>
+                                            {f.key === collection.titleField ? r.title || t("untitled") : <FieldValue field={f} value={r.data[f.key]} names={names} />}
+                                        </button>
+                                    ) : <FieldValue field={f} value={r.data[f.key]} names={names} />}
+                                </td>
+                            ))}
+                            <td className="truncate px-3 py-2 text-muted-foreground">{r.owner.name ?? "—"}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+/** Columns by stage; drag a card to move it (a gated stage asks for approval). */
+function Board({ collection, stageField, records, names, canEdit, onOpen }: {
+    collection: PageCollection; stageField: FieldDef; records: PageRecord[]; names: RefNames; canEdit: boolean; onOpen: (id: string) => void;
+}) {
+    const t = useTranslations("collections.page");
+    const router = useRouter();
+    const [dragging, setDragging] = useState<string | null>(null);
+    const [over, setOver] = useState<string | null>(null);
+    const columns = [...(stageField.options ?? []).map((o) => ({ value: o.value as string | null, option: o })), { value: null, option: undefined }];
+    const summary = collection.fields.filter((f) => !f.hidden && f.key !== collection.titleField && f.key !== stageField.key && ["currency", "date", "customer", "person", "select"].includes(f.type)).slice(0, 2);
+
+    async function move(id: string, stage: string | null) {
+        const record = records.find((r) => r.id === id);
+        if (!record || (record.stage ?? null) === stage) return;
+        const res = await fetch(`/api/records/${encodeURIComponent(id)}`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { [stageField.key]: stage } }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) return void toast.error(out.error ?? t("moveFailed"));
+        if (out.pendingStage) toast.message(out.pendingStage.message);
+        router.refresh();
+    }
+
+    return (
+        <div className="flex gap-3 overflow-x-auto pb-2">
+            {columns.filter((c) => c.value !== null || records.some((r) => !r.stage)).map((c) => {
+                const cards = records.filter((r) => (r.stage ?? null) === c.value);
+                const key = c.value ?? "__none";
+                return (
+                    <section key={key} aria-label={c.option?.label ?? t("noStage")}
+                        className={cn("flex w-72 shrink-0 flex-col gap-2 rounded-2xl border border-border bg-muted/10 p-2", over === key && "border-cyan-500/60")}
+                        onDragOver={(e) => { if (canEdit && dragging) { e.preventDefault(); setOver(key); } }}
+                        onDragLeave={() => setOver((o) => (o === key ? null : o))}
+                        onDrop={(e) => { e.preventDefault(); setOver(null); if (dragging) void move(dragging, c.value); setDragging(null); }}>
+                        <header className="flex items-center justify-between px-1">
+                            <span className="flex items-center gap-1.5">
+                                {c.option ? <OptionBadge option={c.option} value={c.option.value} /> : <span className="text-xs text-muted-foreground">{t("noStage")}</span>}
+                                {c.option?.requiresApproval && <IconLock className="size-3.5 text-amber-300" aria-label={t("needsApproval")} />}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{cards.length}</span>
+                        </header>
+                        {cards.map((r) => (
+                            <button key={r.id} type="button" draggable={canEdit} onDragStart={() => setDragging(r.id)} onDragEnd={() => setDragging(null)} onClick={() => onOpen(r.id)}
+                                className={cn("space-y-1 rounded-xl border border-border bg-background p-3 text-left text-sm hover:border-zinc-500", dragging === r.id && "opacity-50")}>
+                                <span className="block truncate font-medium">{r.title || t("untitled")}</span>
+                                {summary.map((f) => (
+                                    <span key={f.key} className="block truncate text-xs text-muted-foreground"><FieldValue field={f} value={r.data[f.key]} names={names} /></span>
+                                ))}
+                                {r.owner.name && <span className="block truncate text-xs text-muted-foreground">{r.owner.name}</span>}
+                            </button>
+                        ))}
+                    </section>
+                );
+            })}
+            {records.length >= BOARD_LIMIT_NOTE && <p className="self-end text-xs text-muted-foreground">{t("boardLimit", { count: BOARD_LIMIT_NOTE })}</p>}
+        </div>
+    );
+}
+
+type Preview = { header: string[]; mapping: (string | null)[]; total: number; valid: number; invalid: { row: number; errors?: string[] }[] };
+
+/** CSV import: pick a file, check the column mapping and errors, then create the valid rows. */
+function ImportDialog({ collection, onClose }: { collection: PageCollection; onClose: () => void }) {
+    const t = useTranslations("collections.import");
+    const router = useRouter();
+    const [csv, setCsv] = useState<string | null>(null);
+    const [preview, setPreview] = useState<Preview | null>(null);
+    const [mapping, setMapping] = useState<(string | null)[]>([]);
+    const [busy, setBusy] = useState(false);
+    const fields = collection.fields.filter((f) => !f.hidden);
+
+    async function check(text: string, map?: (string | null)[]) {
+        setBusy(true);
+        try {
+            const res = await fetch(`/api/collections/${encodeURIComponent(collection.key)}/import`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv: text, mapping: map, dryRun: true }),
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) return void toast.error(out.error ?? t("failed"));
+            setPreview(out as Preview);
+            setMapping((out as Preview).mapping);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function run() {
+        if (!csv) return;
+        setBusy(true);
+        try {
+            const res = await fetch(`/api/collections/${encodeURIComponent(collection.key)}/import`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ csv, mapping }),
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) return void toast.error(out.error ?? t("failed"));
+            toast.success(t("done", { count: out.created }));
+            router.refresh();
+            onClose();
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>{t("title", { name: collection.pluralName })}</DialogTitle>
+                    <DialogDescription>{t("description")}</DialogDescription>
+                </DialogHeader>
+                <input type="file" accept=".csv,text/csv" aria-label={t("file")} className="text-sm"
+                    onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 2 * 1024 * 1024) return void toast.error(t("tooLarge"));
+                        const text = await file.text();
+                        setCsv(text);
+                        await check(text);
+                    }} />
+                {preview && (
+                    <div className="space-y-3">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {preview.header.map((h, i) => (
+                                <label key={`${h}-${i}`} className="flex items-center gap-2 text-sm">
+                                    <span className="w-32 truncate text-muted-foreground" title={h}>{h || t("column", { n: i + 1 })}</span>
+                                    <Select className="flex-1" value={mapping[i] ?? ""} onChange={(e) => setMapping((m) => m.map((v, j) => (j === i ? e.target.value || null : v)))}>
+                                        <option value="">{t("skip")}</option>
+                                        {fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
+                                    </Select>
+                                </label>
+                            ))}
+                        </div>
+                        <Button type="button" variant="outline" size="sm" disabled={busy || !csv} onClick={() => csv && check(csv, mapping)}>{t("recheck")}</Button>
+                        <p className="text-sm">{t("summary", { valid: preview.valid, total: preview.total })}</p>
+                        {preview.invalid.length > 0 && (
+                            <ul className="max-h-40 space-y-1 overflow-auto rounded-lg border border-border p-2 text-xs">
+                                {preview.invalid.map((r) => <li key={r.row}>{t("rowError", { row: r.row, errors: (r.errors ?? []).join("; ") })}</li>)}
+                            </ul>
+                        )}
+                    </div>
+                )}
+                <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={onClose}>{t("cancel")}</Button>
+                    <Button type="button" disabled={busy || !preview || preview.valid === 0} onClick={run}>{t("create", { count: preview?.valid ?? 0 })}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

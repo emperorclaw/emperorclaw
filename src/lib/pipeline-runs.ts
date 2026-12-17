@@ -58,6 +58,8 @@ export type StartPipelineRunInput = {
     mayUseProject?: (projectId: string | null) => Promise<boolean>;
     /** The slot a scheduled run is for (shown in the task brief). */
     scheduledFor?: Date | null;
+    /** What happened, for an event-triggered run (shown in the task brief). */
+    eventContext?: string | null;
     now?: Date;
 };
 
@@ -138,10 +140,12 @@ export function pipelineRunTaskBrief(input: {
     source: PipelineRunSource;
     projectName?: string | null;
     scheduledFor?: Date | null;
+    eventContext?: string | null;
 }): string {
     const { pipeline } = input;
     const steps = Array.isArray(pipeline.stepsJson) ? pipeline.stepsJson as PipelineStep[] : [];
-    const started = input.source === "schedule"
+    const started = input.eventContext ? `Started because this happened: ${input.eventContext}`
+        : input.source === "schedule"
         ? `Started by Emperor's schedule${input.scheduledFor ? ` for ${input.scheduledFor.toISOString()}` : ""}.`
         : input.source === "manual" ? "Started from the app (Run now)." : "Started through the Emperor API.";
     const lines = [
@@ -260,7 +264,7 @@ export async function startPipelineRun(input: StartPipelineRunInput): Promise<St
             taskType: "automation_run",
             inputJson: {
                 title: runTaskTitle(pipeline.name),
-                description: pipelineRunTaskBrief({ pipeline, runId: run.id, source: input.source, scheduledFor: input.scheduledFor, projectName: project.name }),
+                description: pipelineRunTaskBrief({ pipeline, runId: run.id, source: input.source, scheduledFor: input.scheduledFor, eventContext: input.eventContext, projectName: project.name }),
                 pipelineId: pipeline.id,
                 pipelineRunId: run.id,
             },

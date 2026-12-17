@@ -77,6 +77,12 @@
 			"path" = "iPhone/ChatWebView.swift";
 			"sourceTree" = "<group>";
 		};
+		"081CE50F3DEC908B13CC1884" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "iPhone/CollectionsViews.swift";
+			"sourceTree" = "<group>";
+		};
 		"AE5C370FCD3791D869306FB3" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
@@ -827,6 +833,10 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "CEF7A20287C825CAC988F4CD";
 		};
+		"F06FE6D10837FAF4C933E083" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "081CE50F3DEC908B13CC1884";
+		};
 		"E6E7515FDDBEF144E00D4288" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "AE5C370FCD3791D869306FB3";
@@ -879,6 +889,7 @@
 				"9D829BFC61617EF592B2CAC5",
 				"D07D7A98EB097C659391B68A",
 				"12DB38A45B618A08DA9C0C04",
+				"F06FE6D10837FAF4C933E083",
 				"E6E7515FDDBEF144E00D4288",
 				"773BD53107C50DFC3094822B",
 				"670DFDE6C3A3BB94A6D332A1",
@@ -1233,6 +1244,7 @@
 				"6A7EE5D6642AC0781BE87643",
 				"C6D8482EB6036759F8F34133",
 				"CEF7A20287C825CAC988F4CD",
+				"081CE50F3DEC908B13CC1884",
 				"AE5C370FCD3791D869306FB3",
 				"78492DAD9EAB974DA5EBE1E9",
 				"9E088F045251A964F9335655",

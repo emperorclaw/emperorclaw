@@ -11,6 +11,34 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Collections (typed records).** Your own lists with fields, such as Deals,
+  Contacts or Invoices, for anything people filter, count or move through
+  stages. 18 field types, a stage field with a board, filters in the URL, CSV
+  import and export, record history and notes, and global search. Access works
+  like views and knowledge: a collection's scope is the ceiling, and a record
+  filed under a customer or project is seen only by those who can see it.
+  Owners and admins define collections; members edit records. The new
+  `collections` module (on by default) switches all of it.
+- **Agents work collections.** Nine MCP tools: `list_collections`,
+  `get_collection`, `define_collection`, `list_records`, `get_record`,
+  `summarize_records`, `create_record`, `update_record` and `archive_record`.
+  `define_collection` asks a person first. A stage marked "needs approval"
+  (for example Won) asks too (`record_gated_stage`): the other changes save,
+  and the agent repeats the call once it is approved. Record events
+  (`record.created`, `record.updated`, `record.stage_changed`,
+  `record.archived`) start event automations, filtered by collection and stage.
+- **Live tables in views.** A table panel can read a collection
+  (`data.source`) instead of pushed rows: it is filled on every open with the
+  viewer's own access and never goes stale. Filters accept `$today±N`.
+- **Packs, starting with CRM.** One click installs Contacts and Deals (on top
+  of your customers), a live Sales pipeline view and a "How we sell" note.
+  Installing again is safe. The `emperor-crm` skill
+  (`clawhub/packs/crm/SKILL.md`) teaches agents the sales routine.
+- **iPhone:** a Collections shelf on Home; browse records by stage, change a
+  stage (locked stages are marked) and add notes.
+
 ## [0.42.24] — 2026-12-12
 
 ### Fixed
