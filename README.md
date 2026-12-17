@@ -31,7 +31,16 @@
 
 **If Hermes or OpenClaw is the employee, EmperorClaw is the office they work in.**
 
-One agent is a tool. Five agents doing sales, support, research and content are a team, and a team needs an org chart, a task board, a shared memory and someone watching the bill. EmperorClaw gives your AI workforce all of that, on your own server, with a dashboard you can run from your phone.
+One agent is a tool. Five agents doing sales, support, research and content are a team, and a team needs an org chart, a task board, a shared memory and someone watching the bill. EmperorClaw gives your AI workforce all of that, on your own server, with a web dashboard and a native [iPhone and Apple Watch app](https://apps.apple.com/app/emperorclaw/id6838681838).
+
+> **Running in production:** 17 Hermes agents across two companies. From December 1 to 17, 2026, the 9-agent team of one of them used 1.83B tokens for $112, mostly on DeepSeek V4 Flash. Every cost is tracked per agent and client inside EmperorClaw.
+
+```bash
+# Install in one line (Docker), then open http://localhost:3000/signup
+curl -fsSL https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/install.sh | bash
+```
+
+More options (Windows, a server, Render) are in the [Quick start](#quick-start).
 
 <br/>
 
@@ -106,7 +115,7 @@ Every row below is verified against the source. The same matrix, with where to c
 | **Multiple AI providers** | Model and provider are set per agent; any model the runtime supports. |
 | **Agent evaluations** | Not built in — agents run their own tests and the evidence stays on the task. |
 | **Plugin ecosystem** | Plugins belong to the runtime (Hermes, OpenClaw); EmperorClaw's extension surface is MCP. |
-| **Mobile** | Responsive web app with bottom tabs on phones; there is no native app. |
+| **Mobile** | Native iPhone and Apple Watch app (iOS 17+, watchOS 10+): chat, approvals, notifications and voice calls. Responsive web on other phones; no Android app. |
 
 ### If you are comparing EmperorClaw with Paperclip
 

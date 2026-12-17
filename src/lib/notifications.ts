@@ -332,7 +332,9 @@ export async function notifyAgentMessage(companyId: string, message: typeof thre
             });
         }
         // A plain answer in your direct chat: a phone notification you can reply to.
-        if (thread.type === "direct") {
+        // Only when it answers a person: work an agent does for another agent or for
+        // the system (a task assigned, an org report) is not a reply to you.
+        if (thread.type === "direct" && await answersAHuman(companyId, message)) {
             const already = new Set([...mentionOnly, ...decisionFor]);
             // Nobody is buzzed about a reply in a chat they have open in front of them.
             const { isViewing } = await import("@/lib/thread-presence");
@@ -348,6 +350,26 @@ export async function notifyAgentMessage(companyId: string, message: typeof thre
     } catch (error) {
         console.warn("[notifications] agent message:", error instanceof Error ? error.message : error);
     }
+}
+
+/**
+ * Whether an agent's message answers a person: the message it replies to (or,
+ * without that link, the last non-agent message before it) was written by a human.
+ */
+export async function answersAHuman(companyId: string, message: typeof threadMessages.$inferSelect): Promise<boolean> {
+    const replyTo = (message.metadataJson as Record<string, unknown> | null)?.replyToMessageId;
+    if (typeof replyTo === "string" && /^[0-9a-f-]{36}$/i.test(replyTo)) {
+        const [target] = await db.select({ senderType: threadMessages.senderType }).from(threadMessages)
+            .where(and(eq(threadMessages.companyId, companyId), eq(threadMessages.id, replyTo))).limit(1);
+        if (target) return target.senderType === "human";
+    }
+    const [last] = await db.select({ senderType: threadMessages.senderType }).from(threadMessages).where(and(
+        eq(threadMessages.companyId, companyId),
+        eq(threadMessages.threadId, message.threadId),
+        sql`${threadMessages.senderType} <> 'agent'`,
+        sql`${threadMessages.createdAt} <= ${message.createdAt}`,
+    )).orderBy(desc(threadMessages.createdAt)).limit(1);
+    return last?.senderType === "human";
 }
 
 /** The people a thread's decision is for: group members, a private thread's owner, or who spoke last in a shared direct thread. */

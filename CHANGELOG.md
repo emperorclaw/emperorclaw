@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.0] — 2026-12-18
+
 ### Added
 
 - **Collections (typed records).** Your own lists with fields, such as Deals,
@@ -38,6 +40,18 @@ ships in the release notes.
   (`clawhub/packs/crm/SKILL.md`) teaches agents the sales routine.
 - **iPhone:** a Collections shelf on Home; browse records by stage, change a
   stage (locked stages are marked) and add notes.
+- **Approval outcomes on the record.** Approved, rejected, dismissed and
+  expired stage asks are written to the record's history.
+
+## [0.42.25] — 2026-12-14
+
+### Fixed
+
+- **No phone alert for agent work that isn't for you.** When the system or
+  another agent gave an agent work (a task assigned, an org-chart report), the
+  agent's answer in its direct chat buzzed the last person who had written there,
+  as if it were a reply to them. A direct-chat reply now pushes only when it
+  answers a person's message.
 
 ## [0.42.24] — 2026-12-12
 
