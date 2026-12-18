@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.13] — 2026-12-18
+
 ### Added
 
 - **Privacy & data pack.** The GDPR records every company must keep: the
