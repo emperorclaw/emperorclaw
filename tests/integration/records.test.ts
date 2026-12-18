@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null });
+    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null, support: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -348,7 +348,7 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     const crmGone = await removePack(company.id, person, "crm");
     assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
     assert.equal(crmGone.recordsKept, 1);
-    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null });
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null, support: null });
     assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
     assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
 
@@ -646,4 +646,53 @@ maybe("vendors & contracts: Emperor calculates notice and cancel-by dates; agent
     // Extending the lease moves the notice date with it.
     const extended = await records.updateRecord(company.id, ownerCaller, { id: contract.id, data: { end_date: day(465) } });
     assert.equal(extended.record.data.notice_date, day(375));
+});
+
+maybe("support & requests: the due date follows the promise, overdue requests surface, and declining asks a person", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Support Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Sam" });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "support");
+    assert.deepEqual(installed.requiredInstalled, ["crm"]);
+    assert.deepEqual(installed.viewsCreated, ["Requests"]);
+
+    const day = (offset: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const fresh = parse(await mcp.tool("create_record", { collection: "request", data: {
+        subject: "Add two users to the portal", channel: "Email", type: "Access", priority: "high", status: "new",
+        received_date: day(0), response_days: 2,
+    } })).record;
+    assert.equal(fresh.data.due_date, day(2));
+    const late = parse(await mcp.tool("create_record", { collection: "request", data: {
+        subject: "Invoice shows the wrong VAT", type: "Billing", priority: "normal", status: "triaged",
+        received_date: day(-10), response_days: 5,
+    } })).record;
+    assert.equal(late.data.due_date, day(-5));
+
+    const overdue = parse(await mcp.tool("list_records", { collection: "request", where: [
+        { field: "status", op: "in", value: ["new", "triaged", "in_progress"] }, { field: "due_date", op: "lt", value: "$today" },
+    ] }));
+    assert.deepEqual(overdue.records.map((r: { id: string }) => r.id), [late.id]);
+
+    const declined = parse(await mcp.tool("update_record", { recordId: fresh.id, data: { status: "declined" } }));
+    assert.equal(declined.stage.status, "approval_pending");
+
+    const idea = parse(await mcp.tool("create_record", { collection: "feedback", data: {
+        subject: "Export reports to Excel", kind: "Feature request", request: fresh.id, votes: 3, status: "new",
+    } })).record;
+    const planned = parse(await mcp.tool("update_record", { recordId: idea.id, data: { status: "planned" } }));
+    assert.equal(planned.stage.status, "approval_pending");
+
+    // Every panel of the installed view loads.
+    const { resolveRecordPanels } = await import("@/lib/view-record-source");
+    const pack = (await import("@/content/packs/support.json")).default;
+    const panels = await resolveRecordPanels(company.id, { kind: "member", userId: owner.userId, role: "owner", scope: null } as never, pack.views[0].panels as never[]);
+    for (const p of panels as { id: string; data: { columns: { key: string }[]; rows: Record<string, unknown>[] } }[]) {
+        assert.notEqual(p.data.columns[0]?.key, "note", `${p.id}: ${String(p.data.rows[0]?.note)}`);
+    }
 });

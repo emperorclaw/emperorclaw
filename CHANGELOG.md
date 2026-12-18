@@ -11,6 +11,18 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Support & requests pack** (needs CRM). Requests from any channel with
+  customer, contact, type, priority, owner, a promise in days and a due date
+  Emperor calculates from it, first reply, resolution and a "new scope" flag
+  for the account lead. Feedback keeps feature requests, complaints and praise
+  with how many clients asked. Declining a request, and planning or declining
+  feedback, need a person. The live Requests view shows overdue, untriaged,
+  open by priority, waiting on the client, new scope and the most asked-for
+  ideas. Note "How we handle requests" and the `emperor-support-requests`
+  skill.
+
 ## [0.43.9] — 2026-12-18
 
 ### Added

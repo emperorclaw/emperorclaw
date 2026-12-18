@@ -125,3 +125,16 @@ test("vendors pack: notice and cancel-by dates are calculated; paying, signing a
     assert.deepEqual(gated(contract.value), ["out_for_signature", "signed", "terminated"]);
     assert.ok(!sub.value.fields.some((f) => /card|iban|account_number/i.test(f.key)), "never store payment details");
 });
+
+test("support pack: due date is calculated from the promise; declining and planning need a person", async () => {
+    const support = (await import("../../src/content/packs/support.json")).default;
+    assert.deepEqual(support.requires, ["crm"]);
+    const request = parseCollectionInput(support.collections.find((c) => c.key === "request"));
+    const feedback = parseCollectionInput(support.collections.find((c) => c.key === "feedback"));
+    assert.ok(request.ok && feedback.ok, request.ok ? (feedback.ok ? "" : feedback.error) : request.error);
+    if (!request.ok || !feedback.ok) return;
+    assert.deepEqual(request.value.fields.find((f) => f.key === "due_date")?.compute, { op: "date_plus_days", date: "received_date", days: "response_days" });
+    const gated = (c: typeof request.value) => c.fields.find((f) => f.key === c.stageField)!.options!.filter((o) => o.requiresApproval).map((o) => o.value);
+    assert.deepEqual(gated(request.value), ["declined"]);
+    assert.deepEqual(gated(feedback.value), ["planned", "declined"]);
+});

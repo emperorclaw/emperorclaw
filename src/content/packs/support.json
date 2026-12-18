@@ -1,0 +1,97 @@
+{
+    "key": "support",
+    "version": 1,
+    "name": "Support & requests",
+    "description": "Every client request (questions, problems, change requests, access, billing) with an owner, a priority and a promised date, plus the feedback and feature ideas clients give you. Nothing gets lost in an inbox, and saying no to a client stays a person's call.",
+    "requires": ["crm"],
+    "collections": [
+        {
+            "key": "request",
+            "name": "Request",
+            "pluralName": "Requests",
+            "icon": "lifebuoy",
+            "description": "One thing a client asked us for, from any channel, from the moment it arrives until it is resolved or declined.",
+            "titleField": "subject",
+            "stageField": "status",
+            "fields": [
+                { "key": "subject", "label": "Subject", "type": "text", "required": true, "description": "One line, written as the client's need, e.g. \"Add two users to the portal\"" },
+                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true },
+                { "key": "contact", "label": "Contact", "type": "record", "target": "contact", "description": "Who asked" },
+                { "key": "channel", "label": "Channel", "type": "select", "options": ["Email", "Chat", "Call", "Meeting", "Portal", "Other"] },
+                { "key": "type", "label": "Type", "type": "select", "options": ["Question", "Problem", "Change request", "Access", "Billing", "Other"] },
+                { "key": "priority", "label": "Priority", "type": "select", "options": [
+                    { "value": "urgent", "label": "Urgent", "color": "red" },
+                    { "value": "high", "label": "High", "color": "amber" },
+                    { "value": "normal", "label": "Normal", "color": "blue" },
+                    { "value": "low", "label": "Low", "color": "slate" }
+                ] },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "new", "label": "New", "color": "slate" },
+                    { "value": "triaged", "label": "Triaged", "color": "blue" },
+                    { "value": "in_progress", "label": "In progress", "color": "violet" },
+                    { "value": "waiting_on_client", "label": "Waiting on client", "color": "cyan" },
+                    { "value": "resolved", "label": "Resolved", "color": "green", "terminal": true },
+                    { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "description": "Who makes sure the client gets an answer" },
+                { "key": "received_date", "label": "Received", "type": "date" },
+                { "key": "response_days", "label": "Promised in (days)", "type": "number", "description": "Days we promise to answer in: urgent 0, high 2, normal 5, low 10, unless the client's contract says otherwise" },
+                { "key": "due_date", "label": "Due", "type": "date", "compute": { "op": "date_plus_days", "date": "received_date", "days": "response_days" }, "description": "Calculated by Emperor: the received date plus the promised days" },
+                { "key": "first_reply_date", "label": "First reply", "type": "date" },
+                { "key": "resolved_date", "label": "Resolved on", "type": "date" },
+                { "key": "description", "label": "Description", "type": "longtext", "description": "The request in the client's own words" },
+                { "key": "resolution", "label": "Resolution", "type": "longtext", "description": "What we did or told them" },
+                { "key": "new_scope", "label": "New scope", "type": "boolean", "description": "Yes when doing it would be work the client has not paid for: the account lead decides" }
+            ]
+        },
+        {
+            "key": "feedback",
+            "name": "Feedback",
+            "pluralName": "Feedback",
+            "icon": "bulb",
+            "description": "An idea, feature request, complaint or praise from a client, kept so the same ask from several clients is visible and the client hears back when it ships.",
+            "titleField": "subject",
+            "stageField": "status",
+            "fields": [
+                { "key": "subject", "label": "Subject", "type": "text", "required": true, "description": "The ask in one line, e.g. \"Export reports to Excel\"" },
+                { "key": "kind", "label": "Kind", "type": "select", "options": ["Feature request", "Improvement", "Complaint", "Praise"] },
+                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The first client who asked; others go in Also asked by" },
+                { "key": "request", "label": "From request", "type": "record", "target": "request" },
+                { "key": "also_asked_by", "label": "Also asked by", "type": "longtext", "description": "One line per other client who asked, with the date" },
+                { "key": "votes", "label": "Times asked", "type": "number", "description": "How many clients asked, counting the first" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "new", "label": "New", "color": "slate" },
+                    { "value": "considering", "label": "Considering", "color": "amber" },
+                    { "value": "planned", "label": "Planned", "color": "blue", "requiresApproval": true },
+                    { "value": "shipped", "label": "Shipped", "color": "green", "terminal": true },
+                    { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person" },
+                { "key": "client_told", "label": "Clients told", "type": "boolean", "description": "Yes once every client who asked has heard the outcome" },
+                { "key": "notes", "label": "Notes", "type": "longtext" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Requests",
+            "description": "Live from Requests and Feedback: what is overdue, new, waiting on clients, and the ideas clients ask for most.",
+            "panels": [
+                { "id": "overdue", "type": "table", "title": "Overdue", "w": 12, "h": 3, "data": { "source": { "collection": "request", "where": [{ "field": "status", "op": "in", "value": ["new", "triaged", "in_progress"] }, { "field": "due_date", "op": "lt", "value": "$today" }], "fields": ["subject", "customer", "priority", "owner_person", "due_date"], "sort": [{ "field": "due_date" }] } } },
+                { "id": "untriaged", "type": "table", "title": "New, not triaged yet", "w": 6, "h": 3, "data": { "source": { "collection": "request", "where": [{ "field": "status", "op": "in", "value": ["new"] }], "fields": ["subject", "customer", "channel", "received_date"], "sort": [{ "field": "received_date" }] } } },
+                { "id": "by-priority", "type": "table", "title": "Open by priority", "w": 6, "h": 3, "data": { "source": { "collection": "request", "where": [{ "field": "status", "op": "in", "value": ["new", "triaged", "in_progress", "waiting_on_client"] }], "groupBy": "priority", "measures": [{ "op": "count" }] } } },
+                { "id": "waiting", "type": "table", "title": "Waiting on the client", "w": 6, "h": 3, "data": { "source": { "collection": "request", "where": [{ "field": "status", "op": "in", "value": ["waiting_on_client"] }], "fields": ["subject", "customer", "owner_person", "received_date"], "sort": [{ "field": "updated_at" }] } } },
+                { "id": "new-scope", "type": "table", "title": "New scope for the account lead", "w": 6, "h": 3, "data": { "source": { "collection": "request", "where": [{ "field": "status", "op": "in", "value": ["new", "triaged", "in_progress", "waiting_on_client"] }, { "field": "new_scope", "op": "eq", "value": true }], "fields": ["subject", "customer", "owner_person"] } } },
+                { "id": "top-asks", "type": "table", "title": "Most asked-for ideas", "w": 12, "h": 3, "data": { "source": { "collection": "feedback", "where": [{ "field": "status", "op": "in", "value": ["new", "considering", "planned"] }], "fields": ["subject", "kind", "votes", "status", "owner_person"], "sort": [{ "field": "votes", "dir": "desc" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we handle requests",
+            "folder": "Clients",
+            "inject": "index",
+            "content": "# How we handle requests\n\nClient requests live in **Requests** and client ideas in **Feedback** (Support & requests pack). The current state lives there; this note is how we work.\n\n## Every request gets a record\n- Whatever the channel (email, chat, a call, a meeting), log the request the same day: title as the client's need, customer, contact, channel, received date, and the request in the client's own words.\n- Search first: if the client is chasing an existing request, add a note to it instead of a new record.\n\n## Triage within the working day\n- Set type, priority, owner and Promised in: urgent 0 days, high 2, normal 5, low 10, unless the client's contract promises something else. Emperor calculates the due date.\n- A change request that is really new work the client has not paid for: set New scope and tell the account lead. Do not start it.\n\n## Answering\n- Agents draft replies; a person sends anything that commits us to a date, a price or new work.\n- Record the first reply date and, when done, the resolution and resolved date.\n- Waiting on the client for more than 5 working days: send one reminder, then resolve with a note.\n- Declining a request needs a person's approval: saying no to a client is a person's call.\n\n## Feedback\n- An idea, feature request, complaint or praise becomes a Feedback record. If it already exists, raise Times asked and add the client to Also asked by.\n- Planned and Declined need a person's approval. When it ships or is declined, tell every client who asked, then set Clients told.\n\nEdit this note to match your promised response times."
+        }
+    ]
+}
