@@ -107,6 +107,21 @@ test("time pack: approved timesheets and leave are locked and need a person; day
     }
     assert.equal(stage(leave.value, "declined").requiresApproval, true);
     for (const day of ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "hours"]) assert.equal(timesheet.value.fields.find((f) => f.key === day)?.type, "number", day);
+    assert.deepEqual(timesheet.value.fields.find((f) => f.key === "hours")?.compute, { op: "sum", fields: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] });
     assert.ok(!leave.value.fields.some((f) => /diagnos|illness|medical|health/i.test(f.key)), "leave must not invite health details");
     assert.equal(time.requires, undefined);
+});
+
+test("vendors pack: notice and cancel-by dates are calculated; paying, signing and ending need a person", async () => {
+    const vendors = (await import("../../src/content/packs/vendors.json")).default;
+    const sub = parseCollectionInput(vendors.collections.find((c) => c.key === "subscription"));
+    const contract = parseCollectionInput(vendors.collections.find((c) => c.key === "contract"));
+    assert.ok(sub.ok && contract.ok, sub.ok ? (contract.ok ? "" : contract.error) : sub.error);
+    if (!sub.ok || !contract.ok) return;
+    assert.deepEqual(sub.value.fields.find((f) => f.key === "cancel_by")?.compute, { op: "date_minus_days", date: "renewal_date", days: "notice_days" });
+    assert.deepEqual(contract.value.fields.find((f) => f.key === "notice_date")?.compute, { op: "date_minus_days", date: "end_date", days: "notice_days" });
+    const gated = (c: typeof sub.value) => c.fields.find((f) => f.key === c.stageField)!.options!.filter((o) => o.requiresApproval).map((o) => o.value);
+    assert.deepEqual(gated(sub.value), ["active", "cancelled"]);
+    assert.deepEqual(gated(contract.value), ["out_for_signature", "signed", "terminated"]);
+    assert.ok(!sub.value.fields.some((f) => /card|iban|account_number/i.test(f.key)), "never store payment details");
 });

@@ -1,0 +1,98 @@
+{
+    "key": "vendors",
+    "version": 1,
+    "name": "Vendors & contracts",
+    "description": "Every tool and service you pay for, and every contract you have signed (clients, vendors, lease, insurance), with owners, costs, renewal and notice dates Emperor calculates, and which vendors handle personal data. Stops silent renewals and keeps the subprocessor list current.",
+    "collections": [
+        {
+            "key": "subscription",
+            "name": "Subscription",
+            "pluralName": "Subscriptions",
+            "icon": "credit-card",
+            "description": "One tool or service the company pays for regularly (software, hosting, agencies, phone, insurance premium), with who owns it, what it costs and when it renews.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "The product, e.g. \"Figma\"" },
+                { "key": "vendor_url", "label": "Website", "type": "url" },
+                { "key": "category", "label": "Category", "type": "select", "options": ["Design", "Engineering", "Sales", "Marketing", "Finance", "Operations", "AI", "Hosting", "Telecom", "Insurance", "Other"] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "required": true, "description": "Who answers for this tool: who uses it, whether it is still needed" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "trial", "label": "Trial", "color": "slate" },
+                    { "value": "active", "label": "Active", "color": "green", "requiresApproval": true },
+                    { "value": "under_review", "label": "Under review", "color": "amber" },
+                    { "value": "cancelled", "label": "Cancelled", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "cost", "label": "Cost", "type": "currency", "currency": "EUR", "description": "What one billing period costs, tax included" },
+                { "key": "billing", "label": "Billing", "type": "select", "options": ["Monthly", "Annual", "Usage", "One-off"] },
+                { "key": "renewal_date", "label": "Renews", "type": "date", "description": "The next date it renews or charges" },
+                { "key": "notice_days", "label": "Notice (days)", "type": "number", "description": "How many days before renewal it must be cancelled; 0 if any time" },
+                { "key": "cancel_by", "label": "Cancel by", "type": "date", "compute": { "op": "date_minus_days", "date": "renewal_date", "days": "notice_days" }, "description": "Calculated by Emperor: the renewal date minus the notice days" },
+                { "key": "seats", "label": "Seats paid", "type": "number" },
+                { "key": "seats_used", "label": "Seats used", "type": "number", "description": "Active users at the last check" },
+                { "key": "personal_data", "label": "Handles personal data", "type": "boolean", "description": "Yes when it stores or processes personal data for us (customers', employees'): a GDPR processor" },
+                { "key": "dpa_signed", "label": "DPA signed", "type": "boolean", "description": "Yes when a data processing agreement with the vendor is in place" },
+                { "key": "contract", "label": "Contract", "type": "url", "description": "The terms or order form in Storage (emperor://artifact/<id>) or the vendor's link" },
+                { "key": "paid_with", "label": "Paid with", "type": "text", "description": "How it is paid, e.g. \"Company Visa\" or \"Invoice\". Never a card or account number." },
+                { "key": "notes", "label": "Notes", "type": "longtext" }
+            ]
+        },
+        {
+            "key": "contract",
+            "name": "Contract",
+            "pluralName": "Contracts",
+            "icon": "file-certificate",
+            "description": "One signed or negotiated agreement: with a client, a vendor, a partner, a landlord or an insurer. Tracks its term, renewal and the date by which notice must be given.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Counterparty and kind, e.g. \"Acme — MSA\" or \"Office lease — Main St\"" },
+                { "key": "counterparty", "label": "Counterparty", "type": "text", "required": true, "description": "The other party's legal name" },
+                { "key": "kind", "label": "Kind", "type": "select", "options": ["Master services agreement", "Statement of work", "NDA", "Data processing agreement", "Order form", "Lease", "Insurance", "Partnership", "Other"] },
+                { "key": "side", "label": "Side", "type": "select", "options": ["Client", "Vendor", "Partner", "Landlord", "Insurer", "Other"], "description": "Who the counterparty is to us" },
+                { "key": "customer", "label": "Customer", "type": "customer", "description": "For a client contract: the customer" },
+                { "key": "subscription", "label": "Subscription", "type": "record", "target": "subscription", "description": "For a vendor contract: the tool or service it covers" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "in_review", "label": "In review", "color": "blue" },
+                    { "value": "out_for_signature", "label": "Out for signature", "color": "violet", "requiresApproval": true },
+                    { "value": "signed", "label": "Signed", "color": "green", "requiresApproval": true },
+                    { "value": "expired", "label": "Expired", "color": "slate", "terminal": true },
+                    { "value": "terminated", "label": "Terminated", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "description": "Who manages the relationship and decides on renewal" },
+                { "key": "value", "label": "Value", "type": "currency", "currency": "EUR", "description": "Total or yearly value, as the contract states it" },
+                { "key": "signed_date", "label": "Signed on", "type": "date" },
+                { "key": "start_date", "label": "Starts", "type": "date" },
+                { "key": "end_date", "label": "Ends", "type": "date", "description": "End of the current term" },
+                { "key": "auto_renews", "label": "Renews automatically", "type": "boolean" },
+                { "key": "notice_days", "label": "Notice (days)", "type": "number", "description": "Days before the end date that notice must be given to stop or change it" },
+                { "key": "notice_date", "label": "Notice by", "type": "date", "compute": { "op": "date_minus_days", "date": "end_date", "days": "notice_days" }, "description": "Calculated by Emperor: the end date minus the notice days" },
+                { "key": "file", "label": "File", "type": "url", "description": "The signed contract in Storage (emperor://artifact/<id>)" },
+                { "key": "key_terms", "label": "Key terms", "type": "longtext", "description": "Payment terms, liability cap, termination rights, exclusivity: one line each, quoted from the contract" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Vendors & contracts",
+            "description": "Live from Subscriptions and Contracts: notices and cancellations coming up, spend, and who handles personal data.",
+            "panels": [
+                { "id": "notices", "type": "table", "title": "Contract notice due in the next 60 days", "w": 12, "h": 3, "data": { "source": { "collection": "contract", "where": [{ "field": "status", "op": "in", "value": ["signed"] }, { "field": "notice_date", "op": "gte", "value": "$today" }, { "field": "notice_date", "op": "lte", "value": "$today+60" }], "fields": ["name", "counterparty", "auto_renews", "notice_date", "end_date", "owner_person"], "sort": [{ "field": "notice_date" }] } } },
+                { "id": "cancel-by", "type": "table", "title": "Subscriptions to decide on in the next 45 days", "w": 12, "h": 3, "data": { "source": { "collection": "subscription", "where": [{ "field": "status", "op": "in", "value": ["trial", "active", "under_review"] }, { "field": "cancel_by", "op": "gte", "value": "$today" }, { "field": "cancel_by", "op": "lte", "value": "$today+45" }], "fields": ["name", "owner_person", "cost", "billing", "cancel_by", "seats", "seats_used"], "sort": [{ "field": "cancel_by" }] } } },
+                { "id": "spend", "type": "table", "title": "Active spend by category and billing", "w": 6, "h": 4, "data": { "source": { "collection": "subscription", "where": [{ "field": "status", "op": "in", "value": ["active", "under_review"] }], "groupBy": "category", "measures": [{ "op": "count" }, { "op": "sum", "field": "cost" }] } } },
+                { "id": "review", "type": "table", "title": "Under review", "w": 6, "h": 4, "data": { "source": { "collection": "subscription", "where": [{ "field": "status", "op": "in", "value": ["under_review"] }], "fields": ["name", "owner_person", "cost", "seats", "seats_used", "notes"] } } },
+                { "id": "subprocessors", "type": "table", "title": "Vendors handling personal data (subprocessors)", "w": 12, "h": 3, "data": { "source": { "collection": "subscription", "where": [{ "field": "status", "op": "in", "value": ["trial", "active", "under_review"] }, { "field": "personal_data", "op": "eq", "value": true }], "fields": ["name", "vendor_url", "category", "dpa_signed", "owner_person"] } } },
+                { "id": "no-dpa", "type": "table", "title": "Personal data but no DPA yet", "w": 12, "h": 2, "data": { "source": { "collection": "subscription", "where": [{ "field": "status", "op": "in", "value": ["trial", "active", "under_review"] }, { "field": "personal_data", "op": "eq", "value": true }, { "field": "dpa_signed", "op": "neq", "value": true }], "fields": ["name", "owner_person"] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we buy and sign",
+            "folder": "Finance",
+            "inject": "index",
+            "content": "# How we buy and sign\n\nTools, services and contracts live in two collections from the Vendors & contracts pack: **Subscriptions** (what we pay for regularly) and **Contracts** (what we signed). The current state lives there; this note is how we work. These records show money and terms, so this pack is usually restricted to owners, admins and finance (Access on each collection).\n\n## Subscriptions\n- Every tool or service we pay for gets a record with an owner, cost, billing, renewal date and notice days. Emperor calculates Cancel by.\n- When a new charge appears on an invoice, receipt or card statement, add the subscription (status Trial) and tell its owner.\n- Starting to pay (Active) and cancelling need a person's approval. Agents never cancel or buy on a vendor's site: a person does it, then the record is updated.\n- Each month, compare Seats paid with Seats used. Move tools with less than half the seats used, or nobody using them, to Under review with a one-line reason, and ask the owner.\n- 30 days before Cancel by, create a task for the owner to decide: keep, downsize or cancel.\n- Handles personal data: set it for any tool that stores customers' or employees' personal data. Those vendors are our GDPR subprocessors; each needs a DPA signed.\n\n## Contracts\n- Every signed agreement gets a record: counterparty, kind, side, dates, whether it renews automatically, notice days, the signed file in Storage, and the key terms quoted from the contract.\n- Read dates and notice periods from the contract itself. If the contract is unclear, ask a person; never guess a date. Emperor calculates Notice by.\n- Out for signature, Signed and Terminated need a person's approval. Agents never sign, send for signature or give notice.\n- 60 days before Notice by, remind the owner. A renewal or amendment is a new contract record.\n\nEdit this note to match how your company buys and signs."
+        }
+    ]
+}

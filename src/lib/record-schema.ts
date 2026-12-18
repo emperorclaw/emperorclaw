@@ -68,7 +68,18 @@ export type FieldDef = {
     scopes?: boolean;
     /** Removed from forms and lists; its data is kept. */
     hidden?: boolean;
+    /**
+     * Calculated by Emperor on every save, never written by people or agents:
+     * a date field as another date plus or minus a number of days (a contract's
+     * notice date), or a number field as the sum of other number fields (a
+     * timesheet's total). Stored like any value, so filters and views use it.
+     */
+    compute?: FieldCompute;
 };
+
+export type FieldCompute =
+    | { op: "date_minus_days" | "date_plus_days"; date: string; days: string }
+    | { op: "sum"; fields: string[] };
 
 export type CollectionInput = {
     key: string;
@@ -157,7 +168,70 @@ export function parseField(raw: unknown, index: number): Result<FieldDef> {
     if ((type === "record" || type === "person" || type === "multiselect") && raw.multiple === true) field.multiple = true;
     if (type === "multiselect") field.multiple = true;
     if ((type === "customer" || type === "project") && raw.scopes === true) field.scopes = true;
+    if (raw.compute !== undefined && raw.compute !== null) {
+        const c = raw.compute;
+        if (!isObject(c)) return fail(`${key}.compute must be an object`);
+        const op = str(c.op);
+        if (op === "date_minus_days" || op === "date_plus_days") {
+            if (type !== "date") return fail(`${key}: compute ${op} needs a date field`);
+            const date = str(c.date), days = str(c.days);
+            if (!date || !days) return fail(`${key}.compute needs date (a date field) and days (a number field)`);
+            field.compute = { op, date, days };
+        } else if (op === "sum") {
+            if (type !== "number" && type !== "currency") return fail(`${key}: compute sum needs a number field`);
+            const list = Array.isArray(c.fields) ? c.fields.map(str).filter((v): v is string => Boolean(v)) : [];
+            if (list.length < 2 || list.length > 20) return fail(`${key}.compute.fields must list 2-20 number fields`);
+            field.compute = { op, fields: list };
+        } else {
+            return fail(`${key}.compute.op must be date_minus_days, date_plus_days or sum`);
+        }
+        if (field.required) delete field.required;
+    }
     return ok(field);
+}
+
+export function describeCompute(c: FieldCompute): string {
+    if (c.op === "sum") return `sum of ${c.fields.join(" + ")}`;
+    return `${c.date} ${c.op === "date_minus_days" ? "minus" : "plus"} ${c.days} days`;
+}
+
+/** A computed field's inputs must exist, have the right type, and not be computed themselves. */
+function checkComputedFields(fields: FieldDef[]): string | null {
+    for (const f of fields) {
+        if (!f.compute) continue;
+        const input = (k: string) => fields.find((x) => x.key === k);
+        const inputs = f.compute.op === "sum" ? f.compute.fields.map((k) => [k, input(k)] as const) : [[f.compute.date, input(f.compute.date)] as const, [f.compute.days, input(f.compute.days)] as const];
+        for (const [k, def] of inputs) {
+            if (!def) return `${f.key}.compute uses unknown field ${k}`;
+            if (def.compute) return `${f.key}.compute uses ${k}, which is computed itself`;
+        }
+        if (f.compute.op === "sum" && f.compute.fields.some((k) => input(k)!.type !== "number")) return `${f.key}.compute sum adds number fields only`;
+        if (f.compute.op !== "sum" && (input(f.compute.date)!.type !== "date" || input(f.compute.days)!.type !== "number")) return `${f.key}.compute needs date: a date field and days: a number field`;
+    }
+    return null;
+}
+
+/** Fill every computed field from the record's other values (missing input → empty). */
+export function applyComputedFields(fields: FieldDef[], data: RecordData): RecordData {
+    const out = { ...data };
+    for (const f of fields) {
+        if (!f.compute) continue;
+        let value: unknown = null;
+        if (f.compute.op === "sum") {
+            const nums = f.compute.fields.map((k) => out[k]).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+            value = nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+        } else {
+            const date = out[f.compute.date], days = out[f.compute.days];
+            if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof days === "number" && Number.isFinite(days)) {
+                const d = new Date(`${date}T00:00:00Z`);
+                d.setUTCDate(d.getUTCDate() + (f.compute.op === "date_plus_days" ? 1 : -1) * Math.round(days));
+                value = d.toISOString().slice(0, 10);
+            }
+        }
+        if (value === null) delete out[f.key];
+        else out[f.key] = value;
+    }
+    return out;
 }
 
 /** A whole collection definition from untrusted input. */
@@ -180,6 +254,8 @@ export function parseCollectionInput(raw: unknown): Result<CollectionInput> {
         keys.add(parsed.value.key);
         fields.push(parsed.value);
     }
+    const computeError = checkComputedFields(fields);
+    if (computeError) return fail(computeError);
     const titleField = str(raw.titleField) || fields.find((f) => f.type === "text")?.key || "";
     const title = fields.find((f) => f.key === titleField);
     if (!title || title.type !== "text") return fail("titleField must name a text field (the record's name)");
@@ -444,6 +520,10 @@ export function validateRecordData(fields: FieldDef[], input: unknown, options: 
             errors.push(`Unknown field ${key}; fields are: ${writable.map((f) => f.key).join(", ")}`);
             continue;
         }
+        if (field.compute) {
+            if (raw !== undefined && raw !== null && !sameJson(base[key] ?? null, raw)) errors.push(`${key} is calculated by Emperor (${describeCompute(field.compute)}); set its inputs instead`);
+            continue;
+        }
         const parsed = parseFieldValue(field, raw);
         if (!parsed.ok) {
             errors.push(parsed.error);
@@ -453,6 +533,15 @@ export function validateRecordData(fields: FieldDef[], input: unknown, options: 
         if (parsed.value === null) delete base[key];
         else base[key] = parsed.value;
         if (!sameJson(before, parsed.value)) changedKeys.push(key);
+    }
+    if (fields.some((f) => f.compute)) {
+        const computed = applyComputedFields(fields, base);
+        for (const f of fields) {
+            if (!f.compute || sameJson(base[f.key] ?? null, computed[f.key] ?? null)) continue;
+            if (computed[f.key] === undefined) delete base[f.key];
+            else base[f.key] = computed[f.key];
+            if (!changedKeys.includes(f.key)) changedKeys.push(f.key);
+        }
     }
     const checkRequired = options.mode === "create" ? writable : writable.filter((f) => changedKeys.includes(f.key));
     for (const field of checkRequired) {
@@ -534,6 +623,7 @@ export function describeFields(fields: FieldDef[]): string {
         const parts = [`${f.key} (${f.type}${f.multiple && f.type !== "multiselect" ? ", many" : ""}${f.required ? ", required" : ""})`];
         if (f.options) parts.push(`options: ${f.options.map((o) => `${o.value}${o.requiresApproval ? " [needs approval]" : ""}${o.locked ? " [locked]" : ""}${o.terminal ? " [end]" : ""}`).join(" | ")}`);
         if (f.target) parts.push(`→ ${f.target}`);
+        if (f.compute) parts.push(`[calculated: ${describeCompute(f.compute)}; never set it]`);
         if (f.currency) parts.push(f.currency);
         if (f.description) parts.push(`— ${f.description}`);
         return parts.join(" ");

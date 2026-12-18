@@ -18,10 +18,10 @@ They are the company's working-time and holiday records, so be exact, and rememb
 
 ## Everyday moves
 
-1. **Prepare a week.** One `create_record timesheet` per person, week and project: `person: {type: "user", id}`, `week_start` (the Monday, YYYY-MM-DD), `project` or `customer`, `billable`, the days worked and `hours` = their sum, `status: "draft"`. Ask the person to check it; never invent hours.
+1. **Prepare a week.** One `create_record timesheet` per person, week and project: `person: {type: "user", id}`, `week_start` (the Monday, YYYY-MM-DD), `project` or `customer`, `billable`, the days worked (Emperor calculates `hours`; never set it), `status: "draft"`. Ask the person to check it; never invent hours.
 2. **Submit.** When the person confirms, `update_record` with `status: "submitted"`.
 3. **Approve.** Only a manager approves. If you move it to `approved` it becomes a request for a person (`approval_pending`); do not repeat it unless asked.
-4. **Returned.** Fix what `return_reason` says, update the days and the total together, and submit again.
+4. **Returned.** Fix what `return_reason` says, update the days, and submit again.
 5. **Leave request.** `create_record leave` with `person`, `type`, `start_date`, `end_date` (inclusive), `days`, `cover`, `status: "requested"`. A manager approves or declines.
 6. **Who is away?** `list_records leave` with `where: [{field: "status", op: "in", value: ["approved"]}, {field: "end_date", op: "gte", value: "$today"}, {field: "start_date", op: "lte", value: "$today+14"}]`.
 7. **Billable hours for an invoice.** `summarize_records timesheet` with `where` billable true, status approved, the customer and `week_start` in range, `groupBy: "customer"`, `measures: [{op: "sum", field: "hours"}]`. Invoice only approved hours.

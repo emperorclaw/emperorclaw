@@ -191,3 +191,49 @@ test("url fields take web links and Storage file links, nothing else", () => {
     assert.equal(check("javascript:alert(1)").ok, false);
     assert.equal(check("emperor://task/x").ok, false);
 });
+
+test("computed fields: a notice date and a total are calculated on every save and cannot be written", () => {
+    const parsed = parseCollectionInput({ name: "Contract", fields: [
+        { key: "name", label: "Name", type: "text" },
+        { key: "end_date", label: "End", type: "date" },
+        { key: "notice_days", label: "Notice", type: "number" },
+        { key: "notice_date", label: "Notice by", type: "date", compute: { op: "date_minus_days", date: "end_date", days: "notice_days" } },
+        { key: "aa", label: "A", type: "number" },
+        { key: "bb", label: "B", type: "number" },
+        { key: "total", label: "Total", type: "number", compute: { op: "sum", fields: ["aa", "bb"] } },
+    ] });
+    assert.ok(parsed.ok, parsed.ok ? "" : parsed.error);
+    if (!parsed.ok) return;
+    const fields = parsed.value.fields;
+    const created = validateRecordData(fields, { name: "Office lease", end_date: "2027-03-31", notice_days: 90, aa: 1.25, bb: 2 }, { mode: "create" });
+    assert.ok(created.ok);
+    if (!created.ok) return;
+    assert.equal(created.data.notice_date, "2026-12-31");
+    assert.equal(created.data.total, 3.25);
+    assert.ok(created.changedKeys.includes("notice_date"));
+
+    const moved = validateRecordData(fields, { end_date: "2027-06-30" }, { mode: "patch", current: created.data });
+    assert.ok(moved.ok);
+    if (moved.ok) assert.equal(moved.data.notice_date, "2027-04-01");
+
+    const cleared = validateRecordData(fields, { notice_days: null }, { mode: "patch", current: created.data });
+    assert.ok(cleared.ok);
+    if (cleared.ok) assert.equal(cleared.data.notice_date, undefined);
+
+    const written = validateRecordData(fields, { notice_date: "2026-01-01" }, { mode: "patch", current: created.data });
+    assert.equal(written.ok, false);
+    if (!written.ok) assert.match(written.errors[0], /calculated by Emperor \(end_date minus notice_days days\)/);
+    // Sending back the value it already has is harmless (forms echo it).
+    assert.ok(validateRecordData(fields, { notice_date: "2026-12-31", name: "Lease" }, { mode: "patch", current: created.data }).ok);
+});
+
+test("computed fields: inputs must exist, have the right type, and not be computed", () => {
+    const base = [{ key: "name", label: "Name", type: "text" }, { key: "dd", label: "D", type: "date" }, { key: "nn", label: "N", type: "number" }];
+    const bad = (compute: unknown, type = "date") => parseCollectionInput({ name: "Example", fields: [...base, { key: "cc", label: "C", type, compute }] });
+    assert.equal(bad({ op: "date_minus_days", date: "nope", days: "nn" }).ok, false);
+    assert.equal(bad({ op: "date_minus_days", date: "nn", days: "dd" }).ok, false);
+    assert.equal(bad({ op: "sum", fields: ["nn", "dd"] }, "number").ok, false);
+    assert.equal(bad({ op: "sum", fields: ["nn", "nn"] }, "date").ok, false);
+    assert.equal(bad({ op: "multiply", fields: ["nn", "nn"] }, "number").ok, false);
+    assert.equal(bad({ op: "date_plus_days", date: "dd", days: "nn" }).ok, true);
+});

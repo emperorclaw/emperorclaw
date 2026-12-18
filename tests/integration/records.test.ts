@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null });
+    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -348,7 +348,7 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     const crmGone = await removePack(company.id, person, "crm");
     assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
     assert.equal(crmGone.recordsKept, 1);
-    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null });
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null });
     assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
     assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
 
@@ -549,10 +549,14 @@ maybe("time & leave: an agent drafts and submits, only a person approves, approv
     const person = { type: "user", id: ana.userId };
     const draft = await mcp.tool("create_record", { collection: "timesheet", data: {
         name: "Ana — 2020-01-06 — Acme", person, week_start: "2020-01-06", customer: work.customerIn.id, billable: true,
-        mon: 8, tue: 7.5, wed: 8, thu: 6, fri: 4, hours: 33.5, notes: "Homepage design", status: "draft",
+        mon: 8, tue: 7.5, wed: 8, thu: 6, fri: 4, notes: "Homepage design", status: "draft",
     } });
     assert.equal(draft.isError, false, draft.text);
     const sheet = parse(draft).record;
+    assert.equal(sheet.data.hours, 33.5);
+    const forged = await mcp.tool("update_record", { recordId: sheet.id, data: { hours: 40 } });
+    assert.equal(forged.isError, true);
+    assert.match(forged.text, /calculated by Emperor/);
     parse(await mcp.tool("update_record", { recordId: sheet.id, data: { status: "submitted" } }));
 
     // The agent cannot approve: it becomes a request for a person.
@@ -569,7 +573,7 @@ maybe("time & leave: an agent drafts and submits, only a person approves, approv
     const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
     const anaCaller = records.memberRecordCaller({ userId: ana.userId, scope: null, role: "member" });
     await records.updateRecord(company.id, ownerCaller, { id: sheet.id, data: { status: "approved" } });
-    await assert.rejects(records.updateRecord(company.id, anaCaller, { id: sheet.id, data: { fri: 8, hours: 37.5 } }), /locked/);
+    await assert.rejects(records.updateRecord(company.id, anaCaller, { id: sheet.id, data: { fri: 8 } }), /locked/);
     const changed = await mcp.tool("update_record", { recordId: sheet.id, data: { fri: 8 } });
     assert.equal(changed.isError, true);
 
@@ -587,4 +591,59 @@ maybe("time & leave: an agent drafts and submits, only a person approves, approv
         assert.deepEqual(away.records.map((r: { id: string }) => r.id), [leaveId]);
         await assert.rejects(records.updateRecord(company.id, anaCaller, { id: leaveId, data: { status: "cancelled" } }), /locked/);
     }
+});
+
+maybe("vendors & contracts: Emperor calculates notice and cancel-by dates; agents cannot sign, pay or cancel", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Vendor Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const ops = await seedAgent(company.id, { name: "Vera" });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "vendors");
+    assert.deepEqual(installed.viewsCreated, ["Vendors & contracts"]);
+
+    const day = (offset: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+    const mcp = await mcpClientFor(company.id, ops.id);
+    const person = { type: "user", id: owner.userId };
+    const sub = parse(await mcp.tool("create_record", { collection: "subscription", data: {
+        name: "Figma", owner_person: person, status: "trial", cost: { amount: 450, currency: "EUR" }, billing: "Annual",
+        renewal_date: day(40), notice_days: 30, seats: 10, seats_used: 3, personal_data: true,
+    } })).record;
+    assert.equal(sub.data.cancel_by, day(10));
+
+    // Paying needs a person.
+    const pay = parse(await mcp.tool("update_record", { recordId: sub.id, data: { status: "active" } }));
+    assert.equal(pay.stage.status, "approval_pending");
+
+    // The calculated date cannot be overwritten.
+    const forged = await mcp.tool("update_record", { recordId: sub.id, data: { cancel_by: day(90) } });
+    assert.equal(forged.isError, true);
+
+    const contract = parse(await mcp.tool("create_record", { collection: "contract", data: {
+        name: "Office lease — Main St", counterparty: "Main St Properties s.r.o.", kind: "Lease", side: "Landlord",
+        end_date: day(100), auto_renews: true, notice_days: 90, status: "draft",
+    } })).record;
+    assert.equal(contract.data.notice_date, day(10));
+    const signed = parse(await mcp.tool("update_record", { recordId: contract.id, data: { status: "signed" } }));
+    assert.equal(signed.stage.status, "approval_pending");
+
+    const records = await import("@/lib/records");
+    const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    await records.updateRecord(company.id, ownerCaller, { id: contract.id, data: { status: "signed", signed_date: day(-300) } });
+
+    const notices = parse(await mcp.tool("list_records", { collection: "contract", where: [
+        { field: "status", op: "in", value: ["signed"] }, { field: "notice_date", op: "gte", value: "$today" }, { field: "notice_date", op: "lte", value: "$today+60" },
+    ] }));
+    assert.deepEqual(notices.records.map((r: { id: string }) => r.id), [contract.id]);
+    const noDpa = parse(await mcp.tool("list_records", { collection: "subscription", where: [
+        { field: "personal_data", op: "eq", value: true }, { field: "dpa_signed", op: "neq", value: true },
+    ] }));
+    assert.deepEqual(noDpa.records.map((r: { id: string }) => r.id), [sub.id]);
+
+    // Extending the lease moves the notice date with it.
+    const extended = await records.updateRecord(company.id, ownerCaller, { id: contract.id, data: { end_date: day(465) } });
+    assert.equal(extended.record.data.notice_date, day(375));
 });

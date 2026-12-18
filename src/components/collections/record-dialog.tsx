@@ -143,7 +143,7 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
     // A record saved in a locked stage (approved timesheet, signed contract) is read-only;
     // an owner or admin can only move its stage back to reopen it.
     const lockedAt = stageField && detail ? stageField.options?.find((o) => o.locked && o.value === detail.record.data[stageField.key]) : undefined;
-    const fieldEditable = (f: FieldDef) => !lockedAt || (canAdmin && f.key === stageField?.key);
+    const fieldEditable = (f: FieldDef) => !f.compute && (!lockedAt || (canAdmin && f.key === stageField?.key));
 
     return (
         <Dialog open={recordId !== null} onOpenChange={(o) => { if (!o) onClose(); }}>

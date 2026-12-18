@@ -13,8 +13,23 @@ ships in the release notes.
 
 ### Added
 
+- **Calculated fields.** A field can declare `compute`: a date as another
+  date minus or plus a number of days (`date_minus_days`, `date_plus_days`),
+  or a number as the sum of other number fields (`sum`). Emperor calculates it
+  on every save and stores it, so filters, sorts and views use it; writing a
+  different value is refused with a message naming its inputs. Forms show it
+  read-only and `get_collection` marks it "calculated; never set it".
+- **Vendors & contracts pack.** Subscriptions (owner, cost, billing, renewal,
+  notice, seats paid and used, personal data, DPA) and Contracts (counterparty,
+  kind, side, term, auto-renewal, notice, key terms, signed file). Emperor
+  calculates **Cancel by** and **Notice by**. Paying, cancelling, sending for
+  signature, signing and terminating need a person. The live view shows
+  notices due in 60 days, decisions due in 45 days, spend by category, tools
+  under review, the subprocessor list and vendors missing a DPA. Note "How we
+  buy and sign" and the `emperor-vendors-contracts` skill.
+
 - **Time & leave pack.** Weekly timesheets (person × week × project, hours
-  per day and a total, billable, customer) that are submitted, approved by a
+  per day and a calculated total, billable, customer) that are submitted, approved by a
   person and then locked, and leave requests (holiday, sick, personal,
   parental, unpaid) approved or declined by a person and locked once approved.
   They are the daily working-time and holiday records employers must keep (EU
