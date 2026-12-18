@@ -748,7 +748,8 @@
         "runFailed": "{name}'s last run failed",
         "runTimedOut": "{name}'s last run timed out",
         "runLost": "{name}'s last run was lost",
-        "stalledAgent": "{name} is running with no progress"
+        "stalledAgent": "{name} is running with no progress",
+        "moveRecord": "Move {record} to {stage}"
       },
       "reasons": {
         "causeWithDetail": "{cause}: {detail}",
@@ -1740,7 +1741,8 @@
       "noRows": "No rows.",
       "nothingHere": "Nothing here.",
       "progressOf": "{value} of {max}",
-      "progress": "Progress"
+      "progress": "Progress",
+      "openFile": "Open file"
     },
     "list": {
       "eyebrow": "Workspace",

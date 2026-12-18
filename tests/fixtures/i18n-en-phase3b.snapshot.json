@@ -49,7 +49,8 @@
         "runFailed": "{name}'s last run failed",
         "runTimedOut": "{name}'s last run timed out",
         "runLost": "{name}'s last run was lost",
-        "stalledAgent": "{name} is running with no progress"
+        "stalledAgent": "{name} is running with no progress",
+        "moveRecord": "Move {record} to {stage}"
       },
       "reasons": {
         "causeWithDetail": "{cause}: {detail}",
@@ -760,7 +761,8 @@
       "narrowNoMaintainer": "No agent maintains this view, so no agent will be able to refresh it after this."
     },
     "panel": {
-      "expandLabel": "Expand {title}"
+      "expandLabel": "Expand {title}",
+      "openFile": "Open file"
     }
   },
   "settings": {

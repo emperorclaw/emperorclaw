@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { IconArrowDownRight, IconArrowRight, IconArrowUpRight, IconMessageQuestion, IconArrowsMaximize } from "@tabler/icons-react";
+import { IconArrowDownRight, IconArrowRight, IconArrowUpRight, IconMessageQuestion, IconArrowsMaximize, IconFile } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { CartesianChart, Legend, seriesColor, useWidth } from "@/components/rich/chart-block";
 import { Sparkline } from "@/components/rich/stats-block";
@@ -14,6 +14,7 @@ import {
     type ViewPanelData, type ViewPanelLayout,
 } from "@/lib/view-spec";
 import { cn } from "@/lib/utils";
+import { fileIdFromHref, quickLookAttrs } from "@/lib/file-preview";
 import { viewStaleness } from "@/lib/view-access";
 
 /** A panel as the page receives it (lib/views.ts ViewPanel, serialized). */
@@ -271,6 +272,19 @@ function formatCell(value: unknown, column: TablePanelData["columns"][number], y
     return String(value);
 }
 
+/** A Storage file link (a record's PDF, an attachment) opens in Quick Look instead of showing its address. */
+function TableCell({ value, column, yesNo, openFile }: { value: unknown; column: TablePanelData["columns"][number]; yesNo: { yes: string; no: string }; openFile: string }) {
+    const fileId = typeof value === "string" && value.startsWith("emperor://") ? fileIdFromHref(value) : null;
+    if (fileId) {
+        return (
+            <a href={`/artifacts?artifact=${fileId}`} {...quickLookAttrs({ id: fileId })} className="inline-flex items-center gap-1 text-primary hover:underline">
+                <IconFile className="size-3.5" aria-hidden />{openFile}
+            </a>
+        );
+    }
+    return <>{formatCell(value, column, yesNo)}</>;
+}
+
 const ALIGN = { left: "text-left", right: "text-right", center: "text-center" } as const;
 
 function TableBody({ data }: { data: TablePanelData }) {
@@ -293,7 +307,7 @@ function TableBody({ data }: { data: TablePanelData }) {
                     <tr key={i} className="border-b border-border/60 last:border-0">
                         {data.columns.map((column) => (
                             <td key={column.key} className={cn("px-2 py-1.5 text-foreground", ALIGN[alignOf(column)], alignOf(column) === "right" && "tabular-nums")}>
-                                {formatCell(row[column.key], column, yesNo)}
+                                <TableCell value={row[column.key]} column={column} yesNo={yesNo} openFile={t("openFile")} />
                             </td>
                         ))}
                     </tr>

@@ -132,6 +132,13 @@ function excerpt(text: string, max = 60): string {
 }
 
 const humanize = (value: string) => value.replace(/_/g, " ");
+function gatedStageMove(args: { field: string; value: string }[]): { record: string; stage: string } | null {
+    const record = args.find((a) => a.field === "record")?.value;
+    const stage = args.find((a) => a.field === "stage")?.value;
+    if (!record || !stage) return null;
+    const label = humanize(stage);
+    return { record: excerpt(record, 48), stage: label.charAt(0).toUpperCase() + label.slice(1) };
+}
 
 /** The reason line for a failure: its plain cause, plus the short raw text when the cause is unknown. */
 function failureReason(failure: FailureView): string {
@@ -400,11 +407,15 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
         for (const t of linked) coveredTasks.add(t.id);
         // An ask-first action permission: the action is the title, its key arguments the detail.
         const askFirst = isActionApproval(approval);
+        // A gated stage names the record and where it goes: "Move Acme retainer to Won".
+        const stageMove = approval.actionType === "record_gated_stage" ? gatedStageMove(storedActionArgs(approval.metadataJson)) : null;
         target.push({
             id: `approval:${approval.id}`, kind: "approval",
-            title: askFirst ? `Allow once: ${actionLabel(approval.actionType)}`
+            title: stageMove ? `Move ${stageMove.record} to ${stageMove.stage}`
+                : askFirst ? `Allow once: ${actionLabel(approval.actionType)}`
                 : approval.actionType === "task_done" ? `Approve ${excerpt(what, 52)}` : `Approve ${humanize(approval.actionType)}: ${excerpt(what, 40)}`,
-            titleCopy: askFirst ? entryTitle("allowOnce", { action: copy(`agents.actions.catalog.${approval.actionType}`) })
+            titleCopy: stageMove ? entryTitle("moveRecord", stageMove)
+                : askFirst ? entryTitle("allowOnce", { action: copy(`agents.actions.catalog.${approval.actionType}`) })
                 : approval.actionType === "task_done" ? entryTitle("approve", { what: excerpt(what, 52) }) : entryTitle("approveAction", { action: humanize(approval.actionType), what: excerpt(what, 40) }),
             memberKey: key, memberName: memberName(key), at: approval.requestedAt.toISOString(),
             actionLabel: approval.actionType === "task_done" ? "Review work" : "Review request", actionCopy: entryAction(approval.actionType === "task_done" ? "reviewWork" : "reviewRequest"), href: "/approvals",

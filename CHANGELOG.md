@@ -11,6 +11,16 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.4] — 2026-12-18
+
+### Fixed
+
+- An agent's request to move a record into a gated stage reads "Move Acme
+  website retainer to Won" in the Inbox instead of the generic permission name.
+- Live tables show a Storage file (an invoice PDF) as "Open file", opened in
+  Quick Look, instead of its `emperor://` address.
+- Collection cards name their pack ("Invoice tracking") instead of its key.
+
 ## [0.43.3] — 2026-12-18
 
 ### Added

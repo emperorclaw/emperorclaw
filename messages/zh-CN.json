@@ -748,7 +748,8 @@
         "runFailed": "{name} 的上次运行失败",
         "runTimedOut": "{name} 的上次运行超时",
         "runLost": "{name} 的上次运行已丢失",
-        "stalledAgent": "{name} 正在运行但无进展"
+        "stalledAgent": "{name} 正在运行但无进展",
+        "moveRecord": "将 {record} 移到 {stage}"
       },
       "reasons": {
         "causeWithDetail": "{cause}：{detail}",
@@ -1740,7 +1741,8 @@
       "noRows": "无行。",
       "nothingHere": "此处无内容。",
       "progressOf": "{value} / {max}",
-      "progress": "进度"
+      "progress": "进度",
+      "openFile": "打开文件"
     },
     "list": {
       "eyebrow": "工作区",

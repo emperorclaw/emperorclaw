@@ -28,7 +28,7 @@ export default async function CollectionsPage() {
         <div className="mx-auto max-w-[1400px] space-y-6">
             <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
             <CollectionsHome
-                collections={collections.map((c) => ({ key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount, packKey: c.packKey }))}
+                collections={collections.map((c) => ({ key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount, packKey: c.packKey, packName: packs.find((p) => p.key === c.packKey)?.name ?? null }))}
                 packs={packs.map((p) => ({ key: p.key, name: p.name, description: p.description, version: p.version, installedVersion: p.installedVersion, collectionNames: p.collections.map((c) => String(c.pluralName ?? c.name)), alsoInstalls: (p.requires ?? []).map((k) => packs.find((q) => q.key === k)).filter((q) => q && q.installedVersion === null).map((q) => q!.name) }))}
                 isAdmin={canAdmin(access.role)}
             />

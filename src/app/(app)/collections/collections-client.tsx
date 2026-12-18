@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 
-type CollectionCard = { key: string; name: string; pluralName: string; description: string; recordCount: number; packKey: string | null };
+type CollectionCard = { key: string; name: string; pluralName: string; description: string; recordCount: number; packKey: string | null; packName?: string | null };
 type PackCard = { key: string; name: string; description: string; version: number; installedVersion: number | null; collectionNames: string[]; alsoInstalls?: string[] };
 
 export function CollectionsHome({ collections, packs, isAdmin }: { collections: CollectionCard[]; packs: PackCard[]; isAdmin: boolean }) {
@@ -40,7 +40,7 @@ export function CollectionsHome({ collections, packs, isAdmin }: { collections: 
                                         <span className="text-xs tabular-nums text-muted-foreground">{t("count", { count: c.recordCount })}</span>
                                     </span>
                                     {c.description && <span className="line-clamp-2 text-sm text-muted-foreground">{c.description}</span>}
-                                    {c.packKey && <span className="inline-block rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{t("fromPack", { pack: c.packKey.toUpperCase() })}</span>}
+                                    {c.packKey && <span className="inline-block rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{c.packName ?? t("fromPack", { pack: c.packKey })}</span>}
                                 </Link>
                             </li>
                         ))}
