@@ -11,6 +11,13 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.1] — 2026-12-18
+
+### Fixed
+
+- The iPhone app's offline chat bundle is rebuilt for 0.43, so the release
+  check passes. No change in behaviour.
+
 ## [0.43.0] — 2026-12-18
 
 ### Added
