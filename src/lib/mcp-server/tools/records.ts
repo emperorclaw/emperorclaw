@@ -92,6 +92,7 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
         title: "Define Collection",
         description: [
             "Create a collection (a typed list the whole company uses, e.g. Deals with stage, value and close date), or change the one with the same key.",
+            "Before designing one, read get_emperor_manual section \"collections\" (when to build one, stages, field types, linking instead of copying).",
             "Calling it again with the same key updates it in place and is safe to repeat: fields you leave out are hidden (their data is kept), types only change in safe ways, and an option still used by records cannot be removed.",
             "This changes the company's structure, so by default a person approves it first. Prefer one collection with a stage field over one per stage, and use the existing Emperor customers instead of a \"Company\" collection (customer field with scopes: true).",
             "Process and prose (how we sell, templates) belong in knowledge notes, not in fields.",

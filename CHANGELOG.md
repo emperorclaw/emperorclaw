@@ -11,6 +11,20 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.6] — 2026-12-18
+
+### Added
+
+- **Collection design guide for agents.** A new manual section,
+  `collections` (`get_emperor_manual`), teaches agents to design collections
+  well before `define_collection`: check existing collections and packs
+  first, when a list beats a note or task, one stage field with terminal and
+  approval-gated ends, the narrowest field types, linking customers and
+  records instead of copying, and the live view and knowledge note to add
+  afterwards. `define_collection` points to it, and it is published as the
+  `emperor-collections` skill (`clawhub/emperor-collections/SKILL.md`). The
+  section leaves the manual when the Collections module is off.
+
 ## [0.43.5] — 2026-12-18
 
 ### Fixed

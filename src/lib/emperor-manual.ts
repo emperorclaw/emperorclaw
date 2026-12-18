@@ -12,6 +12,7 @@
  */
 import { RICH_REPLY_GUIDE } from "@/lib/rich-reply-guide";
 import { AGENT_WRITING_GUIDE } from "@/lib/agent-writing-guide";
+import { COLLECTION_DESIGN_GUIDE } from "@/lib/collection-design-guide";
 import { MODULE_KEYS, type ModuleKey, type ModuleState } from "@/lib/modules";
 
 export const EMPEROR_MANUAL_VERSION = 1;
@@ -26,7 +27,7 @@ export type EmperorManualSection = {
 /** Lines that describe one module's tools (lib/modules.ts); left out while that module is off. */
 const VIEWS_LINE = `- Views (create_view / update_panel): dashboard pages of live numbers (metrics, charts, tables) that you build when asked for "a view of …" and keep fresh with update_panel on your own schedule.`;
 const VIEWS_PRIVACY_LINE = `- A view asked for in someone's private chat is theirs and private to them (pass that threadId to create_view). Never repeat a private view's numbers in team or group chats; discuss them only in its owner's private chat with you. Set refreshEveryMinutes so people can see when a view is overdue.`;
-const COLLECTIONS_LINE = `- Collections (list_collections / list_records / create_record / update_record): the company's typed lists such as Deals, Contacts and Invoices. Use them for anything people filter, count or move through stages; get_collection before writing, update_record with a note to log a touch, and summarize_records for totals. Prose and process stay in Knowledge & Rules. define_collection changes the company's structure and asks a person first.`;
+const COLLECTIONS_LINE = `- Collections (list_collections / list_records / create_record / update_record): the company's typed lists such as Deals, Contacts and Invoices. Use them for anything people filter, count or move through stages; get_collection before writing, update_record with a note to log a touch, and summarize_records for totals. Prose and process stay in Knowledge & Rules. define_collection changes the company's structure and asks a person first; read the manual section collections before designing one.`;
 const COLLECTIONS_LOOK_LINE = `- Deals, contacts, invoices and other typed lists: list_collections, then list_records / get_record / summarize_records.`;
 const MODULE_LINES: Partial<Record<ModuleKey, readonly string[]>> = { views: [VIEWS_LINE, VIEWS_PRIVACY_LINE], collections: [COLLECTIONS_LINE, COLLECTIONS_LOOK_LINE] };
 
@@ -127,6 +128,7 @@ export const EMPEROR_MANUAL_SECTIONS: readonly EmperorManualSection[] = [
   { id: "team-handoffs", title: "Team work and handoffs", body: TEAM_HANDOFFS },
   { id: "knowledge", title: "Knowledge & Rules and injection modes", body: KNOWLEDGE },
   { id: "storage", title: "Storage", body: STORAGE },
+  { id: "collections", title: "Designing collections", body: COLLECTION_DESIGN_GUIDE },
   { id: "reply-formatting", title: "Reply formatting", body: RICH_REPLY_GUIDE },
   { id: "where-to-look", title: "Where to look", body: WHERE_TO_LOOK },
 ];
@@ -145,7 +147,9 @@ export const EMPEROR_MANUAL = formatEmperorManual(EMPEROR_MANUAL_SECTIONS);
 export function emperorManualSectionsFor(modules?: ModuleState | null): readonly EmperorManualSection[] {
   const drop = modules ? MODULE_KEYS.filter((key) => !modules[key]).flatMap((key) => MODULE_LINES[key] ?? []) : [];
   if (drop.length === 0) return EMPEROR_MANUAL_SECTIONS;
-  return EMPEROR_MANUAL_SECTIONS.map((section) => ({
+  // The collections section is about the collections module only: gone with it.
+  const sections = modules && !modules.collections ? EMPEROR_MANUAL_SECTIONS.filter((section) => section.id !== "collections") : EMPEROR_MANUAL_SECTIONS;
+  return sections.map((section) => ({
     ...section,
     body: section.body.split("\n").filter((line) => !drop.includes(line)).join("\n"),
   }));

@@ -8,7 +8,7 @@ import { organizationSummaryForAgent } from "@/lib/organization";
  * get_emperor_manual and the knowledge index/tools rather than inlined here,
  * so every `initialize` handshake stays cheap.
  */
-const KERNEL_POINTER = `Full Emperor doctrine: call \`get_emperor_manual\` (sections: overview, chat-and-mentions, tasks-and-projects, writing, approvals, team-handoffs, knowledge, storage, reply-formatting, where-to-look). Company knowledge: read the index from \`list_knowledge\`, open a note with \`get_knowledge_note\`, and find one with \`search_knowledge\`. File new notes in the right \`folder\` (see \`list_knowledge_folders\`). The org chart and your place in it (manager per team, direct reports, peers, chain of command, the whole tree): \`get_organization\`.`;
+const KERNEL_POINTER = `Full Emperor doctrine: call \`get_emperor_manual\` (sections: overview, chat-and-mentions, tasks-and-projects, writing, approvals, team-handoffs, knowledge, storage, collections, reply-formatting, where-to-look). Company knowledge: read the index from \`list_knowledge\`, open a note with \`get_knowledge_note\`, and find one with \`search_knowledge\`. File new notes in the right \`folder\` (see \`list_knowledge_folders\`). The org chart and your place in it (manager per team, direct reports, peers, chain of command, the whole tree): \`get_organization\`.`;
 
 /**
  * Only for a connection with no agent bound. That is usually an operator's
