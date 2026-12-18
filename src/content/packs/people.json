@@ -3,6 +3,8 @@
     "version": 1,
     "name": "People ops",
     "description": "Who works here, from accepted offer to last day: start and end dates, manager, probation end Emperor calculates, right-to-work check, joiner and leaver checklists, and the equipment each person holds. Keeps no salaries, ID numbers or health details.",
+    "area": "people",
+    "tryAsking": ["Mia Novak accepted our offer: designer, starts 3 February, 90 days probation, manager Jan. Set up her onboarding.", "Who joins or leaves in the next 30 days, and what is still open on their checklists?", "Which laptops are not encrypted?"],
     "collections": [
         {
             "key": "employee",

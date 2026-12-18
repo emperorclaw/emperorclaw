@@ -3,6 +3,8 @@
   "version": 1,
   "name": "CRM",
   "description": "Contacts and deals on top of your customers, a sales pipeline view, and the rules your agents sell by.",
+  "area": "sales",
+  "tryAsking": ["Add the people from this email thread as contacts and link them to their company.", "Create a deal for Acme: website redesign, €12,000, expected to close next month.", "Which deals have had no activity for two weeks? Tell me what each needs next."],
   "collections": [
     {
       "key": "contact",

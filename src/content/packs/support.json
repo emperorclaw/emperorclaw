@@ -3,6 +3,8 @@
     "version": 1,
     "name": "Support & requests",
     "description": "Every client request (questions, problems, change requests, access, billing) with an owner, a priority and a promised date, plus the feedback and feature ideas clients give you. Nothing gets lost in an inbox, and saying no to a client stays a person's call.",
+    "area": "sales",
+    "tryAsking": ["Log this email from Acme as a request and triage it.", "Which client requests are overdue? Who owns each?", "What are the ideas clients ask for most?"],
     "requires": ["crm"],
     "collections": [
         {

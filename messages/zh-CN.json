@@ -6229,11 +6229,14 @@
       "description": "带字段的自定义列表：商机、联系人、发票，任何需要跟踪的内容。智能体填写和推进记录，你在这里查看和修改。",
       "yours": "你的数据集",
       "new": "新建数据集",
-      "emptyTitle": "还没有数据集",
-      "emptyDescription": "在下方安装一个模板包，或者让智能体：“用阶段、金额和成交日期跟踪我们的商机”。",
+      "emptyTitle": "集合如何运作",
+      "emptyDescription": "集合是公司维护的清单：交易、请求、合同、工时表。每条记录有字段和阶段。智能体保持清单更新；你在这里查看并决定关键操作。",
       "askAgent": "询问智能体",
       "count": "{count} 条记录",
-      "fromPack": "{pack} 模板包"
+      "fromPack": "{pack} 模板包",
+      "step1": "在下方安装适合你工作的包。它会添加清单、实时视图以及智能体遵循的规则。",
+      "step2": "在聊天或邮件中告诉智能体发生了什么，它会为你创建和更新记录。",
+      "step3": "由你批准重要操作：发送给客户、付款、签署、拒绝。"
     },
     "packs": {
       "title": "模板包",
@@ -6253,7 +6256,17 @@
       "uninstallFailed": "无法卸载此包",
       "neededBy": "{list} 需要它",
       "uninstallTitle": "卸载 {name}？",
-      "uninstallDescription": "{list}、该包的看板和规则笔记将被归档，不再出现在菜单和智能体的视野中。不会删除任何内容：重新安装该包即可全部恢复，包括记录。"
+      "uninstallDescription": "{list}、该包的看板和规则笔记将被归档，不再出现在菜单和智能体的视野中。不会删除任何内容：重新安装该包即可全部恢复，包括记录。",
+      "approvals": "需要人工批准：{list}",
+      "tryAsking": "试着这样问你的智能体",
+      "copy": "复制",
+      "open": "已安装 · 打开",
+      "area": {
+        "sales": "销售与客户",
+        "finance": "资金",
+        "people": "人员",
+        "operations": "运营"
+      }
     },
     "page": {
       "eyebrow": "数据集",
@@ -6336,7 +6349,14 @@
       "system": "Emperor",
       "file": "打开文件",
       "lockedHint": "已在“{stage}”锁定：无法更改。可以添加备注，或请所有者或管理员重新打开。",
-      "lockedAdminHint": "已在“{stage}”锁定。要修改，请先把阶段改回并保存，然后再编辑。"
+      "lockedAdminHint": "已在“{stage}”锁定。要修改，请先把阶段改回并保存，然后再编辑。",
+      "none": "无",
+      "addFrom": "从 {name} 添加…",
+      "searchOptions": "搜索选项…",
+      "searchCustomers": "搜索客户…",
+      "searchProjects": "搜索项目…",
+      "searchPeople": "搜索成员和智能体…",
+      "agent": "智能体"
     },
     "editor": {
       "newTitle": "新建数据集",

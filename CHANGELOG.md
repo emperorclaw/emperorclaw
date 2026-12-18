@@ -11,6 +11,38 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Hiring pack.** Open roles with a scorecard and candidates screened
+  against it (fit, evidence per scorecard line), interviews, and a "delete
+  by" date Emperor calculates from the decision so rejected candidates' data
+  is not kept too long. Opening a role, offers, hires and rejections need a
+  person; a hired record locks. The live view shows open roles, the pipeline,
+  interviews due, candidates waiting over a week, strong fits and data due
+  for deletion. Note "How we hire" and the `emperor-hiring` skill.
+- **Spend pack.** Expenses with receipts (an agent reads the receipt and
+  fills the expense) and purchase requests asked before buying. Approving and
+  rejecting need a person; reimbursed and booked expenses lock. The live view
+  shows what to approve, what we owe people, missing receipts, rebillable
+  costs and the last 30 days by category. Note "How we spend" and the
+  `emperor-spend` skill.
+- **Easier first setup in Collections.** A new company sees how collections
+  work in three steps. Packs are grouped by area (Sales & clients, Money,
+  People), each says which steps a person approves, and an installed pack
+  shows example requests to copy and give an agent; an empty collection shows
+  them too.
+- **Searchable pickers.** Customer, project, person and linked-record fields,
+  and any list of 8 or more options, are now searchable dropdowns. Linked
+  records search on the server, so long lists work.
+
+### Changed
+
+- A collection page no longer shows "Collection" above its name next to the
+  "Collections" back link.
+- The Invoice tracking pack no longer names a specific invoicing product; its
+  provider list is now accounting software, Stripe, Xero, QuickBooks, Holded,
+  an accountant or other (new installs).
+
 ## [0.43.10] — 2026-12-18
 
 ### Added

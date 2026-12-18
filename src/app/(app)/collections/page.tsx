@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { canAdmin } from "@/lib/role-matrix";
 import { listCollections, memberRecordCaller } from "@/lib/records";
-import { listPacks } from "@/lib/packs";
+import { listPacks, packApprovals } from "@/lib/packs";
 import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/lib/use-realtime";
 import { CollectionsHome } from "./collections-client";
@@ -29,7 +29,7 @@ export default async function CollectionsPage() {
             <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
             <CollectionsHome
                 collections={collections.map((c) => ({ key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount, packKey: c.packKey, packName: packs.find((p) => p.key === c.packKey)?.name ?? null }))}
-                packs={packs.map((p) => ({ key: p.key, name: p.name, description: p.description, version: p.version, installedVersion: p.installedVersion, collectionNames: p.collections.map((c) => String(c.pluralName ?? c.name)), alsoInstalls: (p.requires ?? []).map((k) => packs.find((q) => q.key === k)).filter((q) => q && q.installedVersion === null).map((q) => q!.name), requiredBy: packs.filter((q) => q.installedVersion !== null && (q.requires ?? []).includes(p.key)).map((q) => q.name) }))}
+                packs={packs.map((p) => ({ key: p.key, name: p.name, description: p.description, area: p.area ?? "operations", tryAsking: p.tryAsking ?? [], approvals: packApprovals(p), firstCollection: p.collectionKeys[0] ?? null, version: p.version, installedVersion: p.installedVersion, collectionNames: p.collections.map((c) => String(c.pluralName ?? c.name)), alsoInstalls: (p.requires ?? []).map((k) => packs.find((q) => q.key === k)).filter((q) => q && q.installedVersion === null).map((q) => q!.name), requiredBy: packs.filter((q) => q.installedVersion !== null && (q.requires ?? []).includes(p.key)).map((q) => q.name) }))}
                 isAdmin={canAdmin(access.role)}
             />
             <RealtimeRefresh topics={["collections"]} />

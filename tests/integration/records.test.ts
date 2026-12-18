@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null, support: null, people: null });
+    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -298,7 +298,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     const fileId = randomUUID();
     const created = await mcp.tool("create_record", { collection: "invoice", data: {
         number: "2026-0042", customer: work.customerIn.id, deal: deal.id, amount: 1210, status: "draft",
-        issue_date: "2020-01-01", due_date: "2020-01-31", provider: "InvoiceAI", pdf: `emperor://artifact/${fileId}`,
+        issue_date: "2020-01-01", due_date: "2020-01-31", provider: "Stripe", pdf: `emperor://artifact/${fileId}`,
     } });
     assert.equal(created.isError, false, created.text);
     const invoice = parse(created).record;
@@ -348,7 +348,7 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     const crmGone = await removePack(company.id, person, "crm");
     assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
     assert.equal(crmGone.recordsKept, 1);
-    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null, support: null, people: null });
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
     assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
     assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
 
@@ -738,4 +738,115 @@ maybe("people ops: probation end is calculated, leaving needs a person and locks
     for (const p of panels as { id: string; data: { columns: { key: string }[]; rows: Record<string, unknown>[] } }[]) {
         assert.notEqual(p.data.columns[0]?.key, "note", `${p.id}: ${String(p.data.rows[0]?.note)}`);
     }
+});
+
+async function assertPanelsLoad(companyId: string, ownerUserId: string, packKey: string) {
+    const { resolveRecordPanels } = await import("@/lib/view-record-source");
+    const { packByKey } = await import("@/lib/packs");
+    const pack = packByKey(packKey)!;
+    const panels = await resolveRecordPanels(companyId, { kind: "member", userId: ownerUserId, role: "owner", scope: null } as never, pack.views![0].panels as never[]);
+    for (const p of panels as { id: string; data: { columns: { key: string }[]; rows: Record<string, unknown>[] } }[]) {
+        assert.notEqual(p.data.columns[0]?.key, "note", `${packKey}/${p.id}: ${String(p.data.rows[0]?.note)}`);
+    }
+}
+
+maybe("hiring: an agent screens and schedules, a person decides, and the deletion date follows the decision", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Hiring Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Rhea" });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "hiring");
+    assert.deepEqual(installed.viewsCreated, ["Hiring"]);
+    assert.deepEqual(installed.notesCreated, ["How we hire"]);
+
+    const day = (offset: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const manager = { type: "user", id: owner.userId };
+    const role = parse(await mcp.tool("create_record", { collection: "opening", data: {
+        name: "Senior designer", team: "Design", hiring_manager: manager, status: "draft", scorecard: "5+ years product design\nDesign systems",
+    } })).record;
+    const opened = parse(await mcp.tool("update_record", { recordId: role.id, data: { status: "open" } }));
+    assert.equal(opened.stage.status, "approval_pending");
+
+    const ana = parse(await mcp.tool("create_record", { collection: "candidate", data: {
+        name: "Ana Petrova", role: role.id, email: "ana@example.com", source: "Referral", stage: "applied", applied_date: day(-10), fit: "strong",
+        screening_notes: "5+ years: met (7 years at Studio X)\nDesign systems: met",
+    } })).record;
+    const ben = parse(await mcp.tool("create_record", { collection: "candidate", data: {
+        name: "Ben Ito", role: role.id, stage: "applied", applied_date: day(-2), fit: "weak",
+    } })).record;
+
+    const waiting = parse(await mcp.tool("list_records", { collection: "candidate", where: [
+        { field: "stage", op: "in", value: ["applied"] }, { field: "applied_date", op: "lt", value: "$today-7" },
+    ] }));
+    assert.deepEqual(waiting.records.map((r: { id: string }) => r.id), [ana.id]);
+
+    // Interviews move freely; an offer and a "no" each wait for a person.
+    parse(await mcp.tool("update_record", { recordId: ana.id, data: { stage: "interview", next_step_date: day(2) } }));
+    assert.equal(parse(await mcp.tool("update_record", { recordId: ana.id, data: { stage: "offer" } })).stage.status, "approval_pending");
+    assert.equal(parse(await mcp.tool("update_record", { recordId: ben.id, data: { stage: "rejected" } })).stage.status, "approval_pending");
+
+    const records = await import("@/lib/records");
+    const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    const rejected = await records.updateRecord(company.id, ownerCaller, { id: ben.id, data: { stage: "rejected", decision_date: day(-200), retention_days: 180 } });
+    assert.equal(rejected.record.data.delete_by, day(-20));
+    const due = parse(await mcp.tool("list_records", { collection: "candidate", where: [
+        { field: "stage", op: "in", value: ["rejected", "withdrawn"] }, { field: "delete_by", op: "lte", value: "$today" }, { field: "keep_consent", op: "neq", value: true },
+    ] }));
+    assert.deepEqual(due.records.map((r: { id: string }) => r.id), [ben.id]);
+
+    await assertPanelsLoad(company.id, owner.userId, "hiring");
+});
+
+maybe("spend: an agent logs a receipt, a person approves, missing receipts and money owed surface, reimbursed locks", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Spend Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Penny" });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "spend");
+    assert.deepEqual(installed.viewsCreated, ["Spend"]);
+
+    const day = (offset: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const me = { type: "user", id: owner.userId };
+    const flight = parse(await mcp.tool("create_record", { collection: "expense", data: {
+        name: "Lufthansa — Vienna flight", spender: me, spent_on: day(-3), amount: { amount: 214.5, currency: "EUR" }, category: "Travel",
+        paid_with: "Personal card or cash", receipt: "https://example.com/receipt.pdf", rebillable: true, status: "submitted",
+    } })).record;
+    const taxi = parse(await mcp.tool("create_record", { collection: "expense", data: {
+        name: "Taxi to airport", spender: me, spent_on: day(-3), amount: { amount: 38, currency: "EUR" }, category: "Travel",
+        paid_with: "Personal card or cash", status: "submitted",
+    } })).record;
+
+    const missing = parse(await mcp.tool("list_records", { collection: "expense", where: [{ field: "receipt", op: "empty" }] }));
+    assert.deepEqual(missing.records.map((r: { id: string }) => r.id), [taxi.id]);
+    assert.equal(parse(await mcp.tool("update_record", { recordId: flight.id, data: { status: "approved" } })).stage.status, "approval_pending");
+
+    const request = parse(await mcp.tool("create_record", { collection: "purchase", data: {
+        name: "27-inch monitor", requester: me, amount: { amount: 300, currency: "EUR" }, reason: "Second screen for design work", status: "requested",
+    } })).record;
+    assert.equal(parse(await mcp.tool("update_record", { recordId: request.id, data: { status: "approved" } })).stage.status, "approval_pending");
+
+    const records = await import("@/lib/records");
+    const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    await records.updateRecord(company.id, ownerCaller, { id: flight.id, data: { status: "approved" } });
+    const owed = parse(await mcp.tool("list_records", { collection: "expense", where: [
+        { field: "status", op: "in", value: ["approved"] }, { field: "paid_with", op: "eq", value: "Personal card or cash" },
+    ] }));
+    assert.deepEqual(owed.records.map((r: { id: string }) => r.id), [flight.id]);
+
+    parse(await mcp.tool("update_record", { recordId: flight.id, data: { status: "reimbursed" } }));
+    const edit = await mcp.tool("update_record", { recordId: flight.id, data: { amount: { amount: 999, currency: "EUR" } } });
+    assert.equal(edit.isError, true);
+    assert.match(edit.text, /locked/);
+
+    await assertPanelsLoad(company.id, owner.userId, "spend");
 });

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/lib/use-realtime";
 import { CollectionView } from "./collection-client";
 import { listGroups } from "@/lib/groups";
+import { packByKey } from "@/lib/packs";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,6 @@ export default async function CollectionPage({ params, searchParams }: { params:
                 <IconChevronLeft className="h-4 w-4" aria-hidden />{t("back")}
             </Link>
             <PageHeader
-                eyebrow={t("eyebrow")}
                 title={collection.pluralName}
                 description={collection.description || undefined}
             />
@@ -62,6 +62,7 @@ export default async function CollectionPage({ params, searchParams }: { params:
                 collection={{
                     key: collection.key, name: collection.name, pluralName: collection.pluralName, description: collection.description,
                     fields: collection.fields, titleField: collection.titleField, stageField: collection.stageField, packKey: collection.packKey,
+                    tryAsking: collection.packKey ? packByKey(collection.packKey)?.tryAsking : undefined,
                 }}
                 records={page.records.map(slim)}
                 total={page.total}

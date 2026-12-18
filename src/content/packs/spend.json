@@ -1,0 +1,91 @@
+{
+    "key": "spend",
+    "version": 1,
+    "name": "Spend",
+    "description": "Expenses with their receipts, and purchases people ask to make before buying. Send a photo of a receipt and the agent fills in the expense; a person approves; at month end the accountant gets one clean list with every receipt. Rebillable costs are flagged so they reach the client's invoice.",
+    "area": "finance",
+    "tryAsking": ["Here is a receipt: log it as my expense for the Acme project, rebillable.", "I need a new monitor for about €300. Request the purchase.", "Prepare this month's expenses for the accountant, and list any without a receipt."],
+    "collections": [
+        {
+            "key": "expense",
+            "name": "Expense",
+            "pluralName": "Expenses",
+            "icon": "receipt",
+            "description": "One cost someone paid for the company, with its receipt: who paid, how, what for, and whether it goes on to a client.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "What", "type": "text", "required": true, "description": "Merchant and item, e.g. \"Lufthansa — Vienna flight\"" },
+                { "key": "spender", "label": "Paid by", "type": "person", "required": true },
+                { "key": "spent_on", "label": "Date", "type": "date", "required": true, "description": "The date on the receipt" },
+                { "key": "amount", "label": "Amount", "type": "currency", "currency": "EUR", "required": true, "description": "Total on the receipt, tax included, in the receipt's currency" },
+                { "key": "vat", "label": "VAT", "type": "currency", "currency": "EUR", "description": "The tax shown on the receipt, if any" },
+                { "key": "category", "label": "Category", "type": "select", "options": ["Travel", "Accommodation", "Meals", "Software", "Equipment", "Office", "Training", "Marketing", "Client gifts", "Other"] },
+                { "key": "paid_with", "label": "Paid with", "type": "select", "options": ["Personal card or cash", "Company card", "Invoice / transfer"], "description": "Personal card or cash means we owe the person" },
+                { "key": "receipt", "label": "Receipt", "type": "url", "description": "The receipt in Storage (emperor://artifact/<id>). Every expense needs one." },
+                { "key": "project", "label": "Project", "type": "project" },
+                { "key": "customer", "label": "Customer", "type": "customer" },
+                { "key": "rebillable", "label": "Rebill to client", "type": "boolean", "description": "Yes when the client pays this back on their invoice" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "submitted", "label": "Submitted", "color": "blue" },
+                    { "value": "approved", "label": "Approved", "color": "green", "requiresApproval": true },
+                    { "value": "rejected", "label": "Rejected", "color": "red", "terminal": true, "requiresApproval": true },
+                    { "value": "reimbursed", "label": "Reimbursed", "color": "cyan", "terminal": true, "locked": true },
+                    { "value": "booked", "label": "Booked", "color": "gray", "terminal": true, "locked": true }
+                ] },
+                { "key": "reject_reason", "label": "Why rejected", "type": "text" },
+                { "key": "notes", "label": "Notes", "type": "longtext", "description": "Business purpose and who was there, for meals and gifts" }
+            ]
+        },
+        {
+            "key": "purchase",
+            "name": "Purchase request",
+            "pluralName": "Purchase requests",
+            "icon": "shopping-cart",
+            "description": "Something someone wants the company to buy, asked before buying: what, why, roughly how much, and who approved it.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "What", "type": "text", "required": true, "description": "e.g. \"27-inch monitor for Mia\"" },
+                { "key": "requester", "label": "Asked by", "type": "person", "required": true },
+                { "key": "amount", "label": "Estimated cost", "type": "currency", "currency": "EUR", "required": true, "description": "Tax included" },
+                { "key": "vendor", "label": "From", "type": "text", "description": "Shop or vendor, with a link if online" },
+                { "key": "link", "label": "Link", "type": "url" },
+                { "key": "reason", "label": "Why", "type": "longtext", "required": true, "description": "What it is for and what happens without it" },
+                { "key": "needed_by", "label": "Needed by", "type": "date" },
+                { "key": "recurring", "label": "Recurring", "type": "boolean", "description": "Yes for a subscription: once bought, add it to Subscriptions if Vendors & contracts is installed" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "requested", "label": "Requested", "color": "slate" },
+                    { "value": "approved", "label": "Approved", "color": "green", "requiresApproval": true },
+                    { "value": "ordered", "label": "Ordered", "color": "blue" },
+                    { "value": "received", "label": "Received", "color": "cyan", "terminal": true },
+                    { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "expense", "label": "Expense", "type": "record", "target": "expense", "description": "The expense once it is paid" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Spend",
+            "description": "Live from Expenses and Purchase requests: what to approve, what we owe people, missing receipts, rebillable costs and spend by category.",
+            "panels": [
+                { "id": "to-approve", "type": "table", "title": "Expenses to approve", "w": 6, "h": 3, "data": { "source": { "collection": "expense", "where": [{ "field": "status", "op": "in", "value": ["submitted"] }], "fields": ["name", "spender", "amount", "spent_on", "receipt"], "sort": [{ "field": "spent_on" }] } } },
+                { "id": "purchases", "type": "table", "title": "Purchases to decide", "w": 6, "h": 3, "data": { "source": { "collection": "purchase", "where": [{ "field": "status", "op": "in", "value": ["requested"] }], "fields": ["name", "requester", "amount", "needed_by"], "sort": [{ "field": "needed_by" }] } } },
+                { "id": "owed", "type": "table", "title": "We owe people (approved, paid personally)", "w": 6, "h": 3, "data": { "source": { "collection": "expense", "where": [{ "field": "status", "op": "in", "value": ["approved"] }, { "field": "paid_with", "op": "eq", "value": "Personal card or cash" }], "groupBy": "spender", "measures": [{ "op": "count" }, { "op": "sum", "field": "amount" }] } } },
+                { "id": "no-receipt", "type": "table", "title": "Missing a receipt", "w": 6, "h": 3, "data": { "source": { "collection": "expense", "where": [{ "field": "status", "op": "in", "value": ["draft", "submitted", "approved"] }, { "field": "receipt", "op": "empty" }], "fields": ["name", "spender", "amount", "spent_on"] } } },
+                { "id": "rebill", "type": "table", "title": "Rebillable, not yet booked", "w": 6, "h": 3, "data": { "source": { "collection": "expense", "where": [{ "field": "status", "op": "in", "value": ["submitted", "approved", "reimbursed"] }, { "field": "rebillable", "op": "eq", "value": true }], "fields": ["name", "customer", "amount", "spent_on"], "sort": [{ "field": "spent_on" }] } } },
+                { "id": "by-category", "type": "table", "title": "Last 30 days by category", "w": 6, "h": 3, "data": { "source": { "collection": "expense", "where": [{ "field": "status", "op": "in", "value": ["submitted", "approved", "reimbursed", "booked"] }, { "field": "spent_on", "op": "gte", "value": "$today-30" }], "groupBy": "category", "measures": [{ "op": "count" }, { "op": "sum", "field": "amount" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we spend",
+            "folder": "Finance",
+            "inject": "index",
+            "content": "# How we spend\n\nExpenses and purchase requests live in **Expenses** and **Purchase requests** (Spend pack). The current state lives there; this note is how we work.\n\n## Before buying\n- Anything over €100 that is not travel already agreed: ask first with a purchase request (what, why, estimated cost, needed by). Approving or declining needs a person.\n- Once bought, set it to Ordered, then Received, and link the expense. A subscription also goes into Subscriptions if Vendors & contracts is installed.\n\n## Every expense\n- Send the agent the receipt (photo or PDF). The agent saves it to Storage under Finance/Receipts/<year>-<month>, reads it and creates the expense: merchant and item, who paid, the date and total on the receipt, VAT, category, how it was paid, project or customer. Read numbers from the receipt; never guess. If it is unreadable, ask.\n- Meals and client gifts: write the business purpose and who was there in Notes.\n- Costs the client pays back: tick Rebill to client and set the customer.\n- When complete, move it to Submitted.\n\n## Approving and paying\n- Approving and rejecting need a person (never the person who spent it). Rejections say why.\n- Approved and paid personally: we owe the person. After paying them back, mark it Reimbursed. Company card or invoice: mark it Booked once the accountant has it. Reimbursed and Booked are locked.\n\n## Month end\n- The agent prepares one list of the month's approved expenses with their receipt links for the accountant, and lists any without a receipt.\n- Rebillable expenses go on the client's next invoice.\n\nEdit this note to match your limits and who approves."
+        }
+    ]
+}

@@ -6229,11 +6229,14 @@
       "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
       "yours": "Your collections",
       "new": "New collection",
-      "emptyTitle": "No collections yet",
-      "emptyDescription": "Install a pack below, or ask an agent: \"Track our deals with stage, value and close date\".",
+      "emptyTitle": "How collections work",
+      "emptyDescription": "A collection is a list your company keeps: deals, requests, contracts, timesheets. Each record has fields and a stage. Agents keep the list current; you see it here and decide the moves that matter.",
       "askAgent": "Ask an agent",
       "count": "{count, plural, one {# record} other {# records}}",
-      "fromPack": "{pack} pack"
+      "fromPack": "{pack} pack",
+      "step1": "Install a pack below that matches your work. It adds the lists, a live view and the rules your agents follow.",
+      "step2": "Tell an agent what happened, in chat or by email. It creates and updates the records for you.",
+      "step3": "You approve the important moves: sending to a client, paying, signing, saying no."
     },
     "packs": {
       "title": "Packs",
@@ -6253,7 +6256,17 @@
       "uninstallFailed": "Could not uninstall the pack",
       "neededBy": "Needed by {list}",
       "uninstallTitle": "Uninstall {name}?",
-      "uninstallDescription": "{list}, the pack's dashboard and its rules note are archived and leave the menus and your agents' view. Nothing is deleted: install the pack again and everything comes back, records included."
+      "uninstallDescription": "{list}, the pack's dashboard and its rules note are archived and leave the menus and your agents' view. Nothing is deleted: install the pack again and everything comes back, records included.",
+      "approvals": "A person approves: {list}",
+      "tryAsking": "Try asking your agent",
+      "copy": "Copy",
+      "open": "Installed · Open",
+      "area": {
+        "sales": "Sales & clients",
+        "finance": "Money",
+        "people": "People",
+        "operations": "Operations"
+      }
     },
     "page": {
       "eyebrow": "Collection",
@@ -6336,7 +6349,14 @@
       "system": "Emperor",
       "file": "Open file",
       "lockedHint": "Locked at {stage}: it can't be changed. Add a note, or ask an owner or admin to reopen it.",
-      "lockedAdminHint": "Locked at {stage}. To change it, move the stage back and save; then edit it."
+      "lockedAdminHint": "Locked at {stage}. To change it, move the stage back and save; then edit it.",
+      "none": "None",
+      "addFrom": "Add from {name}…",
+      "searchOptions": "Search options…",
+      "searchCustomers": "Search customers…",
+      "searchProjects": "Search projects…",
+      "searchPeople": "Search people and agents…",
+      "agent": "Agent"
     },
     "editor": {
       "newTitle": "New collection",

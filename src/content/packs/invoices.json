@@ -2,7 +2,9 @@
   "key": "invoices",
   "version": 1,
   "name": "Invoice tracking",
-  "description": "Track the invoices your provider issues (InvoiceAI, Stripe, your accountant): what is sent, paid and overdue, linked to customers and deals. Emperor tracks; it never issues invoice numbers.",
+  "description": "Track the invoices your provider issues (your accounting software, Stripe, your accountant): what is sent, paid and overdue, linked to customers and deals. Emperor tracks; it never issues invoice numbers.",
+  "area": "finance",
+  "tryAsking": ["Log invoice 2026-0042 for Initech: €2,420, issued today, due in 30 days, PDF attached.", "Which invoices are overdue? Move them to Overdue and tell me who to chase.", "Mark invoice 2026-0040 as paid today."],
   "requires": ["crm"],
   "collections": [
     {
@@ -27,7 +29,7 @@
         { "key": "issue_date", "label": "Issue date", "type": "date" },
         { "key": "due_date", "label": "Due date", "type": "date" },
         { "key": "paid_date", "label": "Paid date", "type": "date" },
-        { "key": "provider", "label": "Provider", "type": "select", "options": ["InvoiceAI", "Stripe", "Holded", "Accountant", "Other"] },
+        { "key": "provider", "label": "Provider", "type": "select", "options": ["Accounting software", "Stripe", "Xero", "QuickBooks", "Holded", "Accountant", "Other"] },
         { "key": "pdf", "label": "PDF", "type": "url", "description": "The invoice PDF: a Storage file (emperor://artifact/<id>) or the provider's link" },
         { "key": "reminders", "label": "Reminders sent", "type": "number" }
       ]
@@ -49,7 +51,7 @@
       "name": "How we invoice",
       "folder": "Finance",
       "inject": "index",
-      "content": "# How we invoice\n\nInvoices are issued by our invoicing provider; the Invoices collection (Invoice tracking pack) tracks them. Emperor never issues invoice numbers.\n\n## Rules\n- Issue the invoice in the provider first (for example with the InvoiceAI skill). Then create the invoice record with the provider's number, customer, deal, amount, issue and due dates, and the PDF uploaded to Storage under Clients/<customer>/Invoices.\n- When it is sent to the customer, move it to Sent.\n- Every working day: list Sent invoices whose due date has passed (list_records with due_date lt $today), move them to Overdue, and tell the owner in chat. Send the customer a reminder only if a person asked you to; add 1 to Reminders sent and note it on the record.\n- When the money arrives, move it to Paid and set the paid date.\n- Void needs a person's approval. Fix the invoice in the provider, never by editing the number here.\n\nEdit this note to match how your company invoices."
+      "content": "# How we invoice\n\nInvoices are issued by our invoicing provider; the Invoices collection (Invoice tracking pack) tracks them. Emperor never issues invoice numbers.\n\n## Rules\n- Issue the invoice in the provider first (your accounting software, Stripe or your accountant). Then create the invoice record with the provider's number, customer, deal, amount, issue and due dates, and the PDF uploaded to Storage under Clients/<customer>/Invoices.\n- When it is sent to the customer, move it to Sent.\n- Every working day: list Sent invoices whose due date has passed (list_records with due_date lt $today), move them to Overdue, and tell the owner in chat. Send the customer a reminder only if a person asked you to; add 1 to Reminders sent and note it on the record.\n- When the money arrives, move it to Paid and set the paid date.\n- Void needs a person's approval. Fix the invoice in the provider, never by editing the number here.\n\nEdit this note to match how your company invoices."
     }
   ]
 }

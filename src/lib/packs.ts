@@ -21,12 +21,18 @@ import time from "@/content/packs/time.json";
 import vendors from "@/content/packs/vendors.json";
 import support from "@/content/packs/support.json";
 import people from "@/content/packs/people.json";
+import hiring from "@/content/packs/hiring.json";
+import spend from "@/content/packs/spend.json";
 
 export type PackManifest = {
     key: string;
     version: number;
     name: string;
     description: string;
+    /** Where it sits in the gallery: sales, finance, people or operations. */
+    area?: string;
+    /** Things to ask an agent once it is installed, shown to people as examples. */
+    tryAsking?: string[];
     /** Packs installed first, because a collection here points into them. */
     requires?: string[];
     collections: Record<string, unknown>[];
@@ -34,7 +40,20 @@ export type PackManifest = {
     knowledgeNotes?: { name: string; folder?: string; inject?: string; content: string }[];
 };
 
-export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest];
+export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest];
+
+/** "Collection: Stage" for every stage that needs a person's approval. */
+export function packApprovals(p: PackManifest): string[] {
+    const out: string[] = [];
+    for (const c of p.collections) {
+        const fields = (c.fields ?? []) as { key: string; type?: string; options?: unknown[] }[];
+        const stage = c.stageField ? fields.find((f) => f.key === c.stageField) : fields.find((f) => f.type === "stage");
+        for (const o of stage?.options ?? []) {
+            if (o && typeof o === "object" && (o as { requiresApproval?: boolean }).requiresApproval) out.push(`${String(c.name)}: ${String((o as { label?: string }).label)}`);
+        }
+    }
+    return out;
+}
 
 export function packByKey(key: string): PackManifest | null {
     return PACKS.find((p) => p.key === key) ?? null;

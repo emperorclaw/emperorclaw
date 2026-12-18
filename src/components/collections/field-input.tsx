@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import type { FieldDef, PersonValue } from "@/lib/record-schema";
 import type { RefNames } from "./field-value";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ type Props = {
     id?: string;
 };
 
-/** Records of another collection to pick from (relation fields), searched as you type. */
+/** Records of another collection to pick from (relation fields), searched on the server as you type. */
 function RecordPicker({ field, value, onChange, names, disabled, id }: Props) {
     const t = useTranslations("collections.record");
     const [query, setQuery] = useState("");
@@ -27,7 +28,7 @@ function RecordPicker({ field, value, onChange, names, disabled, id }: Props) {
     useEffect(() => {
         const ctrl = new AbortController();
         const timer = setTimeout(async () => {
-            const res = await fetch(`/api/collections/${encodeURIComponent(field.target ?? "")}/records?limit=20&search=${encodeURIComponent(query)}`, { signal: ctrl.signal }).catch(() => null);
+            const res = await fetch(`/api/collections/${encodeURIComponent(field.target ?? "")}/records?limit=30&search=${encodeURIComponent(query)}`, { signal: ctrl.signal }).catch(() => null);
             if (!res?.ok) return;
             const body = await res.json() as { records: { id: string; title: string }[] };
             setOptions(body.records.map((r) => ({ id: r.id, title: r.title })));
@@ -35,35 +36,50 @@ function RecordPicker({ field, value, onChange, names, disabled, id }: Props) {
         return () => { clearTimeout(timer); ctrl.abort(); };
     }, [field.target, query]);
     const titleOf = (rid: string) => options.find((o) => o.id === rid)?.title ?? names.records[rid] ?? "…";
-    const toggle = (rid: string) => {
-        if (field.multiple) onChange(selected.includes(rid) ? selected.filter((x) => x !== rid) : [...selected, rid]);
-        else onChange(selected[0] === rid ? null : rid);
+    const choices: ComboboxOption[] = options
+        .filter((o) => !field.multiple || !selected.includes(o.id))
+        .map((o) => ({ value: o.id, label: o.title || t("untitled") }));
+    if (!field.multiple && selected[0] && !choices.some((c) => c.value === selected[0])) choices.unshift({ value: selected[0], label: titleOf(selected[0]) });
+    if (!field.multiple && selected[0] && !field.required) choices.unshift({ value: "", label: t("none") });
+    const pick = (rid: string) => {
+        if (field.multiple) { if (rid && !selected.includes(rid)) onChange([...selected, rid]); }
+        else onChange(rid || null);
     };
     return (
         <div className="space-y-2">
-            {selected.length > 0 && (
+            {field.multiple && selected.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                     {selected.map((rid) => (
-                        <button key={rid} type="button" disabled={disabled} onClick={() => toggle(rid)}
+                        <button key={rid} type="button" disabled={disabled} onClick={() => onChange(selected.filter((x) => x !== rid))}
                             className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-xs hover:border-red-500/50" title={t("remove")}>
                             {titleOf(rid)} ×
                         </button>
                     ))}
                 </div>
             )}
-            <Input id={id} value={query} disabled={disabled} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchIn", { name: field.target ?? "" })} />
-            {options.length > 0 && (
-                <div className="max-h-36 overflow-auto rounded-lg border border-border">
-                    {options.filter((o) => !selected.includes(o.id)).slice(0, 8).map((o) => (
-                        <button key={o.id} type="button" disabled={disabled} onClick={() => toggle(o.id)} className="block w-full truncate px-3 py-1.5 text-left text-sm hover:bg-muted">
-                            {o.title || t("untitled")}
-                        </button>
-                    ))}
-                </div>
-            )}
+            <Combobox id={id} disabled={disabled} required={field.required}
+                value={field.multiple ? "" : (selected[0] ?? "")}
+                options={choices}
+                placeholder={field.multiple ? t("addFrom", { name: field.target ?? "" }) : t("choose")}
+                searchPlaceholder={t("searchIn", { name: field.target ?? "" })}
+                onQueryChange={setQuery}
+                onChange={pick} />
         </div>
     );
 }
+
+/** A searchable picker over a fixed list, with "None" first when something is chosen. */
+function Pick({ id, disabled, required, value, options, onChange, placeholder, search }: {
+    id?: string; disabled?: boolean; required?: boolean; value: string; options: ComboboxOption[];
+    onChange: (value: string) => void; placeholder: string; search: string;
+}) {
+    const t = useTranslations("collections.record");
+    const list = value && !required ? [{ value: "", label: t("none") }, ...options] : options;
+    return <Combobox id={id} disabled={disabled} required={required} value={value} options={list} placeholder={placeholder} searchPlaceholder={search} onChange={onChange} />;
+}
+
+/** Short option lists stay a native select; longer ones get search. */
+const SEARCH_FROM = 8;
 
 /** The editor for one field, by type. Values are sent as the API expects them. */
 export function FieldInput(props: Props) {
@@ -99,6 +115,10 @@ export function FieldInput(props: Props) {
             );
         case "select":
         case "stage":
+            if ((field.options?.length ?? 0) >= SEARCH_FROM) {
+                return <Pick id={id} disabled={disabled} required={field.required} value={(value as string) ?? ""} placeholder={t("choose")} search={t("searchOptions")}
+                    options={field.options!.map((o) => ({ value: o.value, label: o.label }))} onChange={(v) => onChange(v || null)} />;
+            }
             return (
                 <Select id={id} className={base} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || null)}>
                     <option value="">{t("choose")}</option>
@@ -124,25 +144,15 @@ export function FieldInput(props: Props) {
         case "customer":
         case "project": {
             const list = field.type === "customer" ? names.customers : names.projects;
-            return (
-                <Select id={id} className={base} disabled={disabled} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-                    <option value="">{t("choose")}</option>
-                    {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </Select>
-            );
+            return <Pick id={id} disabled={disabled} required={field.required} value={(value as string) ?? ""} placeholder={t("choose")}
+                search={field.type === "customer" ? t("searchCustomers") : t("searchProjects")}
+                options={list.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => onChange(v || null)} />;
         }
         case "person": {
             const current = (field.multiple ? null : value) as PersonValue | null;
-            return (
-                <Select id={id} className={base} disabled={disabled} value={current ? `${current.type}:${current.id}` : ""}
-                    onChange={(e) => {
-                        const [type, pid] = e.target.value.split(":");
-                        onChange(pid ? { type, id: pid } : null);
-                    }}>
-                    <option value="">{t("choose")}</option>
-                    {names.people.map((p) => <option key={`${p.type}:${p.id}`} value={`${p.type}:${p.id}`}>{p.name}{p.type === "agent" ? " (agent)" : ""}</option>)}
-                </Select>
-            );
+            return <Pick id={id} disabled={disabled} required={field.required} value={current ? `${current.type}:${current.id}` : ""} placeholder={t("choose")} search={t("searchPeople")}
+                options={names.people.map((p) => ({ value: `${p.type}:${p.id}`, label: p.name, description: p.type === "agent" ? t("agent") : null }))}
+                onChange={(v) => { const [type, pid] = v.split(":"); onChange(pid ? { type, id: pid } : null); }} />;
         }
         case "record":
             return <RecordPicker {...props} />;

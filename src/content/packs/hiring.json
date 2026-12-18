@@ -1,0 +1,100 @@
+{
+    "key": "hiring",
+    "version": 1,
+    "name": "Hiring",
+    "description": "Open roles and every candidate, from application to offer: a scorecard per role, candidates screened against it, interviews, offers a person approves, and the date each rejected candidate's data must be deleted. Agents do the sorting and scheduling; people decide.",
+    "area": "people",
+    "tryAsking": ["Open a role for a senior designer in the Design team, remote, starting in March. Draft the scorecard.", "Screen the new applicants for the designer role against its scorecard and tell me the top three.", "Which candidates have waited more than a week for an answer?"],
+    "collections": [
+        {
+            "key": "opening",
+            "name": "Role",
+            "pluralName": "Open roles",
+            "icon": "briefcase",
+            "description": "One position we want to fill, with what good looks like (the scorecard), who decides, and how far along it is.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Role", "type": "text", "required": true, "description": "Job title, e.g. \"Senior designer\"" },
+                { "key": "team", "label": "Team", "type": "text" },
+                { "key": "hiring_manager", "label": "Hiring manager", "type": "person", "required": true, "description": "Who decides who gets the offer" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "open", "label": "Open", "color": "green", "requiresApproval": true },
+                    { "value": "on_hold", "label": "On hold", "color": "amber" },
+                    { "value": "filled", "label": "Filled", "color": "blue", "terminal": true },
+                    { "value": "cancelled", "label": "Cancelled", "color": "gray", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "employment", "label": "Employment", "type": "select", "options": ["Full-time", "Part-time", "Contractor", "Intern"] },
+                { "key": "location", "label": "Location", "type": "text", "description": "City, hybrid or Remote" },
+                { "key": "openings", "label": "People to hire", "type": "number" },
+                { "key": "target_start", "label": "Target start", "type": "date" },
+                { "key": "budget", "label": "Budget band", "type": "text", "description": "The approved pay range, e.g. \"€55–65k\". Visible to whoever can see this collection." },
+                { "key": "scorecard", "label": "Scorecard", "type": "longtext", "description": "What good looks like: 4–6 must-haves and nice-to-haves, one per line. Candidates are screened against this, nothing else." },
+                { "key": "job_post", "label": "Job post", "type": "url", "description": "The published ad or the document in Storage" },
+                { "key": "opened_date", "label": "Opened on", "type": "date" }
+            ]
+        },
+        {
+            "key": "candidate",
+            "name": "Candidate",
+            "pluralName": "Candidates",
+            "icon": "user-search",
+            "description": "One person applying for one role, from application to hire or no. Keeps only what hiring needs, and the date their data must be deleted.",
+            "titleField": "name",
+            "stageField": "stage",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true },
+                { "key": "role", "label": "Role", "type": "record", "target": "opening", "required": true },
+                { "key": "email", "label": "Email", "type": "email" },
+                { "key": "source", "label": "Source", "type": "select", "options": ["Job board", "Website", "Referral", "LinkedIn", "Agency", "Direct", "Other"] },
+                { "key": "stage", "label": "Stage", "type": "stage", "options": [
+                    { "value": "applied", "label": "Applied", "color": "slate" },
+                    { "value": "screening", "label": "Screening", "color": "blue" },
+                    { "value": "interview", "label": "Interview", "color": "violet" },
+                    { "value": "offer", "label": "Offer", "color": "amber", "requiresApproval": true },
+                    { "value": "hired", "label": "Hired", "color": "green", "terminal": true, "requiresApproval": true, "locked": true },
+                    { "value": "rejected", "label": "Not this time", "color": "red", "terminal": true, "requiresApproval": true },
+                    { "value": "withdrawn", "label": "Withdrew", "color": "gray", "terminal": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "description": "Who keeps this candidate moving" },
+                { "key": "applied_date", "label": "Applied", "type": "date" },
+                { "key": "cv", "label": "CV", "type": "url", "description": "The CV in Storage (emperor://artifact/<id>), in the restricted Hiring folder" },
+                { "key": "fit", "label": "Fit", "type": "select", "options": [
+                    { "value": "strong", "label": "Strong", "color": "green" },
+                    { "value": "possible", "label": "Possible", "color": "amber" },
+                    { "value": "weak", "label": "Weak", "color": "red" }
+                ], "description": "Against the role's scorecard only" },
+                { "key": "screening_notes", "label": "Screening notes", "type": "longtext", "description": "Each scorecard line: met, partly, not met, with the evidence from the CV or interview" },
+                { "key": "next_step_date", "label": "Next step", "type": "date", "description": "Interview date or the day we promised an answer" },
+                { "key": "interview_feedback", "label": "Interview feedback", "type": "longtext", "description": "Per interviewer, against the scorecard" },
+                { "key": "decision_date", "label": "Decided on", "type": "date" },
+                { "key": "retention_days", "label": "Keep data (days)", "type": "number", "description": "How long to keep a candidate's data after the decision; 180 unless they agreed to longer" },
+                { "key": "delete_by", "label": "Delete by", "type": "date", "compute": { "op": "date_plus_days", "date": "decision_date", "days": "retention_days" }, "description": "Calculated by Emperor: the decision date plus the days we may keep the data" },
+                { "key": "keep_consent", "label": "Agreed to be kept on file", "type": "boolean" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Hiring",
+            "description": "Live from Open roles and Candidates: the pipeline, interviews coming up, offers waiting, candidates waiting on us and data due for deletion.",
+            "panels": [
+                { "id": "roles", "type": "table", "title": "Open roles", "w": 6, "h": 3, "data": { "source": { "collection": "opening", "where": [{ "field": "status", "op": "in", "value": ["open", "on_hold"] }], "fields": ["name", "team", "hiring_manager", "target_start", "status"], "sort": [{ "field": "target_start" }] } } },
+                { "id": "pipeline", "type": "table", "title": "Pipeline by stage", "w": 6, "h": 3, "data": { "source": { "collection": "candidate", "where": [{ "field": "stage", "op": "in", "value": ["applied", "screening", "interview", "offer"] }], "groupBy": "stage", "measures": [{ "op": "count" }] } } },
+                { "id": "next", "type": "table", "title": "Interviews and answers due in the next 7 days", "w": 12, "h": 3, "data": { "source": { "collection": "candidate", "where": [{ "field": "stage", "op": "in", "value": ["screening", "interview", "offer"] }, { "field": "next_step_date", "op": "lte", "value": "$today+7" }], "fields": ["name", "role", "stage", "next_step_date", "owner_person"], "sort": [{ "field": "next_step_date" }] } } },
+                { "id": "waiting", "type": "table", "title": "Applied over a week ago, still waiting", "w": 6, "h": 3, "data": { "source": { "collection": "candidate", "where": [{ "field": "stage", "op": "in", "value": ["applied"] }, { "field": "applied_date", "op": "lt", "value": "$today-7" }], "fields": ["name", "role", "applied_date", "fit"], "sort": [{ "field": "applied_date" }] } } },
+                { "id": "strong", "type": "table", "title": "Strong fits not yet interviewed", "w": 6, "h": 3, "data": { "source": { "collection": "candidate", "where": [{ "field": "stage", "op": "in", "value": ["applied", "screening"] }, { "field": "fit", "op": "eq", "value": "strong" }], "fields": ["name", "role", "owner_person"] } } },
+                { "id": "delete", "type": "table", "title": "Candidate data due for deletion", "w": 12, "h": 2, "data": { "source": { "collection": "candidate", "where": [{ "field": "stage", "op": "in", "value": ["rejected", "withdrawn"] }, { "field": "delete_by", "op": "lte", "value": "$today" }, { "field": "keep_consent", "op": "neq", "value": true }], "fields": ["name", "role", "decision_date", "delete_by"], "sort": [{ "field": "delete_by" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we hire",
+            "folder": "People",
+            "inject": "index",
+            "content": "# How we hire\n\nRoles live in **Open roles** and applicants in **Candidates** (Hiring pack). The current state lives there; this note is how we work. Candidates' data is personal data: restrict the pack to the people who hire (Access on each collection), and keep CVs in a restricted Hiring folder in Storage.\n\n## A new role\n- Create the role (status Draft) with team, hiring manager, employment, location, target start and the scorecard: 4–6 must-haves and nice-to-haves, one per line. Opening a role needs a person's approval.\n\n## Every application\n- Create the candidate with role, email, source, applied date and the CV in Storage. Search first so nobody is entered twice.\n- Screen against the role's scorecard only: for each line, met, partly or not met, with the evidence. Set Fit. Never consider or record age, gender, nationality, ethnicity, religion, health, family plans or photos.\n- Answer every applicant within 7 days. Agents draft messages; a person sends them.\n\n## Interviews and decisions\n- Set Next step to the interview date. Collect each interviewer's feedback against the scorecard.\n- Making an offer, hiring and saying no each need a person's approval. Agents never promise a salary or a start date.\n- Hired: check the right to work (a person does it), then add them in People ops as a team member. A hired record is locked.\n\n## Deleting data\n- When a candidate is rejected or withdraws, set Decided on and Keep data (180 days unless they agreed to longer). Emperor calculates Delete by.\n- When Delete by has passed and they did not agree to be kept on file, a person deletes the CV from Storage and archives the record.\n\nEdit this note to match how your company hires."
+        }
+    ]
+}

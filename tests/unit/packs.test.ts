@@ -151,3 +151,37 @@ test("people pack: probation end and warranty are calculated; leaving needs a pe
     assert.ok(left.requiresApproval && left.locked && left.terminal);
     assert.ok(!employee.value.fields.some((f) => /salary|iban|passport|ssn|national_id|health|diagnos/i.test(f.key)), "no sensitive fields");
 });
+
+test("every pack has an area, example requests for agents, and at least one approval gate", async () => {
+    const { PACKS, packApprovals } = await import("../../src/lib/packs");
+    for (const p of PACKS) {
+        assert.ok(["sales", "finance", "people", "operations"].includes(p.area ?? ""), `${p.key}: area`);
+        assert.ok((p.tryAsking?.length ?? 0) >= 2, `${p.key}: tryAsking`);
+        assert.ok(packApprovals(p).length >= 1, `${p.key}: approvals`);
+        assert.ok(!/invoiceai/i.test(JSON.stringify(p)), `${p.key}: no private product names`);
+    }
+});
+
+test("hiring pack: offers, hires and rejections need a person; deletion date is calculated; no protected traits", async () => {
+    const hiring = (await import("../../src/content/packs/hiring.json")).default;
+    const candidate = parseCollectionInput(hiring.collections.find((c) => c.key === "candidate"));
+    const opening = parseCollectionInput(hiring.collections.find((c) => c.key === "opening"));
+    assert.ok(candidate.ok && opening.ok, candidate.ok ? (opening.ok ? "" : opening.error) : candidate.error);
+    if (!candidate.ok || !opening.ok) return;
+    const gated = candidate.value.fields.find((f) => f.key === "stage")!.options!.filter((o) => o.requiresApproval).map((o) => o.value);
+    assert.deepEqual(gated, ["offer", "hired", "rejected"]);
+    assert.deepEqual(candidate.value.fields.find((f) => f.key === "delete_by")?.compute, { op: "date_plus_days", date: "decision_date", days: "retention_days" });
+    assert.ok(!candidate.value.fields.some((f) => /(^|_)(age|birth|gender|nationality|ethnic|religion|photo|health|marital)(_|$)/i.test(f.key)));
+});
+
+test("spend pack: approving and rejecting need a person; reimbursed and booked lock", async () => {
+    const spend = (await import("../../src/content/packs/spend.json")).default;
+    const expense = parseCollectionInput(spend.collections.find((c) => c.key === "expense"));
+    const purchase = parseCollectionInput(spend.collections.find((c) => c.key === "purchase"));
+    assert.ok(expense.ok && purchase.ok, expense.ok ? (purchase.ok ? "" : purchase.error) : expense.error);
+    if (!expense.ok || !purchase.ok) return;
+    const opts = expense.value.fields.find((f) => f.key === "status")!.options!;
+    assert.deepEqual(opts.filter((o) => o.requiresApproval).map((o) => o.value), ["approved", "rejected"]);
+    assert.deepEqual(opts.filter((o) => o.locked).map((o) => o.value), ["reimbursed", "booked"]);
+    assert.ok(!expense.value.fields.some((f) => /card_number|iban|account_number/i.test(f.key)));
+});

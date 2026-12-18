@@ -3,6 +3,8 @@
     "version": 1,
     "name": "Time & leave",
     "description": "Weekly timesheets with hours per day and per project, approved and then locked, and leave requests (holiday, sick, personal) approved by a person. The working-time and holiday records employers must keep, and the hours to invoice.",
+    "area": "people",
+    "tryAsking": ["Draft my timesheet for this week: 6 hours a day on the Acme project, Monday to Friday, billable.", "Request holiday for me from 22 to 26 June.", "Who is away in the next two weeks, and whose timesheets are missing?"],
     "collections": [
         {
             "key": "timesheet",

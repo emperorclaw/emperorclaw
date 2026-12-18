@@ -3,6 +3,8 @@
     "version": 1,
     "name": "Client delivery",
     "description": "What you sold, and what you owe the client: engagements (retainers and projects) linked to the won deal and the Emperor project, and the deliverables in each, through internal review, client sign-off and acceptance.",
+    "area": "sales",
+    "tryAsking": ["Create the engagement for the deal we just won with Acme and list its deliverables.", "What is due to clients in the next 7 days, and what is waiting on client feedback?", "Which engagements are at risk? Summarise why."],
     "requires": ["crm"],
     "collections": [
         {

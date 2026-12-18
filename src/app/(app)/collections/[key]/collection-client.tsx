@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TryAsking } from "../collections-client";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 import { FieldValue, OptionBadge, type RefNames } from "@/components/collections/field-value";
 import { RecordDialog } from "@/components/collections/record-dialog";
@@ -21,6 +22,8 @@ export type PageRecord = { id: string; title: string; stage: string | null; data
 export type PageCollection = {
     key: string; name: string; pluralName: string; description: string; fields: FieldDef[];
     titleField: string; stageField: string | null; packKey: string | null;
+    /** The pack's example requests for an agent, shown while the collection is empty. */
+    tryAsking?: string[];
 };
 
 const BOARD_LIMIT_NOTE = 200;
@@ -114,7 +117,8 @@ export function CollectionView({ collection, records, total, names, canEdit, can
 
             {records.length === 0 ? (
                 <EmptyState icon={IconTable} title={params.get("q") || params.get("stage") ? t("noMatches") : t("emptyTitle", { name: collection.pluralName.toLowerCase() })}
-                    description={params.get("q") || params.get("stage") ? t("noMatchesHint") : t("emptyDescription")} />
+                    description={params.get("q") || params.get("stage") ? t("noMatchesHint") : t("emptyDescription")}
+                    action={!params.get("q") && !params.get("stage") && collection.tryAsking?.length ? <div className="w-full max-w-md text-left"><TryAsking prompts={collection.tryAsking} /></div> : undefined} />
             ) : view === "board" && stageField ? (
                 <Board collection={collection} stageField={stageField} records={records} names={names} canEdit={canEdit} onOpen={(id) => set({ record: id })} />
             ) : (
