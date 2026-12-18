@@ -760,6 +760,31 @@ export type PendingStage = { status: "approval_pending" | "refused" | "off"; sta
  * record_gated_stage action permission (default ask): the other changes are
  * saved, the stage waits, and once approved the same call goes through.
  */
+/**
+ * A record in a locked stage (an approved timesheet, a signed contract) keeps
+ * its values, owner and links, and is not archived. Notes are still allowed.
+ * The only way out is an owner or admin moving its stage, and nothing else in
+ * the same change, so a reopen is always its own entry on the history.
+ */
+function assertMayChangeLocked(
+    caller: RecordCaller, collection: Collection, stage: string | null,
+    change: { changedKeys?: string[]; ownerChanged?: boolean; linksChanged?: boolean; archiving?: boolean },
+) {
+    if (!collection.stageField || !stage) return;
+    const option = stageOption(collection, stage);
+    if (!option?.locked) return;
+    const changedKeys = change.changedKeys ?? [];
+    if (!changedKeys.length && !change.ownerChanged && !change.linksChanged && !change.archiving) return;
+    const admin = caller.kind === "member" && isAdminRole(caller.role);
+    const reopening = admin && !change.archiving && !change.ownerChanged && !change.linksChanged
+        && changedKeys.length === 1 && changedKeys[0] === collection.stageField;
+    if (reopening) return;
+    const what = `This ${collection.name.toLowerCase()} is locked at "${option.label}"`;
+    throw new RecordRefusedError(admin
+        ? `${what}. To change it, first move it back to an earlier stage on its own, then make the change.`
+        : `${what}: it cannot be changed or archived. You can add a note. Ask an owner or admin to reopen it if it needs a change.`, 409, { lockedStage: option.value });
+}
+
 export async function updateRecord(companyId: string, caller: RecordCaller, input: UpdateRecordInput): Promise<{ record: RecordView; changedKeys: string[]; pendingStage: PendingStage | null; unchanged: boolean }> {
     assertMayWrite(caller);
     const { row, collection } = await loadVisibleRecord(companyId, caller, input.id);
@@ -818,6 +843,8 @@ export async function updateRecord(companyId: string, caller: RecordCaller, inpu
     const adds: Awaited<ReturnType<typeof checkLinkTarget>>[] = [];
     for (const l of input.links?.add ?? []) adds.push(await checkLinkTarget(companyId, caller, l));
     const removes = (input.links?.remove ?? []).filter((l) => l && typeof l.targetId === "string" && UUID_RE.test(l.targetId));
+
+    assertMayChangeLocked(caller, collection, fromStage, { changedKeys, ownerChanged, linksChanged: adds.length > 0 || removes.length > 0 });
 
     const stamp = stampOf(caller);
     const nothing = !changedKeys.length && !ownerChanged && !note && !adds.length && !removes.length;
@@ -889,6 +916,7 @@ export async function setRecordArchived(companyId: string, caller: RecordCaller,
     assertMayWrite(caller);
     const { row, collection } = await loadVisibleRecord(companyId, caller, recordId, { includeArchived: true });
     if (Boolean(row.archivedAt) === archived) return (await viewsOf(companyId, [row], collection.key))[0];
+    if (archived) assertMayChangeLocked(caller, collection, row.stage, { archiving: true });
     const stamp = stampOf(caller);
     const [next] = await db.transaction(async (tx) => {
         const r = await tx.update(records).set({ archivedAt: archived ? new Date() : null, updatedAt: new Date(), updatedByType: stamp.type, updatedById: stamp.id }).where(eq(records.id, row.id)).returning();

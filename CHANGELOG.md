@@ -11,6 +11,26 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Client delivery pack.** Engagements (retainer, fixed scope or hourly,
+  linked to the won deal and the Emperor project, with account lead, value,
+  renewal, weekly health and scope) and Deliverables (planned → in progress →
+  internal review → sent to client → changes requested → accepted). Sending to
+  the client and cancelling an engagement need a person's approval. It installs
+  a live **Delivery** view (due in 7 days or late, waiting on the client,
+  health, at-risk engagements, renewals in 60 days), the knowledge note "How
+  we deliver", and the `emperor-delivery` skill. Requires CRM.
+- **Locked stages.** A stage option can be `locked: true` (Edit fields →
+  "Locks the record"). A record there keeps its values, owner and links and
+  cannot be archived; notes are still allowed. Only an owner or admin can
+  reopen it, by moving its stage back on its own, which is on its history.
+  Agents are refused with a message saying to add a note and ask a person.
+  The Client delivery pack locks accepted deliverables; timesheets and signed
+  contracts are next.
+- Record filters document relative dates (`$today+30`, `$today-7`) for
+  agents; they already worked.
+
 ## [0.43.7] — 2026-12-18
 
 ### Added

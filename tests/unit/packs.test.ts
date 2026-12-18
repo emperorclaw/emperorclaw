@@ -78,3 +78,18 @@ test("invoice pack: the provider's number is the title, Void needs approval, Pai
     assert.equal(status.find((o) => o.value === "void")?.requiresApproval, true);
     assert.equal(status.find((o) => o.value === "paid")?.terminal, true);
 });
+
+test("delivery pack: sending to a client needs approval, Accepted locks the deliverable, cancelling needs approval", async () => {
+    const delivery = (await import("../../src/content/packs/delivery.json")).default;
+    const engagement = parseCollectionInput(delivery.collections.find((c) => c.key === "engagement"));
+    const deliverable = parseCollectionInput(delivery.collections.find((c) => c.key === "deliverable"));
+    assert.ok(engagement.ok && deliverable.ok);
+    if (!engagement.ok || !deliverable.ok) return;
+    const stage = (c: typeof deliverable.value, v: string) => c.fields.find((f) => f.key === c.stageField)!.options!.find((o) => o.value === v)!;
+    assert.equal(stage(deliverable.value, "sent").requiresApproval, true);
+    assert.equal(stage(deliverable.value, "accepted").locked, true);
+    assert.equal(stage(deliverable.value, "accepted").terminal, true);
+    assert.equal(stage(engagement.value, "cancelled").requiresApproval, true);
+    assert.equal(deliverable.value.fields.find((f) => f.key === "engagement")?.target, "engagement");
+    assert.deepEqual(delivery.requires, ["crm"]);
+});

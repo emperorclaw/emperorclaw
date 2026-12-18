@@ -1404,7 +1404,9 @@
         "approvalOutcome": "approval update"
       },
       "system": "Emperor",
-      "file": "Open file"
+      "file": "Open file",
+      "lockedHint": "Locked at {stage}: it can't be changed. Add a note, or ask an owner or admin to reopen it.",
+      "lockedAdminHint": "Locked at {stage}. To change it, move the stage back and save; then edit it."
     },
     "editor": {
       "newTitle": "New collection",
@@ -1439,7 +1441,9 @@
       "saving": "Saving…",
       "saved": "Collection saved",
       "created": "Collection created",
-      "saveFailed": "Could not save the collection"
+      "saveFailed": "Could not save the collection",
+      "locks": "Locks the record",
+      "locksHint": "A record here can't be edited or archived; an owner or admin can move it back to reopen it."
     },
     "import": {
       "title": "Import {name}",

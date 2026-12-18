@@ -6334,7 +6334,9 @@
         "approvalOutcome": "审批结果"
       },
       "system": "Emperor",
-      "file": "打开文件"
+      "file": "打开文件",
+      "lockedHint": "已在“{stage}”锁定：无法更改。可以添加备注，或请所有者或管理员重新打开。",
+      "lockedAdminHint": "已在“{stage}”锁定。要修改，请先把阶段改回并保存，然后再编辑。"
     },
     "editor": {
       "newTitle": "新建数据集",
@@ -6369,7 +6371,9 @@
       "saving": "正在保存…",
       "saved": "数据集已保存",
       "created": "数据集已创建",
-      "saveFailed": "无法保存数据集"
+      "saveFailed": "无法保存数据集",
+      "locks": "锁定记录",
+      "locksHint": "处于此阶段的记录无法编辑或归档；所有者或管理员可将其移回以重新打开。"
     },
     "import": {
       "title": "导入{name}",

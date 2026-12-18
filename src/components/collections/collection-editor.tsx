@@ -172,6 +172,9 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
                                                         <label className="inline-flex items-center gap-1 text-muted-foreground">
                                                             <input type="checkbox" className="size-3.5" checked={Boolean(o.requiresApproval)} onChange={(e) => update(i, { options: f.options!.map((x, k) => (k === j ? { ...x, requiresApproval: e.target.checked } : x)) })} />{t("needsApproval")}
                                                         </label>
+                                                        <label className="inline-flex items-center gap-1 text-muted-foreground" title={t("locksHint")}>
+                                                            <input type="checkbox" className="size-3.5" checked={Boolean(o.locked)} onChange={(e) => update(i, { options: f.options!.map((x, k) => (k === j ? { ...x, locked: e.target.checked } : x)) })} />{t("locks")}
+                                                        </label>
                                                     </span>
                                                 ))}
                                             </div>

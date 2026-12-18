@@ -41,6 +41,13 @@ export type FieldOption = {
     terminal?: boolean;
     /** stage: an agent moving a record here must ask first (action record_gated_stage). */
     requiresApproval?: boolean;
+    /**
+     * stage: a record here is locked (an approved timesheet, a signed contract):
+     * its values, owner and links cannot change, and it cannot be archived.
+     * Notes can still be added. Only an owner or admin can move it out of this
+     * stage (to reopen it), and that move is on its history.
+     */
+    locked?: boolean;
 };
 
 export type FieldDef = {
@@ -131,6 +138,7 @@ export function parseField(raw: unknown, index: number): Result<FieldDef> {
                 if (color && /^[a-z]+$|^#[0-9a-f]{6}$/i.test(color)) option.color = color;
                 if (type === "stage" && o.terminal === true) option.terminal = true;
                 if (type === "stage" && o.requiresApproval === true) option.requiresApproval = true;
+                if (type === "stage" && o.locked === true) option.locked = true;
             }
             options.push(option);
         }
@@ -524,7 +532,7 @@ export function displayValue(field: FieldDef, value: unknown, names?: { person?:
 export function describeFields(fields: FieldDef[]): string {
     return fields.filter((f) => !f.hidden).map((f) => {
         const parts = [`${f.key} (${f.type}${f.multiple && f.type !== "multiselect" ? ", many" : ""}${f.required ? ", required" : ""})`];
-        if (f.options) parts.push(`options: ${f.options.map((o) => `${o.value}${o.requiresApproval ? " [needs approval]" : ""}${o.terminal ? " [end]" : ""}`).join(" | ")}`);
+        if (f.options) parts.push(`options: ${f.options.map((o) => `${o.value}${o.requiresApproval ? " [needs approval]" : ""}${o.locked ? " [locked]" : ""}${o.terminal ? " [end]" : ""}`).join(" | ")}`);
         if (f.target) parts.push(`→ ${f.target}`);
         if (f.currency) parts.push(f.currency);
         if (f.description) parts.push(`— ${f.description}`);

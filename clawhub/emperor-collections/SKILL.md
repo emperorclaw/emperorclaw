@@ -17,7 +17,7 @@ Before you build
 Shape
 - One collection per kind of thing. name is singular ("Deal"), pluralName plural, description says what one record is and when to create one.
 - titleField is what a person scans in a list: "Acme website retainer", an invoice number. Not an id.
-- A process gets one stage field with 3-7 options in order. Mark the ends terminal: true (won, lost, paid, void). Set requiresApproval: true on stages that commit money or a promise outside the company (won, void, refunded). Never a collection per stage, and never a status select next to a stage.
+- A process gets one stage field with 3-7 options in order. Mark the ends terminal: true (won, lost, paid, void). Set requiresApproval: true on stages that commit money or a promise outside the company (won, void, refunded). Set locked: true on a stage after which the record is evidence that must not change (approved timesheet, signed contract, accepted deliverable); only an owner or admin can reopen it. Never a collection per stage, and never a status select next to a stage.
 
 Fields
 - As few as answer the questions people actually ask, usually 5-12. Every field gets a description telling other agents when and how to fill it.

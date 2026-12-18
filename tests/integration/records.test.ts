@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 1 });
+    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -348,7 +348,7 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     const crmGone = await removePack(company.id, person, "crm");
     assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
     assert.equal(crmGone.recordsKept, 1);
-    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null });
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null });
     assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
     assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
 
@@ -475,4 +475,57 @@ maybe("the REST twin (/api/mcp/records/<tool>, used by Hermes) runs the MCP tool
     assert.ok((sellerSearch.json.records as string[]).some((l) => l.includes(dealId)));
 
     assert.equal((await post("drop_table", sellerAuth, {})).status, 404);
+});
+
+maybe("client delivery: sending needs approval, Accepted locks the deliverable, only an owner or admin reopens it on its own", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Delivery Co", createdByUserId: creator.id }).returning();
+    const work = await seedTwoTenantsOfWork(company.id);
+    const owner = await seedHuman(company.id, "owner");
+    const member = await seedHuman(company.id, "member");
+    const pm = await seedAgent(company.id, { name: "Dora" });
+    const { applyPack } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "delivery");
+    assert.deepEqual(installed.requiredInstalled, ["crm"]);
+    assert.deepEqual(installed.viewsCreated, ["Delivery"]);
+
+    const mcp = await mcpClientFor(company.id, pm.id);
+    const engagement = parse(await mcp.tool("create_record", { collection: "engagement", data: { name: "Acme — website retainer", customer: work.customerIn.id, kind: "Retainer", status: "proposed" } })).record;
+    const created = await mcp.tool("create_record", { collection: "deliverable", data: { name: "Homepage design", engagement: engagement.id, customer: work.customerIn.id, status: "internal_review", due_date: "2020-01-10" } });
+    assert.equal(created.isError, false, created.text);
+    const deliverable = parse(created).record;
+
+    // Due within a week or late: relative dates in filters.
+    const due = parse(await mcp.tool("list_records", { collection: "deliverable", where: [{ field: "due_date", op: "lte", value: "$today+7" }] }));
+    assert.deepEqual(due.records.map((r: { id: string }) => r.id), [deliverable.id]);
+
+    // Sending to the client asks a person.
+    const sent = parse(await mcp.tool("update_record", { recordId: deliverable.id, data: { status: "sent" } }));
+    assert.equal(sent.stage.status, "approval_pending");
+
+    // A person accepts it: now it is locked.
+    const records = await import("@/lib/records");
+    const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    const memberCaller = records.memberRecordCaller({ userId: member.userId, scope: null, role: "member" });
+    await records.updateRecord(company.id, ownerCaller, { id: deliverable.id, data: { status: "accepted", accepted_date: "2020-01-12" } });
+
+    const edit = await mcp.tool("update_record", { recordId: deliverable.id, data: { name: "Homepage v2" } });
+    assert.equal(edit.isError, true);
+    assert.match(edit.text, /locked at \\"Accepted\\"/);
+    const archive = await mcp.tool("archive_record", { recordId: deliverable.id });
+    assert.equal(archive.isError, true);
+    const noted = await mcp.tool("update_record", { recordId: deliverable.id, note: "Client confirmed by email" });
+    assert.equal(noted.isError, false, noted.text);
+    await assert.rejects(records.updateRecord(company.id, memberCaller, { id: deliverable.id, data: { status: "changes_requested" } }), /locked/);
+    await assert.rejects(records.setRecordArchived(company.id, memberCaller, deliverable.id, true), /locked/);
+    // An owner cannot edit and reopen in one change…
+    await assert.rejects(records.updateRecord(company.id, ownerCaller, { id: deliverable.id, data: { status: "changes_requested", name: "Homepage v2" } }), /move it back to an earlier stage on its own/);
+    // …but can reopen it on its own, and then it can change again.
+    const reopened = await records.updateRecord(company.id, ownerCaller, { id: deliverable.id, data: { status: "changes_requested" } });
+    assert.equal(reopened.record.stage, "changes_requested");
+    const after = await mcp.tool("update_record", { recordId: deliverable.id, data: { client_feedback: "Bigger logo" } });
+    assert.equal(after.isError, false, after.text);
 });

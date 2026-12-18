@@ -21,7 +21,7 @@ export const FIELDS_DESCRIPTION = [
     "person: {type: \"user\"|\"agent\", id}. One text field is the title (titleField, default the first text field); at most one stage field drives the board.",
 ].join(" ");
 
-const FILTERS_DESCRIPTION = `Filters, all must hold: [{field, op, value}]. op: ${FILTER_OPS.join(", ")}. Values use the field's own form (stage/select option value or label, number, YYYY-MM-DD, id). Built-in fields: owner, created_at, updated_at, customer, project, title.`;
+const FILTERS_DESCRIPTION = `Filters, all must hold: [{field, op, value}]. op: ${FILTER_OPS.join(", ")}. Values use the field's own form (stage/select option value or label, number, YYYY-MM-DD or a relative date like $today, $today+30, $today-7, id). Built-in fields: owner, created_at, updated_at, customer, project, title.`;
 
 const filterInput = z.object({
     field: z.string(),
@@ -202,6 +202,7 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
             "Change a record: only the fields in data change (null clears one). Also: owner, a timeline note (log calls, emails, decisions here, not in knowledge notes), and links to add or remove.",
             "Pass the version you read: if someone else changed the same fields since, it is refused so you can re-read.",
             "Moving a record into a stage that needs approval saves your other changes and asks a person (stage status approval_pending). Do not work around it; when told it is approved, repeat the same call once.",
+            "A record in a locked stage (get_collection marks it [locked], e.g. an approved timesheet) cannot be changed or archived: add a note instead, and ask a person to reopen it.",
         ].join(" "),
         inputSchema: {
             recordId: z.string(),

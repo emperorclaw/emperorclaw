@@ -16,6 +16,7 @@ import { createView, memberViewCaller, setViewArchived } from "@/lib/views";
 import { archiveScopedResource, createScopedResource } from "@/lib/resources";
 import crm from "@/content/packs/crm.json";
 import invoices from "@/content/packs/invoices.json";
+import delivery from "@/content/packs/delivery.json";
 
 export type PackManifest = {
     key: string;
@@ -29,7 +30,7 @@ export type PackManifest = {
     knowledgeNotes?: { name: string; folder?: string; inject?: string; content: string }[];
 };
 
-export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest];
+export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest];
 
 export function packByKey(key: string): PackManifest | null {
     return PACKS.find((p) => p.key === key) ?? null;

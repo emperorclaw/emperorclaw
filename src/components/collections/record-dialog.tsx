@@ -40,12 +40,14 @@ const LINK_HREF: Record<string, (id: string) => string> = {
  * with the version the form was opened at; a gated stage comes back as
  * "waiting for approval" while the other changes save.
  */
-export function RecordDialog({ recordId, collection, names, canEdit, onClose }: {
+export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = false, onClose }: {
     /** "new" opens an empty form. */
     recordId: string | null;
     collection: DialogCollection;
     names: RefNames;
     canEdit: boolean;
+    /** Owner/admin: may reopen a record in a locked stage by moving its stage back. */
+    canAdmin?: boolean;
     onClose: () => void;
 }) {
     const t = useTranslations("collections.record");
@@ -138,6 +140,10 @@ export function RecordDialog({ recordId, collection, names, canEdit, onClose }: 
 
     const stageField = collection.stageField ? collection.fields.find((f) => f.key === collection.stageField) : undefined;
     const pendingStage = stageField?.options?.find((o) => o.value === draft[stageField.key] && o.requiresApproval && draft[stageField.key] !== detail?.record.data[stageField.key]);
+    // A record saved in a locked stage (approved timesheet, signed contract) is read-only;
+    // an owner or admin can only move its stage back to reopen it.
+    const lockedAt = stageField && detail ? stageField.options?.find((o) => o.locked && o.value === detail.record.data[stageField.key]) : undefined;
+    const fieldEditable = (f: FieldDef) => !lockedAt || (canAdmin && f.key === stageField?.key);
 
     return (
         <Dialog open={recordId !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -156,7 +162,7 @@ export function RecordDialog({ recordId, collection, names, canEdit, onClose }: 
                             {visible.map((f) => (
                                 <div key={f.key} className={f.type === "longtext" || f.type === "record" || f.type === "multiselect" ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
                                     {f.type !== "boolean" && <Label htmlFor={`rf-${f.key}`}>{f.label}{f.required ? " *" : ""}</Label>}
-                                    {canEdit
+                                    {canEdit && fieldEditable(f)
                                         ? <FieldInput id={`rf-${f.key}`} field={f} value={draft[f.key] ?? null} names={names} disabled={busy || detail?.record.archived}
                                             onChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))} />
                                         : <div className="text-sm"><FieldValue field={f} value={draft[f.key]} names={names} /></div>}
@@ -164,6 +170,11 @@ export function RecordDialog({ recordId, collection, names, canEdit, onClose }: 
                                 </div>
                             ))}
                         </div>
+                        {lockedAt && (
+                            <p className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                                <IconLock className="size-4" aria-hidden />{canAdmin ? t("lockedAdminHint", { stage: lockedAt.label }) : t("lockedHint", { stage: lockedAt.label })}
+                            </p>
+                        )}
                         {pendingStage && (
                             <p className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
                                 <IconLock className="size-4" aria-hidden />{t("gatedHint", { stage: pendingStage.label })}
@@ -212,7 +223,7 @@ export function RecordDialog({ recordId, collection, names, canEdit, onClose }: 
                         {!isNew && detail && (
                             <Button type="button" variant="ghost" size="sm" onClick={copyReference} title={t("copyHint")}><IconCopy />{t("copyReference")}</Button>
                         )}
-                        {!isNew && detail && canEdit && (
+                        {!isNew && detail && canEdit && (!lockedAt || detail.record.archived) && (
                             detail.record.archived
                                 ? <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setArchived(false)}><IconArchiveOff />{t("restore")}</Button>
                                 : <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setArchived(true)}><IconArchive />{t("archive")}</Button>

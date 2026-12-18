@@ -1,0 +1,94 @@
+{
+    "key": "delivery",
+    "version": 1,
+    "name": "Client delivery",
+    "description": "What you sold, and what you owe the client: engagements (retainers and projects) linked to the won deal and the Emperor project, and the deliverables in each, through internal review, client sign-off and acceptance.",
+    "requires": ["crm"],
+    "collections": [
+        {
+            "key": "engagement",
+            "name": "Engagement",
+            "pluralName": "Engagements",
+            "icon": "briefcase",
+            "description": "One piece of client work we sold: a retainer, a fixed-scope project or hourly work. Created when a deal is won; the tasks live in its Emperor project.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Client and what it is, e.g. \"Acme — website retainer\"" },
+                { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+                { "key": "deal", "label": "Deal", "type": "record", "target": "deal", "description": "The won deal this engagement delivers" },
+                { "key": "project", "label": "Project", "type": "project", "description": "The Emperor project where the tasks for this engagement live" },
+                { "key": "kind", "label": "Kind", "type": "select", "options": ["Retainer", "Fixed scope", "Hourly"] },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "proposed", "label": "Proposed", "color": "slate" },
+                    { "value": "active", "label": "Active", "color": "blue" },
+                    { "value": "paused", "label": "Paused", "color": "amber" },
+                    { "value": "completed", "label": "Completed", "color": "green", "terminal": true },
+                    { "value": "cancelled", "label": "Cancelled", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "owner_lead", "label": "Account lead", "type": "person", "description": "The person who answers to the client for this engagement" },
+                { "key": "value", "label": "Value", "type": "currency", "currency": "EUR", "description": "Contract value, or the monthly fee for a retainer" },
+                { "key": "start_date", "label": "Start", "type": "date" },
+                { "key": "end_date", "label": "End", "type": "date", "description": "Planned end; empty for an open-ended retainer" },
+                { "key": "renewal_date", "label": "Renewal", "type": "date", "description": "When a retainer renews or must be renegotiated" },
+                { "key": "hours_included", "label": "Hours included", "type": "number", "description": "Hours per month included in a retainer" },
+                { "key": "health", "label": "Health", "type": "select", "options": [
+                    { "value": "on_track", "label": "On track", "color": "green" },
+                    { "value": "at_risk", "label": "At risk", "color": "amber" },
+                    { "value": "off_track", "label": "Off track", "color": "red" }
+                ], "description": "Updated every Monday from the state of the deliverables and tasks" },
+                { "key": "health_note", "label": "Health note", "type": "longtext", "description": "One or two lines: why it has this health, and what happens next" },
+                { "key": "scope", "label": "Scope", "type": "longtext", "description": "What is in and what is out, as agreed with the client" }
+            ]
+        },
+        {
+            "key": "deliverable",
+            "name": "Deliverable",
+            "pluralName": "Deliverables",
+            "icon": "package",
+            "description": "One thing we hand to the client inside an engagement (a design, a report, a release), from planning to the client's acceptance.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true },
+                { "key": "engagement", "label": "Engagement", "type": "record", "target": "engagement", "required": true },
+                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The engagement's customer, so people who see only that client see this" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "planned", "label": "Planned", "color": "slate" },
+                    { "value": "in_progress", "label": "In progress", "color": "blue" },
+                    { "value": "internal_review", "label": "Internal review", "color": "violet" },
+                    { "value": "sent", "label": "Sent to client", "color": "amber", "requiresApproval": true },
+                    { "value": "changes_requested", "label": "Changes requested", "color": "cyan" },
+                    { "value": "accepted", "label": "Accepted", "color": "green", "terminal": true, "locked": true },
+                    { "value": "dropped", "label": "Dropped", "color": "red", "terminal": true }
+                ] },
+                { "key": "assignee", "label": "Assignee", "type": "person", "description": "Who is doing it, person or agent" },
+                { "key": "due_date", "label": "Due", "type": "date", "description": "When the client expects it" },
+                { "key": "file", "label": "File", "type": "url", "description": "The delivered file in Storage (emperor://artifact/<id>) or a link to it" },
+                { "key": "client_feedback", "label": "Client feedback", "type": "longtext", "description": "What the client asked to change, in their words" },
+                { "key": "accepted_date", "label": "Accepted on", "type": "date" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Delivery",
+            "description": "Live from Engagements and Deliverables: what is due, what waits on the client, and which engagements need attention.",
+            "panels": [
+                { "id": "due", "type": "table", "title": "Due in the next 7 days or late", "w": 12, "h": 4, "data": { "source": { "collection": "deliverable", "where": [{ "field": "status", "op": "in", "value": ["planned", "in_progress", "internal_review", "changes_requested"] }, { "field": "due_date", "op": "lte", "value": "$today+7" }], "fields": ["name", "engagement", "status", "assignee", "due_date"], "sort": [{ "field": "due_date" }] } } },
+                { "id": "waiting", "type": "table", "title": "Waiting on the client", "w": 6, "h": 3, "data": { "source": { "collection": "deliverable", "where": [{ "field": "status", "op": "in", "value": ["sent"] }], "fields": ["name", "engagement", "due_date"], "sort": [{ "field": "due_date" }] } } },
+                { "id": "health", "type": "table", "title": "Active engagements by health", "w": 6, "h": 3, "data": { "source": { "collection": "engagement", "where": [{ "field": "status", "op": "in", "value": ["active", "paused"] }], "groupBy": "health", "measures": [{ "op": "count" }, { "op": "sum", "field": "value" }] } } },
+                { "id": "attention", "type": "table", "title": "Engagements at risk or off track", "w": 12, "h": 3, "data": { "source": { "collection": "engagement", "where": [{ "field": "status", "op": "in", "value": ["active", "paused"] }, { "field": "health", "op": "in", "value": ["at_risk", "off_track"] }], "fields": ["name", "customer", "health", "health_note", "owner_lead"] } } },
+                { "id": "renewals", "type": "table", "title": "Renewals in the next 60 days", "w": 12, "h": 3, "data": { "source": { "collection": "engagement", "where": [{ "field": "status", "op": "in", "value": ["active", "paused"] }, { "field": "renewal_date", "op": "gte", "value": "$today" }, { "field": "renewal_date", "op": "lte", "value": "$today+60" }], "fields": ["name", "customer", "value", "renewal_date", "owner_lead"], "sort": [{ "field": "renewal_date" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we deliver",
+            "folder": "Delivery",
+            "inject": "index",
+            "content": "# How we deliver\n\nClient work is tracked in two collections from the Client delivery pack: **Engagements** (what we sold: retainer, fixed scope or hourly) and **Deliverables** (what we hand over). The current state lives there; this note is how we work.\n\n## When a deal is won\n- Propose an engagement: name, customer, the deal, kind, value, dates, scope from the proposal. Leave it Proposed and tell the account lead; a person moves it to Active.\n- Link the engagement to its Emperor project (create one if needed) so tasks stay with it.\n- Break the scope into deliverables, each with a due date, and link the tasks that produce it.\n\n## Every Monday\n- For each active engagement, set Health (On track, At risk, Off track) and a one- or two-line Health note from the deliverables and their tasks. At risk means a deliverable will be late or scope is growing; tell the account lead.\n- Look at renewals in the next 60 days and remind the account lead.\n\n## Deliverables\n- Move to Internal review when the work is ready; a teammate reviews it.\n- Sent to client needs a person's approval: prepare the file (in Storage, linked in File) and the message, and let a person send it. Never send anything to a client yourself.\n- Put the client's requested changes in Client feedback, in their words, and move it to Changes requested.\n- When the client accepts, move it to Accepted and set the date. Accepted locks it: it is the record of what the client signed off. A change after that is a new deliverable.\n- Scope creep: a change request that is not in Scope is flagged to the account lead, not done.\n\nEdit this note to match how your company delivers."
+        }
+    ]
+}

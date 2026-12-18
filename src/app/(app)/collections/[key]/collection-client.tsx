@@ -122,7 +122,7 @@ export function CollectionView({ collection, records, total, names, canEdit, can
             )}
             {total > records.length && <p className="text-xs text-muted-foreground">{t("showing", { shown: records.length, total })}</p>}
 
-            <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} onClose={() => set({ record: null })} />
+            <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} canAdmin={canAdmin} onClose={() => set({ record: null })} />
             {canAdmin && editing && (
                 <CollectionEditor open={editing} onOpenChange={setEditing} collection={collection} collectionKeys={collectionKeys} />
             )}
