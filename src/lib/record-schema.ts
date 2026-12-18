@@ -369,9 +369,12 @@ export function parseFieldValue(field: FieldDef, raw: unknown): Result<unknown> 
         }
         case "url": {
             const s = typeof raw === "string" ? raw.trim() : "";
+            // A Storage file (an invoice PDF, a signed contract): opens in Quick Look.
+            const file = /^emperor:\/\/artifact\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(s);
+            if (file) return ok(`emperor://artifact/${file[1].toLowerCase()}`);
             try {
                 const u = new URL(/^[a-z]+:\/\//i.test(s) ? s : `https://${s}`);
-                if (u.protocol !== "https:" && u.protocol !== "http:") return bad("must be an http(s) link");
+                if (u.protocol !== "https:" && u.protocol !== "http:") return bad("must be an http(s) link or a Storage file link (emperor://artifact/<id>)");
                 return ok(u.toString());
             } catch {
                 return bad("must be a link");

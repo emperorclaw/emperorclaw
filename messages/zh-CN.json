@@ -6239,7 +6239,8 @@
       "installed": "模板包已安装",
       "upToDate": "已安装",
       "adminOnly": "仅所有者和管理员可以安装模板包",
-      "failed": "无法安装模板包"
+      "failed": "无法安装模板包",
+      "alsoInstalls": "同时安装：{list}"
     },
     "page": {
       "eyebrow": "数据集",
@@ -6318,7 +6319,8 @@
         "stagePending": "申请审批以移动阶段",
         "approvalOutcome": "审批结果"
       },
-      "system": "Emperor"
+      "system": "Emperor",
+      "file": "打开文件"
     },
     "editor": {
       "newTitle": "新建数据集",

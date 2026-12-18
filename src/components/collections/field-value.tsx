@@ -1,6 +1,8 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { IconFile } from "@tabler/icons-react";
+import { fileIdFromHref, quickLookAttrs } from "@/lib/file-preview";
 import type { FieldDef, FieldOption, PersonValue } from "@/lib/record-schema";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +61,7 @@ function formatMoney(locale: string, c: { amount: number; currency: string }): s
 /** A value as people read it, in a table cell or a card. */
 export function FieldValue({ field, value, names }: { field: FieldDef; value: unknown; names: RefNames }) {
     const locale = useLocale();
+    const t = useTranslations("collections.record");
     if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) {
         return <span className="text-muted-foreground">—</span>;
     }
@@ -86,8 +89,13 @@ export function FieldValue({ field, value, names }: { field: FieldDef; value: un
             return <span className="tabular-nums">{new Date(`${value as string}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" })}</span>;
         case "datetime":
             return <span className="tabular-nums">{new Date(value as string).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}</span>;
-        case "url":
+        case "url": {
+            const fileId = fileIdFromHref(value as string);
+            if (fileId) {
+                return <a href={`/artifacts?artifact=${fileId}`} {...quickLookAttrs({ id: fileId })} className="inline-flex items-center gap-1 truncate text-cyan-300 hover:underline"><IconFile className="size-3.5 shrink-0" />{t("file")}</a>;
+            }
             return <a href={value as string} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-cyan-300 hover:underline">{(value as string).replace(/^https?:\/\/(www\.)?/, "")}</a>;
+        }
         case "email":
             return <a href={`mailto:${value as string}`} className="truncate text-cyan-300 hover:underline">{value as string}</a>;
         case "person": {

@@ -275,3 +275,47 @@ maybe("a rejected or expired stage approval shows on the record's history and ne
     assert.ok(notes.some((n: string) => n.startsWith("Expired: move to won")), notes.join(" | "));
     assert.equal(story.record.stage, "negotiation");
 });
+
+maybe("the invoice pack installs CRM first, then tracks an invoice from draft to paid; void needs approval", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Invoice Co", createdByUserId: creator.id }).returning();
+    const work = await seedTwoTenantsOfWork(company.id);
+    const owner = await seedHuman(company.id, "owner");
+    const finance = await seedAgent(company.id, { name: "Ines" });
+    const { applyPack, listPacks } = await import("@/lib/packs");
+    const installed = await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices");
+    assert.deepEqual(installed.requiredInstalled, ["crm"]);
+    assert.deepEqual(installed.viewsCreated, ["Receivables"]);
+    const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
+    assert.deepEqual(status, { crm: 1, invoices: 1 });
+    assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
+
+    const mcp = await mcpClientFor(company.id, finance.id);
+    const deal = parse(await mcp.tool("create_record", { collection: "deal", data: { name: "Acme retainer", customer: work.customerIn.id, stage: "negotiation" } })).record;
+    const fileId = randomUUID();
+    const created = await mcp.tool("create_record", { collection: "invoice", data: {
+        number: "2026-0042", customer: work.customerIn.id, deal: deal.id, amount: 1210, status: "draft",
+        issue_date: "2020-01-01", due_date: "2020-01-31", provider: "InvoiceAI", pdf: `emperor://artifact/${fileId}`,
+    } });
+    assert.equal(created.isError, false, created.text);
+    const invoice = parse(created).record;
+    assert.equal(invoice.title, "2026-0042");
+    assert.equal(invoice.data.pdf, `emperor://artifact/${fileId}`);
+
+    parse(await mcp.tool("update_record", { recordId: invoice.id, data: { status: "sent" }, note: "Emailed to Acme" }));
+    const late = parse(await mcp.tool("list_records", { collection: "invoice", where: [{ field: "status", op: "eq", value: "sent" }, { field: "due_date", op: "lt", value: "$today" }] }));
+    assert.deepEqual(late.records.map((r: { id: string }) => r.id), [invoice.id]);
+    parse(await mcp.tool("update_record", { recordId: invoice.id, data: { status: "overdue" } }));
+
+    const voided = parse(await mcp.tool("update_record", { recordId: invoice.id, data: { status: "void" } }));
+    assert.equal(voided.stage.status, "approval_pending");
+    assert.equal(voided.record.stage, "overdue");
+
+    const paid = parse(await mcp.tool("update_record", { recordId: invoice.id, data: { status: "paid", paid_date: "2020-02-10" }, note: "Bank transfer received" }));
+    assert.equal(paid.record.stage, "paid");
+    const owed = parse(await mcp.tool("summarize_records", { collection: "invoice", groupBy: "status", measures: [{ op: "sum", field: "amount" }] }));
+    assert.deepEqual(owed.rows.map((r: { group: string; values: { sum_amount: number } }) => [r.group, r.values.sum_amount]), [["paid", 1210]]);
+});

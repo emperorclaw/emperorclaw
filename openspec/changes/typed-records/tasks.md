@@ -78,5 +78,5 @@ Built on branch `feat/typed-records`: phases 1–5 except the items below.
 
 ## Follow-up (separate change)
 
-- Invoice tracking pack on top of a provider skill (design §12.2).
+- ~~Invoice tracking pack on top of a provider skill (design §12.2).~~ Shipped in 0.43.3.
 - Metric panels with `source.summarize`.

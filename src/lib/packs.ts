@@ -15,18 +15,21 @@ import { defineCollection, type RecordCaller } from "@/lib/records";
 import { createView, memberViewCaller } from "@/lib/views";
 import { createScopedResource } from "@/lib/resources";
 import crm from "@/content/packs/crm.json";
+import invoices from "@/content/packs/invoices.json";
 
 export type PackManifest = {
     key: string;
     version: number;
     name: string;
     description: string;
+    /** Packs installed first, because a collection here points into them. */
+    requires?: string[];
     collections: Record<string, unknown>[];
     views?: { title: string; description?: string; panels: unknown[] }[];
     knowledgeNotes?: { name: string; folder?: string; inject?: string; content: string }[];
 };
 
-export const PACKS: readonly PackManifest[] = [crm as PackManifest];
+export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest];
 
 export function packByKey(key: string): PackManifest | null {
     return PACKS.find((p) => p.key === key) ?? null;
@@ -48,14 +51,25 @@ export async function listPacks(companyId: string): Promise<PackStatus[]> {
     });
 }
 
-export type PackInstallResult = { pack: string; version: number; collections: { key: string; created: boolean; changed: boolean }[]; viewsCreated: string[]; notesCreated: string[] };
+export type PackInstallResult = { pack: string; version: number; requiredInstalled: string[]; collections: { key: string; created: boolean; changed: boolean }[]; viewsCreated: string[]; notesCreated: string[] };
 
 /** Install or upgrade a pack for a person (owners/admins; the route checks the role). */
 export async function applyPack(companyId: string, person: { userId: string; role: Parameters<typeof memberViewCaller>[0]["role"] }, key: string): Promise<PackInstallResult> {
+    return applyPackInner(companyId, person, key, new Set());
+}
+
+async function applyPackInner(companyId: string, person: { userId: string; role: Parameters<typeof memberViewCaller>[0]["role"] }, key: string, seen: Set<string>): Promise<PackInstallResult> {
     const pack = packByKey(key);
     if (!pack) throw new Error(`Unknown pack ${key}`);
+    if (seen.has(key)) throw new Error(`Pack ${key} requires itself`);
+    seen.add(key);
     const caller: RecordCaller = { kind: "member", userId: person.userId, scope: null, role: person.role };
-    const result: PackInstallResult = { pack: pack.key, version: pack.version, collections: [], viewsCreated: [], notesCreated: [] };
+    const result: PackInstallResult = { pack: pack.key, version: pack.version, requiredInstalled: [], collections: [], viewsCreated: [], notesCreated: [] };
+    // A required pack is installed (or brought up to date) first; installing it again changes nothing.
+    for (const required of pack.requires ?? []) {
+        const inner = await applyPackInner(companyId, person, required, seen);
+        if (inner.collections.some((c) => c.created)) result.requiredInstalled.push(required);
+    }
     // In manifest order: a collection is defined before any that points to it.
     for (const c of pack.collections) {
         const r = await defineCollection(companyId, caller, c, { pack: { key: pack.key, version: pack.version } });

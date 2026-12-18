@@ -6239,7 +6239,8 @@
       "installed": "Pack installed",
       "upToDate": "Installed",
       "adminOnly": "Owners and admins install packs",
-      "failed": "Could not install the pack"
+      "failed": "Could not install the pack",
+      "alsoInstalls": "Also installs: {list}"
     },
     "page": {
       "eyebrow": "Collection",
@@ -6318,7 +6319,8 @@
         "stagePending": "asked for approval to move it",
         "approvalOutcome": "approval update"
       },
-      "system": "Emperor"
+      "system": "Emperor",
+      "file": "Open file"
     },
     "editor": {
       "newTitle": "New collection",

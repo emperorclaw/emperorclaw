@@ -177,3 +177,17 @@ test("schema and value comparisons ignore jsonb key order", () => {
     assert.equal(sameJson({ type: "agent", id: "x" }, { id: "x", type: "agent" }), true);
     assert.equal(sameJson({ a: [1, 2] }, { a: [2, 1] }), false);
 });
+
+test("url fields take web links and Storage file links, nothing else", () => {
+    const c = parseCollectionInput({ name: "Doc", fields: [{ key: "name", label: "Name", type: "text" }, { key: "link", label: "Link", type: "url" }] });
+    assert.ok(c.ok);
+    if (!c.ok) return;
+    const id = "3F2B8C1E-5D4A-4B7E-9C1F-2A3B4C5D6E7F";
+    const check = (link: string) => validateRecordData(c.value.fields, { name: "a", link }, { mode: "create" });
+    const file = check(`emperor://artifact/${id}`);
+    assert.ok(file.ok);
+    assert.equal(file.ok && file.data.link, `emperor://artifact/${id.toLowerCase()}`);
+    assert.equal(check("https://pay.example.com/i/1").ok, true);
+    assert.equal(check("javascript:alert(1)").ok, false);
+    assert.equal(check("emperor://task/x").ok, false);
+});

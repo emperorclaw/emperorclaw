@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 
 type CollectionCard = { key: string; name: string; pluralName: string; description: string; recordCount: number; packKey: string | null };
-type PackCard = { key: string; name: string; description: string; version: number; installedVersion: number | null; collectionNames: string[] };
+type PackCard = { key: string; name: string; description: string; version: number; installedVersion: number | null; collectionNames: string[]; alsoInstalls?: string[] };
 
 export function CollectionsHome({ collections, packs, isAdmin }: { collections: CollectionCard[]; packs: PackCard[]; isAdmin: boolean }) {
     const t = useTranslations("collections.list");
@@ -92,6 +92,7 @@ export function PacksGallery({ packs, isAdmin }: { packs: PackCard[]; isAdmin: b
                             <span className="flex items-center gap-2 font-medium"><IconPackage className="size-4" aria-hidden />{p.name}</span>
                             <span className="text-sm text-muted-foreground">{p.description}</span>
                             <span className="text-xs text-muted-foreground">{t("includes", { list: p.collectionNames.join(", ") })}</span>
+                            {!upToDate && p.alsoInstalls?.length ? <span className="text-xs text-muted-foreground">{t("alsoInstalls", { list: p.alsoInstalls.join(", ") })}</span> : null}
                             <div className="mt-auto pt-1">
                                 {upToDate ? (
                                     <span className="text-xs text-emerald-300">{t("upToDate")}</span>

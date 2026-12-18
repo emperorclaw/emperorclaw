@@ -36,3 +36,45 @@ test("CRM pack view panels are valid live tables", () => {
         }
     }
 });
+
+test("every pack is valid, its record fields point at itself or a pack it requires, and its live tables read its collections", async () => {
+    const { PACKS, packByKey } = await import("../../src/lib/packs");
+    for (const pack of PACKS) {
+        const reachable = new Set<string>();
+        for (const req of pack.requires ?? []) {
+            const dep = packByKey(req);
+            assert.ok(dep, `${pack.key} requires unknown pack ${req}`);
+            for (const c of dep!.collections) reachable.add(String(c.key));
+        }
+        for (const raw of pack.collections) {
+            const parsed = parseCollectionInput(raw);
+            assert.ok(parsed.ok, `${pack.key}: ${parsed.ok ? "" : parsed.error}`);
+            if (!parsed.ok) continue;
+            for (const f of parsed.value.fields) {
+                if (f.type === "record") assert.ok(reachable.has(f.target!) || f.target === parsed.value.key, `${pack.key}.${parsed.value.key}.${f.key} → ${f.target}`);
+            }
+            reachable.add(parsed.value.key);
+        }
+        for (const view of pack.views ?? []) {
+            const parsed = parseViewPanels(view.panels);
+            assert.ok(parsed.ok, `${pack.key} ${view.title}: ${parsed.ok ? "" : parsed.error}`);
+            if (!parsed.ok) continue;
+            for (const panel of parsed.value.spec.panels) {
+                const data = parsed.value.data[panel.id] as { source?: { collection: string } };
+                assert.ok(data?.source && reachable.has(data.source.collection), `${view.title}/${panel.id}`);
+            }
+        }
+    }
+});
+
+test("invoice pack: the provider's number is the title, Void needs approval, Paid is final", async () => {
+    const invoices = (await import("../../src/content/packs/invoices.json")).default;
+    const parsed = parseCollectionInput(invoices.collections[0]);
+    assert.ok(parsed.ok);
+    if (!parsed.ok) return;
+    assert.equal(parsed.value.titleField, "number");
+    assert.equal(parsed.value.stageField, "status");
+    const status = parsed.value.fields.find((f) => f.key === "status")!.options!;
+    assert.equal(status.find((o) => o.value === "void")?.requiresApproval, true);
+    assert.equal(status.find((o) => o.value === "paid")?.terminal, true);
+});

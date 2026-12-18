@@ -1,0 +1,55 @@
+{
+  "key": "invoices",
+  "version": 1,
+  "name": "Invoice tracking",
+  "description": "Track the invoices your provider issues (InvoiceAI, Stripe, your accountant): what is sent, paid and overdue, linked to customers and deals. Emperor tracks; it never issues invoice numbers.",
+  "requires": ["crm"],
+  "collections": [
+    {
+      "key": "invoice",
+      "name": "Invoice",
+      "pluralName": "Invoices",
+      "icon": "receipt",
+      "description": "One invoice issued by the invoicing provider. The number and the legal document come from the provider; this tracks its state.",
+      "titleField": "number",
+      "fields": [
+        { "key": "number", "label": "Number", "type": "text", "required": true, "description": "The provider's invoice number, exactly as issued. Never invent one." },
+        { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+        { "key": "deal", "label": "Deal", "type": "record", "target": "deal", "description": "The won deal this invoice bills, if any" },
+        { "key": "status", "label": "Status", "type": "stage", "options": [
+          { "value": "draft", "label": "Draft", "color": "slate" },
+          { "value": "sent", "label": "Sent", "color": "blue" },
+          { "value": "overdue", "label": "Overdue", "color": "amber" },
+          { "value": "paid", "label": "Paid", "color": "green", "terminal": true },
+          { "value": "void", "label": "Void", "color": "red", "terminal": true, "requiresApproval": true }
+        ] },
+        { "key": "amount", "label": "Amount", "type": "currency", "currency": "EUR", "required": true, "description": "Total including tax, as on the invoice" },
+        { "key": "issue_date", "label": "Issue date", "type": "date" },
+        { "key": "due_date", "label": "Due date", "type": "date" },
+        { "key": "paid_date", "label": "Paid date", "type": "date" },
+        { "key": "provider", "label": "Provider", "type": "select", "options": ["InvoiceAI", "Stripe", "Holded", "Accountant", "Other"] },
+        { "key": "pdf", "label": "PDF", "type": "url", "description": "The invoice PDF: a Storage file (emperor://artifact/<id>) or the provider's link" },
+        { "key": "reminders", "label": "Reminders sent", "type": "number" }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "title": "Receivables",
+      "description": "Live from the Invoices collection: what is owed, what is late, and what came in.",
+      "panels": [
+        { "id": "by-status", "type": "table", "title": "Invoices by status", "w": 6, "h": 3, "data": { "source": { "collection": "invoice", "groupBy": "status", "measures": [{ "op": "count" }, { "op": "sum", "field": "amount" }] } } },
+        { "id": "late", "type": "table", "title": "Past due", "w": 6, "h": 3, "data": { "source": { "collection": "invoice", "where": [{ "field": "status", "op": "in", "value": ["sent", "overdue"] }, { "field": "due_date", "op": "lt", "value": "$today" }], "fields": ["number", "customer", "amount", "due_date", "reminders"], "sort": [{ "field": "due_date" }] } } },
+        { "id": "open", "type": "table", "title": "Open invoices by due date", "w": 12, "h": 4, "data": { "source": { "collection": "invoice", "where": [{ "field": "status", "op": "in", "value": ["draft", "sent", "overdue"] }], "fields": ["number", "customer", "status", "amount", "due_date", "pdf"], "sort": [{ "field": "due_date" }], "limit": 50 } } }
+      ]
+    }
+  ],
+  "knowledgeNotes": [
+    {
+      "name": "How we invoice",
+      "folder": "Finance",
+      "inject": "index",
+      "content": "# How we invoice\n\nInvoices are issued by our invoicing provider; the Invoices collection (Invoice tracking pack) tracks them. Emperor never issues invoice numbers.\n\n## Rules\n- Issue the invoice in the provider first (for example with the InvoiceAI skill). Then create the invoice record with the provider's number, customer, deal, amount, issue and due dates, and the PDF uploaded to Storage under Clients/<customer>/Invoices.\n- When it is sent to the customer, move it to Sent.\n- Every working day: list Sent invoices whose due date has passed (list_records with due_date lt $today), move them to Overdue, and tell the owner in chat. Send the customer a reminder only if a person asked you to; add 1 to Reminders sent and note it on the record.\n- When the money arrives, move it to Paid and set the paid date.\n- Void needs a person's approval. Fix the invoice in the provider, never by editing the number here.\n\nEdit this note to match how your company invoices."
+    }
+  ]
+}

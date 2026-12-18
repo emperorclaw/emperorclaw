@@ -11,6 +11,21 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.3] — 2026-12-18
+
+### Added
+
+- **Invoice tracking pack.** Invoices issued by your provider (InvoiceAI,
+  Stripe, your accountant) tracked as records: number, customer, deal, amount,
+  issue, due and paid dates, provider and PDF, moving Draft → Sent → Overdue →
+  Paid. Void needs a person's approval. A live **Receivables** view (by
+  status, past due, open by due date) and a "How we invoice" note come with
+  it, and the `emperor-invoices` skill (`clawhub/packs/invoices/SKILL.md`)
+  teaches agents the daily overdue check. Emperor never issues invoice
+  numbers. Installing it installs the CRM pack first.
+- A link field can hold a Storage file (`emperor://artifact/<id>`), shown as
+  "Open file" and opened in Quick Look.
+
 ## [0.43.2] — 2026-12-18
 
 ### Changed

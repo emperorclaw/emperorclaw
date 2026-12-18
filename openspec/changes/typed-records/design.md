@@ -289,9 +289,9 @@ Accounts **are the existing customers** (they already carry scoping and membersh
 - Log meaningful touches as `update_record { note }`, not knowledge notes.
 - Weekly: create a recurring task "Pipeline review" that posts the summarize-by-stage result to the team channel.
 
-### 12.2 Invoice tracking pack (follow-up)
+### 12.2 Invoice tracking pack (shipped in 0.43.3)
 
-`invoice` collection: number (from provider), customer, deal (record), amount, status (draft/sent/paid/overdue/void), issue_date, due_date, pdf (artifact link). The legal invoice is created by the provider skill (e.g. InvoiceAI); Emperor tracks state and nudges on overdue via an event/cron pipeline. Emperor never issues invoice numbers.
+`invoice` collection: number (from provider), customer, deal (record), amount, status (draft/sent/paid/overdue/void), issue_date, due_date, pdf (artifact link). The legal invoice is created by the provider skill (e.g. InvoiceAI); Emperor tracks state and nudges on overdue via an event/cron pipeline. Emperor never issues invoice numbers. As shipped: `requires: ["crm"]` (applyPack installs required packs first), status is the stage field with Void gated and Paid terminal, the PDF is a link field holding `emperor://artifact/<id>`, and the overdue nudge is the agent's daily routine in the `emperor-invoices` skill rather than a pack-created automation (an automation needs an owning agent the pack cannot choose).
 
 ## 13. Files
 
