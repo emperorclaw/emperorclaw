@@ -11,6 +11,13 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.5] — 2026-12-18
+
+### Fixed
+
+- Rebuilt the bundled iPhone chat stylesheet; 0.43.4's release check
+  stopped on it, so 0.43.4 was never published. Same changes as 0.43.4.
+
 ## [0.43.4] — 2026-12-18
 
 ### Fixed
