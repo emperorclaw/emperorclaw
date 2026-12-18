@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.11] — 2026-12-18
+
 ### Added
 
 - **Hiring pack.** Open roles with a scorecard and candidates screened
