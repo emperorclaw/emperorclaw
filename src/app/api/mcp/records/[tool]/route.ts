@@ -8,7 +8,7 @@ import { callMcpToolInProcess } from "@/lib/mcp-server/call-tool";
 const RECORD_TOOLS = new Set([
     "list_collections", "get_collection", "define_collection",
     "list_records", "get_record", "summarize_records",
-    "create_record", "update_record", "archive_record",
+    "create_record", "update_record", "archive_record", "prepare_invoice", "draft_invoice",
 ]);
 
 /**

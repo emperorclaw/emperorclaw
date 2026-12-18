@@ -62,6 +62,7 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "create_record", label: "Create records" },
     { key: "update_record", label: "Edit records" },
     { key: "archive_record", label: "Archive records" },
+    { key: "draft_invoice", label: "Draft invoices from billable work" },
 ].map((entry) => ({ ...entry, group: "emperor" as const, defaultMode: "allowed" as const }));
 
 /**

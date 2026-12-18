@@ -2540,7 +2540,8 @@
         "update_record": "编辑记录",
         "archive_record": "归档记录",
         "define_collection": "创建和修改数据集",
-        "record_gated_stage": "将记录移入需要审批的阶段"
+        "record_gated_stage": "将记录移入需要审批的阶段",
+        "draft_invoice": "根据可计费工作起草发票"
       },
       "thisAgent": "此智能体",
       "loadFailed": "无法加载权限",
@@ -6293,7 +6294,8 @@
       "noStage": "无阶段",
       "needsApproval": "智能体移入此阶段需要审批",
       "boardLimit": "看板显示最近更新的 {count} 条",
-      "back": "集合"
+      "back": "集合",
+      "billClient": "为客户开票"
     },
     "record": {
       "newTitle": "新建{name}",
@@ -6449,6 +6451,33 @@
       "saving": "正在保存…",
       "saved": "访问权限已保存",
       "failed": "无法更改此集合的可见范围"
+    },
+    "billing": {
+      "title": "为客户开票",
+      "description": "Emperor 已知该客户应付且尚未开票的全部内容：已验收的交付物、已批准的可计费工时以及需转嫁的费用。取消勾选暂不开票的项目，然后创建草稿。",
+      "customer": "客户",
+      "chooseCustomer": "选择客户…",
+      "searchCustomers": "搜索客户…",
+      "loading": "正在汇总可计费工作…",
+      "loadFailed": "无法加载可计费内容",
+      "nothing": "{name} 目前没有可开票的内容",
+      "nothingHint": "当带价格的交付物被验收、可计费工时被批准或可转嫁费用被批准后，项目会显示在这里。",
+      "kind": {
+        "deliverable": "交付物",
+        "hours": "工时",
+        "expense": "费用"
+      },
+      "notInstalled": "安装 {list} 后也可为这些开票。",
+      "dueDays": "付款期限（天）",
+      "note": "发票备注",
+      "notePlaceholder": "采购单号、期间…",
+      "total": "{count, plural, other {# 项}} · {total}",
+      "nextStep": "由人工批准草稿，然后智能体在你的开票工具中开具。",
+      "cancel": "取消",
+      "create": "创建发票草稿",
+      "creating": "正在创建…",
+      "created": "发票草稿已创建。批准后即可开具。",
+      "failed": "无法创建草稿"
     }
   },
   "quickLook": {

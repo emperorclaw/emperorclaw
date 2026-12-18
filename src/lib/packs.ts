@@ -99,7 +99,7 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
     for (const c of pack.collections) {
         // Reinstalling after an uninstall brings the archived collection back, records and all.
         if (await restoreArchivedCollection(companyId, caller, pack.key, String(c.key))) result.restored.push(String(c.key));
-        const r = await defineCollection(companyId, caller, c, { pack: { key: pack.key, version: pack.version } });
+        const r = await defineCollection(companyId, caller, await keepLocalChanges(companyId, c), { pack: { key: pack.key, version: pack.version } });
         result.collections.push({ key: r.collection.key, created: r.created, changed: r.changed });
     }
     for (const v of pack.views ?? []) {
@@ -138,6 +138,28 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
         result.notesCreated.push(n.name);
     }
     return result;
+}
+
+/**
+ * An upgrade brings the pack's fields up to date without taking anything away
+ * from the company: fields it added stay where they are, and options it uses
+ * that the new manifest dropped (a renamed provider, say) are kept.
+ */
+async function keepLocalChanges(companyId: string, manifest: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const [row] = await db.select({ fieldsJson: collections.fieldsJson }).from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.key, String(manifest.key)), isNull(collections.archivedAt))).limit(1);
+    if (!row) return manifest;
+    const existing = (row.fieldsJson ?? []) as { key: string; hidden?: boolean; options?: { value: string; label: string }[] }[];
+    const fields = ((manifest.fields ?? []) as Record<string, unknown>[]).map((f) => {
+        const before = existing.find((e) => e.key === f.key);
+        if (!before?.options?.length || !Array.isArray(f.options)) return f;
+        const values = new Set((f.options as unknown[]).map((o) => (typeof o === "string" ? o : String((o as { value?: string; label?: string }).value ?? (o as { label?: string }).label))));
+        const kept = before.options.filter((o) => !values.has(o.value) && !values.has(o.label));
+        return kept.length ? { ...f, options: [...(f.options as unknown[]), ...kept] } : f;
+    });
+    const keys = new Set(fields.map((f) => String(f.key)));
+    const local = existing.filter((e) => !keys.has(e.key) && !e.hidden);
+    return { ...manifest, fields: [...fields, ...local] };
 }
 
 async function restoreArchivedCollection(companyId: string, caller: RecordCaller, packKey: string, key: string): Promise<boolean> {

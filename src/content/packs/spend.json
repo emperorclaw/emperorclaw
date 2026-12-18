@@ -1,6 +1,6 @@
 {
     "key": "spend",
-    "version": 1,
+    "version": 2,
     "name": "Spend",
     "description": "Expenses with their receipts, and purchases people ask to make before buying. Send a photo of a receipt and the agent fills in the expense; a person approves; at month end the accountant gets one clean list with every receipt. Rebillable costs are flagged so they reach the client's invoice.",
     "area": "finance",
@@ -35,7 +35,7 @@
                     { "value": "booked", "label": "Booked", "color": "gray", "terminal": true, "locked": true }
                 ] },
                 { "key": "reject_reason", "label": "Why rejected", "type": "text" },
-                { "key": "notes", "label": "Notes", "type": "longtext", "description": "Business purpose and who was there, for meals and gifts" }
+                { "key": "notes", "label": "Notes", "type": "longtext", "description": "Business purpose and who was there, for meals and gifts" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
             ]
         },
         {

@@ -51,6 +51,8 @@ provides_tools:
   - emperor_create_record
   - emperor_update_record
   - emperor_archive_record
+  - emperor_prepare_invoice
+  - emperor_draft_invoice
   - emperor_list_views
   - emperor_get_view
   - emperor_create_view

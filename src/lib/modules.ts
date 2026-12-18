@@ -44,7 +44,7 @@ export const MODULES: readonly ModuleDefinition[] = [
 export const MODULE_TOOLS: Partial<Record<ModuleKey, readonly string[]>> = {
     views: ["list_views", "get_view", "create_view", "update_view", "update_panel", "archive_view"],
     automations: ["list_automations", "run_automation"],
-    collections: ["list_collections", "get_collection", "define_collection", "list_records", "get_record", "summarize_records", "create_record", "update_record", "archive_record"],
+    collections: ["list_collections", "get_collection", "define_collection", "list_records", "get_record", "summarize_records", "create_record", "update_record", "archive_record", "prepare_invoice", "draft_invoice"],
 };
 
 export const ALL_MODULES_ON: ModuleState = Object.fromEntries(MODULE_KEYS.map((key) => [key, true])) as ModuleState;

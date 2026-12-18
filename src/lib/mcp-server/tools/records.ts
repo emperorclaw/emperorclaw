@@ -9,6 +9,7 @@ import {
 } from "@/lib/records";
 import { describeFields, FIELD_TYPES, COLLECTION_SCOPE_TYPES } from "@/lib/record-schema";
 import { FILTER_OPS, MEASURE_OPS } from "@/lib/record-query";
+import { createInvoiceDraft, previewBilling } from "@/lib/client-billing";
 
 /** The field format, taught once for define_collection. */
 export const FIELDS_DESCRIPTION = [
@@ -236,6 +237,49 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
         try {
             const record = await setRecordArchived(companyId, await caller(), recordId, archived ?? true);
             return jsonResult({ message: record.archived ? "Record archived" : "Record restored", record });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("prepare_invoice", {
+        title: "Prepare Invoice",
+        description: [
+            "See what one customer can be billed for that is not on an invoice yet: accepted deliverables with a price (Client delivery), approved billable timesheet hours at the engagement's hourly rate (Time & leave) and rebillable expenses (Spend).",
+            "Each item shows its amount, or the problem stopping it (no price, no hourly rate, another currency): fix those on the record or tell a person.",
+            "Then call draft_invoice. Needs the Invoice tracking pack.",
+        ].join(" "),
+        inputSchema: { customerId: z.string().describe("The Emperor customer's id") },
+    }, async ({ customerId }) => {
+        try {
+            return jsonResult(await previewBilling(companyId, await caller(), customerId));
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("draft_invoice", {
+        title: "Draft Invoice",
+        description: [
+            "Create a draft invoice in Invoices for one customer from billable items (all ready ones, or the recordIds you name from prepare_invoice) and mark those items as billed so they are never billed twice.",
+            "The draft's lines and total are calculated by Emperor; its number reads \"Draft · <customer> · <date>\".",
+            "Next: move it to approved (a person approves), then issue it in the company's billing tool with exactly those lines, and update the record with the provider's real number, issue date, PDF and status sent.",
+            "Voiding the invoice frees its items to be billed again.",
+        ].join(" "),
+        inputSchema: {
+            customerId: z.string(),
+            recordIds: z.array(z.string()).max(200).optional().describe("Items from prepare_invoice; default every item without a problem"),
+            dueDays: z.number().int().min(0).max(365).optional().describe("Payment terms in days; default 30"),
+            note: z.string().max(2000).optional().describe("A line for the invoice, e.g. the PO number"),
+        },
+    }, async (args) => {
+        try {
+            const result = await createInvoiceDraft(companyId, await caller(), args);
+            return jsonResult({
+                message: `Draft invoice for ${result.total.currency} ${result.total.amount.toFixed(2)} created with ${result.items.length} item(s). Move it to approved for a person to approve, then issue it in the billing tool.`,
+                url: `/collections/invoice?record=${result.invoice.id}`,
+                invoice: result.invoice,
+            });
         } catch (e) {
             return fail(e);
         }

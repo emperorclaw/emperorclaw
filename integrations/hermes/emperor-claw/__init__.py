@@ -1394,8 +1394,9 @@ _RECORD_TOOLS = (
     "list_collections", "get_collection", "define_collection",
     "list_records", "get_record", "summarize_records",
     "create_record", "update_record", "archive_record",
+    "prepare_invoice", "draft_invoice",
 )
-_RECORD_WRITES = {"define_collection", "create_record", "update_record", "archive_record"}
+_RECORD_WRITES = {"define_collection", "create_record", "update_record", "archive_record", "draft_invoice"}
 
 
 def _record_tool(name: str, args: Dict[str, Any]) -> str:
@@ -1423,6 +1424,8 @@ emperor_summarize_records = _make_record_tool("summarize_records")
 emperor_create_record = _make_record_tool("create_record")
 emperor_update_record = _make_record_tool("update_record")
 emperor_archive_record = _make_record_tool("archive_record")
+emperor_prepare_invoice = _make_record_tool("prepare_invoice")
+emperor_draft_invoice = _make_record_tool("draft_invoice")
 
 
 def emperor_list_views(args: Dict[str, Any], **_: Any) -> str:
@@ -2118,6 +2121,8 @@ def register(ctx: Any) -> None:
         ("create_record", "Add a record (data: {fieldKey: value} per emperor_get_collection), or up to 100 with records: [...]. Search first so you do not create duplicates. You cannot create a record directly in a stage that needs approval.", {"collection": {"type": "string"}, "data": {"type": "object"}, "owner": {"type": "object"}, "links": {"type": "array", "items": {"type": "object"}}, "records": {"type": "array", "items": {"type": "object"}}}, ["collection"]),
         ("update_record", "Change a record's values, owner or links, and log a touch with note. Moving it into a stage that needs approval asks a person: other changes are saved, the stage waits (check mayProceed; never act as if approved).", {"recordId": {"type": "string"}, "data": {"type": "object"}, "version": {"type": "integer"}, "owner": {"type": "object"}, "note": {"type": "string"}, "links": {"type": "object"}}, ["recordId"]),
         ("archive_record", "Archive a record (kept with its history) or restore it with archived: false. Prefer a terminal stage (won, lost, paid) for records that simply ended.", {"recordId": {"type": "string"}, "archived": {"type": "boolean"}}, ["recordId"]),
+        ("prepare_invoice", "What one customer can be billed for that is not invoiced yet: accepted deliverables with a price, approved billable hours at the engagement's hourly rate, rebillable expenses. Each item has its amount or a problem to fix first (no price, no rate). Then emperor_draft_invoice.", {"customerId": {"type": "string"}}, ["customerId"]),
+        ("draft_invoice", "Create a draft invoice for one customer from billable items (all ready ones, or recordIds from emperor_prepare_invoice) and mark them billed. Then move it to approved (a person approves), issue it in the billing tool with exactly its lines, and update the record with the real number, dates, PDF and status sent.", {"customerId": {"type": "string"}, "recordIds": {"type": "array", "items": {"type": "string"}}, "dueDays": {"type": "integer"}, "note": {"type": "string"}}, ["customerId"]),
     ):
         ctx.register_tool(
             f"emperor_{name}",

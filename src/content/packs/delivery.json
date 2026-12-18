@@ -1,6 +1,6 @@
 {
     "key": "delivery",
-    "version": 1,
+    "version": 2,
     "name": "Client delivery",
     "description": "What you sold, and what you owe the client: engagements (retainers and projects) linked to the won deal and the Emperor project, and the deliverables in each, through internal review, client sign-off and acceptance.",
     "area": "sales",
@@ -34,6 +34,7 @@
                 { "key": "end_date", "label": "End", "type": "date", "description": "Planned end; empty for an open-ended retainer" },
                 { "key": "renewal_date", "label": "Renewal", "type": "date", "description": "When a retainer renews or must be renegotiated" },
                 { "key": "hours_included", "label": "Hours included", "type": "number", "description": "Hours per month included in a retainer" },
+                { "key": "hourly_rate", "label": "Hourly rate", "type": "currency", "currency": "EUR", "description": "What we bill per approved billable hour for this client; Emperor uses it to price timesheets on the invoice" },
                 { "key": "health", "label": "Health", "type": "select", "options": [
                     { "value": "on_track", "label": "On track", "color": "green" },
                     { "value": "at_risk", "label": "At risk", "color": "amber" },
@@ -68,7 +69,8 @@
                 { "key": "due_date", "label": "Due", "type": "date", "description": "When the client expects it" },
                 { "key": "file", "label": "File", "type": "url", "description": "The delivered file in Storage (emperor://artifact/<id>) or a link to it" },
                 { "key": "client_feedback", "label": "Client feedback", "type": "longtext", "description": "What the client asked to change, in their words" },
-                { "key": "accepted_date", "label": "Accepted on", "type": "date" }
+                { "key": "accepted_date", "label": "Accepted on", "type": "date" },
+                { "key": "price", "label": "Price", "type": "currency", "currency": "EUR", "description": "Fixed price billed once the client accepts it; leave empty when the work is billed by the hour or covered by a retainer" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
             ]
         }
     ],

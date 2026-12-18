@@ -11,6 +11,29 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Bill a client.** Emperor drafts each client's invoice from work it
+  already knows about: accepted deliverables with a price (Client delivery),
+  approved billable hours at the engagement's hourly rate (Time & leave) and
+  rebillable expenses (Spend). On the Invoices page, **Bill a client** shows
+  everything not invoiced yet, flags what is missing a price or rate, and
+  creates one draft with its lines and total. A person approves it ("Approved
+  to issue"); an agent then issues it in the billing tool and fills in the
+  real number. Billed items are marked so nothing is billed twice, and voiding
+  an invoice frees them again. Agents get `prepare_invoice` and
+  `draft_invoice` (also over REST); drafting is an action permission a company
+  can set to ask first.
+- Client delivery 2: an hourly rate on engagements and a price on
+  deliverables. Invoice tracking 2: the "Approved to issue" stage and invoice
+  lines. Time & leave 2 and Spend 2: the billed marker.
+
+### Changed
+
+- Upgrading a pack keeps what the company added: its own fields stay visible,
+  and options its records still use stay even when the new version dropped
+  them.
+
 ## [0.43.11] — 2026-12-18
 
 ### Added

@@ -25,6 +25,10 @@ The process lives in the knowledge note **How we spend**; read it first.
 5. **What we owe people:** status `approved` and `paid_with` "Personal card or cash". After a person pays them back, set `reimbursed`. Company card or invoice: set `booked` once the accountant has it.
 6. **Month end:** list the month's approved expenses (`spent_on` `gte` the 1st) with amount, VAT, category and receipt link as one message or CSV for the accountant; flag those without a receipt. Rebillable ones go on the client's next invoice.
 
+## Billing
+
+Approved expenses with `rebillable` and a `customer` go on that client's next invoice through `prepare_invoice` / `draft_invoice` (Invoice tracking pack). Set both when the cost is the client's.
+
 ## Rules
 
 - Approving and rejecting an expense, and approving or declining a purchase, ask a person; never approve someone's own expense.

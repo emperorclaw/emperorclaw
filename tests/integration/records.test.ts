@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 1, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
+    assert.deepEqual(status, { crm: 1, invoices: 2, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -849,4 +849,92 @@ maybe("spend: an agent logs a receipt, a person approves, missing receipts and m
     assert.match(edit.text, /locked/);
 
     await assertPanelsLoad(company.id, owner.userId, "spend");
+});
+
+maybe("bill a client: accepted work, approved hours and rebillable costs become one draft; nothing is billed twice; void frees it", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies, customers } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Agency Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Bill" });
+    const [acme] = await db.insert(customers).values({ id: randomUUID(), companyId: company.id, name: "Acme" }).returning();
+    const { applyPack } = await import("@/lib/packs");
+    const person = { userId: owner.userId, role: "owner" as const };
+    for (const key of ["invoices", "delivery", "time", "spend"]) await applyPack(company.id, person, key);
+
+    const records = await import("@/lib/records");
+    const me = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    const make = async (collection: string, data: Record<string, unknown>) => (await records.createRecords(company.id, me, collection, [{ data }]))[0];
+    const eur = (amount: number) => ({ amount, currency: "EUR" });
+    const user = { type: "user", id: owner.userId };
+    const engagement = await make("engagement", { name: "Acme retainer", customer: acme.id, status: "active", hourly_rate: eur(90) });
+    const logo = await make("deliverable", { name: "Logo", engagement: engagement.id, customer: acme.id, status: "accepted", price: eur(1500), accepted_date: "2026-12-01" });
+    const unpriced = await make("deliverable", { name: "Brand workshop", engagement: engagement.id, customer: acme.id, status: "accepted" });
+    await make("deliverable", { name: "Website", engagement: engagement.id, customer: acme.id, status: "in_progress", price: eur(9000) });
+    const sheet = await make("timesheet", { name: "Week 49", person: user, week_start: "2026-11-30", customer: acme.id, billable: true, mon: 4, tue: 6, status: "approved" });
+    await make("timesheet", { name: "Week 50", person: user, week_start: "2026-12-07", customer: acme.id, billable: true, mon: 8, status: "submitted" });
+    const train = await make("expense", { name: "ÖBB — Vienna", spender: user, spent_on: "2026-12-03", amount: eur(89.9), customer: acme.id, rebillable: true, status: "approved" });
+    await make("expense", { name: "Team lunch", spender: user, spent_on: "2026-12-03", amount: eur(60), customer: acme.id, status: "approved" });
+
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const preview = parse(await mcp.tool("prepare_invoice", { customerId: acme.id }));
+    const byId = new Map(preview.items.map((i: { recordId: string }) => [i.recordId, i]));
+    assert.deepEqual([...byId.keys()].sort(), [logo.id, unpriced.id, sheet.id, train.id].sort(), "only accepted, approved, billable, rebillable items");
+    assert.deepEqual((byId.get(sheet.id) as { amount: unknown }).amount, eur(900), "10 h × 90");
+    assert.match((byId.get(unpriced.id) as { problem: string }).problem, /No price/);
+    assert.deepEqual(preview.total, eur(2489.9));
+
+    // A named item with a problem is refused; the default takes every ready item.
+    assert.equal((await mcp.tool("draft_invoice", { customerId: acme.id, recordIds: [unpriced.id] })).isError, true);
+    const drafted = parse(await mcp.tool("draft_invoice", { customerId: acme.id, dueDays: 14, note: "PO 4711" }));
+    const invoice = drafted.invoice;
+    assert.equal(invoice.data.status, "draft");
+    assert.deepEqual(invoice.data.amount, eur(2489.9));
+    assert.match(invoice.data.number, /^Draft · Acme · /);
+    assert.match(invoice.data.lines, /Week 49.*10 h × EUR 90\.00 = EUR 900\.00/);
+    assert.match(invoice.data.lines, /PO 4711/);
+
+    // Billed items do not come back, even the locked approved timesheet; the unpriced one stays.
+    const after = parse(await mcp.tool("prepare_invoice", { customerId: acme.id }));
+    assert.deepEqual(after.items.map((i: { recordId: string }) => i.recordId), [unpriced.id]);
+    assert.equal((await mcp.tool("draft_invoice", { customerId: acme.id })).isError, true, "nothing ready");
+
+    // Issuing it needs a person.
+    assert.equal(parse(await mcp.tool("update_record", { recordId: invoice.id, data: { status: "approved" } })).stage.status, "approval_pending");
+
+    // Voiding frees the items to be billed again.
+    await records.updateRecord(company.id, me, { id: invoice.id, data: { status: "void" } });
+    const freed = parse(await mcp.tool("prepare_invoice", { customerId: acme.id }));
+    assert.equal(freed.items.length, 4);
+});
+
+maybe("pack upgrade keeps the company's own fields and the options its records use", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies, customers } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Upgrade Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const [acme] = await db.insert(customers).values({ id: randomUUID(), companyId: company.id, name: "Acme" }).returning();
+    const records = await import("@/lib/records");
+    const me = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    const { applyPack, packByKey } = await import("@/lib/packs");
+    await applyPack(company.id, { userId: owner.userId, role: "owner" }, "crm");
+    // An older Invoice tracking install: version 1, with a provider the new manifest dropped and a field the company added.
+    const v1 = structuredClone(packByKey("invoices")!.collections[0]) as { fields: Record<string, unknown>[] };
+    v1.fields = v1.fields.filter((f) => f.key !== "lines").map((f) => (f.key === "provider" ? { ...f, options: ["OldBilling", "Stripe"] } : f));
+    v1.fields.push({ key: "po_number", label: "PO number", type: "text" });
+    await records.defineCollection(company.id, me, v1, { pack: { key: "invoices", version: 1 } });
+    await records.createRecords(company.id, me, "invoice", [{ data: { number: "1", customer: acme.id, amount: 10, provider: "OldBilling", po_number: "PO-1" } }]);
+
+    await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices");
+    const upgraded = await records.getCollection(company.id, me, "invoice");
+    const provider = upgraded.fields.find((f) => f.key === "provider")!;
+    assert.ok(provider.options!.some((o) => o.label === "OldBilling"), "in-use option kept");
+    assert.ok(provider.options!.some((o) => o.label === "Xero"), "new options added");
+    assert.ok(upgraded.fields.some((f) => f.key === "po_number" && !f.hidden), "company's own field kept visible");
+    assert.ok(upgraded.fields.some((f) => f.key === "lines"), "new field added");
+    assert.ok(upgraded.fields.find((f) => f.key === "status")!.options!.some((o) => o.value === "approved"));
 });

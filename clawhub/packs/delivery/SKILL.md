@@ -27,6 +27,10 @@ The current state lives in the records; the process lives in the knowledge note 
 7. **Monday health check.** For each active engagement, set `health` (`on_track`, `at_risk`, `off_track`) and a short `health_note`. Deliverables due soon: `list_records deliverable` with `where: [{field: "due_date", op: "lte", value: "$today+7"}, {field: "status", op: "nin", value: ["accepted", "dropped"]}]`.
 8. **Renewals.** `list_records engagement` with `renewal_date` between `$today` and `$today+60`; remind the account lead.
 
+## Billing
+
+Set the engagement's `hourly_rate` and each priced deliverable's `price` when they are agreed. Accepted deliverables with a price, and approved billable hours at that rate, are what `prepare_invoice` / `draft_invoice` bill (Invoice tracking pack). Never edit `invoice_ref`: Emperor sets it when an item goes on an invoice.
+
 ## Rules
 
 - Never send anything to a client yourself, and never mark something sent that a person did not send.

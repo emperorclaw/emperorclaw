@@ -1,6 +1,6 @@
 {
     "key": "time",
-    "version": 1,
+    "version": 2,
     "name": "Time & leave",
     "description": "Weekly timesheets with hours per day and per project, approved and then locked, and leave requests (holiday, sick, personal) approved by a person. The working-time and holiday records employers must keep, and the hours to invoice.",
     "area": "people",
@@ -36,7 +36,7 @@
                     { "value": "approved", "label": "Approved", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
                 ] },
                 { "key": "notes", "label": "What was done", "type": "longtext", "description": "Short description of the work, as it would appear on an invoice" },
-                { "key": "return_reason", "label": "Return reason", "type": "longtext", "description": "Why the manager returned it" }
+                { "key": "return_reason", "label": "Return reason", "type": "longtext", "description": "Why the manager returned it" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
             ]
         },
         {

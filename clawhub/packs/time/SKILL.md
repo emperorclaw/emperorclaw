@@ -27,6 +27,10 @@ They are the company's working-time and holiday records, so be exact, and rememb
 7. **Billable hours for an invoice.** `summarize_records timesheet` with `where` billable true, status approved, the customer and `week_start` in range, `groupBy: "customer"`, `measures: [{op: "sum", field: "hours"}]`. Invoice only approved hours.
 8. **Monday reminder.** `list_records timesheet` with status `draft` or `returned` and `week_start` `lt` `$today-6`; remind each person in chat.
 
+## Billing
+
+Approved timesheets with `billable` and a `customer` are billed at the customer's engagement `hourly_rate` (Client delivery) through `prepare_invoice` / `draft_invoice`. Mark hours billable only when the client pays for them.
+
 ## Rules
 
 - Never approve, decline or change approved time or leave. A locked record is refused: add a note and ask an owner or admin.

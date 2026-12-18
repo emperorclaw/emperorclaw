@@ -437,7 +437,8 @@
         "update_record": "Edit records",
         "archive_record": "Archive records",
         "define_collection": "Create and change collections",
-        "record_gated_stage": "Move records into stages that need approval"
+        "record_gated_stage": "Move records into stages that need approval",
+        "draft_invoice": "Draft invoices from billable work"
       }
     }
   },
@@ -1363,7 +1364,8 @@
       "noStage": "No stage",
       "needsApproval": "Moving here needs approval for agents",
       "boardLimit": "The board shows the {count} most recently updated",
-      "back": "Collections"
+      "back": "Collections",
+      "billClient": "Bill a client"
     },
     "record": {
       "newTitle": "New {name}",
@@ -1519,6 +1521,33 @@
       "saving": "Saving…",
       "saved": "Access saved",
       "failed": "Could not change who sees this collection"
+    },
+    "billing": {
+      "title": "Bill a client",
+      "description": "Everything Emperor knows this client owes and is not invoiced yet: accepted deliverables, approved billable hours and costs to rebill. Untick what should wait, then create the draft.",
+      "customer": "Client",
+      "chooseCustomer": "Choose a client…",
+      "searchCustomers": "Search clients…",
+      "loading": "Gathering billable work…",
+      "loadFailed": "Could not load what is billable",
+      "nothing": "Nothing to bill for {name} right now",
+      "nothingHint": "Items appear here once a deliverable with a price is accepted, billable hours are approved, or a rebillable expense is approved.",
+      "kind": {
+        "deliverable": "Deliverable",
+        "hours": "Hours",
+        "expense": "Expense"
+      },
+      "notInstalled": "Install {list} to bill those too.",
+      "dueDays": "Pay within (days)",
+      "note": "Note on the invoice",
+      "notePlaceholder": "PO number, period…",
+      "total": "{count, plural, one {# item} other {# items}} · {total}",
+      "nextStep": "A person approves the draft, then an agent issues it in your billing tool.",
+      "cancel": "Cancel",
+      "create": "Create draft invoice",
+      "creating": "Creating…",
+      "created": "Draft invoice created. Approve it to have it issued.",
+      "failed": "Could not create the draft"
     }
   },
   "quickLook": {

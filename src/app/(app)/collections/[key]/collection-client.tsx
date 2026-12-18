@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconDownload, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload } from "@tabler/icons-react";
+import { IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { CollectionAccessButton, type CollectionAccessValue } from "@/components/collections/collection-access";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +15,7 @@ import { TryAsking } from "../collections-client";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 import { FieldValue, OptionBadge, type RefNames } from "@/components/collections/field-value";
 import { RecordDialog } from "@/components/collections/record-dialog";
+import { BillClientDialog } from "@/components/collections/bill-client-dialog";
 import type { FieldDef, RecordData } from "@/lib/record-schema";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +64,8 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     const [query, setQuery] = useState(params.get("q") ?? "");
     const [editing, setEditing] = useState(false);
     const [importing, setImporting] = useState(false);
+    const [billing, setBilling] = useState(false);
+    const router = useRouter();
     const openRecord = params.get("record");
 
     useEffect(() => {
@@ -111,7 +114,10 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                     {canEdit && <Button variant="outline" size="sm" onClick={() => setImporting(true)}><IconUpload />{t("import")}</Button>}
                     {access && <CollectionAccessButton collectionKey={collection.key} collectionName={collection.pluralName} access={access.value} people={access.people} agents={access.agents} groups={access.groups} />}
                     {canAdmin && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</Button>}
-                    {canEdit && <Button size="sm" onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
+                    {canEdit && collection.key === "invoice" && collection.packKey === "invoices" && (
+                        <Button size="sm" onClick={() => setBilling(true)}><IconFileInvoice />{t("billClient")}</Button>
+                    )}
+                    {canEdit && <Button size="sm" variant={collection.key === "invoice" && collection.packKey === "invoices" ? "outline" : "default"} onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
                 </div>
             </div>
 
@@ -131,6 +137,10 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                 <CollectionEditor open={editing} onOpenChange={setEditing} collection={collection} collectionKeys={collectionKeys} />
             )}
             {canEdit && importing && <ImportDialog collection={collection} onClose={() => setImporting(false)} />}
+            {canEdit && billing && (
+                <BillClientDialog customers={names.customers} onClose={() => setBilling(false)}
+                    onCreated={(id) => { setBilling(false); router.refresh(); set({ record: id }); }} />
+            )}
         </div>
     );
 }
