@@ -1,0 +1,88 @@
+{
+    "key": "time",
+    "version": 1,
+    "name": "Time & leave",
+    "description": "Weekly timesheets with hours per day and per project, approved and then locked, and leave requests (holiday, sick, personal) approved by a person. The working-time and holiday records employers must keep, and the hours to invoice.",
+    "collections": [
+        {
+            "key": "timesheet",
+            "name": "Timesheet",
+            "pluralName": "Timesheets",
+            "icon": "clock",
+            "description": "One person's hours on one project (or internal work) for one week, a line per day. Submitted on Friday, approved by a manager, then locked.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Person, week and project, e.g. \"Ana — 2026-12-14 — Acme website\"" },
+                { "key": "person", "label": "Person", "type": "person", "required": true, "description": "Whose hours these are" },
+                { "key": "week_start", "label": "Week of", "type": "date", "required": true, "description": "The Monday of the week" },
+                { "key": "project", "label": "Project", "type": "project", "description": "The Emperor project worked on; empty for internal work" },
+                { "key": "customer", "label": "Customer", "type": "customer", "description": "The client the hours are for, if billable" },
+                { "key": "billable", "label": "Billable", "type": "boolean", "description": "Yes when the hours are invoiced to the customer" },
+                { "key": "mon", "label": "Mon", "type": "number", "description": "Hours worked on Monday" },
+                { "key": "tue", "label": "Tue", "type": "number" },
+                { "key": "wed", "label": "Wed", "type": "number" },
+                { "key": "thu", "label": "Thu", "type": "number" },
+                { "key": "fri", "label": "Fri", "type": "number" },
+                { "key": "sat", "label": "Sat", "type": "number" },
+                { "key": "sun", "label": "Sun", "type": "number" },
+                { "key": "hours", "label": "Total hours", "type": "number", "description": "The sum of the days. Whoever changes a day updates the total in the same change." },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "submitted", "label": "Submitted", "color": "blue" },
+                    { "value": "returned", "label": "Returned", "color": "amber" },
+                    { "value": "approved", "label": "Approved", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "notes", "label": "What was done", "type": "longtext", "description": "Short description of the work, as it would appear on an invoice" },
+                { "key": "return_reason", "label": "Return reason", "type": "longtext", "description": "Why the manager returned it" }
+            ]
+        },
+        {
+            "key": "leave",
+            "name": "Leave request",
+            "pluralName": "Leave",
+            "icon": "beach",
+            "description": "One absence: holiday, sick leave, personal or unpaid days, from request to approval. Approved leave is locked; it is the holiday record.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Person and dates, e.g. \"Ana — holiday 22–31 Dec\"" },
+                { "key": "person", "label": "Person", "type": "person", "required": true },
+                { "key": "type", "label": "Type", "type": "select", "required": true, "options": ["Holiday", "Sick", "Personal", "Parental", "Unpaid", "Other"], "description": "Only the type. Never record a diagnosis or other health details." },
+                { "key": "start_date", "label": "From", "type": "date", "required": true },
+                { "key": "end_date", "label": "To", "type": "date", "required": true, "description": "The last day away, inclusive" },
+                { "key": "days", "label": "Working days", "type": "number", "description": "Working days taken, halves allowed (2.5)" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "requested", "label": "Requested", "color": "blue" },
+                    { "value": "approved", "label": "Approved", "color": "green", "requiresApproval": true, "locked": true },
+                    { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true },
+                    { "value": "cancelled", "label": "Cancelled", "color": "slate", "terminal": true }
+                ] },
+                { "key": "cover", "label": "Cover", "type": "person", "description": "Who covers their work while away" },
+                { "key": "note", "label": "Note", "type": "longtext", "description": "Anything the manager should know. No health details." }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Time & leave",
+            "description": "Live from Timesheets and Leave: what waits for approval, hours this month, and who is away.",
+            "panels": [
+                { "id": "to-approve", "type": "table", "title": "Timesheets waiting for approval", "w": 6, "h": 3, "data": { "source": { "collection": "timesheet", "where": [{ "field": "status", "op": "in", "value": ["submitted"] }], "fields": ["name", "person", "week_start", "hours", "billable"], "sort": [{ "field": "week_start" }] } } },
+                { "id": "leave-requests", "type": "table", "title": "Leave waiting for approval", "w": 6, "h": 3, "data": { "source": { "collection": "leave", "where": [{ "field": "status", "op": "in", "value": ["requested"] }], "fields": ["name", "person", "type", "start_date", "days"], "sort": [{ "field": "start_date" }] } } },
+                { "id": "away", "type": "table", "title": "Away now and in the next two weeks", "w": 12, "h": 3, "data": { "source": { "collection": "leave", "where": [{ "field": "status", "op": "in", "value": ["approved"] }, { "field": "end_date", "op": "gte", "value": "$today" }, { "field": "start_date", "op": "lte", "value": "$today+14" }], "fields": ["person", "type", "start_date", "end_date", "cover"], "sort": [{ "field": "start_date" }] } } },
+                { "id": "by-person", "type": "table", "title": "Approved hours by person, last 30 days", "w": 6, "h": 4, "data": { "source": { "collection": "timesheet", "where": [{ "field": "status", "op": "in", "value": ["approved"] }, { "field": "week_start", "op": "gte", "value": "$today-30" }], "groupBy": "person", "measures": [{ "op": "sum", "field": "hours" }] } } },
+                { "id": "by-customer", "type": "table", "title": "Billable hours by customer, last 30 days", "w": 6, "h": 4, "data": { "source": { "collection": "timesheet", "where": [{ "field": "status", "op": "in", "value": ["submitted", "approved"] }, { "field": "billable", "op": "eq", "value": true }, { "field": "week_start", "op": "gte", "value": "$today-30" }], "groupBy": "customer", "measures": [{ "op": "sum", "field": "hours" }] } } },
+                { "id": "missing", "type": "table", "title": "Still in draft or returned", "w": 12, "h": 3, "data": { "source": { "collection": "timesheet", "where": [{ "field": "status", "op": "in", "value": ["draft", "returned"] }, { "field": "week_start", "op": "lt", "value": "$today-6" }], "fields": ["name", "person", "week_start", "status", "return_reason"], "sort": [{ "field": "week_start" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we track time and leave",
+            "folder": "People",
+            "inject": "index",
+            "content": "# How we track time and leave\n\nHours and absences live in two collections from the Time & leave pack: **Timesheets** and **Leave**. They are the working-time and holiday records the company must keep, so they are precise and, once approved, locked.\n\n## Timesheets\n- One timesheet per person, per week (Week of = the Monday), per project. Internal work has no project.\n- Fill the hours for each day worked and the total in the same change. Mark it Billable when the hours are invoiced to the customer, and set the customer.\n- Submit on Friday. An agent may prepare a draft from the week's tasks for the person to check; the person submits it.\n- A manager approves it (agents never do). Approved locks it. A mistake after that: an owner or admin reopens it, it is corrected, and approved again.\n- The manager returns it with a reason when something is wrong.\n- Every Monday, remind people whose last week is still in draft or returned.\n- Approved billable hours are what gets invoiced: add them up per customer for the invoice; never invoice unapproved hours.\n\n## Leave\n- A leave request per absence: type, first and last day, working days, cover.\n- Sick leave: record only the type Sick and the dates. Never write a diagnosis or other health details anywhere.\n- A manager approves or declines it (agents never do). Approved leave is locked; it is the holiday record. To cancel approved leave, ask an owner or admin.\n- Before planning work or promising a date, check who is away (the Time & leave view).\n\nEdit this note to match your company's working hours, approval chain and holiday allowance."
+        }
+    ]
+}

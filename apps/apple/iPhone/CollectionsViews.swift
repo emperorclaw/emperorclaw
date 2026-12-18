@@ -301,6 +301,9 @@ struct RecordScreen: View {
     }
     @ViewBuilder private func stageSection(_ field: JSONValue) -> some View {
         let current = record["data"][field["key"].text].text
+        // A record in a locked stage (approved timesheet, accepted deliverable) is read-only;
+        // only an owner or admin can move it back to reopen it.
+        let locked = field["options"].items.first { $0["value"].text == current }?["locked"].flag ?? false
         Section {
             ForEach(field["options"].items, id: \.self["value"].text) { option in
                 let value = option["value"].text
@@ -315,10 +318,12 @@ struct RecordScreen: View {
                         if value == current { Image(systemName: "checkmark").foregroundStyle(.tint) }
                     }
                 }
-                .disabled(!model.mayWrite || saving || value == current || record["archived"].flag)
+                .disabled(!model.mayWrite || saving || value == current || record["archived"].flag || (locked && !model.mayAdmin))
             }
         } header: { Text(field["label"].text) } footer: {
-            if field["options"].items.contains(where: { $0["requiresApproval"].flag }) {
+            if locked {
+                Label(model.mayAdmin ? "Locked. Move it back to an earlier stage to reopen it, then edit it." : "Locked: it can't be changed. Add a note, or ask an owner or admin to reopen it.", systemImage: "lock.fill")
+            } else if field["options"].items.contains(where: { $0["requiresApproval"].flag }) {
                 Text("Stages with a lock need a person's approval when an agent moves a record there. Your own changes apply directly.")
             }
         }

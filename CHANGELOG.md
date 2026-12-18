@@ -11,6 +11,22 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Time & leave pack.** Weekly timesheets (person × week × project, hours
+  per day and a total, billable, customer) that are submitted, approved by a
+  person and then locked, and leave requests (holiday, sick, personal,
+  parental, unpaid) approved or declined by a person and locked once approved.
+  They are the daily working-time and holiday records employers must keep (EU
+  working-time rule, UK holiday records). Agents prepare and submit, never
+  approve; sick leave records the type and dates only. Installs the live
+  **Time & leave** view (waiting for approval, who is away in the next two
+  weeks, approved hours by person, billable hours by customer, overdue
+  drafts), the note "How we track time and leave", and the
+  `emperor-time-leave` skill.
+- **iPhone shows locked records.** A record in a locked stage shows the lock
+  and offers no stage moves, except to an owner or admin reopening it.
+
 ## [0.43.8] — 2026-12-18
 
 ### Added

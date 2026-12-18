@@ -29,6 +29,8 @@ final class AppModel: ObservableObject {
     }
     var selected: Installation? { installations.first { $0.id == selectedID } }
     var workspaceKey: String { "\(selected?.id ?? "none"):\(selected?.companyID ?? "none")" }
+    /// Owner or admin of the selected company: may reopen a record in a locked stage.
+    var mayAdmin: Bool { guard let selected, let role = companies[selected.id]?.first(where: { $0.id == selected.companyID })?.role else { return false }; return role == "owner" || role == "admin" }
     var mayWrite: Bool { guard let selected, let role = companies[selected.id]?.first(where: { $0.id == selected.companyID })?.role else { return false }; return role != "viewer" }
     var sortedInstallations: [Installation] { installations.sorted { $0.favorite != $1.favorite ? $0.favorite : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } }
     var companyName: String { guard let selected else { return "EmperorClaw" }; return companies[selected.id]?.first { $0.id == selected.companyID }?.name ?? selected.name }

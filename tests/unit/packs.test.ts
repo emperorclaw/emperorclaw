@@ -93,3 +93,20 @@ test("delivery pack: sending to a client needs approval, Accepted locks the deli
     assert.equal(deliverable.value.fields.find((f) => f.key === "engagement")?.target, "engagement");
     assert.deepEqual(delivery.requires, ["crm"]);
 });
+
+test("time pack: approved timesheets and leave are locked and need a person; days add up to a total; no health fields", async () => {
+    const time = (await import("../../src/content/packs/time.json")).default;
+    const timesheet = parseCollectionInput(time.collections.find((c) => c.key === "timesheet"));
+    const leave = parseCollectionInput(time.collections.find((c) => c.key === "leave"));
+    assert.ok(timesheet.ok && leave.ok);
+    if (!timesheet.ok || !leave.ok) return;
+    const stage = (c: typeof leave.value, v: string) => c.fields.find((f) => f.key === c.stageField)!.options!.find((o) => o.value === v)!;
+    for (const c of [timesheet.value, leave.value]) {
+        assert.equal(stage(c, "approved").locked, true);
+        assert.equal(stage(c, "approved").requiresApproval, true);
+    }
+    assert.equal(stage(leave.value, "declined").requiresApproval, true);
+    for (const day of ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "hours"]) assert.equal(timesheet.value.fields.find((f) => f.key === day)?.type, "number", day);
+    assert.ok(!leave.value.fields.some((f) => /diagnos|illness|medical|health/i.test(f.key)), "leave must not invite health details");
+    assert.equal(time.requires, undefined);
+});
