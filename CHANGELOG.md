@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.10] — 2026-12-18
+
 ### Added
 
 - **Support & requests pack** (needs CRM). Requests from any channel with
