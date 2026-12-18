@@ -1308,7 +1308,14 @@
       "upToDate": "Installed",
       "adminOnly": "Owners and admins install packs",
       "failed": "Could not install the pack",
-      "alsoInstalls": "Also installs: {list}"
+      "alsoInstalls": "Also installs: {list}",
+      "uninstall": "Uninstall",
+      "uninstalling": "Uninstalling…",
+      "uninstalled": "{name} uninstalled. Its records are kept.",
+      "uninstallFailed": "Could not uninstall the pack",
+      "neededBy": "Needed by {list}",
+      "uninstallTitle": "Uninstall {name}?",
+      "uninstallDescription": "{list}, the pack's dashboard and its rules note are archived and leave the menus and your agents' view. Nothing is deleted: install the pack again and everything comes back, records included."
     },
     "page": {
       "eyebrow": "Collection",
@@ -1334,7 +1341,8 @@
       "moveFailed": "Could not move the record",
       "noStage": "No stage",
       "needsApproval": "Moving here needs approval for agents",
-      "boardLimit": "The board shows the {count} most recently updated"
+      "boardLimit": "The board shows the {count} most recently updated",
+      "back": "Collections"
     },
     "record": {
       "newTitle": "New {name}",

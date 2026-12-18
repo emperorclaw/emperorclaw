@@ -8,12 +8,12 @@
 // (clawhub/packs/<key>/SKILL.md), which uses define_collection and friends,
 // so a person approves the structural change once.
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { collections, scopedResources, views } from "@/db/schema";
-import { defineCollection, type RecordCaller } from "@/lib/records";
-import { createView, memberViewCaller } from "@/lib/views";
-import { createScopedResource } from "@/lib/resources";
+import { collections, records, scopedResources, views } from "@/db/schema";
+import { defineCollection, RecordRefusedError, setCollectionArchived, type RecordCaller } from "@/lib/records";
+import { createView, memberViewCaller, setViewArchived } from "@/lib/views";
+import { archiveScopedResource, createScopedResource } from "@/lib/resources";
 import crm from "@/content/packs/crm.json";
 import invoices from "@/content/packs/invoices.json";
 
@@ -51,10 +51,11 @@ export async function listPacks(companyId: string): Promise<PackStatus[]> {
     });
 }
 
-export type PackInstallResult = { pack: string; version: number; requiredInstalled: string[]; collections: { key: string; created: boolean; changed: boolean }[]; viewsCreated: string[]; notesCreated: string[] };
+export type PackInstallResult = { pack: string; version: number; requiredInstalled: string[]; collections: { key: string; created: boolean; changed: boolean }[]; viewsCreated: string[]; notesCreated: string[]; restored: string[] };
+type Person = { userId: string; role: Parameters<typeof memberViewCaller>[0]["role"] };
 
 /** Install or upgrade a pack for a person (owners/admins; the route checks the role). */
-export async function applyPack(companyId: string, person: { userId: string; role: Parameters<typeof memberViewCaller>[0]["role"] }, key: string): Promise<PackInstallResult> {
+export async function applyPack(companyId: string, person: Person, key: string): Promise<PackInstallResult> {
     return applyPackInner(companyId, person, key, new Set());
 }
 
@@ -64,7 +65,7 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
     if (seen.has(key)) throw new Error(`Pack ${key} requires itself`);
     seen.add(key);
     const caller: RecordCaller = { kind: "member", userId: person.userId, scope: null, role: person.role };
-    const result: PackInstallResult = { pack: pack.key, version: pack.version, requiredInstalled: [], collections: [], viewsCreated: [], notesCreated: [] };
+    const result: PackInstallResult = { pack: pack.key, version: pack.version, requiredInstalled: [], collections: [], viewsCreated: [], notesCreated: [], restored: [] };
     // A required pack is installed (or brought up to date) first; installing it again changes nothing.
     for (const required of pack.requires ?? []) {
         const inner = await applyPackInner(companyId, person, required, seen);
@@ -72,6 +73,8 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
     }
     // In manifest order: a collection is defined before any that points to it.
     for (const c of pack.collections) {
+        // Reinstalling after an uninstall brings the archived collection back, records and all.
+        if (await restoreArchivedCollection(companyId, caller, pack.key, String(c.key))) result.restored.push(String(c.key));
         const r = await defineCollection(companyId, caller, c, { pack: { key: pack.key, version: pack.version } });
         result.collections.push({ key: r.collection.key, created: r.created, changed: r.changed });
     }
@@ -79,6 +82,13 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
         const [existing] = await db.select({ id: views.id }).from(views)
             .where(and(eq(views.companyId, companyId), eq(views.title, v.title), isNull(views.archivedAt))).limit(1);
         if (existing) continue;
+        const [archived] = await db.select({ id: views.id }).from(views)
+            .where(and(eq(views.companyId, companyId), eq(views.title, v.title), eq(views.scopeType, "company"), isNotNull(views.archivedAt))).orderBy(desc(views.archivedAt)).limit(1);
+        if (archived) {
+            await setViewArchived(companyId, memberViewCaller({ userId: person.userId, scope: null, role: person.role }), archived.id, false);
+            result.restored.push(v.title);
+            continue;
+        }
         await createView(companyId, memberViewCaller({ userId: person.userId, scope: null, role: person.role }), {
             title: v.title, description: v.description, scopeType: "company", panels: v.panels, visibility: "scope",
         });
@@ -88,12 +98,75 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
         const [existing] = await db.select({ id: scopedResources.id }).from(scopedResources)
             .where(and(eq(scopedResources.companyId, companyId), eq(scopedResources.name, n.name), eq(scopedResources.scopeType, "company"), isNull(scopedResources.deletedAt))).limit(1);
         if (existing) continue;
+        const [archived] = await db.select({ id: scopedResources.id }).from(scopedResources)
+            .where(and(eq(scopedResources.companyId, companyId), eq(scopedResources.name, n.name), eq(scopedResources.scopeType, "company"), eq(scopedResources.status, "archived"), isNotNull(scopedResources.deletedAt)))
+            .orderBy(desc(scopedResources.deletedAt)).limit(1);
+        if (archived) {
+            await db.update(scopedResources).set({ status: "active", deletedAt: null, updatedAt: new Date() }).where(eq(scopedResources.id, archived.id));
+            result.restored.push(n.name);
+            continue;
+        }
         await createScopedResource({
             companyId, scopeType: "company", provider: "knowledge", resourceType: "knowledge_base",
             name: n.name, path: n.folder ?? "", configText: n.content, inject: n.inject ?? "index",
             createdByType: "human", createdById: person.userId, actor: { type: "human", id: person.userId },
         });
         result.notesCreated.push(n.name);
+    }
+    return result;
+}
+
+async function restoreArchivedCollection(companyId: string, caller: RecordCaller, packKey: string, key: string): Promise<boolean> {
+    const [active] = await db.select({ id: collections.id }).from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.key, key), isNull(collections.archivedAt))).limit(1);
+    if (active) return false;
+    const [archived] = await db.select({ id: collections.id }).from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.key, key), eq(collections.packKey, packKey), isNotNull(collections.archivedAt)))
+        .orderBy(desc(collections.archivedAt)).limit(1);
+    if (!archived) return false;
+    await setCollectionArchived(companyId, caller, archived.id, false);
+    return true;
+}
+
+export type PackRemoveResult = { pack: string; collectionsArchived: string[]; viewsArchived: string[]; notesArchived: string[]; recordsKept: number };
+
+/**
+ * Uninstall a pack (owners/admins): its collections, dashboard and notes are
+ * archived, never deleted. Records stay with their collection, so installing
+ * the pack again brings everything back. A pack another installed pack needs
+ * (CRM under Invoice tracking) is refused until that one is uninstalled.
+ */
+export async function removePack(companyId: string, person: Person, key: string): Promise<PackRemoveResult> {
+    const pack = packByKey(key);
+    if (!pack) throw new Error(`Unknown pack ${key}`);
+    const status = await listPacks(companyId);
+    const dependents = status.filter((p) => p.installedVersion !== null && (p.requires ?? []).includes(key));
+    if (dependents.length) throw new RecordRefusedError(`${dependents.map((p) => p.name).join(", ")} needs ${pack.name}; uninstall ${dependents.length === 1 ? "it" : "them"} first`, 409);
+    const caller: RecordCaller = { kind: "member", userId: person.userId, scope: null, role: person.role };
+    const result: PackRemoveResult = { pack: pack.key, collectionsArchived: [], viewsArchived: [], notesArchived: [], recordsKept: 0 };
+    const owned = await db.select({ id: collections.id, key: collections.key }).from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.packKey, pack.key), isNull(collections.archivedAt)));
+    if (owned.length) {
+        const [{ n }] = await db.select({ n: count() }).from(records).where(and(eq(records.companyId, companyId), inArray(records.collectionId, owned.map((c) => c.id)), isNull(records.archivedAt)));
+        result.recordsKept = Number(n);
+    }
+    // Reverse manifest order: a collection others point to goes last.
+    for (const c of [...owned].reverse()) {
+        await setCollectionArchived(companyId, caller, c.id, true);
+        result.collectionsArchived.push(c.key);
+    }
+    const viewCaller = memberViewCaller({ userId: person.userId, scope: null, role: person.role });
+    for (const v of pack.views ?? []) {
+        const rows = await db.select({ id: views.id }).from(views)
+            .where(and(eq(views.companyId, companyId), eq(views.title, v.title), eq(views.scopeType, "company"), isNull(views.archivedAt)));
+        for (const row of rows) await setViewArchived(companyId, viewCaller, row.id, true);
+        if (rows.length) result.viewsArchived.push(v.title);
+    }
+    for (const n of pack.knowledgeNotes ?? []) {
+        const rows = await db.select({ id: scopedResources.id }).from(scopedResources)
+            .where(and(eq(scopedResources.companyId, companyId), eq(scopedResources.name, n.name), eq(scopedResources.scopeType, "company"), isNull(scopedResources.deletedAt)));
+        for (const row of rows) await archiveScopedResource(companyId, row.id, { type: "human", id: person.userId });
+        if (rows.length) result.notesArchived.push(n.name);
     }
     return result;
 }

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { IconChevronLeft } from "@tabler/icons-react";
 import { getTranslations } from "next-intl/server";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { canAdmin, canWrite } from "@/lib/role-matrix";
@@ -46,12 +47,16 @@ export default async function CollectionPage({ params, searchParams }: { params:
 
     return (
         <div className="mx-auto max-w-[1400px] space-y-6">
+            <div className="space-y-2">
+            <Link href="/collections" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                <IconChevronLeft className="h-4 w-4" aria-hidden />{t("back")}
+            </Link>
             <PageHeader
                 eyebrow={t("eyebrow")}
                 title={collection.pluralName}
                 description={collection.description || undefined}
-                actions={<Link href="/collections" className="text-sm text-muted-foreground hover:text-foreground">{t("allCollections")}</Link>}
             />
+            </div>
             <CollectionView
                 collection={{
                     key: collection.key, name: collection.name, pluralName: collection.pluralName, description: collection.description,

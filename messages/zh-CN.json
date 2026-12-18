@@ -6242,7 +6242,14 @@
       "upToDate": "已安装",
       "adminOnly": "仅所有者和管理员可以安装模板包",
       "failed": "无法安装模板包",
-      "alsoInstalls": "同时安装：{list}"
+      "alsoInstalls": "同时安装：{list}",
+      "uninstall": "卸载",
+      "uninstalling": "正在卸载…",
+      "uninstalled": "已卸载 {name}，记录均已保留。",
+      "uninstallFailed": "无法卸载此包",
+      "neededBy": "{list} 需要它",
+      "uninstallTitle": "卸载 {name}？",
+      "uninstallDescription": "{list}、该包的看板和规则笔记将被归档，不再出现在菜单和智能体的视野中。不会删除任何内容：重新安装该包即可全部恢复，包括记录。"
     },
     "page": {
       "eyebrow": "数据集",
@@ -6268,7 +6275,8 @@
       "moveFailed": "无法移动记录",
       "noStage": "无阶段",
       "needsApproval": "智能体移入此阶段需要审批",
-      "boardLimit": "看板显示最近更新的 {count} 条"
+      "boardLimit": "看板显示最近更新的 {count} 条",
+      "back": "集合"
     },
     "record": {
       "newTitle": "新建{name}",

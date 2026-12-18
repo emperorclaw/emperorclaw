@@ -319,3 +319,42 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     const owed = parse(await mcp.tool("summarize_records", { collection: "invoice", groupBy: "status", measures: [{ op: "sum", field: "amount" }] }));
     assert.deepEqual(owed.rows.map((r: { group: string; values: { sum_amount: number } }) => [r.group, r.values.sum_amount]), [["paid", 1210]]);
 });
+
+maybe("uninstalling a pack archives it and keeps the records; reinstalling brings everything back; a needed pack is refused", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Undo Co", createdByUserId: creator.id }).returning();
+    const work = await seedTwoTenantsOfWork(company.id);
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Sam" });
+    const person = { userId: owner.userId, role: "owner" as const };
+    const { applyPack, removePack, listPacks } = await import("@/lib/packs");
+    await applyPack(company.id, person, "invoices");
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const deal = parse(await mcp.tool("create_record", { collection: "deal", data: { name: "Zephyr rollout", customer: work.customerIn.id, stage: "lead" } })).record;
+
+    // The agent's knowledge search finds the deal next to the notes, and its index names the collections.
+    const found = parse(await mcp.tool("search_knowledge", { query: "zephyr" }));
+    assert.ok(found.records.some((line: string) => line.includes("Zephyr rollout") && line.includes(deal.id)), JSON.stringify(found));
+    const { buildLeanContext } = await import("@/lib/lean-context");
+    assert.match((await buildLeanContext({ companyId: company.id, agentId: agent.id })).knowledgeIndex, /Collections \(typed lists[^)]*\): .*Deals/);
+
+    await assert.rejects(removePack(company.id, person, "crm"), /Invoice tracking needs CRM/);
+    const invoicesGone = await removePack(company.id, person, "invoices");
+    assert.deepEqual(invoicesGone.collectionsArchived, ["invoice"]);
+    assert.deepEqual(invoicesGone.viewsArchived, ["Receivables"]);
+    const crmGone = await removePack(company.id, person, "crm");
+    assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
+    assert.equal(crmGone.recordsKept, 1);
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null });
+    assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
+    assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
+
+    const back = await applyPack(company.id, person, "crm");
+    assert.deepEqual(back.collections.map((c) => c.created), [false, false]);
+    assert.ok(back.restored.includes("deal") && back.restored.includes("Sales pipeline") && back.restored.includes("How we sell"), JSON.stringify(back));
+    const again = parse(await mcp.tool("list_records", { collection: "deal" }));
+    assert.deepEqual(again.records.map((r: { id: string }) => r.id), [deal.id]);
+});

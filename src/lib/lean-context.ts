@@ -11,6 +11,22 @@ import { BRIDGE_KERNEL } from "@/lib/emperor-manual";
 import { normalizeMention } from "@/lib/message-routing";
 import { organizationSummaryForAgent } from "@/lib/organization";
 import { buildKnowledgeIndex } from "@/lib/resources";
+import { loadCompanyModules } from "@/lib/modules-server";
+import { mcpAccessForAgent } from "@/lib/mcp-access";
+import { listCollections } from "@/lib/records";
+
+/**
+ * One line under the knowledge index naming the collections this agent can
+ * see, so it knows the current deals and invoices live there, not in notes.
+ * Names only (no counts): the index hash should not change with every record.
+ */
+async function collectionsLine(companyId: string, agentId: string | null): Promise<string> {
+  if (!agentId || !(await loadCompanyModules(companyId)).collections) return "";
+  const access = await mcpAccessForAgent(companyId, agentId);
+  const visible = await listCollections(companyId, { kind: "agent", access, actor: { type: "agent", id: agentId }, channel: "rest", tokenId: null }).catch(() => []);
+  if (visible.length === 0) return "";
+  return `Collections (typed lists; the current state lives here, the rules in the notes above): ${visible.map((c) => c.pluralName).join(", ")}. Look up items with search_knowledge or list_records / get_record.`;
+}
 
 export const LEAN_CONTEXT_VERSION = 1;
 export const ROSTER_MAX_AGENTS = 50;
@@ -86,18 +102,19 @@ export async function buildLeanContext(input: {
   companyId: string;
   agentId?: string | null;
 }): Promise<LeanContext> {
-  const [roster, knowledge, organization] = await Promise.all([
+  const [roster, knowledge, organization, collections] = await Promise.all([
     // The prompt roster lists only the agents this agent may work with.
     loadAgentScopeContext(input.companyId, input.agentId ?? null).then((scope) => buildAgentRoster(input.companyId, scope.allowedAgentIds)),
     buildKnowledgeIndex({ companyId: input.companyId, agentId: input.agentId ?? null }),
     // The agent's place on the chart; the whole tree stays one tool call away.
     input.agentId ? organizationSummaryForAgent(input.companyId, input.agentId) : Promise.resolve(""),
+    collectionsLine(input.companyId, input.agentId ?? null),
   ]);
 
   const payload = {
     version: LEAN_CONTEXT_VERSION,
     kernel: BRIDGE_KERNEL,
-    knowledgeIndex: knowledge.knowledgeIndex,
+    knowledgeIndex: collections ? `${knowledge.knowledgeIndex}${knowledge.knowledgeIndex ? "\n\n" : ""}${collections}` : knowledge.knowledgeIndex,
     alwaysBlock: knowledge.alwaysBlock,
     roster: roster.text,
     organization,

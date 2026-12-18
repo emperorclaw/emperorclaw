@@ -7,11 +7,12 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { IconDatabase, IconMessageCircle, IconPackage, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 
 type CollectionCard = { key: string; name: string; pluralName: string; description: string; recordCount: number; packKey: string | null; packName?: string | null };
-type PackCard = { key: string; name: string; description: string; version: number; installedVersion: number | null; collectionNames: string[]; alsoInstalls?: string[] };
+type PackCard = { key: string; name: string; description: string; version: number; installedVersion: number | null; collectionNames: string[]; alsoInstalls?: string[]; requiredBy?: string[] };
 
 export function CollectionsHome({ collections, packs, isAdmin }: { collections: CollectionCard[]; packs: PackCard[]; isAdmin: boolean }) {
     const t = useTranslations("collections.list");
@@ -64,6 +65,21 @@ export function PacksGallery({ packs, isAdmin }: { packs: PackCard[]; isAdmin: b
     const t = useTranslations("collections.packs");
     const router = useRouter();
     const [busy, setBusy] = useState<string | null>(null);
+    const [removing, setRemoving] = useState<PackCard | null>(null);
+
+    async function uninstall(pack: PackCard) {
+        setRemoving(null);
+        setBusy(pack.key);
+        try {
+            const res = await fetch(`/api/packs/${encodeURIComponent(pack.key)}`, { method: "DELETE" });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) return void toast.error(out.error ?? t("uninstallFailed"));
+            toast.success(t("uninstalled", { name: pack.name }));
+            router.refresh();
+        } finally {
+            setBusy(null);
+        }
+    }
 
     async function install(key: string) {
         setBusy(key);
@@ -95,7 +111,12 @@ export function PacksGallery({ packs, isAdmin }: { packs: PackCard[]; isAdmin: b
                             {!upToDate && p.alsoInstalls?.length ? <span className="text-xs text-muted-foreground">{t("alsoInstalls", { list: p.alsoInstalls.join(", ") })}</span> : null}
                             <div className="mt-auto pt-1">
                                 {upToDate ? (
-                                    <span className="text-xs text-emerald-300">{t("upToDate")}</span>
+                                    <span className="flex items-center justify-between gap-2">
+                                        <span className="text-xs text-emerald-300">{t("upToDate")}</span>
+                                        {isAdmin && (p.requiredBy?.length
+                                            ? <span className="text-xs text-muted-foreground">{t("neededBy", { list: p.requiredBy.join(", ") })}</span>
+                                            : <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={busy !== null} onClick={() => setRemoving(p)}>{busy === p.key ? t("uninstalling") : t("uninstall")}</Button>)}
+                                    </span>
                                 ) : isAdmin ? (
                                     <Button size="sm" disabled={busy !== null} onClick={() => install(p.key)}>
                                         {busy === p.key ? t("installing") : p.installedVersion !== null ? t("upgrade") : t("install")}
@@ -108,6 +129,11 @@ export function PacksGallery({ packs, isAdmin }: { packs: PackCard[]; isAdmin: b
                     );
                 })}
             </ul>
+            {removing && (
+                <ConfirmDialog open title={t("uninstallTitle", { name: removing.name })}
+                    description={t("uninstallDescription", { list: removing.collectionNames.join(", ") })}
+                    confirmLabel={t("uninstall")} destructive onConfirm={() => uninstall(removing)} onCancel={() => setRemoving(null)} />
+            )}
         </section>
     );
 }

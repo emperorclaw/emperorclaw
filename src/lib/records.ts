@@ -14,6 +14,7 @@
 
 import { and, asc, count, desc, eq, inArray, isNull, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
+import { buildTsQuery } from "@/lib/search-query";
 import {
     agents, artifacts, collections, companyMembers, customers, messageThreads, projects, recordEvents, recordLinks, records, scopedResources, tasks, users,
 } from "@/db/schema";
@@ -977,3 +978,30 @@ export async function noteStageApprovalOutcome(companyId: string, approval: { id
     const [row] = await db.select({ collectionId: records.collectionId }).from(records).where(eq(records.id, asked.recordId)).limit(1);
     if (row) void broadcastMcpEvent(companyId, { type: "record_changed", collectionId: row.collectionId, recordId: asked.recordId });
 }
+
+export type RecordSearchHit = { id: string; title: string; collection: string; collectionName: string; stage: string | null; updatedAt: string };
+
+/**
+ * Full-text search across every collection the caller can see, best match
+ * first. Used next to knowledge search so an agent looking up "Acme" finds
+ * the Acme deal and invoices as well as the notes.
+ */
+export async function searchRecordsForCaller(companyId: string, caller: RecordCaller, query: string, limit = 5): Promise<RecordSearchHit[]> {
+    const ts = buildTsQuery(query);
+    if (!ts) return [];
+    const visible = await listCollections(companyId, caller);
+    if (visible.length === 0) return [];
+    const byId = new Map(visible.map((c) => [c.id, c]));
+    const match = sql`search_vector @@ to_tsquery('emperor_search'::regconfig, ${ts})`;
+    const rows = await db.select({ id: records.id, title: records.title, collectionId: records.collectionId, stage: records.stage, updatedAt: records.updatedAt })
+        .from(records)
+        .where(and(eq(records.companyId, companyId), inArray(records.collectionId, [...byId.keys()]), isNull(records.archivedAt), await recordCondition(companyId, caller), match))
+        .orderBy(desc(sql`ts_rank(search_vector, to_tsquery('emperor_search'::regconfig, ${ts}))`), desc(records.updatedAt))
+        .limit(Math.min(Math.max(limit, 1), 20));
+    return rows.map((r) => {
+        const c = byId.get(r.collectionId)!;
+        const option = r.stage ? stageOption(c, r.stage) : null;
+        return { id: r.id, title: r.title || "Untitled", collection: c.key, collectionName: c.name, stage: option?.label ?? r.stage ?? null, updatedAt: r.updatedAt.toISOString() };
+    });
+}
+
