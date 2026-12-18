@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.9] — 2026-12-18
+
 ### Added
 
 - **Calculated fields.** A field can declare `compute`: a date as another
