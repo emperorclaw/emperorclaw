@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
 import { searchVisibleKnowledgeNotes } from "@/lib/resources";
+import { recordLinesForKnowledgeSearch } from "@/lib/knowledge-records";
 
 /**
  * Bounded knowledge search returning index lines (never bodies), matching
@@ -21,8 +22,11 @@ export async function GET(req: NextRequest) {
 
     if (!query) return NextResponse.json({ query, count: 0, results: [] });
 
-    const results = await searchVisibleKnowledgeNotes({ companyId, query, agentId, limit });
-    return NextResponse.json({ query, count: results.length, results });
+    const [results, records] = await Promise.all([
+      searchVisibleKnowledgeNotes({ companyId, query, agentId, limit }),
+      recordLinesForKnowledgeSearch(companyId, agentId, auth.companyToken!.id, null, query),
+    ]);
+    return NextResponse.json({ query, count: results.length, results, ...(records.length ? { records } : {}) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Internal Server Error";
     const statusCode = message.startsWith("Agent not found") ? 404 : 500;

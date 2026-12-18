@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { IconDownload, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
+import { CollectionAccessButton, type CollectionAccessValue } from "@/components/collections/collection-access";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -41,13 +42,15 @@ function useUrlState() {
     return { params, set };
 }
 
-export function CollectionView({ collection, records, total, names, canEdit, canAdmin, collectionKeys }: {
+export function CollectionView({ collection, records, total, names, canEdit, canAdmin, access, collectionKeys }: {
     collection: PageCollection;
     records: PageRecord[];
     total: number;
     names: RefNames;
     canEdit: boolean;
     canAdmin: boolean;
+    /** Owners/admins: who sees this collection, and the choices. */
+    access?: { value: CollectionAccessValue; people: { id: string; name: string }[]; agents: { id: string; name: string }[]; groups: { id: string; name: string }[] } | null;
     collectionKeys: { key: string; name: string }[];
 }) {
     const t = useTranslations("collections.page");
@@ -103,6 +106,7 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                 <div className="ml-auto flex gap-2">
                     <a href={exportHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs text-foreground hover:bg-muted"><IconDownload className="size-3.5" aria-hidden />{t("export")}</a>
                     {canEdit && <Button variant="outline" size="sm" onClick={() => setImporting(true)}><IconUpload />{t("import")}</Button>}
+                    {access && <CollectionAccessButton collectionKey={collection.key} collectionName={collection.pluralName} access={access.value} people={access.people} agents={access.agents} groups={access.groups} />}
                     {canAdmin && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</Button>}
                     {canEdit && <Button size="sm" onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
                 </div>

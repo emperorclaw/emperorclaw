@@ -5085,6 +5085,10 @@
         "docs": {
           "title": "文档——随时了解更多",
           "body": "涵盖 OpenClaw 智能体、Hermes 桥接、流水线、webhook 和高级配置的完整指南。可随时从侧边栏访问。"
+        },
+        "collections": {
+          "title": "集合 — 你自己的列表",
+          "body": "商机、联系人、发票：安装一个模板包，或让智能体设计一个。智能体保持记录最新，“赢单”或“已付款”等阶段由人审批，每个列表谁能看到由你决定。"
         }
       }
     }
@@ -6401,6 +6405,26 @@
       "record": "记录",
       "customer": "客户",
       "project": "项目"
+    },
+    "access": {
+      "button": "谁可以查看",
+      "everyoneShort": "所有人",
+      "restrictedShort": "受限 · {count}",
+      "title": "谁可以查看{name}",
+      "description": "所有者和管理员始终可以看到所有集合。其余一切都遵循此设置：列表、记录、搜索、看板、iPhone 应用以及每个智能体。",
+      "everyone": "所有人",
+      "everyoneHint": "所有能看到其客户和项目的人员和智能体。",
+      "restricted": "仅限选定的人员、群组和智能体",
+      "restrictedHint": "其他人看不到它的存在：不会出现在列表、搜索、看板或智能体工具中。",
+      "people": "人员",
+      "groups": "群组",
+      "agents": "智能体",
+      "none": "暂无",
+      "cancel": "取消",
+      "save": "保存",
+      "saving": "正在保存…",
+      "saved": "访问权限已保存",
+      "failed": "无法更改此集合的可见范围"
     }
   },
   "quickLook": {

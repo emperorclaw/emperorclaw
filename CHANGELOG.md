@@ -11,6 +11,42 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.7] — 2026-12-18
+
+### Added
+
+- **Who can see a collection.** An owner or admin can limit any collection to
+  chosen people, groups and agents (Access, on the collection page). Everyone
+  else does not see it at all: not in Collections, a record link, ⌘K search,
+  view panels, export, the knowledge search, the MCP tools or the iPhone app.
+  Owners and admins always see every collection. Company-wide stays the
+  default. Changes are written to the audit log as `collection.access_changed`.
+  Migration `0097` adds `collections.access_json` (null = everyone).
+- **Uninstall a pack.** Collections → Packs → Uninstall archives the pack's
+  collections, views and knowledge notes; records are kept, and installing the
+  pack again brings everything back. A pack another installed pack needs (CRM
+  under Invoices) says so instead of uninstalling.
+- **Records in the agents' knowledge search.** `search_knowledge` (MCP) and
+  `GET /api/mcp/knowledge/search` return matching records the agent may see
+  next to notes ("Deal: Acme retainer · Negotiation — get_record <id>"), and
+  the knowledge index lists the collections, so an agent asked about a deal
+  finds its current state instead of an older note.
+- **Collection tools for REST bridges (Hermes).** `POST
+  /api/mcp/records/<tool>` runs the nine collection MCP tools for bridges that
+  speak REST. It goes through the MCP server, so action permissions, gated
+  stages, the module switch and access lists apply exactly as over MCP. The
+  Hermes plugin registers them as `emperor_list_collections` …
+  `emperor_archive_record`; bridge and plugin 0.43.7.
+- **iPhone: open file fields.** A record's file link opens the file in place
+  (Quick Look), and web links open in Safari.
+- **First-run tour** has a Collections stop when the module is on.
+- **Pack catalogue draft** (`openspec/changes/typed-records/pack-catalogue.md`):
+  nine candidate packs from real company problems.
+
+### Changed
+
+- The collection page's back link is now a "‹ Collections" breadcrumb.
+
 ## [0.43.6] — 2026-12-18
 
 ### Added

@@ -1881,6 +1881,8 @@ export const collections = pgTable("collections", {
     scopeId: uuid("scope_id"),
     packKey: text("pack_key"),
     packVersion: integer("pack_version"),
+    /** Who may see it beyond owners/admins: null = everyone its scope allows; {users, agents, groups} = only those (lib/collection-access.ts). */
+    accessJson: jsonb("access_json"),
     version: integer("version").default(1).notNull(),
     createdByType: text("created_by_type").notNull(),
     createdById: uuid("created_by_id"),

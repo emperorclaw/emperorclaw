@@ -5085,6 +5085,10 @@
         "docs": {
           "title": "Docs — learn more anytime",
           "body": "Full guides for OpenClaw agents, Hermes bridges, pipelines, webhooks, and advanced config. Available anytime from the sidebar."
+        },
+        "collections": {
+          "title": "Collections — your own lists",
+          "body": "Deals, contacts, invoices: install a pack or let an agent design one. Agents keep the records current, a person approves stages like Won or Paid, and you choose who can see each list."
         }
       }
     }
@@ -6401,6 +6405,26 @@
       "record": "Record",
       "customer": "Customer",
       "project": "Project"
+    },
+    "access": {
+      "button": "Who can see this",
+      "everyoneShort": "Everyone",
+      "restrictedShort": "Restricted · {count}",
+      "title": "Who can see {name}",
+      "description": "Owners and admins always see every collection. Everything else follows this choice: lists, records, search, dashboards, the iPhone app and every agent.",
+      "everyone": "Everyone",
+      "everyoneHint": "Every person and agent who can see its customers and projects.",
+      "restricted": "Only selected people, groups and agents",
+      "restrictedHint": "Nobody else sees it exists: not in lists, search, dashboards or agent tools.",
+      "people": "People",
+      "groups": "Groups",
+      "agents": "Agents",
+      "none": "None yet",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Access saved",
+      "failed": "Could not change who sees this collection"
     }
   },
   "quickLook": {

@@ -1,0 +1,1 @@
+ALTER TABLE "collections" ADD COLUMN "access_json" jsonb;

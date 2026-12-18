@@ -15,6 +15,7 @@
 import { and, asc, count, desc, eq, inArray, isNull, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { buildTsQuery } from "@/lib/search-query";
+import { collectionAccessChecker, parseCollectionAccess, storedCollectionAccess, type AccessPrincipal, type CollectionAccess } from "@/lib/collection-access";
 import {
     agents, artifacts, collections, companyMembers, customers, messageThreads, projects, recordEvents, recordLinks, records, scopedResources, tasks, users,
 } from "@/db/schema";
@@ -143,6 +144,8 @@ export type Collection = {
     scopeId: string | null;
     packKey: string | null;
     packVersion: number | null;
+    /** null = everyone its scope allows; else owners/admins plus these (lib/collection-access.ts). */
+    access: CollectionAccess | null;
     version: number;
     archived: boolean;
     createdAt: string;
@@ -164,6 +167,7 @@ function toCollection(row: CollectionRow): Collection {
         scopeId: row.scopeId,
         packKey: row.packKey,
         packVersion: row.packVersion,
+        access: storedCollectionAccess(row.accessJson),
         version: row.version,
         archived: Boolean(row.archivedAt),
         createdAt: row.createdAt.toISOString(),
@@ -171,16 +175,26 @@ function toCollection(row: CollectionRow): Collection {
     };
 }
 
-/** The caller's collection-scope ceiling as a per-row check. */
-async function collectionScopeChecker(companyId: string, caller: RecordCaller): Promise<(row: { scopeType: string; scopeId: string | null }) => boolean> {
-    if (caller.kind === "agent") return (row) => mcpMayUseResource(caller.access, { ...row, name: "" });
+/** Who is asking, for the collection access lists. */
+export function accessPrincipalOf(caller: RecordCaller): AccessPrincipal {
+    if (caller.kind === "member") return { kind: "member", userId: caller.userId, role: caller.role };
+    if (caller.access.agentId) return { kind: "agent", agentId: caller.access.agentId };
+    if (caller.actor.type === "human" && caller.actor.id) return { kind: "operator", userId: caller.actor.id };
+    return { kind: "system" };
+}
+
+/** The caller's collection ceiling as a per-row check: its customer/project scope, then the collection's access list. */
+async function collectionScopeChecker(companyId: string, caller: RecordCaller): Promise<(row: { scopeType: string; scopeId: string | null; accessJson: unknown }) => boolean> {
+    const may = await collectionAccessChecker(companyId, accessPrincipalOf(caller));
+    if (caller.kind === "agent") return (row) => mcpMayUseResource(caller.access, { ...row, name: "" }) && may(row.accessJson);
     const scope = caller.scope;
-    if (!scope) return () => true;
+    if (!scope) return (row) => may(row.accessJson);
     const customerIds = new Set(getScopedCustomerIds(scope) ?? []);
     const projectIds = (await memberVisibleProjectIds(companyId, scope)) ?? new Set<string>();
-    return (row) => row.scopeType === "company"
+    return (row) => (row.scopeType === "company"
         || (row.scopeType === "customer" && Boolean(row.scopeId) && customerIds.has(row.scopeId!))
-        || (row.scopeType === "project" && Boolean(row.scopeId) && projectIds.has(row.scopeId!));
+        || (row.scopeType === "project" && Boolean(row.scopeId) && projectIds.has(row.scopeId!)))
+        && may(row.accessJson);
 }
 
 /** SQL twin of the record-scope rule (undefined = no filter). */
@@ -1003,5 +1017,33 @@ export async function searchRecordsForCaller(companyId: string, caller: RecordCa
         const option = r.stage ? stageOption(c, r.stage) : null;
         return { id: r.id, title: r.title || "Untitled", collection: c.key, collectionName: c.name, stage: option?.label ?? r.stage ?? null, updatedAt: r.updatedAt.toISOString() };
     });
+}
+
+/**
+ * Set who may see a collection (owners and admins only; agents never change
+ * access). null / "everyone" opens it to everyone its scope allows.
+ */
+export async function setCollectionAccess(companyId: string, caller: RecordCaller, ref: string, raw: unknown): Promise<Collection> {
+    if (caller.kind !== "member" || !isAdminRole(caller.role)) throw new RecordRefusedError("Only owners and admins can change who sees a collection");
+    const parsed = parseCollectionAccess(raw);
+    if (!parsed.ok) throw new RecordInputError(parsed.error);
+    const access = parsed.value;
+    const collection = await getCollection(companyId, caller, ref, { includeArchived: true });
+    if (access) {
+        const [userRows, agentRows, groupRows] = await Promise.all([
+            access.users.length ? db.select({ id: companyMembers.userId }).from(companyMembers).where(and(eq(companyMembers.companyId, companyId), inArray(companyMembers.userId, access.users))) : Promise.resolve([]),
+            access.agents.length ? db.select({ id: agents.id }).from(agents).where(and(eq(agents.companyId, companyId), inArray(agents.id, access.agents), isNull(agents.deletedAt))) : Promise.resolve([]),
+            access.groups.length ? db.select({ id: messageThreads.id }).from(messageThreads).where(and(eq(messageThreads.companyId, companyId), inArray(messageThreads.id, access.groups), eq(messageThreads.type, "group"))) : Promise.resolve([]),
+        ]);
+        const found = { users: new Set(userRows.map((r) => r.id)), agents: new Set(agentRows.map((r) => r.id)), groups: new Set(groupRows.map((r) => r.id)) };
+        for (const key of ["users", "agents", "groups"] as const) {
+            const missing = access[key].find((id) => !found[key].has(id));
+            if (missing) throw new RecordInputError(`access.${key}: ${missing} is not in this company`);
+        }
+    }
+    const [row] = await db.update(collections).set({ accessJson: access, updatedAt: new Date() }).where(eq(collections.id, collection.id)).returning();
+    await recordAudit({ companyId, actor: actorOf(caller), action: "collection.access_changed", target: { type: "collection", id: row.id }, before: { access: collection.access }, after: { access } });
+    void broadcastMcpEvent(companyId, { type: "collection_changed", collectionId: row.id });
+    return toCollection(row);
 }
 

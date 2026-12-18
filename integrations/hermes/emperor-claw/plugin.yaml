@@ -1,5 +1,5 @@
 name: emperor-claw
-version: 0.42.22
+version: 0.43.7
 description: Hermes plugin that lets Hermes agents read and write Emperor Claw control-plane state.
 author: Jose Zuniga
 kind: standalone
@@ -42,6 +42,15 @@ provides_tools:
   - emperor_get_knowledge_note
   - emperor_search_knowledge
   - emperor_list_knowledge_folders
+  - emperor_list_collections
+  - emperor_get_collection
+  - emperor_define_collection
+  - emperor_list_records
+  - emperor_get_record
+  - emperor_summarize_records
+  - emperor_create_record
+  - emperor_update_record
+  - emperor_archive_record
   - emperor_list_views
   - emperor_get_view
   - emperor_create_view

@@ -1386,6 +1386,45 @@ def _view_query(extra: Dict[str, Any] | None = None) -> Dict[str, Any]:
     return {**(extra or {}), "agentId": _agent_ref()}
 
 
+
+# Collections (typed lists: deals, contacts, invoices...). One REST twin per
+# MCP tool, POST /api/mcp/records/<tool>, run through the MCP server so action
+# permissions, gated stages and collection access lists apply unchanged.
+_RECORD_TOOLS = (
+    "list_collections", "get_collection", "define_collection",
+    "list_records", "get_record", "summarize_records",
+    "create_record", "update_record", "archive_record",
+)
+_RECORD_WRITES = {"define_collection", "create_record", "update_record", "archive_record"}
+
+
+def _record_tool(name: str, args: Dict[str, Any]) -> str:
+    body = {k: v for k, v in (args or {}).items() if k not in ("agentId", "agent_id") and v is not None}
+    if name in _RECORD_WRITES:
+        missing = _missing_agent_ref()
+        if missing:
+            return _json(missing)
+    return _json(_request("POST", f"/records/{name}", body=body, query=_view_query()))
+
+
+def _make_record_tool(name: str):
+    def handler(args: Dict[str, Any], **_: Any) -> str:
+        return _record_tool(name, args)
+    handler.__name__ = f"emperor_{name}"
+    return handler
+
+
+emperor_list_collections = _make_record_tool("list_collections")
+emperor_get_collection = _make_record_tool("get_collection")
+emperor_define_collection = _make_record_tool("define_collection")
+emperor_list_records = _make_record_tool("list_records")
+emperor_get_record = _make_record_tool("get_record")
+emperor_summarize_records = _make_record_tool("summarize_records")
+emperor_create_record = _make_record_tool("create_record")
+emperor_update_record = _make_record_tool("update_record")
+emperor_archive_record = _make_record_tool("archive_record")
+
+
 def emperor_list_views(args: Dict[str, Any], **_: Any) -> str:
     query: Dict[str, Any] = {
         "scopeType": args.get("scopeType") or args.get("scope_type"),
@@ -2067,6 +2106,28 @@ def register(ctx: Any) -> None:
         requires_env=requires,
         description="List Emperor knowledge folders",
     )
+
+    record_where_doc = "Filters, all must hold: [{field, op, value}]; op one of eq, neq, lt, lte, gt, gte, in, nin, contains, empty, not_empty. Values in the field's own form (stage/select value, number, YYYY-MM-DD, id); \"$today\" works for dates."
+    for name, text, props, required in (
+        ("list_collections", "List the company's collections you can see (typed lists such as Deals, Contacts, Invoices) with their fields and record counts. The current state of deals, invoices and other items lives here; rules and process live in Knowledge. Check here before defining a collection.", {"includeArchived": {"type": "boolean"}}, []),
+        ("get_collection", "Load one collection's definition: every field with type, options (and which stages need a person's approval), required flags and descriptions. Read it before creating or updating records.", {"collection": {"type": "string", "description": "Key, e.g. deal"}}, ["collection"]),
+        ("define_collection", "Create or change a collection (company structure: a person approves it first). Read the manual section collections (emperor_get_manual) before designing one; prefer installing a pack, extending an existing collection, and linking customers instead of copying.", {"key": {"type": "string"}, "name": {"type": "string"}, "pluralName": {"type": "string"}, "description": {"type": "string"}, "fields": {"type": "array", "items": {"type": "object"}}, "titleField": {"type": "string"}, "stageField": {"type": "string"}, "scopeType": {"type": "string", "enum": ["company", "customer", "project"]}, "scopeId": {"type": "string"}}, ["name", "fields"]),
+        ("list_records", "Find records in a collection: filter, search, sort, page. Use emperor_summarize_records for counts and totals.", {"collection": {"type": "string"}, "where": {"type": "array", "items": {"type": "object"}, "description": record_where_doc}, "search": {"type": "string"}, "sort": {"type": "array", "items": {"type": "object"}}, "limit": {"type": "integer"}, "cursor": {"type": "string"}, "includeArchived": {"type": "boolean"}}, ["collection"]),
+        ("get_record", "Load one record: values, owner, version, links, records pointing to it and its latest timeline (changes, notes, approvals). Pass its version back to emperor_update_record.", {"recordId": {"type": "string"}}, ["recordId"]),
+        ("summarize_records", "Counts and totals without loading records, e.g. pipeline value by stage: groupBy stage, measures [{op: count}, {op: sum, field: value}].", {"collection": {"type": "string"}, "where": {"type": "array", "items": {"type": "object"}, "description": record_where_doc}, "search": {"type": "string"}, "groupBy": {"type": "string"}, "measures": {"type": "array", "items": {"type": "object"}}}, ["collection"]),
+        ("create_record", "Add a record (data: {fieldKey: value} per emperor_get_collection), or up to 100 with records: [...]. Search first so you do not create duplicates. You cannot create a record directly in a stage that needs approval.", {"collection": {"type": "string"}, "data": {"type": "object"}, "owner": {"type": "object"}, "links": {"type": "array", "items": {"type": "object"}}, "records": {"type": "array", "items": {"type": "object"}}}, ["collection"]),
+        ("update_record", "Change a record's values, owner or links, and log a touch with note. Moving it into a stage that needs approval asks a person: other changes are saved, the stage waits (check mayProceed; never act as if approved).", {"recordId": {"type": "string"}, "data": {"type": "object"}, "version": {"type": "integer"}, "owner": {"type": "object"}, "note": {"type": "string"}, "links": {"type": "object"}}, ["recordId"]),
+        ("archive_record", "Archive a record (kept with its history) or restore it with archived: false. Prefer a terminal stage (won, lost, paid) for records that simply ended.", {"recordId": {"type": "string"}, "archived": {"type": "boolean"}}, ["recordId"]),
+    ):
+        ctx.register_tool(
+            f"emperor_{name}",
+            TOOLSET,
+            _schema(text, props, required),
+            globals()[f"emperor_{name}"],
+            check_fn=_available,
+            requires_env=requires,
+            description=f"Emperor collections: {name.replace('_', ' ')}",
+        )
 
     view_panels_doc = (
         "Panels in reading order on a 12-column grid (max 40): {id?, type, title, subtitle?, w? 1-12, h? 1-8, data?}. "

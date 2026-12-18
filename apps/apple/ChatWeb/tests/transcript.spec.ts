@@ -50,8 +50,16 @@ test('renders real web rich components and sends choices through the native brid
     await expect(page.locator('iframe')).not.toHaveAttribute('sandbox', /allow-same-origin/);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { nativeMessages: { type: string; prompt?: string }[] }).nativeMessages.filter(message => message.type === 'sendPrompt').map(message => message.prompt))).toEqual(['Continue please']);
-    await page.frameLocator('iframe').getByRole('button', { name: 'Widget button' }).click();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { nativeMessages: { type: string; prompt?: string }[] }).nativeMessages.filter(message => message.type === 'sendPrompt').map(message => message.prompt))).toEqual(['Continue please', 'Widget action']);
+    // The widget's script wires its buttons after the button itself paints, so a
+    // click that lands first sends nothing: click again until the bridge hears it.
+    const prompts = () => page.evaluate(() => (window as unknown as { nativeMessages: { type: string; prompt?: string }[] }).nativeMessages.filter(message => message.type === 'sendPrompt').map(message => message.prompt));
+    await expect(async () => {
+        await page.frameLocator('iframe').getByRole('button', { name: 'Widget button' }).click();
+        expect(await prompts()).toContain('Widget action');
+    }).toPass({ timeout: 15_000 });
+    const sent = await prompts();
+    expect(sent[0]).toBe('Continue please');
+    expect(new Set(sent.slice(1))).toEqual(new Set(['Widget action']));
 });
 test('shows actual run steps and reasoning and falls back to participant activity', async ({ page }) => {
     const run = { runId: uuid, agentId: uuid, status: 'running', startedAt: new Date().toISOString(), current: { kind: 'tool.start', summary: 'Running terminal · npm test', sinceMs: 1000 }, steps: [{ seq: 1, ts: new Date().toISOString(), kind: 'reasoning', summary: 'Checking the result' }, { seq: 2, ts: new Date().toISOString(), kind: 'tool', toolName: 'terminal', status: 'running', summary: 'npm test' }] };

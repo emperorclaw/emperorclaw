@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 import EmperorCore
 
 // Collections (typed records) on iPhone: the company's own lists such as
@@ -225,6 +226,7 @@ struct RecordScreen: View {
     @State private var note = ""
     @State private var saving = false
     @State private var error: String?
+    @State private var fileURL: URL?
     @FocusState private var noteFocused: Bool
     private var record: JSONValue { detail["record"] }
     private var collection: JSONValue { detail["collection"] }
@@ -240,10 +242,7 @@ struct RecordScreen: View {
                 if let stageField { stageSection(stageField) }
                 Section("Details") {
                     ForEach(fields.filter { $0["key"].text != stageField?["key"].text }, id: \.self["key"].text) { field in
-                        LabeledContent(field["label"].text) {
-                            Text(RecordText.value(field, record["data"][field["key"].text], labels: detail["labels"]))
-                                .multilineTextAlignment(.trailing).textSelection(.enabled)
-                        }
+                        LabeledContent(field["label"].text) { fieldValue(field) }
                     }
                     LabeledContent("Owner", value: record["owner"]["name"].text.isEmpty ? "—" : record["owner"]["name"].text)
                 }
@@ -276,7 +275,29 @@ struct RecordScreen: View {
         }
         .navigationTitle(record["title"].text.isEmpty ? "Record" : record["title"].text).navigationBarTitleDisplayMode(.inline)
         .task { await load() }.refreshable { await load() }
+        .quickLookPreview($fileURL)
         .sensoryFeedback(.success, trigger: record["version"].count)
+    }
+    /// A Storage file opens in place (Quick Look), a web link in Safari; everything else reads as text.
+    @ViewBuilder private func fieldValue(_ field: JSONValue) -> some View {
+        let value = record["data"][field["key"].text]
+        if field["type"].text == "url", let fileID = Self.storageFileID(value.text) {
+            Button { Task { await openFile(fileID) } } label: { Label("Open file", systemImage: "doc") }
+        } else if field["type"].text == "url", let url = URL(string: value.text), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            Link(url.host() ?? value.text, destination: url)
+        } else {
+            Text(RecordText.value(field, value, labels: detail["labels"]))
+                .multilineTextAlignment(.trailing).textSelection(.enabled)
+        }
+    }
+    static func storageFileID(_ text: String) -> String? {
+        let prefix = "emperor://artifact/"
+        guard text.lowercased().hasPrefix(prefix) else { return nil }
+        let id = String(text.dropFirst(prefix.count))
+        return UUID(uuidString: id) == nil ? nil : id
+    }
+    private func openFile(_ fileID: String) async {
+        do { fileURL = try await model.client.download(workspace, id: fileID, name: "") } catch { model.notice = error.localizedDescription }
     }
     @ViewBuilder private func stageSection(_ field: JSONValue) -> some View {
         let current = record["data"][field["key"].text].text

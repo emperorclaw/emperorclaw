@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { companyRouteAccess } from "@/lib/company-access";
-import { defineCollection, getCollection, memberRecordCaller, setCollectionArchived } from "@/lib/records";
+import { defineCollection, getCollection, memberRecordCaller, setCollectionAccess, setCollectionArchived } from "@/lib/records";
 import { recordErrorResponse } from "@/lib/records-http";
 
 type Params = { params: Promise<{ key: string }> };
@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     }
 }
 
-/** Change the schema (same rules as define_collection), or { archived } to archive/restore. */
+/** Change the schema (same rules as define_collection), { archived } to archive/restore, or { access } to set who sees it. */
 export async function PATCH(req: NextRequest, { params }: Params) {
     const access = await companyRouteAccess("admin", { module: "collections" });
     if (access.response) return access.response;
@@ -25,6 +25,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         const body = await req.json().catch(() => null) as Record<string, unknown> | null;
         if (!body || typeof body !== "object") return NextResponse.json({ error: "A JSON object body is required" }, { status: 400 });
         const caller = memberRecordCaller(access.ctx);
+        if ("access" in body && Object.keys(body).length === 1) {
+            return NextResponse.json({ collection: await setCollectionAccess(access.ctx.companyId, caller, key, body.access) });
+        }
         if (typeof body.archived === "boolean" && Object.keys(body).length === 1) {
             return NextResponse.json({ collection: await setCollectionArchived(access.ctx.companyId, caller, key, body.archived) });
         }

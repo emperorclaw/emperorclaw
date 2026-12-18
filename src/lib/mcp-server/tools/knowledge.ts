@@ -9,19 +9,13 @@ import { mcpAccessForAgent, mcpMayUseResource, mcpMayWriteResourceScope, type Mc
 import { agentMayUseKnowledgeFolder, filterNotesInUsableFolders, listKnowledgeFolders, parseKnowledgeFolder, resolveMovedKnowledgeNoteFolder, resolveNewKnowledgeNoteFolder } from "@/lib/knowledge-folders";
 import { mcpActor } from "@/lib/audit";
 import { NAME_MAX } from "@/lib/input-limits";
-import { searchRecordsForCaller, type RecordCaller } from "@/lib/records";
+import { recordLinesForKnowledgeSearch } from "@/lib/knowledge-records";
 
 /** Shared wording so every knowledge tool teaches the same filing rule. */
 const FOLDER_DESCRIPTION = 'Folder path to file the note in, e.g. "Customers/Harbor Dental/Meetings"; missing folders are created. Call list_knowledge_folders first when unsure and reuse the existing convention (Company, Agents, Projects/<project>, Customers/<customer>). "" or "/" is the vault root.';
 
 export function registerKnowledgeTools(server: McpServer, companyId: string, callerAgentId?: string | null, tokenId: string | null = null, operatorUserId: string | null = null) {
-    /** Records next to notes: "Deal: Acme website retainer · Negotiation — get_record <id>". Nothing while Collections is off. */
-    const recordsMatching = async (query: string): Promise<string[]> => {
-        if (!(await loadCompanyModules(companyId)).collections) return [];
-        const caller: RecordCaller = { kind: "agent", access: await mcpAccessForAgent(companyId, callerAgentId ?? null), actor: mcpActor(callerAgentId, tokenId, operatorUserId), channel: "mcp_server", tokenId };
-        const hits = await searchRecordsForCaller(companyId, caller, query, 5).catch(() => []);
-        return hits.map((h) => `${h.collectionName}: ${h.title}${h.stage ? ` · ${h.stage}` : ""} — get_record ${h.id}`);
-    };
+    const recordsMatching = (query: string) => recordLinesForKnowledgeSearch(companyId, callerAgentId ?? null, tokenId, operatorUserId, query);
     server.registerTool("get_knowledge_context", {
         title: "Get Knowledge Context",
         description: "Get this company's resolved Knowledge & Rules context — operating doctrine, SOPs, and business rules, ranked by relevance to the given scope. For the lean model prefer the knowledge index (list_knowledge / search_knowledge) and load a body with get_knowledge_note; use this only when you want the ranked auto-injected bodies in one call.",

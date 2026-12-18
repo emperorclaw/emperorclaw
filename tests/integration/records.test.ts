@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { dbAvailable, getDb, getSchema, resetDb, seedAgent } from "./_helper";
-import { actAs, call, mcpClientFor, seedHuman, seedTwoTenantsOfWork } from "./_access-helper";
+import { actAs, bearer, call, mcpClientFor, seedHuman, seedMcpToken, seedTwoTenantsOfWork } from "./_access-helper";
 
 const maybe = dbAvailable ? test : test.skip;
 
@@ -357,4 +357,122 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     assert.ok(back.restored.includes("deal") && back.restored.includes("Sales pipeline") && back.restored.includes("How we sell"), JSON.stringify(back));
     const again = parse(await mcp.tool("list_records", { collection: "deal" }));
     assert.deepEqual(again.records.map((r: { id: string }) => r.id), [deal.id]);
+});
+
+maybe("a restricted collection is invisible to everyone not on its list: people, groups, agents, operators, search and views", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Secret Sales Co", createdByUserId: creator.id }).returning();
+    const work = await seedTwoTenantsOfWork(company.id);
+    const owner = await seedHuman(company.id, "owner");
+    const admin = await seedHuman(company.id, "admin");
+    const developer = await seedHuman(company.id, "member");
+    const seller = await seedHuman(company.id, "member");
+    const marketer = await seedHuman(company.id, "member");
+    const salesBot = await seedAgent(company.id, { name: "Sales Bot" });
+    const codeBot = await seedAgent(company.id, { name: "Code Bot" });
+    const { applyPack } = await import("@/lib/packs");
+    const { createGroup } = await import("@/lib/groups");
+    const records = await import("@/lib/records");
+    const { searchCompany } = await import("@/lib/search");
+    await applyPack(company.id, { userId: owner.userId, role: "owner" }, "crm");
+    const ownerCaller = records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" });
+    const [deal] = await records.createRecords(company.id, ownerCaller, "deal", [{ data: { name: "Quasar renewal", customer: work.customerIn.id, stage: "lead" } }]);
+    const group = await createGroup(company.id, { type: "system", id: null }, { title: "Marketing", humanUserIds: [marketer.userId] });
+
+    const asMember = (userId: string, role: "member" | "admin" | "owner" = "member") => records.memberRecordCaller({ userId, scope: null, role });
+    const sees = async (caller: Parameters<typeof records.listCollections>[1]) => (await records.listCollections(company.id, caller)).some((c) => c.key === "deal");
+    assert.equal(await sees(asMember(developer.userId)), true, "open by default");
+
+    // Agents never change access; members who are not admins neither.
+    await assert.rejects(records.setCollectionAccess(company.id, asMember(seller.userId), "deal", { users: [seller.userId] }), /owners and admins/);
+    await assert.rejects(records.setCollectionAccess(company.id, ownerCaller, "deal", { users: [randomUUID()] }), /not in this company/);
+    const restricted = await records.setCollectionAccess(company.id, ownerCaller, "deal", { users: [seller.userId], agents: [salesBot.id], groups: [group.id] });
+    assert.deepEqual(restricted.access?.users, [seller.userId]);
+
+    assert.equal(await sees(asMember(developer.userId)), false, "developer");
+    assert.equal(await sees(asMember(seller.userId)), true, "seller on the list");
+    assert.equal(await sees(asMember(marketer.userId)), true, "member of a listed group");
+    assert.equal(await sees(asMember(admin.userId, "admin")), true, "admins always");
+    await assert.rejects(records.getRecord(company.id, asMember(developer.userId), deal.id), records.RecordNotFoundError);
+    await assert.rejects(records.listRecords(company.id, asMember(developer.userId), { collection: "deal" }), records.RecordNotFoundError);
+
+    // ⌘K search
+    const hits = async (userId: string, isAdmin: boolean) => (await searchCompany({ companyId: company.id, userId, isAdmin, scope: null }, { q: "quasar", types: ["record"], limit: 10 })).results.length;
+    assert.equal(await hits(developer.userId, false), 0);
+    assert.equal(await hits(seller.userId, false), 1);
+    assert.equal(await hits(owner.userId, true), 1);
+
+    // Agents through MCP: list, get, search_knowledge.
+    const codeMcp = await mcpClientFor(company.id, codeBot.id);
+    assert.equal(parse(await codeMcp.tool("list_collections", {})).collections.some((c: { key: string }) => c.key === "deal"), false);
+    assert.equal((await codeMcp.tool("get_record", { recordId: deal.id })).isError, true);
+    assert.equal(parse(await codeMcp.tool("search_knowledge", { query: "quasar" })).records, undefined);
+    const salesMcp = await mcpClientFor(company.id, salesBot.id);
+    assert.equal(parse(await salesMcp.tool("get_record", { recordId: deal.id })).record.id, deal.id);
+
+    // An operator token (Claude or Codex acting for a person) sees what that person sees.
+    const devOperator = await mcpClientFor(company.id, null, developer.userId);
+    assert.equal(parse(await devOperator.tool("list_collections", {})).collections.some((c: { key: string }) => c.key === "deal"), false);
+    const sellerOperator = await mcpClientFor(company.id, null, seller.userId);
+    assert.equal(parse(await sellerOperator.tool("list_collections", {})).collections.some((c: { key: string }) => c.key === "deal"), true);
+
+    // A dashboard reading Deals shows nothing to someone off the list.
+    const { resolveRecordSource } = await import("@/lib/view-record-source");
+    const { memberViewCaller } = await import("@/lib/views");
+    const panel = (userId: string) => resolveRecordSource(company.id, memberViewCaller({ userId, scope: null, role: "member" }), { collection: "deal", fields: ["name"] } as never);
+    assert.deepEqual((await panel(developer.userId)).rows, [{ note: "This collection is not available to you." }]);
+    assert.equal(JSON.stringify(await panel(developer.userId)).includes("Quasar"), false);
+    assert.equal((await panel(seller.userId)).rows.length, 1);
+
+    // Open it again.
+    await records.setCollectionAccess(company.id, ownerCaller, "deal", "everyone");
+    assert.equal(await sees(asMember(developer.userId)), true);
+});
+
+maybe("the REST twin (/api/mcp/records/<tool>, used by Hermes) runs the MCP tools: same scope, access lists and ask-first", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Rest Co", createdByUserId: creator.id }).returning();
+    const work = await seedTwoTenantsOfWork(company.id);
+    const owner = await seedHuman(company.id, "owner");
+    const seller = await seedAgent(company.id, { name: "Hermes Seller" });
+    const coder = await seedAgent(company.id, { name: "Hermes Coder" });
+    const { applyPack } = await import("@/lib/packs");
+    await applyPack(company.id, { userId: owner.userId, role: "owner" }, "crm");
+    const route = await import("@/app/api/mcp/records/[tool]/route");
+    const sellerAuth = bearer(await seedMcpToken(company.id, seller.id));
+    const coderAuth = bearer(await seedMcpToken(company.id, coder.id));
+    const post = (tool: string, auth: Record<string, string>, body: unknown) => call(route.POST, `/api/mcp/records/${tool}`, { method: "POST", headers: auth, body, params: { tool } });
+
+    const created = await post("create_record", sellerAuth, { collection: "deal", data: { name: "Nebula expansion", customer: work.customerIn.id, stage: "lead" } });
+    assert.equal(created.status, 200, created.text);
+    const dealId = (created.json.record as { id: string }).id;
+    const list = await post("list_records", sellerAuth, { collection: "deal", search: "nebula" });
+    assert.deepEqual((list.json.records as { id: string }[]).map((r) => r.id), [dealId]);
+
+    // Gated stage: saved as a request, never applied.
+    const won = await post("update_record", sellerAuth, { recordId: dealId, data: { stage: "won" } });
+    assert.equal(won.status, 200, won.text);
+    assert.equal((won.json.stage as { status: string }).status, "approval_pending");
+    // Ask-first on define_collection holds over REST too.
+    const defined = await post("define_collection", sellerAuth, { name: "Secret", fields: [{ key: "name", label: "Name", type: "text" }] });
+    assert.notEqual(defined.status, 200, defined.text);
+
+    // Access lists hold over REST.
+    const records = await import("@/lib/records");
+    await records.setCollectionAccess(company.id, records.memberRecordCaller({ userId: owner.userId, scope: null, role: "owner" }), "deal", { agents: [seller.id] });
+    assert.equal((await post("get_record", coderAuth, { recordId: dealId })).status, 404);
+    assert.equal((await post("get_record", sellerAuth, { recordId: dealId })).status, 200);
+    const knowledgeRoute = await import("@/app/api/mcp/knowledge/search/route");
+    const coderSearch = await call(knowledgeRoute.GET, "/api/mcp/knowledge/search?q=nebula", { headers: coderAuth });
+    assert.equal(coderSearch.json.records, undefined);
+    const sellerSearch = await call(knowledgeRoute.GET, "/api/mcp/knowledge/search?q=nebula", { headers: sellerAuth });
+    assert.ok((sellerSearch.json.records as string[]).some((l) => l.includes(dealId)));
+
+    assert.equal((await post("drop_table", sellerAuth, {})).status, 404);
 });

@@ -8,6 +8,7 @@ import { getCollection, listCollections, listRecords, memberRecordCaller, record
 import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/lib/use-realtime";
 import { CollectionView } from "./collection-client";
+import { listGroups } from "@/lib/groups";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,12 @@ export default async function CollectionPage({ params, searchParams }: { params:
                 names={names}
                 canEdit={canWrite(access.role)}
                 canAdmin={canAdmin(access.role)}
+                access={canAdmin(access.role) ? {
+                    value: collection.access,
+                    people: names.people.filter((p) => p.type === "user").map(({ id, name }) => ({ id, name })),
+                    agents: names.people.filter((p) => p.type === "agent").map(({ id, name }) => ({ id, name })),
+                    groups: (await listGroups(access.companyId)).map((g) => ({ id: g.id, name: g.title })),
+                } : null}
                 collectionKeys={all.map((c) => ({ key: c.key, name: c.name }))}
             />
             <RealtimeRefresh topics={[`collection:${collection.id}`]} />

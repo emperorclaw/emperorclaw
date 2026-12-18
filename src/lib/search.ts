@@ -22,7 +22,9 @@
  * Unknown thread types are never searched (fail closed).
  */
 
-import { sql, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
+import { collections } from "@/db/schema";
+import { hiddenCollectionIds } from "@/lib/collection-access";
 import { db } from "@/db";
 import { directThreadLink } from "@/lib/direct-chat-mode";
 import { AGENT_PAIR_DESCRIPTION } from "@/lib/groups";
@@ -70,7 +72,7 @@ function score(vector: SQL, updatedAt: SQL): SQL {
 type Branch = { type: SearchType; sql: SQL };
 
 /** Every branch selects the same columns: type, id, title, body, context, a1..a3 (href parts), updated_at, score. */
-function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: ReadonlySet<string>; metadata: ReadonlySet<string> }): Branch[] {
+function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: ReadonlySet<string>; metadata: ReadonlySet<string> }, hiddenCollections: readonly string[] = []): Branch[] {
     const { companyId, userId, scope } = viewer;
     // Agents limited to other people (0.20): never their messages; their names
     // only for owners/admins (who see them as metadata).
@@ -235,6 +237,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                 JOIN collections col ON col.id = r.collection_id AND col.company_id = ${companyId}::uuid AND col.archived_at IS NULL
                 CROSS JOIN q
                 WHERE r.company_id = ${companyId}::uuid AND r.archived_at IS NULL AND r.search_vector @@ q.query
+                  AND NOT (col.id = ANY(${uuidArray(hiddenCollections)}))
                   ${when(sql`coalesce(CASE col.scope_type
                         WHEN 'customer' THEN col.scope_id = ANY(${customers})
                         WHEN 'project' THEN EXISTS (SELECT 1 FROM projects sp WHERE sp.id = col.scope_id AND sp.company_id = ${companyId}::uuid AND (sp.customer_id = ANY(${customers}) OR sp.id = ANY(${grantedProjects})))
@@ -301,7 +304,13 @@ export async function searchCompany(viewer: SearchViewer, options: SearchOptions
     // One extra row says whether another page exists.
     const take = limit + 1;
     const limited = await agentsNotUsableBy({ companyId: viewer.companyId, userId: viewer.userId, role: viewer.isAdmin ? "admin" : "member", scope: viewer.scope });
-    const selected = branches(viewer, offset + take, limited).filter((branch) => types.has(branch.type));
+    // Collections with an access list this person is not on (lib/collection-access.ts) do not exist in search.
+    const restricted = types.has("record")
+        ? await db.select({ id: collections.id, accessJson: collections.accessJson }).from(collections)
+            .where(and(eq(collections.companyId, viewer.companyId), isNotNull(collections.accessJson)))
+        : [];
+    const hiddenCollections = await hiddenCollectionIds(viewer.companyId, { kind: "member", userId: viewer.userId, role: viewer.isAdmin ? "admin" : "member" }, restricted);
+    const selected = branches(viewer, offset + take, limited, hiddenCollections).filter((branch) => types.has(branch.type));
 
     const result = await db.execute(sql`
         WITH q AS (SELECT to_tsquery(${CONFIG}, ${tsQuery}) AS query),
