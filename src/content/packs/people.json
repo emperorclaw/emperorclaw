@@ -1,0 +1,96 @@
+{
+    "key": "people",
+    "version": 1,
+    "name": "People ops",
+    "description": "Who works here, from accepted offer to last day: start and end dates, manager, probation end Emperor calculates, right-to-work check, joiner and leaver checklists, and the equipment each person holds. Keeps no salaries, ID numbers or health details.",
+    "collections": [
+        {
+            "key": "employee",
+            "name": "Team member",
+            "pluralName": "Team members",
+            "icon": "id-badge",
+            "description": "One person who works or will work for the company (employee, contractor or intern), from accepted offer to their last day.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true },
+                { "key": "user", "label": "Emperor user", "type": "person", "description": "Their Emperor account, once they have one" },
+                { "key": "role", "label": "Role", "type": "text", "description": "Job title" },
+                { "key": "team", "label": "Team", "type": "text" },
+                { "key": "manager", "label": "Manager", "type": "person" },
+                { "key": "employment", "label": "Employment", "type": "select", "options": ["Full-time", "Part-time", "Contractor", "Intern"] },
+                { "key": "location", "label": "Location", "type": "text", "description": "City or Remote" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "offer_accepted", "label": "Offer accepted", "color": "slate" },
+                    { "value": "onboarding", "label": "Onboarding", "color": "blue" },
+                    { "value": "active", "label": "Active", "color": "green" },
+                    { "value": "offboarding", "label": "Offboarding", "color": "amber", "requiresApproval": true },
+                    { "value": "left", "label": "Left", "color": "gray", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "start_date", "label": "Starts", "type": "date" },
+                { "key": "probation_days", "label": "Probation (days)", "type": "number", "description": "Length of probation in days, from the contract; 0 if none" },
+                { "key": "probation_end", "label": "Probation ends", "type": "date", "compute": { "op": "date_plus_days", "date": "start_date", "days": "probation_days" }, "description": "Calculated by Emperor: the start date plus the probation days" },
+                { "key": "right_to_work", "label": "Right to work checked", "type": "boolean", "description": "Yes once a person has seen the documents. Record who and when in a note; never store the document numbers." },
+                { "key": "contract", "label": "Contract", "type": "url", "description": "The signed contract in Storage (emperor://artifact/<id>), restricted folder" },
+                { "key": "accounts_ready", "label": "Accounts ready", "type": "boolean", "description": "Email, chat, Emperor and the tools their role needs" },
+                { "key": "equipment_ready", "label": "Equipment ready", "type": "boolean" },
+                { "key": "end_date", "label": "Last day", "type": "date" },
+                { "key": "leaving_reason", "label": "Leaving", "type": "select", "options": ["Resigned", "End of contract", "Let go", "Retired", "Other"] },
+                { "key": "access_removed", "label": "Access removed", "type": "boolean", "description": "Yes once every account is closed or handed over" },
+                { "key": "equipment_returned", "label": "Equipment returned", "type": "boolean" },
+                { "key": "notes", "label": "Notes", "type": "longtext", "description": "Practical notes only. Never salary, ID numbers, health or performance details." }
+            ]
+        },
+        {
+            "key": "equipment",
+            "name": "Equipment",
+            "pluralName": "Equipment",
+            "icon": "device-laptop",
+            "description": "One laptop, phone, monitor, access card or other item the company owns, who holds it, and its warranty.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Name", "type": "text", "required": true, "description": "e.g. \"MacBook Pro 14 — 2025\"" },
+                { "key": "kind", "label": "Kind", "type": "select", "options": ["Laptop", "Phone", "Monitor", "Tablet", "Access card", "Accessory", "Other"] },
+                { "key": "serial", "label": "Serial number", "type": "text" },
+                { "key": "holder", "label": "Held by", "type": "record", "target": "employee" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "in_stock", "label": "In stock", "color": "slate" },
+                    { "value": "assigned", "label": "Assigned", "color": "green" },
+                    { "value": "in_repair", "label": "In repair", "color": "amber" },
+                    { "value": "retired", "label": "Retired", "color": "gray", "terminal": true, "requiresApproval": true },
+                    { "value": "lost", "label": "Lost", "color": "red", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "purchase_date", "label": "Bought", "type": "date" },
+                { "key": "cost", "label": "Cost", "type": "currency", "currency": "EUR" },
+                { "key": "warranty_days", "label": "Warranty (days)", "type": "number", "description": "e.g. 365 or 1095" },
+                { "key": "warranty_until", "label": "Warranty until", "type": "date", "compute": { "op": "date_plus_days", "date": "purchase_date", "days": "warranty_days" }, "description": "Calculated by Emperor: the purchase date plus the warranty days" },
+                { "key": "encrypted", "label": "Disk encrypted", "type": "boolean", "description": "For laptops and phones: full-disk encryption on" },
+                { "key": "notes", "label": "Notes", "type": "longtext" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "People ops",
+            "description": "Live from Team members and Equipment: who joins and leaves soon, probations ending, open checklists and where the equipment is.",
+            "panels": [
+                { "id": "joiners", "type": "table", "title": "Joining in the next 30 days", "w": 6, "h": 3, "data": { "source": { "collection": "employee", "where": [{ "field": "status", "op": "in", "value": ["offer_accepted", "onboarding"] }, { "field": "start_date", "op": "lte", "value": "$today+30" }], "fields": ["name", "role", "manager", "start_date", "right_to_work", "accounts_ready", "equipment_ready"], "sort": [{ "field": "start_date" }] } } },
+                { "id": "leavers", "type": "table", "title": "Leaving: checklist open", "w": 6, "h": 3, "data": { "source": { "collection": "employee", "where": [{ "field": "status", "op": "in", "value": ["offboarding"] }], "fields": ["name", "end_date", "access_removed", "equipment_returned"], "sort": [{ "field": "end_date" }] } } },
+                { "id": "probation", "type": "table", "title": "Probation ending in the next 30 days", "w": 6, "h": 3, "data": { "source": { "collection": "employee", "where": [{ "field": "status", "op": "in", "value": ["onboarding", "active"] }, { "field": "probation_end", "op": "gte", "value": "$today" }, { "field": "probation_end", "op": "lte", "value": "$today+30" }], "fields": ["name", "manager", "probation_end"], "sort": [{ "field": "probation_end" }] } } },
+                { "id": "no-rtw", "type": "table", "title": "Right to work not checked", "w": 6, "h": 3, "data": { "source": { "collection": "employee", "where": [{ "field": "status", "op": "in", "value": ["offer_accepted", "onboarding", "active"] }, { "field": "right_to_work", "op": "neq", "value": true }], "fields": ["name", "start_date", "manager"] } } },
+                { "id": "by-team", "type": "table", "title": "Team by team", "w": 6, "h": 3, "data": { "source": { "collection": "employee", "where": [{ "field": "status", "op": "in", "value": ["onboarding", "active", "offboarding"] }], "groupBy": "team", "measures": [{ "op": "count" }] } } },
+                { "id": "equipment", "type": "table", "title": "Equipment by status", "w": 6, "h": 3, "data": { "source": { "collection": "equipment", "where": [{ "field": "status", "op": "in", "value": ["in_stock", "assigned", "in_repair"] }], "groupBy": "status", "measures": [{ "op": "count" }, { "op": "sum", "field": "cost" }] } } },
+                { "id": "unencrypted", "type": "table", "title": "Laptops and phones not encrypted", "w": 12, "h": 2, "data": { "source": { "collection": "equipment", "where": [{ "field": "status", "op": "in", "value": ["assigned", "in_stock"] }, { "field": "kind", "op": "in", "value": ["Laptop", "Phone", "Tablet"] }, { "field": "encrypted", "op": "neq", "value": true }], "fields": ["name", "holder", "serial"] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we bring people in and out",
+            "folder": "People",
+            "inject": "index",
+            "content": "# How we bring people in and out\n\nThe team lives in **Team members** and company devices in **Equipment** (People ops pack). The current state lives there; this note is how we work. These records are personal data: restrict the pack to owners, admins and the people who run HR (Access on each collection).\n\n## What we never store here\nSalaries, bank details, ID or passport numbers, health information, performance reviews. Those stay in payroll or HR systems.\n\n## Joining\n- When an offer is accepted, create the team member (status Offer accepted) with role, team, manager, employment, start date and probation days. Emperor calculates the probation end.\n- Before the first day a person checks the right-to-work documents and ticks Right to work checked. Agents never check documents.\n- Create a task for each step: accounts (email, chat, Emperor, role tools), equipment, first-week plan, buddy. Tick Accounts ready and Equipment ready when done; assign the equipment record to them.\n- 30 days before probation ends, remind the manager.\n\n## Leaving\n- Moving someone to Offboarding and to Left needs a person's approval. Agents never tell anyone they are leaving.\n- Create tasks: hand over work and documents, close or transfer accounts, collect equipment. Tick Access removed and Equipment returned only when everything is done, then a person moves them to Left. A Left record is locked.\n\n## Equipment\n- Every laptop, phone and monitor gets a record with serial, purchase date, cost and warranty days; Emperor calculates the warranty end.\n- Laptops and phones must have disk encryption on.\n- Retiring or marking an item lost needs a person's approval.\n\nEdit this note to match how your company runs."
+        }
+    ]
+}

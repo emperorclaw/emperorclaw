@@ -297,6 +297,9 @@ test('a receipt that jumps straight to seen still reads Sent first, and is never
         const seen: string[] = []; (window as unknown as { receiptLog: string[] }).receiptLog = seen;
         const tick = () => { const node = document.querySelector('.receipt'); seen.push(node ? (node.textContent ?? '') : '<none>'); requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
+        // Frames can be dropped on a slow runner; every DOM change is seen here.
+        new MutationObserver(() => { const node = document.querySelector('.receipt'); if (node?.textContent?.includes('Sent')) seen.push('Sent (dom)'); })
+            .observe(document.body, { subtree: true, childList: true, characterData: true });
     });
     await update(page, payload({ messages: [{ ...message('30', 'Quick one', 'human'), clientMessageId: client, deliveryState: 'seen' }] }));
     await expect(page.locator('.receipt .receipt-in')).toHaveText('Seen');

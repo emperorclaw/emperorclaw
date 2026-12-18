@@ -22,6 +22,20 @@ ships in the release notes.
   open by priority, waiting on the client, new scope and the most asked-for
   ideas. Note "How we handle requests" and the `emperor-support-requests`
   skill.
+- **People ops pack.** Team members from accepted offer to last day (role,
+  team, manager, employment, start, probation end Emperor calculates,
+  right-to-work check, joiner and leaver checklists) and Equipment (serial,
+  holder, warranty end Emperor calculates, disk encryption). Moving someone
+  to Offboarding or Left needs a person, and Left locks the record. It keeps
+  no salaries, ID numbers or health details. The live People ops view shows
+  joiners and leavers, probations ending, missing right-to-work checks, team
+  sizes, equipment by status and unencrypted devices. Note "How we bring
+  people in and out" and the `emperor-people-ops` skill.
+
+### Fixed
+
+- The iPhone chat receipt test no longer fails when a slow machine drops the
+  animation frame that showed "Sent".
 
 ## [0.43.9] — 2026-12-18
 

@@ -138,3 +138,16 @@ test("support pack: due date is calculated from the promise; declining and plann
     assert.deepEqual(gated(request.value), ["declined"]);
     assert.deepEqual(gated(feedback.value), ["planned", "declined"]);
 });
+
+test("people pack: probation end and warranty are calculated; leaving needs a person and locks; no sensitive fields", async () => {
+    const people = (await import("../../src/content/packs/people.json")).default;
+    const employee = parseCollectionInput(people.collections.find((c) => c.key === "employee"));
+    const equipment = parseCollectionInput(people.collections.find((c) => c.key === "equipment"));
+    assert.ok(employee.ok && equipment.ok, employee.ok ? (equipment.ok ? "" : equipment.error) : employee.error);
+    if (!employee.ok || !equipment.ok) return;
+    assert.deepEqual(employee.value.fields.find((f) => f.key === "probation_end")?.compute, { op: "date_plus_days", date: "start_date", days: "probation_days" });
+    assert.deepEqual(equipment.value.fields.find((f) => f.key === "warranty_until")?.compute, { op: "date_plus_days", date: "purchase_date", days: "warranty_days" });
+    const left = employee.value.fields.find((f) => f.key === "status")!.options!.find((o) => o.value === "left")!;
+    assert.ok(left.requiresApproval && left.locked && left.terminal);
+    assert.ok(!employee.value.fields.some((f) => /salary|iban|passport|ssn|national_id|health|diagnos/i.test(f.key)), "no sensitive fields");
+});
