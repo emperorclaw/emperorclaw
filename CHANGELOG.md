@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.8] — 2026-12-18
+
 ### Added
 
 - **Client delivery pack.** Engagements (retainer, fixed scope or hourly,
