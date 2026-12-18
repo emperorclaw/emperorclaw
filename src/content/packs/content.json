@@ -1,0 +1,63 @@
+{
+    "key": "content",
+    "version": 1,
+    "name": "Content calendar",
+    "description": "Every post, article, newsletter and video from idea to published, for your own brand or your clients'. Agents draft from the brief and keep the calendar current; nothing goes out until a person approves it.",
+    "area": "sales",
+    "tryAsking": ["Plan four LinkedIn posts for next month about our new client onboarding, and draft the first one.", "What is due to publish this week, and what is still waiting for approval?", "Mark the March newsletter as published today with this link."],
+    "collections": [
+        {
+            "key": "content_piece",
+            "name": "Content piece",
+            "pluralName": "Content pieces",
+            "icon": "calendar-event",
+            "description": "One piece of content for one channel: its brief, draft, who approves it and when it goes out. A client's piece names the customer.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Title", "type": "text", "required": true, "description": "Working title or the headline" },
+                { "key": "channel", "label": "Channel", "type": "select", "required": true, "options": ["LinkedIn", "Instagram", "X", "TikTok", "YouTube", "Blog", "Newsletter", "Website", "Press", "Other"] },
+                { "key": "format", "label": "Format", "type": "select", "options": ["Post", "Carousel", "Article", "Video", "Short video", "Email", "Case study", "Press release"] },
+                { "key": "customer", "label": "Client", "type": "customer", "description": "For an agency: whose content this is. Empty for our own brand." },
+                { "key": "campaign", "label": "Campaign", "type": "text", "description": "The theme or campaign it belongs to" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "idea", "label": "Idea", "color": "slate" },
+                    { "value": "drafting", "label": "Drafting", "color": "blue" },
+                    { "value": "in_review", "label": "In review", "color": "amber" },
+                    { "value": "approved", "label": "Approved", "color": "violet", "requiresApproval": true },
+                    { "value": "scheduled", "label": "Scheduled", "color": "cyan" },
+                    { "value": "published", "label": "Published", "color": "green", "terminal": true, "locked": true },
+                    { "value": "dropped", "label": "Dropped", "color": "slate", "terminal": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "description": "Who is responsible for getting it out" },
+                { "key": "approver", "label": "Approver", "type": "person", "description": "Who approves it (for a client piece, the account lead who gets the client's OK)" },
+                { "key": "publish_date", "label": "Publish on", "type": "date" },
+                { "key": "brief", "label": "Brief", "type": "longtext", "description": "Audience, key message, call to action, sources" },
+                { "key": "draft", "label": "Draft", "type": "longtext", "description": "The copy itself, or a link to it in Storage" },
+                { "key": "assets", "label": "Assets", "type": "url", "description": "Images or video in Storage" },
+                { "key": "feedback", "label": "Feedback", "type": "longtext", "description": "Review comments, newest first" },
+                { "key": "published_url", "label": "Published at", "type": "url" },
+                { "key": "results", "label": "Results", "type": "text", "description": "Reach, clicks or replies after a week, in one line" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Content calendar",
+            "description": "Live from Content pieces: what goes out soon, what waits for approval, and what each channel has planned.",
+            "panels": [
+                { "id": "upcoming", "type": "table", "title": "Publishing in the next 14 days", "w": 12, "h": 4, "data": { "source": { "collection": "content_piece", "where": [{ "field": "status", "op": "in", "value": ["drafting", "in_review", "approved", "scheduled"] }, { "field": "publish_date", "op": "lte", "value": "$today+14" }], "fields": ["publish_date", "name", "channel", "customer", "status", "owner_person"], "sort": [{ "field": "publish_date" }] } } },
+                { "id": "review", "type": "table", "title": "Waiting for review", "w": 6, "h": 3, "data": { "source": { "collection": "content_piece", "where": [{ "field": "status", "op": "in", "value": ["in_review"] }], "fields": ["name", "channel", "approver", "publish_date"], "sort": [{ "field": "publish_date" }] } } },
+                { "id": "by-channel", "type": "table", "title": "Planned by channel", "w": 6, "h": 3, "data": { "source": { "collection": "content_piece", "where": [{ "field": "status", "op": "in", "value": ["idea", "drafting", "in_review", "approved", "scheduled"] }], "groupBy": "channel", "measures": [{ "op": "count" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we publish",
+            "folder": "Marketing",
+            "inject": "index",
+            "content": "# How we publish\n\nContent lives in **Content pieces** (Content calendar pack): one record per piece per channel. The brand voice and rules live in this note and the brand notes; the calendar lives in the collection.\n\n## From idea to published\n- Ideas: anyone, agents included, adds an idea with a channel and a one-line brief.\n- Drafting: the agent drafts from the brief and our brand notes, puts the copy in Draft, and moves it to In review with an approver.\n- Approved: only a person approves. For a client's piece the approver gets the client's OK first. Agents never publish or schedule unapproved content.\n- Scheduled and Published: after publishing, set the link and date; a week later add the results in one line.\n- Dropped ideas stay in the list with a note why.\n\n## Rules\n- Never invent facts, figures, quotes or client names; cite the source in the brief.\n- One piece per channel: adapting a post for another channel is a new piece.\n\nEdit this note to match how your company publishes."
+        }
+    ]
+}

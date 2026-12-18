@@ -1,0 +1,137 @@
+{
+    "key": "privacy",
+    "version": 1,
+    "name": "Privacy & data",
+    "description": "The GDPR records every company must keep, kept current by agents: what personal data you process, why, where and for how long (with retention rules), people's requests to see or delete their data with the one-month deadline Emperor calculates, and data breaches with the 72-hour notification decision a person takes. Installs Vendors & contracts, whose tools are your processors.",
+    "area": "operations",
+    "tryAsking": ["Draft our record of processing for the CRM and hiring: purpose, lawful basis, data, systems and how long we keep it.", "A customer asked us to delete all their data. Log the request and list every system we must check.", "What privacy deadlines do we have this week, and which processing activities are due for review?"],
+    "requires": ["vendors"],
+    "collections": [
+        {
+            "key": "processing",
+            "name": "Processing activity",
+            "pluralName": "Processing activities",
+            "icon": "database",
+            "description": "One purpose for which the company uses personal data (GDPR Art. 30 record): whose data, which data, why and on what lawful basis, in which systems, who receives it, and how long it is kept.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Activity", "type": "text", "required": true, "description": "The purpose in a few words, e.g. \"Payroll\", \"Customer support\", \"Recruiting\"" },
+                { "key": "purpose", "label": "Purpose", "type": "longtext", "required": true, "description": "Why we use the data, in plain words" },
+                { "key": "lawful_basis", "label": "Lawful basis", "type": "select", "required": true, "options": ["Contract", "Legal obligation", "Legitimate interest", "Consent", "Vital interests", "Public task"] },
+                { "key": "subjects", "label": "Whose data", "type": "multiselect", "options": ["Customers", "Prospects", "Employees", "Candidates", "Contractors", "Suppliers' staff", "Website visitors", "Children"] },
+                { "key": "data_categories", "label": "Data", "type": "multiselect", "options": ["Contact details", "Identity", "Financial", "Employment", "Usage and device", "Location", "Communications", "Images and recordings", "Special category"] },
+                { "key": "special_category", "label": "Special category data", "type": "boolean", "description": "Health, biometrics, religion, union membership, sexual orientation, political opinion, ethnicity, or criminal records: needs an extra condition and usually an impact assessment" },
+                { "key": "systems", "label": "Systems", "type": "record", "target": "subscription", "multiple": true, "description": "The tools that store or process this data (from Subscriptions)" },
+                { "key": "recipients", "label": "Shared with", "type": "longtext", "description": "Who else receives it: processors, authorities, partners" },
+                { "key": "outside_eea", "label": "Leaves the EEA", "type": "boolean" },
+                { "key": "transfer_safeguard", "label": "Transfer safeguard", "type": "select", "options": ["Adequacy decision", "Standard contractual clauses", "EU-US Data Privacy Framework", "Binding corporate rules", "None yet"] },
+                { "key": "retention", "label": "Kept for", "type": "text", "description": "The retention rule in words, e.g. \"10 years after the tax year (accounting law)\" or \"6 months after the hiring decision\"" },
+                { "key": "retention_days", "label": "Kept for (days)", "type": "number", "description": "The same rule in days, when it is a fixed period, so agents can find records past it" },
+                { "key": "retention_reason", "label": "Why that long", "type": "text", "description": "The law or need behind the period" },
+                { "key": "security", "label": "Security measures", "type": "longtext", "description": "Access control, encryption, backups: one line each" },
+                { "key": "dpia", "label": "Impact assessment", "type": "select", "options": ["Not needed", "Needed", "Done"] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "required": true },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "in_review", "label": "In review", "color": "blue" },
+                    { "value": "approved", "label": "Approved", "color": "green", "requiresApproval": true },
+                    { "value": "retired", "label": "Retired", "color": "slate", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "reviewed_date", "label": "Last reviewed", "type": "date" },
+                { "key": "review_days", "label": "Review every (days)", "type": "number", "description": "Usually 365" },
+                { "key": "next_review", "label": "Next review", "type": "date", "compute": { "op": "date_plus_days", "date": "reviewed_date", "days": "review_days" }, "description": "Calculated by Emperor" }
+            ]
+        },
+        {
+            "key": "data_request",
+            "name": "Data request",
+            "pluralName": "Data requests",
+            "icon": "user-search",
+            "description": "A person asking to see, correct, delete, move or stop the use of their personal data (GDPR Arts. 15-22). Answer within one month of receipt; it can be extended by two more months for complex requests, telling the person why.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Request", "type": "text", "required": true, "description": "Kind and who, e.g. \"Erasure — J. Novak\"" },
+                { "key": "kind", "label": "Kind", "type": "select", "required": true, "options": ["Access", "Erasure", "Rectification", "Portability", "Objection", "Restriction", "Stop marketing"] },
+                { "key": "requester", "label": "Requester", "type": "text", "required": true, "description": "The person's name as they gave it" },
+                { "key": "requester_email", "label": "Requester email", "type": "email" },
+                { "key": "customer", "label": "Customer", "type": "customer", "description": "If the person belongs to a customer account" },
+                { "key": "channel", "label": "Received via", "type": "select", "options": ["Email", "Web form", "Letter", "Phone", "Support request", "Other"] },
+                { "key": "received_date", "label": "Received", "type": "date", "required": true },
+                { "key": "response_days", "label": "Days to answer", "type": "number", "description": "30 by default; 90 only when a person decided to extend it" },
+                { "key": "due_date", "label": "Answer by", "type": "date", "compute": { "op": "date_plus_days", "date": "received_date", "days": "response_days" }, "description": "Calculated by Emperor" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "received", "label": "Received", "color": "slate" },
+                    { "value": "verifying", "label": "Verifying identity", "color": "amber" },
+                    { "value": "searching", "label": "Searching systems", "color": "blue" },
+                    { "value": "ready", "label": "Answer approved", "color": "violet", "requiresApproval": true },
+                    { "value": "completed", "label": "Answered", "color": "green", "terminal": true, "locked": true },
+                    { "value": "refused", "label": "Refused", "color": "red", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "identity_verified", "label": "Identity verified", "type": "boolean", "description": "How it was checked goes in a note; never store copies of ID documents here" },
+                { "key": "systems", "label": "Systems checked", "type": "record", "target": "subscription", "multiple": true },
+                { "key": "findings", "label": "What we found and did", "type": "longtext", "description": "Per system: what data was there and what was done (exported, corrected, deleted)" },
+                { "key": "response", "label": "Response", "type": "url", "description": "The answer or export sent, in Storage" },
+                { "key": "answered_date", "label": "Answered on", "type": "date" },
+                { "key": "refusal_reason", "label": "Why refused", "type": "text", "description": "E.g. identity not verified, manifestly unfounded, legal obligation to keep" },
+                { "key": "owner_person", "label": "Handled by", "type": "person" }
+            ]
+        },
+        {
+            "key": "breach",
+            "name": "Data breach",
+            "pluralName": "Data breaches",
+            "icon": "alert-octagon",
+            "description": "Any security incident affecting personal data: lost laptop, email to the wrong person, leaked export, hacked account. Every breach is recorded (GDPR Art. 33(5)); a person decides within 72 hours of discovery whether the authority, and the people affected, must be told.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Breach", "type": "text", "required": true, "description": "What happened in a few words" },
+                { "key": "discovered_date", "label": "Discovered", "type": "date", "required": true, "description": "The day we became aware. The 72 hours run from that moment: note the time too." },
+                { "key": "notify_days", "label": "Days to notify", "type": "number", "description": "3 (72 hours)" },
+                { "key": "notify_by", "label": "Notify authority by", "type": "date", "compute": { "op": "date_plus_days", "date": "discovered_date", "days": "notify_days" }, "description": "Calculated by Emperor; count the exact 72 hours from the time of discovery" },
+                { "key": "what_happened", "label": "What happened", "type": "longtext", "required": true },
+                { "key": "data_categories", "label": "Data affected", "type": "multiselect", "options": ["Contact details", "Identity", "Financial", "Employment", "Usage and device", "Location", "Communications", "Images and recordings", "Special category", "Passwords"] },
+                { "key": "people_affected", "label": "People affected", "type": "number", "description": "Best estimate" },
+                { "key": "processing", "label": "Processing activity", "type": "record", "target": "processing" },
+                { "key": "risk", "label": "Risk to people", "type": "select", "options": ["Unlikely", "Risk", "High risk"], "description": "Unlikely: record only. Risk: tell the authority. High risk: tell the people affected too." },
+                { "key": "decision", "label": "Decision", "type": "select", "options": ["Record only", "Notify authority", "Notify authority and people"] },
+                { "key": "decision_reason", "label": "Why", "type": "longtext" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "reported", "label": "Reported", "color": "red" },
+                    { "value": "assessing", "label": "Assessing", "color": "amber" },
+                    { "value": "decided", "label": "Decision approved", "color": "violet", "requiresApproval": true },
+                    { "value": "notified", "label": "Notified", "color": "blue" },
+                    { "value": "closed", "label": "Closed", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "authority_notified_date", "label": "Authority notified on", "type": "date" },
+                { "key": "authority_reference", "label": "Authority reference", "type": "text" },
+                { "key": "people_notified_date", "label": "People notified on", "type": "date" },
+                { "key": "containment", "label": "Containment and fixes", "type": "longtext" },
+                { "key": "owner_person", "label": "Handled by", "type": "person", "required": true }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Privacy",
+            "description": "Live from the Privacy & data pack: deadlines on requests and breaches, and the register's review dates.",
+            "panels": [
+                { "id": "open-breaches", "type": "table", "title": "Open breaches", "w": 12, "h": 2, "data": { "source": { "collection": "breach", "where": [{ "field": "status", "op": "in", "value": ["reported", "assessing", "decided", "notified"] }], "fields": ["name", "discovered_date", "notify_by", "risk", "decision", "status", "owner_person"], "sort": [{ "field": "notify_by" }] } } },
+                { "id": "requests", "type": "table", "title": "Open data requests by deadline", "w": 12, "h": 3, "data": { "source": { "collection": "data_request", "where": [{ "field": "status", "op": "in", "value": ["received", "verifying", "searching", "ready"] }], "fields": ["name", "kind", "received_date", "due_date", "status", "owner_person"], "sort": [{ "field": "due_date" }] } } },
+                { "id": "reviews", "type": "table", "title": "Register reviews due in the next 30 days", "w": 6, "h": 3, "data": { "source": { "collection": "processing", "where": [{ "field": "status", "op": "in", "value": ["approved"] }, { "field": "next_review", "op": "lte", "value": "$today+30" }], "fields": ["name", "owner_person", "next_review"], "sort": [{ "field": "next_review" }] } } },
+                { "id": "register", "type": "table", "title": "Register by lawful basis", "w": 6, "h": 3, "data": { "source": { "collection": "processing", "where": [{ "field": "status", "op": "in", "value": ["draft", "in_review", "approved"] }], "groupBy": "lawful_basis", "measures": [{ "op": "count" }] } } },
+                { "id": "transfers", "type": "table", "title": "Data leaving the EEA without a safeguard", "w": 12, "h": 2, "data": { "source": { "collection": "processing", "where": [{ "field": "outside_eea", "op": "eq", "value": true }, { "field": "transfer_safeguard", "op": "in", "value": ["None yet"] }], "fields": ["name", "owner_person", "systems"] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we handle personal data",
+            "folder": "Operations",
+            "inject": "index",
+            "content": "# How we handle personal data\n\nThe Privacy & data pack keeps three GDPR records: **Processing activities** (our Art. 30 register, with how long we keep each kind of data), **Data requests** (people exercising their rights) and **Data breaches**. Restrict these collections to the people who handle privacy (Access on each collection). This is not legal advice: have the register checked once by someone qualified.\n\n## The register\n- One record per purpose (payroll, recruiting, customer support, marketing…), with lawful basis, whose data, which data, the systems (from Subscriptions), who receives it, transfers outside the EEA and the retention rule.\n- Build it from what exists: Subscriptions marked \"Handles personal data\" and the collections we use. Draft it; a person approves it.\n- Retention: write the rule in words and, when it is a fixed period, in days. Agents check monthly for records older than the rule (for example candidates past their Delete by date in Hiring) and propose deleting them; a person approves deletion. Accounting and payroll records are kept for the legal period (10 years in Slovakia) even after someone asks for deletion.\n- Review each activity every year (Review every 365).\n\n## Data requests\n- Log every request the day it arrives, from any channel, with Days to answer 30. Emperor calculates Answer by.\n- Verify identity first, proportionately (for example a reply from the email we already hold). Never ask for or store ID document copies here.\n- Search every system in the register for that person; record per system what was found and done.\n- A person approves the answer (Answer approved) or a refusal before it is sent. Extending to 90 days is a person's decision, told to the requester within the first month.\n\n## Breaches\n- Anyone who suspects a breach reports it at once; agents record it as Reported with the time of discovery and Days to notify 3.\n- Assess: what data, how many people, how likely harm is. A person decides (Decision approved): record only, notify the authority, or also the people affected. Agents never contact the authority or the people themselves.\n- Every breach stays on record, including those not notified, with the reason.\n\nEdit this note to match how your company handles personal data."
+        }
+    ]
+}

@@ -185,3 +185,44 @@ test("spend pack: approving and rejecting need a person; reimbursed and booked l
     assert.deepEqual(opts.filter((o) => o.locked).map((o) => o.value), ["reimbursed", "booked"]);
     assert.ok(!expense.value.fields.some((f) => /card_number|iban|account_number/i.test(f.key)));
 });
+
+async function packCollection(pack: string, key: string) {
+    const manifest = (await import("../../src/lib/packs")).packByKey(pack)!;
+    const parsed = parseCollectionInput(manifest.collections.find((c) => c.key === key));
+    assert.ok(parsed.ok, parsed.ok ? "" : parsed.error);
+    if (!parsed.ok) throw new Error(parsed.error);
+    return parsed.value;
+}
+const gates = (c: { fields: { key: string; options?: { value: string; requiresApproval?: boolean; locked?: boolean }[] }[] }, stage = "status") =>
+    c.fields.find((f) => f.key === stage)!.options!.filter((o) => o.requiresApproval).map((o) => o.value);
+
+test("privacy pack: deadlines are calculated; answers, refusals and breach decisions need a person; no ID documents", async () => {
+    const register = await packCollection("privacy", "processing");
+    const request = await packCollection("privacy", "data_request");
+    const breach = await packCollection("privacy", "breach");
+    assert.deepEqual(request.fields.find((f) => f.key === "due_date")!.compute, { op: "date_plus_days", date: "received_date", days: "response_days" });
+    assert.deepEqual(breach.fields.find((f) => f.key === "notify_by")!.compute, { op: "date_plus_days", date: "discovered_date", days: "notify_days" });
+    assert.deepEqual(gates(request), ["ready", "refused"]);
+    assert.deepEqual(gates(breach), ["decided", "closed"]);
+    assert.deepEqual(gates(register), ["approved", "retired"]);
+    assert.ok(register.fields.some((f) => f.key === "retention") && register.fields.some((f) => f.key === "retention_days"), "the register carries retention rules");
+    assert.equal(register.fields.find((f) => f.key === "systems")!.target, "subscription");
+    for (const c of [request, breach]) assert.ok(!c.fields.some((f) => /passport|id_document|national_id|ssn|id_copy/i.test(f.key)), `${c.key}: never store ID documents`);
+});
+
+test("security pack: closing incidents, signing off reviews, accepting risks and approving policies need a person", async () => {
+    assert.deepEqual(gates(await packCollection("security", "incident")), ["closed"]);
+    assert.deepEqual(gates(await packCollection("security", "access_review")), ["signed_off"]);
+    assert.deepEqual(gates(await packCollection("security", "risk")), ["accepted"]);
+    const policy = await packCollection("security", "policy");
+    assert.deepEqual(gates(policy), ["approved", "retired"]);
+    assert.equal(policy.fields.find((f) => f.key === "next_review")!.compute?.op, "date_plus_days");
+    const incident = await packCollection("security", "incident");
+    assert.ok(!incident.fields.some((f) => /password|secret_value|api_key/i.test(f.key)), "never store the leaked secret itself");
+});
+
+test("content pack: only a person approves; published locks", async () => {
+    const piece = await packCollection("content", "content_piece");
+    assert.deepEqual(gates(piece), ["approved"]);
+    assert.deepEqual(piece.fields.find((f) => f.key === "status")!.options!.filter((o) => o.locked).map((o) => o.value), ["published"]);
+});

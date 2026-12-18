@@ -1,0 +1,143 @@
+{
+    "key": "security",
+    "version": 1,
+    "name": "Security & trust",
+    "description": "The security evidence enterprise customers and auditors ask for (SOC 2, ISO 27001, NIS2), kept by agents as work happens: incidents with severity and a reviewed postmortem, quarterly access reviews signed off by a person, the risk register with accepted risks, and policies with their review dates.",
+    "area": "operations",
+    "tryAsking": ["Schedule this quarter's access reviews for Google Workspace, GitHub and AWS, each with an owner.", "Log an incident: a customer's API key was exposed in a public repo this morning. Severity 2.", "A customer sent a security questionnaire. Which policies and reviews can we point to, and what is overdue?"],
+    "collections": [
+        {
+            "key": "incident",
+            "name": "Security incident",
+            "pluralName": "Security incidents",
+            "icon": "flame",
+            "description": "Something that did or could harm the confidentiality, integrity or availability of our systems or data: an outage, a leaked secret, a phishing click, a lost device. Closed only after a person reviews what happened and what changes.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Incident", "type": "text", "required": true },
+                { "key": "severity", "label": "Severity", "type": "select", "required": true, "options": [
+                    { "value": "sev1", "label": "Sev 1 — critical", "color": "red" },
+                    { "value": "sev2", "label": "Sev 2 — major", "color": "amber" },
+                    { "value": "sev3", "label": "Sev 3 — minor", "color": "blue" },
+                    { "value": "sev4", "label": "Sev 4 — low", "color": "slate" }
+                ] },
+                { "key": "detected_date", "label": "Detected", "type": "date", "required": true },
+                { "key": "kind", "label": "Kind", "type": "select", "options": ["Outage", "Leaked secret", "Phishing", "Malware", "Unauthorised access", "Lost or stolen device", "Vulnerability", "Vendor incident", "Other"] },
+                { "key": "systems", "label": "Systems affected", "type": "text" },
+                { "key": "customer_impact", "label": "Customers affected", "type": "boolean" },
+                { "key": "personal_data", "label": "Personal data involved", "type": "boolean", "description": "If yes, it is also a data breach: record it in Privacy if that pack is installed, and start the 72-hour clock" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "open", "label": "Open", "color": "red" },
+                    { "value": "contained", "label": "Contained", "color": "amber" },
+                    { "value": "resolved", "label": "Resolved", "color": "blue" },
+                    { "value": "closed", "label": "Reviewed and closed", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "timeline", "label": "Timeline", "type": "longtext", "description": "Timestamped lines: detected, escalated, contained, resolved" },
+                { "key": "root_cause", "label": "Root cause", "type": "longtext" },
+                { "key": "actions", "label": "Follow-up actions", "type": "longtext", "description": "One per line, each with an owner; create a task for each" },
+                { "key": "postmortem", "label": "Postmortem", "type": "url", "description": "The write-up in Storage" },
+                { "key": "resolved_date", "label": "Resolved on", "type": "date" },
+                { "key": "owner_person", "label": "Incident lead", "type": "person", "required": true }
+            ]
+        },
+        {
+            "key": "access_review",
+            "name": "Access review",
+            "pluralName": "Access reviews",
+            "icon": "user-check",
+            "description": "One periodic check of who has access to one system: every account still needed, with the right rights, and nobody who has left. Signed off by its reviewer as evidence.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Review", "type": "text", "required": true, "description": "System and period, e.g. \"GitHub — 2027 Q1\"" },
+                { "key": "system", "label": "System", "type": "text", "required": true },
+                { "key": "reviewer", "label": "Reviewer", "type": "person", "required": true, "description": "Someone who knows who should have access; not the only admin reviewing themself" },
+                { "key": "due_date", "label": "Due", "type": "date", "required": true },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "scheduled", "label": "Scheduled", "color": "slate" },
+                    { "value": "in_progress", "label": "In progress", "color": "blue" },
+                    { "value": "signed_off", "label": "Signed off", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
+                ] },
+                { "key": "accounts_checked", "label": "Accounts checked", "type": "number" },
+                { "key": "accounts_removed", "label": "Removed", "type": "number" },
+                { "key": "accounts_changed", "label": "Rights reduced", "type": "number" },
+                { "key": "findings", "label": "Findings", "type": "longtext", "description": "Each account removed or changed, and why" },
+                { "key": "evidence", "label": "Evidence", "type": "url", "description": "The exported user list in Storage" },
+                { "key": "signed_off_date", "label": "Signed off on", "type": "date" }
+            ]
+        },
+        {
+            "key": "risk",
+            "name": "Risk",
+            "pluralName": "Risks",
+            "icon": "shield-half",
+            "description": "One thing that could go wrong for the company's security or continuity, how likely and how bad it is, and what we do about it. Accepting a risk is a person's decision.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Risk", "type": "text", "required": true, "description": "Cause and effect, e.g. \"Single admin on AWS: we lose access if they leave\"" },
+                { "key": "category", "label": "Category", "type": "select", "options": ["Access", "Data", "Vendor", "Infrastructure", "People", "Legal", "Continuity", "Other"] },
+                { "key": "likelihood", "label": "Likelihood", "type": "select", "options": ["Rare", "Possible", "Likely", "Almost certain"] },
+                { "key": "impact", "label": "Impact", "type": "select", "options": ["Minor", "Moderate", "Major", "Severe"] },
+                { "key": "treatment", "label": "Treatment", "type": "select", "options": ["Reduce", "Accept", "Transfer", "Avoid"] },
+                { "key": "controls", "label": "Controls", "type": "longtext", "description": "What we already do or will do about it" },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "identified", "label": "Identified", "color": "amber" },
+                    { "value": "treating", "label": "Being treated", "color": "blue" },
+                    { "value": "accepted", "label": "Accepted", "color": "violet", "requiresApproval": true },
+                    { "value": "closed", "label": "Closed", "color": "green", "terminal": true }
+                ] },
+                { "key": "owner_person", "label": "Owner", "type": "person", "required": true },
+                { "key": "reviewed_date", "label": "Last reviewed", "type": "date" },
+                { "key": "review_days", "label": "Review every (days)", "type": "number", "description": "Usually 180 for open risks, 365 for accepted ones" },
+                { "key": "next_review", "label": "Next review", "type": "date", "compute": { "op": "date_plus_days", "date": "reviewed_date", "days": "review_days" }, "description": "Calculated by Emperor" }
+            ]
+        },
+        {
+            "key": "policy",
+            "name": "Policy",
+            "pluralName": "Policies",
+            "icon": "file-text",
+            "description": "One security or company policy (acceptable use, access control, incident response, backup, vendor management…) with its owner, approved version and next review.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                { "key": "name", "label": "Policy", "type": "text", "required": true },
+                { "key": "policy_version", "label": "Version", "type": "text", "description": "e.g. 1.2" },
+                { "key": "document", "label": "Document", "type": "url", "description": "The policy text: a knowledge note link or a Storage file" },
+                { "key": "owner_person", "label": "Owner", "type": "person", "required": true },
+                { "key": "status", "label": "Status", "type": "stage", "options": [
+                    { "value": "draft", "label": "Draft", "color": "slate" },
+                    { "value": "approved", "label": "Approved", "color": "green", "requiresApproval": true },
+                    { "value": "retired", "label": "Retired", "color": "slate", "terminal": true, "requiresApproval": true }
+                ] },
+                { "key": "approved_date", "label": "Approved on", "type": "date" },
+                { "key": "review_days", "label": "Review every (days)", "type": "number", "description": "Usually 365" },
+                { "key": "next_review", "label": "Next review", "type": "date", "compute": { "op": "date_plus_days", "date": "approved_date", "days": "review_days" }, "description": "Calculated by Emperor" },
+                { "key": "applies_to", "label": "Applies to", "type": "select", "options": ["Everyone", "Engineering", "Admins", "Contractors", "Vendors"] },
+                { "key": "acknowledged", "label": "Acknowledged by", "type": "person", "multiple": true, "description": "People who confirmed they read the current version" }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Security",
+            "description": "Live from the Security & trust pack: open incidents, reviews due, risks and policies to look at.",
+            "panels": [
+                { "id": "incidents", "type": "table", "title": "Open incidents", "w": 12, "h": 3, "data": { "source": { "collection": "incident", "where": [{ "field": "status", "op": "in", "value": ["open", "contained", "resolved"] }], "fields": ["name", "severity", "detected_date", "status", "customer_impact", "owner_person"], "sort": [{ "field": "detected_date", "dir": "desc" }] } } },
+                { "id": "reviews", "type": "table", "title": "Access reviews not signed off", "w": 12, "h": 3, "data": { "source": { "collection": "access_review", "where": [{ "field": "status", "op": "in", "value": ["scheduled", "in_progress"] }], "fields": ["name", "reviewer", "due_date", "status"], "sort": [{ "field": "due_date" }] } } },
+                { "id": "risks", "type": "table", "title": "Risks by impact", "w": 6, "h": 3, "data": { "source": { "collection": "risk", "where": [{ "field": "status", "op": "in", "value": ["identified", "treating", "accepted"] }], "groupBy": "impact", "measures": [{ "op": "count" }] } } },
+                { "id": "policy-reviews", "type": "table", "title": "Policies due for review in 60 days", "w": 6, "h": 3, "data": { "source": { "collection": "policy", "where": [{ "field": "status", "op": "in", "value": ["approved"] }, { "field": "next_review", "op": "lte", "value": "$today+60" }], "fields": ["name", "owner_person", "next_review"], "sort": [{ "field": "next_review" }] } } }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we keep security evidence",
+            "folder": "Operations",
+            "inject": "index",
+            "content": "# How we keep security evidence\n\nThe Security & trust pack keeps what customers' security questionnaires and auditors ask for: **Security incidents**, **Access reviews**, **Risks** and **Policies**. Evidence is only useful if it is recorded when things happen, so agents keep it current.\n\n## Incidents\n- Record every incident when it is noticed, with severity: Sev 1 critical (customers down or data exposed), Sev 2 major, Sev 3 minor, Sev 4 low.\n- Keep the timeline as it happens. Containing it comes first; agents rotate nothing and change no access themselves, they tell the incident lead.\n- Personal data involved: it is also a data breach. Record it in Privacy and tell the person who handles privacy: the 72 hours have started.\n- Sev 1 and 2 get a postmortem: what happened, root cause, follow-up actions with owners (one task each). A person reviews it before the incident is closed.\n\n## Access reviews\n- Every quarter, one review per important system (email and identity, code, cloud, finance, CRM). Agents schedule them with a reviewer and a due date and collect the user list.\n- The reviewer checks each account against the people list (People ops pack, if installed); leavers' accounts are removed. The reviewer signs off; that is the evidence.\n\n## Risks\n- Add risks when they come up (incidents, reviews, new vendors). Accepting a risk is a person's decision with a reason. Review open risks twice a year.\n\n## Policies\n- One record per policy, the text in the knowledge base. Approving a new version is a person's decision; review each yearly. When a version is approved, ask everyone it applies to to read it and record who acknowledged it.\n\nEdit this note to match how your company keeps security evidence."
+        }
+    ]
+}

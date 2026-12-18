@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 2, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
+    assert.deepEqual(status, { crm: 1, invoices: 2, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -348,7 +348,7 @@ maybe("uninstalling a pack archives it and keeps the records; reinstalling bring
     const crmGone = await removePack(company.id, person, "crm");
     assert.deepEqual(crmGone.collectionsArchived.sort(), ["contact", "deal"]);
     assert.equal(crmGone.recordsKept, 1);
-    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null });
+    assert.deepEqual(Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion])), { crm: null, invoices: null, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
     assert.equal(parse(await mcp.tool("search_knowledge", { query: "zephyr" })).records, undefined);
     assert.equal((await mcp.tool("list_records", { collection: "deal" })).isError, true);
 
@@ -937,4 +937,51 @@ maybe("pack upgrade keeps the company's own fields and the options its records u
     assert.ok(upgraded.fields.some((f) => f.key === "po_number" && !f.hidden), "company's own field kept visible");
     assert.ok(upgraded.fields.some((f) => f.key === "lines"), "new field added");
     assert.ok(upgraded.fields.find((f) => f.key === "status")!.options!.some((o) => o.value === "approved"));
+});
+
+maybe("privacy, security and content packs install, their panels load, and their deadlines and gates work", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { users, companies } = await getSchema();
+    const [creator] = await db.insert(users).values({ email: `c-${randomUUID()}@example.com`, passwordHash: "x" }).returning();
+    const [company] = await db.insert(companies).values({ name: "Trust Co", createdByUserId: creator.id }).returning();
+    const owner = await seedHuman(company.id, "owner");
+    const agent = await seedAgent(company.id, { name: "Priya" });
+    const { applyPack } = await import("@/lib/packs");
+    const person = { userId: owner.userId, role: "owner" as const };
+    const privacy = await applyPack(company.id, person, "privacy");
+    assert.ok(privacy.requiredInstalled.includes("vendors"), "privacy installs vendors first");
+    await applyPack(company.id, person, "security");
+    await applyPack(company.id, person, "content");
+
+    const mcp = await mcpClientFor(company.id, agent.id);
+    const me = { type: "user", id: owner.userId };
+    const crm = parse(await mcp.tool("create_record", { collection: "subscription", data: { name: "HubSpot", owner_person: me, status: "trial", personal_data: true } })).record;
+    const activity = parse(await mcp.tool("create_record", { collection: "processing", data: {
+        name: "Sales prospecting", purpose: "Contacting prospects about our services", lawful_basis: "Legitimate interest", subjects: ["Prospects"],
+        data_categories: ["Contact details"], systems: [crm.id], retention: "2 years after last contact", retention_days: 730,
+        owner_person: me, status: "draft", reviewed_date: "2026-12-01", review_days: 365,
+    } })).record;
+    assert.equal(activity.data.next_review, "2027-12-01");
+    assert.equal(parse(await mcp.tool("update_record", { recordId: activity.id, data: { status: "approved" } })).stage.status, "approval_pending");
+
+    const dsar = parse(await mcp.tool("create_record", { collection: "data_request", data: {
+        name: "Erasure — J. Novak", kind: "Erasure", requester: "J. Novak", received_date: "2026-12-10", response_days: 30, status: "received",
+    } })).record;
+    assert.equal(dsar.data.due_date, "2027-01-09");
+    assert.equal(parse(await mcp.tool("update_record", { recordId: dsar.id, data: { status: "ready" } })).stage.status, "approval_pending");
+
+    const breach = parse(await mcp.tool("create_record", { collection: "breach", data: {
+        name: "Export emailed to the wrong client", discovered_date: "2026-12-17", notify_days: 3, what_happened: "A CSV with 40 contacts went to another client.",
+        people_affected: 40, owner_person: me, status: "reported",
+    } })).record;
+    assert.equal(breach.data.notify_by, "2026-12-20");
+    assert.equal(parse(await mcp.tool("update_record", { recordId: breach.id, data: { status: "decided", decision: "Notify authority" } })).stage.status, "approval_pending");
+
+    const incident = parse(await mcp.tool("create_record", { collection: "incident", data: { name: "API key in public repo", severity: "sev2", detected_date: "2026-12-18", owner_person: me, status: "open" } })).record;
+    assert.equal(parse(await mcp.tool("update_record", { recordId: incident.id, data: { status: "closed" } })).stage.status, "approval_pending");
+    const piece = parse(await mcp.tool("create_record", { collection: "content_piece", data: { name: "Onboarding post", channel: "LinkedIn", status: "in_review" } })).record;
+    assert.equal(parse(await mcp.tool("update_record", { recordId: piece.id, data: { status: "approved" } })).stage.status, "approval_pending");
+
+    for (const key of ["privacy", "security", "content"]) await assertPanelsLoad(company.id, owner.userId, key);
 });

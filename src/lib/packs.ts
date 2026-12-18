@@ -23,6 +23,9 @@ import support from "@/content/packs/support.json";
 import people from "@/content/packs/people.json";
 import hiring from "@/content/packs/hiring.json";
 import spend from "@/content/packs/spend.json";
+import privacy from "@/content/packs/privacy.json";
+import security from "@/content/packs/security.json";
+import content from "@/content/packs/content.json";
 
 export type PackManifest = {
     key: string;
@@ -40,7 +43,7 @@ export type PackManifest = {
     knowledgeNotes?: { name: string; folder?: string; inject?: string; content: string }[];
 };
 
-export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest];
+export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest, privacy as PackManifest, security as PackManifest, content as PackManifest];
 
 /** "Collection: Stage" for every stage that needs a person's approval. */
 export function packApprovals(p: PackManifest): string[] {

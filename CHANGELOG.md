@@ -11,6 +11,22 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Privacy & data pack.** The GDPR records every company must keep: the
+  record of processing (purpose, lawful basis, data, systems from
+  Subscriptions, transfers, and how long each kind of data is kept), data
+  subject requests with the one-month answer date Emperor calculates, and
+  data breaches with the 72-hour notification date. Answers, refusals and the
+  notify-or-not decision need a person; no field invites ID document copies.
+- **Security & trust pack.** Security incidents with severity, timeline and a
+  postmortem a person signs off, quarterly access reviews, the risk register
+  (accepting a risk needs a person) and policies with calculated review dates
+  and acknowledgements: the evidence security questionnaires and audits ask for.
+- **Content calendar pack.** Posts, articles, newsletters and videos per
+  channel from idea to published, for the company or its clients; only a
+  person approves, and published pieces lock.
+
 ## [0.43.12] — 2026-12-18
 
 ### Added
