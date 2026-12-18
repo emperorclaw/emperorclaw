@@ -7,5 +7,5 @@ phases:
   design: done
   tasks: done
   apply: done
-  verify: partial  # unit, integration (Postgres), tsc, lint, Swift typecheck pass; dogfood on brain.malecu.eu pending deploy
+  verify: partial  # unit, integration (Postgres), tsc, lint, Swift typecheck pass; live on brain.malecu.eu since 2026-12-18 (v0.43.2); dogfood week running
   archive: pending

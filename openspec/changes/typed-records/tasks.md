@@ -28,7 +28,7 @@ Built on branch `feat/typed-records`: phases 1–5 except the items below.
 | 2.3 stage approvals | Done with the repeat-the-call model (design §6), outcomes on the record history |
 | 4.1 records panel | Done as `table.source` (design §10) |
 | 4.2 gallery | On the Collections page, not Settings |
-| 4.5 dogfood on brain.malecu.eu | Not started: needs deploy |
+| 4.5 dogfood on brain.malecu.eu | Deployed 2026-12-18 (v0.43.2, migration applied, healthy). Week of use with real deals running |
 | 5.x iOS | In `apps/apple` (this repo); 5.3 reuses the approvals push unchanged |
 | Integration tests against Postgres | `tests/integration/records.test.ts` (9 tests) pass on a local Postgres 16 with the full migration chain |
 
