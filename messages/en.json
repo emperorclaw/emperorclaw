@@ -6390,5 +6390,17 @@
       "customer": "Customer",
       "project": "Project"
     }
+  },
+  "quickLook": {
+    "close": "Close",
+    "download": "Download",
+    "showInFiles": "Show in Files",
+    "previous": "Previous file",
+    "next": "Next file",
+    "position": "{index} of {total}",
+    "loading": "Loading preview",
+    "failed": "This file could not be opened. It may have been moved or made private.",
+    "tooLarge": "Too large to preview here.",
+    "noPreview": "No preview for this kind of file."
   }
 }

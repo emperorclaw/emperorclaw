@@ -7,6 +7,7 @@ import { IconBook, IconFile, IconCalendarDue, IconChecklist, IconFolder, IconRob
 import { entityTone, humanizeState, type EntityRef, type EntitySummary } from "@/lib/emperor-entities";
 import { formatBytes } from "@/components/chat-attachments";
 import { agentAvatarSrc } from "@/lib/avatar";
+import { quickLookAttrs } from "@/lib/file-preview";
 import { cn } from "@/lib/utils";
 import { useEmperorEntity } from "./use-emperor-entities";
 import { copy } from "@/lib/coded-copy";
@@ -81,12 +82,13 @@ export function EntityChip({ entityRef, label }: { entityRef: EntityRef; label: 
     );
     const tooltip = value ? `${title} · ${stateLabel(summaryState(value))}` : unavailable ? t("notAvailableLabel", { label }) : label;
     if (!value) return <span className={className} title={tooltip}>{content}</span>;
-    return <Link href={value.href} className={className} title={tooltip} {...newTabProps(value.kind)}>{content}</Link>;
+    return <Link href={value.href} className={className} title={tooltip} {...fileLinkProps(value)}>{content}</Link>;
 }
 
-/** Files open in a new tab so following one never pulls the reader out of the conversation. */
-function newTabProps(kind: string) {
-    return kind === "artifact" ? { target: "_blank", rel: "noopener noreferrer" } : {};
+/** Files open in Quick Look, over the conversation (components/files/quick-look). */
+function fileLinkProps(value: EntitySummary) {
+    if (value.kind !== "artifact") return {};
+    return quickLookAttrs({ id: value.id, name: value.title, contentType: value.contentType, sizeBytes: value.sizeBytes });
 }
 
 function CardShell({ href, children }: { href?: string; children: React.ReactNode }) {
@@ -121,7 +123,7 @@ export function EntityCard({ entityRef, label }: { entityRef: EntityRef; label: 
     if (value.kind === "knowledge" || value.kind === "artifact") {
         return <div className="not-prose min-w-0 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60">
             {value.kind === "artifact" && value.previewUrl && (
-                <Link href={value.href} aria-label={t("openTitle", { title: value.title })} {...newTabProps(value.kind)}>
+                <Link href={value.href} aria-label={t("openTitle", { title: value.title })} {...fileLinkProps(value)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={value.previewUrl} alt={value.title} loading="lazy"
                         className="max-h-80 w-full object-contain bg-zinc-950"
@@ -131,13 +133,13 @@ export function EntityCard({ entityRef, label }: { entityRef: EntityRef; label: 
             <div className="flex items-center gap-3 p-3">
                 <Icon className="h-5 w-5 shrink-0 text-emerald-400" />
                 <div className="min-w-0 flex-1">
-                    <Link href={value.href} className="line-clamp-2 text-sm font-semibold text-zinc-100 hover:underline" {...newTabProps(value.kind)}>{value.title}</Link>
+                    <Link href={value.href} className="line-clamp-2 text-sm font-semibold text-zinc-100 hover:underline" {...fileLinkProps(value)}>{value.title}</Link>
                     <div className="mt-1 text-xs text-zinc-400">
                         {value.kind === "knowledge" ? t("knowledgeMeta", { scope: value.scope, status: stateLabel(value.status) })
                             : `${value.contentType} · ${formatBytes(value.sizeBytes)}`}
                     </div>
                 </div>
-                <Link href={value.href} className="text-xs text-emerald-400" {...newTabProps(value.kind)}>{t("open")}</Link>
+                <Link href={value.href} className="text-xs text-emerald-400" {...fileLinkProps(value)}>{t("open")}</Link>
                 {value.kind === "artifact" && value.downloadUrl && <a href={value.downloadUrl}
                     className="text-xs text-zinc-400" download>{t("download")}</a>}
             </div>

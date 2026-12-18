@@ -11,6 +11,20 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.2] — 2026-12-18
+
+### Changed
+
+- **Files open where you are.** A file an agent shares in chat (a card, a
+  link or an attachment) opens in a Quick Look viewer over the conversation
+  instead of a new tab on the Files page: images, PDFs, video, audio,
+  markdown, CSV, JSON, text, Word and Excel. Space or Esc closes it, the arrow
+  keys step through the other files in the conversation, and Download and
+  Show in Files are one click away. ⌘-click still opens the link itself.
+  Image attachments show a thumbnail, and the whole attachment chip opens it.
+- **iPhone:** file cards and links in chat open in the native viewer, not
+  the Files page in Safari (needs the next app build).
+
 ## [0.43.1] — 2026-12-18
 
 ### Fixed

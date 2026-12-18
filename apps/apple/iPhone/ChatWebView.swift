@@ -110,6 +110,11 @@ struct ChatWebView: UIViewRepresentable {
                 guard let file = body["file"] as? [String: Any], let id = file["id"] as? String,
                       let match = parent.payload["messages"].items.flatMap({ $0["metadataJson"]["attachments"].items }).first(where: { $0["id"].text == id }) else { return }
                 parent.openAttachment(match)
+            case "file":
+                // A Storage file linked in a message (a card or a link): the server checks access on download.
+                guard let id = body["id"] as? String, UUID(uuidString: id) != nil else { return }
+                let name = (body["name"] as? String).map { String($0.prefix(200)) } ?? ""
+                parent.openAttachment(.object(["id": .string(id), "name": .string(name)]))
             case "link":
                 guard let raw = body["url"] as? String, raw.count <= 4096,
                       let url = URL(string: raw, relativeTo: parent.workspace.server)?.absoluteURL,

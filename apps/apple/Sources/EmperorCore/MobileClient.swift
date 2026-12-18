@@ -142,7 +142,13 @@ public actor MobileClient {
         guard bytes <= 25 * 1024 * 1024 else { throw MobileFailure.responseTooLarge }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent(URL(fileURLWithPath: name).lastPathComponent)
+        // Quick Look needs an extension: a card's title may not carry one, the server's filename does.
+        var fileName = URL(fileURLWithPath: name).lastPathComponent
+        if URL(fileURLWithPath: fileName).pathExtension.isEmpty, let suggested = response.suggestedFilename?.removingPercentEncoding, !suggested.isEmpty {
+            fileName = URL(fileURLWithPath: suggested).lastPathComponent
+        }
+        if fileName.isEmpty || fileName == "/" { fileName = id }
+        let target = folder.appendingPathComponent(fileName)
         try FileManager.default.moveItem(at: temporary, to: target)
         return target
     }

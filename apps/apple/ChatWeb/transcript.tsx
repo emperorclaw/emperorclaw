@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { fileIdFromHref } from '@/lib/file-preview';
 import { NextIntlClientProvider } from 'next-intl';
 import { OtherSurface, type SurfaceData } from './surfaces';
 import en from '../../../messages/en.json';
@@ -74,7 +75,11 @@ function Transcript() {
         post({ type: 'ready' });
         const links = (event: MouseEvent) => {
             const link = (event.target as Element).closest('a'); if (!link) return;
-            event.preventDefault(); post({ type: 'link', url: link.getAttribute('href') });
+            event.preventDefault();
+            // A Storage file opens in the native viewer, never the Files page in Safari.
+            const fileId = link.dataset.fileId || fileIdFromHref(link.getAttribute('href'));
+            if (fileId) { post({ type: 'file', id: fileId, name: link.dataset.fileName ?? '' }); return; }
+            post({ type: 'link', url: link.getAttribute('href') });
         };
         const selection = () => { const selected = window.getSelection(); if (selected && !selected.isCollapsed && scroll.current?.contains(selected.anchorNode)) { follow.current = false; setFollowing(false); } };
         document.addEventListener('click', links); document.addEventListener('selectionchange', selection);

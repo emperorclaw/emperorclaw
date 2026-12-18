@@ -13,6 +13,7 @@ import { ModulesProvider } from "@/components/modules-provider";
 import { getLocale, getNow, getTimeZone } from "next-intl/server";
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { MotionProvider } from "@/components/motion-provider";
+import { QuickLookProvider } from "@/components/files/quick-look";
 import { localeNeedsSync } from "@/i18n/request";
 import { appVersion } from "@/lib/app-version";
 
@@ -44,6 +45,7 @@ export default async function AppLayout({
         <AppIntlProvider {...intl}>
             {langScript}
             <MotionProvider>
+            <QuickLookProvider>
             <div className="emperor-app-shell flex h-dvh flex-col overflow-hidden md:flex-row">
                 <AutoRefresh intervalMs={15000} />
                 <InteractiveTour modules={modules} />
@@ -58,6 +60,7 @@ export default async function AppLayout({
                 </main>
                 <MobileTabBar modules={modules} />
             </div>
+            </QuickLookProvider>
             </MotionProvider>
         </AppIntlProvider>
     );

@@ -1,6 +1,8 @@
 "use client";
 
 import { IconFile, IconX } from "@tabler/icons-react";
+import { quickLookAttrs } from "@/lib/file-preview";
+import { CHAT_IMAGE_TYPES } from "@/lib/emperor-entities";
 import { cn } from "@/lib/utils";
 
 export function formatBytes(bytes: number): string {
@@ -39,6 +41,37 @@ export function AttachmentChip({
     href?: string;
 }) {
     const size = formatBytes(attachment.sizeBytes);
+    // A file already on a message: the whole chip opens it in Quick Look, and
+    // an image shows itself instead of a file icon.
+    if (href && !onRemove) {
+        const image = CHAT_IMAGE_TYPES.has(attachment.contentType);
+        const fileAttrs = quickLookAttrs({ id: attachment.id, name: attachment.name, contentType: attachment.contentType, sizeBytes: attachment.sizeBytes });
+        if (image) {
+            return (
+                <a href={href} {...fileAttrs} title={attachment.name}
+                    className="group block w-fit max-w-[min(100%,20rem)] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 transition hover:border-zinc-600">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/ui/artifacts/${attachment.id}/download?disposition=inline`} alt={attachment.name} loading="lazy"
+                        className="max-h-72 w-auto max-w-full object-contain transition group-hover:opacity-95" />
+                </a>
+            );
+        }
+        return (
+            <a href={href} {...fileAttrs}
+                className={cn(
+                    "group inline-flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border px-3 py-2 no-underline transition-colors",
+                    tone === "light"
+                        ? "border-emerald-950/20 bg-emerald-950/10 hover:bg-emerald-950/15"
+                        : "border-zinc-800 bg-zinc-900 hover:border-zinc-600 hover:bg-zinc-800/80",
+                )}>
+                <IconFile className={cn("h-5 w-5 shrink-0", tone === "light" ? "text-emerald-950/70" : "text-emerald-400")} />
+                <div className="min-w-0">
+                    <div className={cn("truncate text-xs font-medium", tone === "light" ? "text-emerald-950" : "text-zinc-100")}>{attachment.name}</div>
+                    {size && <div className={cn("text-[10px]", tone === "light" ? "text-emerald-950/60" : "text-zinc-500")}>{size}</div>}
+                </div>
+            </a>
+        );
+    }
     return (
         <div
             className={cn(
@@ -57,16 +90,6 @@ export function AttachmentChip({
                     <div className={cn("text-[10px]", tone === "light" ? "text-emerald-950/60" : "text-zinc-500")}>{size}</div>
                 )}
             </div>
-            {href ? (
-                <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="shrink-0 text-[10px] font-medium text-emerald-400 hover:text-emerald-300"
-                >
-                    open
-                </a>
-            ) : null}
             {onRemove ? (
                 <button
                     type="button"
