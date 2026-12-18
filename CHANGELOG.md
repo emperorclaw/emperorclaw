@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.12] — 2026-12-18
+
 ### Added
 
 - **Bill a client.** Emperor drafts each client's invoice from work it
