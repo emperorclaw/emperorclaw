@@ -1215,7 +1215,8 @@ function LocalGraph({ graph, selectedId, showLabels = false }: { graph: { nodes:
 
   return (
     <div ref={containerRef} className={cn("relative h-full min-h-[360px] overflow-hidden", palette.island)}>
-      {size.width > 0 && size.height > 0 && (
+      {/* With no links there is nothing to draw: a lone note zoomed to fit fills the pane. */}
+      {size.width > 0 && size.height > 0 && links.length > 0 && (
         <ForceGraph2D
           ref={graphRef}
           width={size.width}

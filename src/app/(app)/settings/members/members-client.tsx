@@ -97,6 +97,8 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
     const [savingScope, setSavingScope] = useState(false);
 
     const canChangeRoles = currentUserRole === "instance_admin" || currentUserRole === "owner";
+    // The installation-wide role only means something where someone administers the installation.
+    const showInstanceRole = members.some((m) => m.instanceRole === "instance_admin");
     const canInvite = currentUserRole === "instance_admin" || currentUserRole === "owner" || currentUserRole === "admin";
 
     // Load invitations on mount
@@ -327,7 +329,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                             <tr className="border-b border-border text-muted-foreground text-left">
                                 <th className="pb-3 font-medium">{t("columns.email")}</th>
                                 <th className="pb-3 font-medium">{t("columns.companyRole")}</th>
-                                <th className="pb-3 font-medium">{t("columns.instanceRole")}</th>
+                                {showInstanceRole && <th className="pb-3 font-medium">{t("columns.instanceRole")}</th>}
                                 <th className="pb-3 font-medium">{t("columns.joined")}</th>
                                 <th className="pb-3 font-medium text-right">{t("columns.actions")}</th>
                             </tr>
@@ -343,7 +345,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                                         {member.customAccess && <span className="mt-0.5 block text-xs text-muted-foreground">{t("customAccess", { access: member.customAccess })}</span>}
                                     </td>
                                     <td className="py-3"><RoleBadge role={member.companyRole} /></td>
-                                    <td className="py-3"><RoleBadge role={member.instanceRole} /></td>
+                                    {showInstanceRole && <td className="py-3"><RoleBadge role={member.instanceRole} /></td>}
                                     <td className="py-3 text-muted-foreground">
                                         {member.joinedAt ? date(member.joinedAt) : "—"}
                                     </td>

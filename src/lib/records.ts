@@ -1075,3 +1075,38 @@ export async function setCollectionAccess(companyId: string, caller: RecordCalle
     return toCollection(row);
 }
 
+
+export type CustomerRecordGroup = {
+    key: string;
+    name: string;
+    total: number;
+    records: { id: string; title: string; stage: { label: string; color: string | null } | null }[];
+};
+
+/**
+ * One customer's records across every collection that points to customers
+ * (deals, invoices, requests, contracts…), newest first, as this caller may
+ * see them: the customer page shows them so a client's whole picture is in
+ * one place. A collection with several customer fields uses the first.
+ */
+export async function customerRecordGroups(companyId: string, caller: RecordCaller, customerId: string, perCollection = 5): Promise<CustomerRecordGroup[]> {
+    const groups: CustomerRecordGroup[] = [];
+    for (const c of await listCollections(companyId, caller)) {
+        if (c.recordCount === 0) continue;
+        const field = c.fields.find((f) => f.type === "customer" && !f.hidden && f.scopes) ?? c.fields.find((f) => f.type === "customer" && !f.hidden);
+        if (!field) continue;
+        const page = await listRecords(companyId, caller, { collection: c.key, where: [{ field: field.key, op: "eq", value: customerId }], limit: perCollection });
+        if (page.total === 0) continue;
+        const stageField = c.stageField ? c.fields.find((f) => f.key === c.stageField) : undefined;
+        groups.push({
+            key: c.key,
+            name: c.pluralName,
+            total: page.total,
+            records: page.records.map((r) => {
+                const o = r.stage ? stageField?.options?.find((x) => x.value === r.stage) : undefined;
+                return { id: r.id, title: r.title, stage: o ? { label: o.label, color: o.color ?? null } : null };
+            }),
+        });
+    }
+    return groups;
+}

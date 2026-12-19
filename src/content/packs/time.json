@@ -1,8 +1,10 @@
 {
     "key": "time",
-    "version": 2,
+    "version": 3,
     "name": "Time & leave",
     "description": "Weekly timesheets with hours per day and per project, approved and then locked, and leave requests (holiday, sick, personal) approved by a person. The working-time and holiday records employers must keep, and the hours to invoice.",
+    "tagline": "Timesheets and holiday requests",
+    "keywords": ["time tracking", "hours", "timesheets", "leave", "holiday", "vacation", "pto", "absence", "sick", "billable hours"],
     "area": "people",
     "tryAsking": ["Draft my timesheet for this week: 6 hours a day on the Acme project, Monday to Friday, billable.", "Request holiday for me from 22 to 26 June.", "Who is away in the next two weeks, and whose timesheets are missing?"],
     "collections": [
@@ -36,7 +38,7 @@
                     { "value": "approved", "label": "Approved", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
                 ] },
                 { "key": "notes", "label": "What was done", "type": "longtext", "description": "Short description of the work, as it would appear on an invoice" },
-                { "key": "return_reason", "label": "Return reason", "type": "longtext", "description": "Why the manager returned it" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
+                { "key": "return_reason", "label": "Return reason", "type": "longtext", "description": "Why the manager returned it" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice", "showWhen": { "field": "status", "in": ["returned"] } }
             ]
         },
         {

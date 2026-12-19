@@ -2,30 +2,47 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
-import { IconCheck, IconCopy, IconDatabase, IconMessageCircle, IconPackage, IconPlus, IconShieldCheck } from "@tabler/icons-react";
+import { IconPackage, IconPlus, IconSearch } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CollectionEditor } from "@/components/collections/collection-editor";
+import { PackAction, PackBrowser, packState, STARTER_PACKS, usePackActions, type PackCard } from "@/components/collections/pack-browser";
 
 type CollectionCard = { key: string; name: string; pluralName: string; description: string; recordCount: number; packKey: string | null; packName?: string | null };
-type PackCard = { key: string; name: string; description: string; area: string; tryAsking: string[]; approvals: string[]; firstCollection: string | null; version: number; installedVersion: number | null; collectionNames: string[]; alsoInstalls?: string[]; requiredBy?: string[] };
 
-export function CollectionsHome({ collections, packs, isAdmin }: { collections: CollectionCard[]; packs: PackCard[]; isAdmin: boolean }) {
+/**
+ * Collections home. Nothing yet: a short "start with a pack" list (the four
+ * most companies need) and a search over all packs. Once there are
+ * collections, they own the page and packs move behind "Browse packs".
+ */
+export function CollectionsHome({ collections, packs, isAdmin, initialBrowse }: { collections: CollectionCard[]; packs: PackCard[]; isAdmin: boolean; initialBrowse?: string | null }) {
     const t = useTranslations("collections.list");
+    const tp = useTranslations("collections.packs");
     const [creating, setCreating] = useState(false);
+    const [browser, setBrowser] = useState<{ pack: string | null; q: string } | null>(initialBrowse !== undefined && initialBrowse !== null ? { pack: initialBrowse || null, q: "" } : null);
+    const updates = packs.filter((p) => packState(p) === "update");
+    const openBrowser = (pack: string | null = null, q = "") => setBrowser({ pack, q });
+
     return (
-        <div className="space-y-8">
-            <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-medium text-muted-foreground">{t("yours")}</h2>
-                    {isAdmin && <Button size="sm" variant="outline" onClick={() => setCreating(true)}><IconPlus />{t("new")}</Button>}
-                </div>
-                {collections.length === 0 ? (
-                    <HowItWorks />
-                ) : (
+        <div className="space-y-6">
+            {collections.length === 0 ? (
+                <StartWithPack packs={packs} isAdmin={isAdmin} onBrowse={openBrowser} onBuild={isAdmin ? () => setCreating(true) : undefined} />
+            ) : (
+                <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-sm font-medium text-muted-foreground">{t("yours")}</h2>
+                        <div className="flex gap-2">
+                            <Button size="sm" variant="outline" onClick={() => openBrowser()}><IconPackage />{tp("browse")}</Button>
+                            {isAdmin && <Button size="sm" variant="outline" onClick={() => setCreating(true)}><IconPlus />{t("new")}</Button>}
+                        </div>
+                    </div>
+                    {isAdmin && updates.length > 0 && (
+                        <button type="button" onClick={() => openBrowser(updates[0].key)}
+                            className="flex w-full items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-2.5 text-left text-sm">
+                            <span>{tp("updatesAvailable", { count: updates.length, list: updates.map((p) => p.name).join(", ") })}</span>
+                            <span className="shrink-0 text-amber-300">{tp("review")}</span>
+                        </button>
+                    )}
                     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {collections.map((c) => (
                             <li key={c.key}>
@@ -40,9 +57,12 @@ export function CollectionsHome({ collections, packs, isAdmin }: { collections: 
                             </li>
                         ))}
                     </ul>
-                )}
-            </section>
-            {packs.length > 0 && <PacksGallery packs={packs} isAdmin={isAdmin} />}
+                </section>
+            )}
+            {browser && (
+                <PackBrowser key={`${browser.pack}:${browser.q}`} packs={packs} isAdmin={isAdmin} open initialPack={browser.pack} initialQuery={browser.q}
+                    onOpenChange={(o) => { if (!o) setBrowser(null); }} />
+            )}
             {isAdmin && creating && (
                 <CollectionEditor open={creating} onOpenChange={setCreating} collection={null} collectionKeys={collections.map((c) => ({ key: c.key, name: c.name }))} />
             )}
@@ -50,146 +70,53 @@ export function CollectionsHome({ collections, packs, isAdmin }: { collections: 
     );
 }
 
-/**
- * Packs: curated, versioned sets (collections + a view + the rules agents
- * follow) that ship with Emperor. Installing again is safe and an upgrade
- * only adds.
- */
-export function PacksGallery({ packs, isAdmin }: { packs: PackCard[]; isAdmin: boolean }) {
-    const t = useTranslations("collections.packs");
-    const router = useRouter();
-    const [busy, setBusy] = useState<string | null>(null);
-    const [removing, setRemoving] = useState<PackCard | null>(null);
-
-    async function uninstall(pack: PackCard) {
-        setRemoving(null);
-        setBusy(pack.key);
-        try {
-            const res = await fetch(`/api/packs/${encodeURIComponent(pack.key)}`, { method: "DELETE" });
-            const out = await res.json().catch(() => ({}));
-            if (!res.ok) return void toast.error(out.error ?? t("uninstallFailed"));
-            toast.success(t("uninstalled", { name: pack.name }));
-            router.refresh();
-        } finally {
-            setBusy(null);
-        }
-    }
-
-    async function install(key: string) {
-        setBusy(key);
-        try {
-            const res = await fetch(`/api/packs/${encodeURIComponent(key)}`, { method: "POST" });
-            const out = await res.json().catch(() => ({}));
-            if (!res.ok) return void toast.error(out.error ?? t("failed"));
-            toast.success(t("installed"));
-            router.refresh();
-        } finally {
-            setBusy(null);
-        }
-    }
-
-    return (
-        <section className="space-y-3">
-            <div>
-                <h2 className="text-sm font-medium text-muted-foreground">{t("title")}</h2>
-                <p className="text-xs text-muted-foreground">{t("description")}</p>
-            </div>
-            {AREAS.filter((area) => packs.some((p) => p.area === area)).map((area) => (
-                <div key={area} className="space-y-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t(`area.${area}`)}</h3>
-                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {packs.filter((p) => p.area === area).map((p) => {
-                            const upToDate = p.installedVersion !== null && p.installedVersion >= p.version;
-                            return (
-                                <li key={p.key} className="flex flex-col gap-2 rounded-2xl border border-border p-4">
-                                    <span className="flex items-center gap-2 font-medium"><IconPackage className="size-4" aria-hidden />{p.name}</span>
-                                    <span className="text-sm text-muted-foreground">{p.description}</span>
-                                    <span className="text-xs text-muted-foreground">{t("includes", { list: p.collectionNames.join(", ") })}</span>
-                                    {p.approvals.length > 0 && (
-                                        <span className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                                            <IconShieldCheck className="mt-px size-3.5 shrink-0 text-cyan-400" aria-hidden />
-                                            <span>{t("approvals", { list: p.approvals.join(", ") })}</span>
-                                        </span>
-                                    )}
-                                    {!upToDate && p.alsoInstalls?.length ? <span className="text-xs text-muted-foreground">{t("alsoInstalls", { list: p.alsoInstalls.join(", ") })}</span> : null}
-                                    {p.installedVersion !== null && p.tryAsking.length > 0 && <TryAsking prompts={p.tryAsking} compact />}
-                                    <div className="mt-auto pt-1">
-                                        {upToDate ? (
-                                            <span className="flex items-center justify-between gap-2">
-                                                {p.firstCollection
-                                                    ? <Link href={`/collections/${encodeURIComponent(p.firstCollection)}`} className="text-xs text-emerald-300 hover:underline">{t("open")}</Link>
-                                                    : <span className="text-xs text-emerald-300">{t("upToDate")}</span>}
-                                                {isAdmin && (p.requiredBy?.length
-                                                    ? <span className="text-xs text-muted-foreground">{t("neededBy", { list: p.requiredBy.join(", ") })}</span>
-                                                    : <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={busy !== null} onClick={() => setRemoving(p)}>{busy === p.key ? t("uninstalling") : t("uninstall")}</Button>)}
-                                            </span>
-                                        ) : isAdmin ? (
-                                            <Button size="sm" disabled={busy !== null} onClick={() => install(p.key)}>
-                                                {busy === p.key ? t("installing") : p.installedVersion !== null ? t("upgrade") : t("install")}
-                                            </Button>
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground">{t("adminOnly")}</span>
-                                        )}
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            ))}
-            {removing && (
-                <ConfirmDialog open title={t("uninstallTitle", { name: removing.name })}
-                    description={t("uninstallDescription", { list: removing.collectionNames.join(", ") })}
-                    confirmLabel={t("uninstall")} destructive onConfirm={() => uninstall(removing)} onCancel={() => setRemoving(null)} />
-            )}
-        </section>
-    );
-}
-
-const AREAS = ["sales", "finance", "people", "operations"] as const;
-
-/** First visit, nothing yet: what a collection is and how work flows through it. */
-function HowItWorks() {
+/** First visit: how it works in one line, four packs to start with, and search over the rest. */
+function StartWithPack({ packs, isAdmin, onBrowse, onBuild }: { packs: PackCard[]; isAdmin: boolean; onBrowse: (pack?: string | null, q?: string) => void; onBuild?: () => void }) {
     const t = useTranslations("collections.list");
+    const tp = useTranslations("collections.packs");
+    const { busy, install } = usePackActions();
+    const [q, setQ] = useState("");
+    const starters = STARTER_PACKS.map((k) => packs.find((p) => p.key === k)).filter((p): p is PackCard => !!p);
     const steps = [t("step1"), t("step2"), t("step3")];
     return (
-        <div className="rounded-2xl border border-border p-5">
-            <div className="flex items-center gap-2 font-medium"><IconDatabase className="size-4 text-cyan-400" aria-hidden />{t("emptyTitle")}</div>
-            <p className="mt-1 text-sm text-muted-foreground">{t("emptyDescription")}</p>
-            <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+        <section className="space-y-5 rounded-2xl border border-border p-5">
+            <div className="space-y-1">
+                <h2 className="font-medium">{tp("startTitle")}</h2>
+                <p className="text-sm text-muted-foreground">{tp("startDescription")}</p>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); onBrowse(null, q); }}
+                className="flex max-w-xl items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
+                <IconSearch className="size-4 text-muted-foreground" aria-hidden />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp("searchPlaceholder")} aria-label={tp("searchPlaceholder")}
+                    className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+            </form>
+            <div className="space-y-2">
+                <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{tp("popular")}</h3>
+                <ul className="divide-y divide-border rounded-xl border border-border">
+                    {starters.map((p) => (
+                        <li key={p.key} className="flex items-center gap-3 px-4 py-3">
+                            <IconPackage className="size-4 shrink-0 text-cyan-400" aria-hidden />
+                            <button type="button" onClick={() => onBrowse(p.key)} className="min-w-0 flex-1 text-left">
+                                <span className="block text-sm font-medium hover:underline">{p.name}</span>
+                                <span className="block truncate text-xs text-muted-foreground">{p.tagline}</span>
+                            </button>
+                            <PackAction pack={p} isAdmin={isAdmin} busy={busy} onInstall={() => install(p)} />
+                        </li>
+                    ))}
+                </ul>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm">
+                    <button type="button" onClick={() => onBrowse()} className="text-cyan-300 hover:underline">{tp("browseAll", { count: packs.length })}</button>
+                    {onBuild && <button type="button" onClick={onBuild} className="text-muted-foreground hover:text-foreground">{tp("orBuild")}</button>}
+                </div>
+            </div>
+            <ol className="grid gap-2 border-t border-border pt-4 text-xs text-muted-foreground sm:grid-cols-3">
                 {steps.map((step, i) => (
-                    <li key={i} className="flex gap-3 rounded-xl bg-muted/40 p-3 text-sm">
-                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-xs tabular-nums">{i + 1}</span>
+                    <li key={i} className="flex gap-2">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border tabular-nums">{i + 1}</span>
                         <span>{step}</span>
                     </li>
                 ))}
             </ol>
-            <Link href="/messages" className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-accent">
-                <IconMessageCircle className="h-4 w-4" aria-hidden />{t("askAgent")}
-            </Link>
-        </div>
-    );
-}
-
-/** Example requests for an agent, each copyable, so people see what the pack is for. */
-export function TryAsking({ prompts, compact }: { prompts: string[]; compact?: boolean }) {
-    const t = useTranslations("collections.packs");
-    const [copied, setCopied] = useState<number | null>(null);
-    return (
-        <div className={compact ? "space-y-1" : "space-y-2"}>
-            <span className="text-xs font-medium text-muted-foreground">{t("tryAsking")}</span>
-            <ul className="space-y-1">
-                {prompts.map((prompt, i) => (
-                    <li key={i}>
-                        <button type="button" title={t("copy")}
-                            onClick={() => { void navigator.clipboard?.writeText(prompt); setCopied(i); window.setTimeout(() => setCopied((c) => (c === i ? null : c)), 1500); }}
-                            className="group flex w-full items-start gap-2 rounded-lg border border-border px-2.5 py-1.5 text-left text-xs text-foreground/90 hover:bg-muted">
-                            <span className="flex-1">“{prompt}”</span>
-                            {copied === i ? <IconCheck className="size-3.5 shrink-0 text-emerald-400" aria-hidden /> : <IconCopy className="size-3.5 shrink-0 text-muted-foreground opacity-60 group-hover:opacity-100" aria-hidden />}
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </div>
+        </section>
     );
 }

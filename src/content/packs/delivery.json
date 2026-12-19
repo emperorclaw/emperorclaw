@@ -1,8 +1,10 @@
 {
     "key": "delivery",
-    "version": 2,
+    "version": 3,
     "name": "Client delivery",
     "description": "What you sold, and what you owe the client: engagements (retainers and projects) linked to the won deal and the Emperor project, and the deliverables in each, through internal review, client sign-off and acceptance.",
+    "tagline": "Engagements and deliverables you owe clients",
+    "keywords": ["projects", "retainers", "agency", "client work", "sign-off", "approval", "scope", "deliverables", "account management"],
     "area": "sales",
     "tryAsking": ["Create the engagement for the deal we just won with Acme and list its deliverables.", "What is due to clients in the next 7 days, and what is waiting on client feedback?", "Which engagements are at risk? Summarise why."],
     "requires": ["crm"],
@@ -68,8 +70,8 @@
                 { "key": "assignee", "label": "Assignee", "type": "person", "description": "Who is doing it, person or agent" },
                 { "key": "due_date", "label": "Due", "type": "date", "description": "When the client expects it" },
                 { "key": "file", "label": "File", "type": "url", "description": "The delivered file in Storage (emperor://artifact/<id>) or a link to it" },
-                { "key": "client_feedback", "label": "Client feedback", "type": "longtext", "description": "What the client asked to change, in their words" },
-                { "key": "accepted_date", "label": "Accepted on", "type": "date" },
+                { "key": "client_feedback", "label": "Client feedback", "type": "longtext", "description": "What the client asked to change, in their words", "showWhen": { "field": "status", "in": ["sent", "changes_requested", "accepted"] } },
+                { "key": "accepted_date", "label": "Accepted on", "type": "date", "showWhen": { "field": "status", "in": ["accepted"] } },
                 { "key": "price", "label": "Price", "type": "currency", "currency": "EUR", "description": "Fixed price billed once the client accepts it; leave empty when the work is billed by the hour or covered by a retainer" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
             ]
         }

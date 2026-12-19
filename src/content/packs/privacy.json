@@ -1,8 +1,10 @@
 {
     "key": "privacy",
-    "version": 1,
+    "version": 2,
     "name": "Privacy & data",
     "description": "The GDPR records every company must keep, kept current by agents: what personal data you process, why, where and for how long (with retention rules), people's requests to see or delete their data with the one-month deadline Emperor calculates, and data breaches with the 72-hour notification decision a person takes. Installs Vendors & contracts, whose tools are your processors.",
+    "tagline": "GDPR register, data requests and breaches",
+    "keywords": ["gdpr", "dsar", "subject access", "ropa", "article 30", "data protection", "retention", "breach", "dpo", "privacy"],
     "area": "operations",
     "tryAsking": ["Draft our record of processing for the CRM and hiring: purpose, lawful basis, data, systems and how long we keep it.", "A customer asked us to delete all their data. Log the request and list every system we must check.", "What privacy deadlines do we have this week, and which processing activities are due for review?"],
     "requires": ["vendors"],
@@ -73,8 +75,8 @@
                 { "key": "systems", "label": "Systems checked", "type": "record", "target": "subscription", "multiple": true },
                 { "key": "findings", "label": "What we found and did", "type": "longtext", "description": "Per system: what data was there and what was done (exported, corrected, deleted)" },
                 { "key": "response", "label": "Response", "type": "url", "description": "The answer or export sent, in Storage" },
-                { "key": "answered_date", "label": "Answered on", "type": "date" },
-                { "key": "refusal_reason", "label": "Why refused", "type": "text", "description": "E.g. identity not verified, manifestly unfounded, legal obligation to keep" },
+                { "key": "answered_date", "label": "Answered on", "type": "date", "showWhen": { "field": "status", "in": ["completed", "refused"] } },
+                { "key": "refusal_reason", "label": "Why refused", "type": "text", "description": "E.g. identity not verified, manifestly unfounded, legal obligation to keep", "showWhen": { "field": "status", "in": ["refused"] } },
                 { "key": "owner_person", "label": "Handled by", "type": "person" }
             ]
         },
@@ -105,9 +107,9 @@
                     { "value": "notified", "label": "Notified", "color": "blue" },
                     { "value": "closed", "label": "Closed", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
                 ] },
-                { "key": "authority_notified_date", "label": "Authority notified on", "type": "date" },
-                { "key": "authority_reference", "label": "Authority reference", "type": "text" },
-                { "key": "people_notified_date", "label": "People notified on", "type": "date" },
+                { "key": "authority_notified_date", "label": "Authority notified on", "type": "date", "showWhen": { "field": "status", "in": ["notified", "closed"] } },
+                { "key": "authority_reference", "label": "Authority reference", "type": "text", "showWhen": { "field": "status", "in": ["notified", "closed"] } },
+                { "key": "people_notified_date", "label": "People notified on", "type": "date", "showWhen": { "field": "status", "in": ["notified", "closed"] } },
                 { "key": "containment", "label": "Containment and fixes", "type": "longtext" },
                 { "key": "owner_person", "label": "Handled by", "type": "person", "required": true }
             ]

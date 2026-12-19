@@ -2356,10 +2356,10 @@
     "list": {
       "loading": "正在加载智能体",
       "yourAgent": "你的智能体",
-      "eyebrow": "智能体",
-      "title": "智能体目录",
+      "eyebrow": "团队",
+      "title": "智能体",
       "description": "查找智能体、查看工作负载，并在需要详情时进入其持久档案。",
-      "organization": "组织",
+      "organization": "组织架构",
       "health": "健康状况",
       "budgets": "预算",
       "startingUp": "{name} 正在启动。它一上线，我们就会打开它的直接聊天——无需任何操作。",
@@ -3693,8 +3693,8 @@
       "addMetadata": "添加元数据",
       "removeExternal": "从存储和 Drive 移除"
     },
-    "eyebrow": "存储",
-    "description": "以文件夹优先组织文件、交付物、证明和工作文档。保持清晰的客户与项目结构，让智能体无需了解底层存储提供商即可找到正确的文件。",
+    "eyebrow": "文件",
+    "description": "智能体保存的文件和你上传的文件：交付物、校样和工作文档，按客户和项目归档。",
     "refresh": "刷新",
     "newFolder": "新建文件夹",
     "newFile": "新建文件",
@@ -4137,8 +4137,8 @@
     "createFailed": "创建客户失败。",
     "notesSaved": "备注已保存。",
     "notesFailed": "保存备注失败。",
-    "eyebrow": "客户",
-    "title": "客户目录",
+    "eyebrow": "客户与知识库",
+    "title": "客户",
     "description": "查找客户、查看其项目组合健康状况，并维护智能体应遵循的客户描述。",
     "add": "添加客户",
     "createTitle": "创建客户",
@@ -4193,7 +4193,12 @@
     "save": "保存",
     "descriptionPlaceholder": "# 目标受众\n描述团队应针对谁进行优化……",
     "descriptionHint": "关于此客户的简要描述和备注。如需可复用的规则和标准操作流程，请改用知识库。",
-    "approvalRequested": "已请求审批"
+    "approvalRequested": "已请求审批",
+    "records": {
+      "title": "记录",
+      "count": "{count} 条记录",
+      "untitled": "未命名"
+    }
   },
   "delivery": {
     "tools": "{count, plural, other {# 个工具}}",
@@ -4775,8 +4780,8 @@
     }
   },
   "messages": {
-    "eyebrow": "消息",
-    "title": "团队、群组与私信",
+    "eyebrow": "团队",
+    "title": "消息",
     "description": "与团队或群组协作，或开启私密的智能体会话。"
   },
   "moduleGate": {
@@ -5246,7 +5251,7 @@
     "shared": "共享",
     "openTeamChat": "打开团队聊天",
     "saveToCreateChat": "保存以创建此团队的群聊",
-    "eyebrow": "智能体",
+    "eyebrow": "团队",
     "title": "组织架构",
     "description": "选择负责人、组建团队，并打开它们的共享聊天。",
     "backToAgents": "返回智能体",
@@ -5623,8 +5628,8 @@
     "movedToDraft": "知识笔记已移至草稿",
     "deleteFailed": "删除笔记失败",
     "deleted": "知识笔记已删除",
-    "eyebrow": "知识库",
-    "title": "知识与规则",
+    "eyebrow": "客户与知识库",
+    "title": "知识库",
     "description": "你的智能体在行动前阅读的持久笔记、SOP 和指令。",
     "newNote": "新建笔记",
     "newFolder": "新建文件夹",
@@ -5642,7 +5647,7 @@
     "confirmDelete": "再次点击以确认删除",
     "graphTitle": "知识图谱",
     "graphOf": "{title} 的图谱",
-    "vaultExplorer": "仓库资源管理器",
+    "vaultExplorer": "笔记",
     "searchPlaceholder": "搜索笔记……",
     "filters": {
       "all": "全部",
@@ -6235,18 +6240,16 @@
       "askAgent": "询问智能体",
       "count": "{count} 条记录",
       "fromPack": "{pack} 模板包",
-      "step1": "在下方安装适合你工作的包。它会添加清单、实时视图以及智能体遵循的规则。",
+      "step1": "安装适合你工作的模板包。它会添加清单、实时视图以及智能体遵循的规则。",
       "step2": "在聊天或邮件中告诉智能体发生了什么，它会为你创建和更新记录。",
       "step3": "由你批准重要操作：发送给客户、付款、签署、拒绝。"
     },
     "packs": {
       "title": "模板包",
-      "description": "一键安装现成的数据集、看板和智能体遵循的规则。重复安装不会改变任何内容；升级只会新增。",
-      "includes": "包含 {list}",
+      "description": "一键安装现成的数据集、实时视图和智能体遵循的规则。重复安装不会改变任何内容；更新只会新增。",
       "install": "安装",
-      "upgrade": "升级",
+      "upgrade": "更新",
       "installing": "正在安装…",
-      "installed": "模板包已安装",
       "upToDate": "已安装",
       "adminOnly": "仅所有者和管理员可以安装模板包",
       "failed": "无法安装模板包",
@@ -6261,13 +6264,35 @@
       "approvals": "需要人工批准：{list}",
       "tryAsking": "试着这样问你的智能体",
       "copy": "复制",
-      "open": "已安装 · 打开",
       "area": {
-        "sales": "销售与客户",
+        "sales": "客户与销售",
+        "marketing": "市场营销",
         "finance": "资金",
-        "people": "人员",
-        "operations": "运营"
-      }
+        "people": "团队",
+        "operations": "合规与 IT"
+      },
+      "browse": "浏览模板包",
+      "browserTitle": "模板包",
+      "searchPlaceholder": "搜索：发票、GDPR、休假、招聘…",
+      "all": "全部",
+      "installedTab": "已安装",
+      "noResults": "没有与“{q}”匹配的模板包。可以自建集合，或告诉智能体你想跟踪什么，由它来创建。",
+      "whatYouGet": "包含内容",
+      "approvalStage": "此步骤需人工批准",
+      "approvalLegend": "带盾牌的步骤需等待人工决定：智能体负责准备，由你拍板。",
+      "dashboard": "实时视图：{name}",
+      "updateBadge": "可更新",
+      "updatesAvailable": "{count, plural, other {# 个模板包可更新：{list}}}。更新只会新增字段和阶段，现有记录保持不变。",
+      "review": "查看",
+      "startTitle": "从模板包开始",
+      "startDescription": "模板包会为公司的某项业务添加所需的列表，并附带阶段、实时视图和智能体遵循的规则。大多数公司先从这四个开始，之后再按需添加。",
+      "popular": "推荐起步",
+      "browseAll": "浏览全部 {count} 个模板包",
+      "orBuild": "或自建集合",
+      "openPack": "打开",
+      "selectHint": "选择一个模板包，查看它会添加什么。",
+      "upgraded": "{name} 已更新",
+      "installedNamed": "{name} 已安装"
     },
     "page": {
       "eyebrow": "数据集",
@@ -6358,7 +6383,10 @@
       "searchCustomers": "搜索客户…",
       "searchProjects": "搜索项目…",
       "searchPeople": "搜索成员和智能体…",
-      "agent": "智能体"
+      "agent": "智能体",
+      "addCustomer": "将“{name}”添加为新客户",
+      "customerAdded": "已将 {name} 添加到客户",
+      "customerFailed": "无法添加客户"
     },
     "editor": {
       "newTitle": "新建数据集",

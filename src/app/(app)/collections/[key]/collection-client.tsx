@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
-import { TryAsking } from "../collections-client";
+import { TryAsking } from "@/components/collections/try-asking";
 import { CollectionEditor } from "@/components/collections/collection-editor";
 import { FieldValue, OptionBadge, type RefNames } from "@/components/collections/field-value";
 import { RecordDialog } from "@/components/collections/record-dialog";

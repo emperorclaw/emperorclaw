@@ -1160,7 +1160,7 @@
       "scopeUpdated": "Access scope updated",
       "scopeSaveFailed": "Failed to save scope",
       "eyebrow": "Team",
-      "title": "Members",
+      "title": "People",
       "description": "Manage team members, roles, and invitations.",
       "inviteTitle": "Invite Member",
       "invitationEmail": "Invitation email",
@@ -2356,10 +2356,10 @@
     "list": {
       "loading": "Loading agents",
       "yourAgent": "Your agent",
-      "eyebrow": "Agents",
-      "title": "Agent Directory",
+      "eyebrow": "Team",
+      "title": "Agents",
       "description": "Find agents, inspect workload, and jump into the durable profile when you need details.",
-      "organization": "Organization",
+      "organization": "Org chart",
       "health": "Health",
       "budgets": "Budgets",
       "startingUp": "{name} is starting up. We'll open its direct chat as soon as it's online — no action needed.",
@@ -3693,8 +3693,8 @@
       "addMetadata": "Add metadata",
       "removeExternal": "Remove from storage and Drive"
     },
-    "eyebrow": "Storage",
-    "description": "Folder-first files, deliverables, proofs, and working documents. Keep customer and project structure clear so agents can find the right file without knowing the backing storage provider.",
+    "eyebrow": "Files",
+    "description": "Files your agents save and files you upload: deliverables, proofs and working documents, filed by customer and project.",
     "refresh": "Refresh",
     "newFolder": "New Folder",
     "newFile": "New File",
@@ -4137,8 +4137,8 @@
     "createFailed": "Failed to create customer.",
     "notesSaved": "Notes saved.",
     "notesFailed": "Failed to save notes.",
-    "eyebrow": "Customers",
-    "title": "Customer Directory",
+    "eyebrow": "Clients & knowledge",
+    "title": "Customers",
     "description": "Find a customer, inspect its portfolio health, and maintain the customer description agents should follow.",
     "add": "Add Customer",
     "createTitle": "Create Customer",
@@ -4193,7 +4193,12 @@
     "save": "Save",
     "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
     "descriptionHint": "Brief description and notes about this customer. For reusable rules and SOPs, use the Knowledge Base instead.",
-    "approvalRequested": "Approval requested"
+    "approvalRequested": "Approval requested",
+    "records": {
+      "title": "Records",
+      "count": "{count, plural, one {# record} other {# records}}",
+      "untitled": "Untitled"
+    }
   },
   "delivery": {
     "tools": "{count, plural, one {# tool} other {# tools}}",
@@ -4775,8 +4780,8 @@
     }
   },
   "messages": {
-    "eyebrow": "Messages",
-    "title": "Team, Groups & Direct Messages",
+    "eyebrow": "Team",
+    "title": "Messages",
     "description": "Coordinate with the team, a group, or open a private agent thread."
   },
   "moduleGate": {
@@ -5246,8 +5251,8 @@
     "shared": "Shared",
     "openTeamChat": "Open team chat",
     "saveToCreateChat": "Save to create this team’s group chat",
-    "eyebrow": "Agents",
-    "title": "Organization",
+    "eyebrow": "Team",
+    "title": "Org chart",
     "description": "Choose your leaders, build teams, and open their shared chats.",
     "backToAgents": "Back to agents",
     "discard": "Discard changes",
@@ -5623,8 +5628,8 @@
     "movedToDraft": "Knowledge note moved to draft",
     "deleteFailed": "Failed to delete note",
     "deleted": "Knowledge note deleted",
-    "eyebrow": "Knowledge base",
-    "title": "Knowledge & Rules",
+    "eyebrow": "Clients & knowledge",
+    "title": "Knowledge base",
     "description": "Durable notes, SOPs, and instructions your agents read before they act.",
     "newNote": "New note",
     "newFolder": "New folder",
@@ -5642,7 +5647,7 @@
     "confirmDelete": "Click again to confirm delete",
     "graphTitle": "Knowledge graph",
     "graphOf": "Graph of {title}",
-    "vaultExplorer": "Vault explorer",
+    "vaultExplorer": "Notes",
     "searchPlaceholder": "Search notes...",
     "filters": {
       "all": "All",
@@ -6235,18 +6240,16 @@
       "askAgent": "Ask an agent",
       "count": "{count, plural, one {# record} other {# records}}",
       "fromPack": "{pack} pack",
-      "step1": "Install a pack below that matches your work. It adds the lists, a live view and the rules your agents follow.",
+      "step1": "Install a pack that matches your work. It adds the lists, a live view and the rules your agents follow.",
       "step2": "Tell an agent what happened, in chat or by email. It creates and updates the records for you.",
       "step3": "You approve the important moves: sending to a client, paying, signing, saying no."
     },
     "packs": {
       "title": "Packs",
-      "description": "Ready-made collections, a dashboard and the rules your agents follow, installed in one step. Installing again changes nothing; an upgrade only adds.",
-      "includes": "Includes {list}",
+      "description": "Ready-made collections, a live view and the rules your agents follow, installed in one step. Installing again changes nothing; an update only adds.",
       "install": "Install",
-      "upgrade": "Upgrade",
+      "upgrade": "Update",
       "installing": "Installing…",
-      "installed": "Pack installed",
       "upToDate": "Installed",
       "adminOnly": "Owners and admins install packs",
       "failed": "Could not install the pack",
@@ -6261,13 +6264,35 @@
       "approvals": "A person approves: {list}",
       "tryAsking": "Try asking your agent",
       "copy": "Copy",
-      "open": "Installed · Open",
       "area": {
-        "sales": "Sales & clients",
+        "sales": "Clients & sales",
+        "marketing": "Marketing",
         "finance": "Money",
-        "people": "People",
-        "operations": "Operations"
-      }
+        "people": "Team",
+        "operations": "Compliance & IT"
+      },
+      "browse": "Browse packs",
+      "browserTitle": "Packs",
+      "searchPlaceholder": "Search: invoices, GDPR, holidays, recruiting…",
+      "all": "All",
+      "installedTab": "Installed",
+      "noResults": "No pack matches “{q}”. Build your own collection, or tell an agent what you want to track and it will set one up.",
+      "whatYouGet": "What you get",
+      "approvalStage": "A person approves this step",
+      "approvalLegend": "Steps with a shield wait for a person: agents prepare them, you decide.",
+      "dashboard": "Live view: {name}",
+      "updateBadge": "Update",
+      "updatesAvailable": "{count, plural, one {An update for {list}} other {# pack updates: {list}}}. Updates only add fields and stages; your records stay as they are.",
+      "review": "Review",
+      "startTitle": "Start with a pack",
+      "startDescription": "A pack adds the lists one part of your company needs, with stages, a live view and the rules your agents follow. Most companies start with these four and add more later.",
+      "popular": "Popular to start",
+      "browseAll": "Browse all {count} packs",
+      "orBuild": "Or build your own collection",
+      "openPack": "Open",
+      "selectHint": "Pick a pack to see what it adds.",
+      "upgraded": "{name} updated",
+      "installedNamed": "{name} installed"
     },
     "page": {
       "eyebrow": "Collection",
@@ -6358,7 +6383,10 @@
       "searchCustomers": "Search customers…",
       "searchProjects": "Search projects…",
       "searchPeople": "Search people and agents…",
-      "agent": "Agent"
+      "agent": "Agent",
+      "addCustomer": "Add “{name}” as a new customer",
+      "customerAdded": "{name} added to Customers",
+      "customerFailed": "Could not add the customer"
     },
     "editor": {
       "newTitle": "New collection",

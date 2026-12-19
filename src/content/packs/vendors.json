@@ -3,6 +3,8 @@
     "version": 1,
     "name": "Vendors & contracts",
     "description": "Every tool and service you pay for, and every contract you have signed (clients, vendors, lease, insurance), with owners, costs, renewal and notice dates Emperor calculates, and which vendors handle personal data. Stops silent renewals and keeps the subprocessor list current.",
+    "tagline": "Subscriptions and contracts with renewal dates",
+    "keywords": ["saas", "software", "tools", "renewals", "procurement", "contracts", "agreements", "notice period", "subprocessors", "licences"],
     "area": "finance",
     "tryAsking": ["Add our Figma subscription: 10 seats, €450 a year, renews 1 March, 30 days notice, owner Maria.", "Which subscriptions and contracts must we decide on in the next 60 days?", "Which vendors handle personal data without a signed DPA?"],
     "collections": [

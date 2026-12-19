@@ -1,8 +1,10 @@
 {
     "key": "spend",
-    "version": 2,
+    "version": 3,
     "name": "Spend",
     "description": "Expenses with their receipts, and purchases people ask to make before buying. Send a photo of a receipt and the agent fills in the expense; a person approves; at month end the accountant gets one clean list with every receipt. Rebillable costs are flagged so they reach the client's invoice.",
+    "tagline": "Expenses, receipts and purchase requests",
+    "keywords": ["expenses", "receipts", "reimbursement", "purchases", "approvals", "vat", "accounting", "corporate card", "budget"],
     "area": "finance",
     "tryAsking": ["Here is a receipt: log it as my expense for the Acme project, rebillable.", "I need a new monitor for about €300. Request the purchase.", "Prepare this month's expenses for the accountant, and list any without a receipt."],
     "collections": [
@@ -34,7 +36,7 @@
                     { "value": "reimbursed", "label": "Reimbursed", "color": "cyan", "terminal": true, "locked": true },
                     { "value": "booked", "label": "Booked", "color": "gray", "terminal": true, "locked": true }
                 ] },
-                { "key": "reject_reason", "label": "Why rejected", "type": "text" },
+                { "key": "reject_reason", "label": "Why rejected", "type": "text", "showWhen": { "field": "status", "in": ["rejected"] } },
                 { "key": "notes", "label": "Notes", "type": "longtext", "description": "Business purpose and who was there, for meals and gifts" }, { "key": "invoice_ref", "label": "Invoice", "type": "text", "hidden": true, "description": "Set by Emperor when this is put on an invoice" }
             ]
         },
@@ -62,7 +64,7 @@
                     { "value": "received", "label": "Received", "color": "cyan", "terminal": true },
                     { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true }
                 ] },
-                { "key": "expense", "label": "Expense", "type": "record", "target": "expense", "description": "The expense once it is paid" }
+                { "key": "expense", "label": "Expense", "type": "record", "target": "expense", "description": "The expense once it is paid", "showWhen": { "field": "status", "in": ["received"] } }
             ]
         }
     ],

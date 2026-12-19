@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { EntityContextMenu, MENU_ICONS, ProjectContextMenu } from "@/components/entity-context-menu";
 import { splitProjectTitle } from "@/lib/project-title";
 import { ScopeViewsSection } from "@/components/views/scope-views-section";
+import { CustomerRecordsSection } from "@/components/collections/customer-records-section";
 import { ResourceAccessButton } from "@/components/access/resource-access-dialog";
 
 type CustomerSummary = any;
@@ -255,6 +256,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                                     </div>
                                 </section>
                             )}
+                            <CustomerRecordsSection key={`records-${selectedCustomer.id}`} customerId={selectedCustomer.id} className="mt-4" />
                             <ScopeViewsSection key={selectedCustomer.id} customerId={selectedCustomer.id} className="mt-4" />
                             <div className="pt-4 sm:pt-5">
                                 <div className="mb-2 flex items-center justify-between">

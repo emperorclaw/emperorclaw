@@ -1,8 +1,10 @@
 {
   "key": "invoices",
-  "version": 2,
+  "version": 3,
   "name": "Invoice tracking",
   "description": "Get paid without retyping: Emperor drafts each client's invoice from accepted deliverables, approved billable hours and rebillable expenses, a person approves it, and an agent issues it in your billing tool (accounting software, Stripe, your accountant). Then it tracks what is sent, paid and overdue, and drafts the reminders.",
+  "tagline": "Bill clients and chase what is unpaid",
+  "keywords": ["billing", "accounts receivable", "payments", "overdue", "reminders", "stripe", "quickbooks", "xero", "cash"],
   "area": "finance",
   "tryAsking": ["Bill Acme for everything finished this month.", "Which invoices are overdue? Draft a polite reminder for each and show me before sending.", "Mark invoice 2026-0040 as paid today."],
   "requires": ["crm"],
@@ -29,10 +31,10 @@
         { "key": "amount", "label": "Amount", "type": "currency", "currency": "EUR", "required": true, "description": "Total including tax, as on the invoice" },
         { "key": "issue_date", "label": "Issue date", "type": "date" },
         { "key": "due_date", "label": "Due date", "type": "date" },
-        { "key": "paid_date", "label": "Paid date", "type": "date" },
+        { "key": "paid_date", "label": "Paid date", "type": "date", "showWhen": { "field": "status", "in": ["paid"] } },
         { "key": "provider", "label": "Provider", "type": "select", "options": ["Accounting software", "Stripe", "Xero", "QuickBooks", "Holded", "Accountant", "Other"] },
         { "key": "pdf", "label": "PDF", "type": "url", "description": "The invoice PDF: a Storage file (emperor://artifact/<id>) or the provider's link" },
-        { "key": "reminders", "label": "Reminders sent", "type": "number" },
+        { "key": "reminders", "label": "Reminders sent", "type": "number", "showWhen": { "field": "status", "in": ["sent", "overdue", "paid"] } },
         { "key": "lines", "label": "Lines", "type": "longtext", "description": "The invoice lines Emperor prepared from accepted deliverables, approved billable hours and rebillable expenses: copy them into the provider when issuing" }
       ]
     }

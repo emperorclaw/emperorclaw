@@ -42,7 +42,7 @@ maybe("the CRM pack installs collections, a view and a note, and installing agai
     assert.deepEqual(again.viewsCreated, []);
     assert.deepEqual(again.notesCreated, []);
     const [crm] = await listPacks(w.companyId);
-    assert.equal(crm.installedVersion, 1);
+    assert.equal(crm.installedVersion, 2);
 });
 
 maybe("an agent creates and moves a deal; Won waits for approval and applies when the call is repeated", async () => {
@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 1, invoices: 2, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
+    assert.deepEqual(status, { crm: 2, invoices: 3, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
@@ -984,4 +984,28 @@ maybe("privacy, security and content packs install, their panels load, and their
     assert.equal(parse(await mcp.tool("update_record", { recordId: piece.id, data: { status: "approved" } })).stage.status, "approval_pending");
 
     for (const key of ["privacy", "security", "content"]) await assertPanelsLoad(company.id, owner.userId, key);
+});
+
+maybe("a customer's page lists its records from every collection, and a restricted person cannot read another customer's", async () => {
+    const w = await world();
+    const { createRecords, customerRecordGroups } = await import("@/lib/records");
+    const owner = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    await createRecords(w.companyId, owner, "deal", [
+        { data: { name: "In deal", customer: w.customerIn.id, stage: "proposal" } },
+        { data: { name: "Out deal", customer: w.customerOut.id, stage: "lead" } },
+    ]);
+    const groups = await customerRecordGroups(w.companyId, owner, w.customerIn.id);
+    assert.deepEqual(groups.map((g) => [g.key, g.total, g.records.map((r) => [r.title, r.stage?.label])]), [["deal", 1, [["In deal", "Proposal"]]]]);
+
+    actAs(w.restricted);
+    try {
+        const route = await import("@/app/api/customers/[id]/records/route");
+        const mine = await call(route.GET as never, `/api/customers/${w.customerIn.id}/records`, { params: { id: w.customerIn.id } });
+        assert.equal(mine.status, 200, mine.text);
+        assert.equal((mine.json.groups as unknown[]).length, 1);
+        const other = await call(route.GET as never, `/api/customers/${w.customerOut.id}/records`, { params: { id: w.customerOut.id } });
+        assert.equal(other.status, 404);
+    } finally {
+        actAs(null);
+    }
 });

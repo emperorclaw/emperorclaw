@@ -155,7 +155,7 @@ test("people pack: probation end and warranty are calculated; leaving needs a pe
 test("every pack has an area, example requests for agents, and at least one approval gate", async () => {
     const { PACKS, packApprovals } = await import("../../src/lib/packs");
     for (const p of PACKS) {
-        assert.ok(["sales", "finance", "people", "operations"].includes(p.area ?? ""), `${p.key}: area`);
+        assert.ok(["sales", "marketing", "finance", "people", "operations"].includes(p.area ?? ""), `${p.key}: area`);
         assert.ok((p.tryAsking?.length ?? 0) >= 2, `${p.key}: tryAsking`);
         assert.ok(packApprovals(p).length >= 1, `${p.key}: approvals`);
         assert.ok(!/invoiceai/i.test(JSON.stringify(p)), `${p.key}: no private product names`);
@@ -225,4 +225,46 @@ test("content pack: only a person approves; published locks", async () => {
     const piece = await packCollection("content", "content_piece");
     assert.deepEqual(gates(piece), ["approved"]);
     assert.deepEqual(piece.fields.find((f) => f.key === "status")!.options!.filter((o) => o.locked).map((o) => o.value), ["published"]);
+});
+
+test("fields can be tied to stages: forms show them only there, and a removed stage drops the hint instead of blocking", async () => {
+    const { fieldShown } = await import("../../src/lib/record-schema");
+    const base = { key: "deal", name: "Deal", fields: [
+        { key: "name", label: "Name", type: "text", required: true },
+        { key: "stage", label: "Stage", type: "stage", options: [{ value: "open", label: "Open" }, { value: "lost", label: "Lost", terminal: true }] },
+        { key: "lost_reason", label: "Lost reason", type: "text", showWhen: { field: "stage", in: ["lost", "gone"] } },
+    ] };
+    const parsed = parseCollectionInput(base);
+    assert.ok(parsed.ok);
+    const reason = parsed.value.fields.find((f) => f.key === "lost_reason")!;
+    assert.deepEqual(reason.showWhen, { field: "stage", in: ["lost"] });
+    assert.equal(fieldShown(reason, { stage: "open" }), false);
+    assert.equal(fieldShown(reason, { stage: "lost" }), true);
+    assert.equal(fieldShown(reason, { stage: "open", lost_reason: "Price" }), true, "a filled field always shows");
+    const noStage = parseCollectionInput({ ...base, fields: [base.fields[0], { ...base.fields[2], showWhen: { field: "stage", in: ["lost"] } }] });
+    assert.ok(noStage.ok);
+    assert.equal(noStage.value.fields.find((f) => f.key === "lost_reason")!.showWhen, undefined);
+    assert.equal(parseCollectionInput({ ...base, fields: [base.fields[0], { ...base.fields[2], showWhen: { field: "stage" } }] }).ok, false);
+});
+
+test("every pack's stage hints survive parsing, and pack search finds packs by the words people use", async () => {
+    const { PACKS } = await import("../../src/lib/packs");
+    const { searchPacks } = await import("../../src/components/collections/pack-browser");
+    for (const p of PACKS) {
+        assert.ok(p.tagline && p.tagline.length <= 60, `${p.key}: tagline`);
+        for (const c of p.collections) {
+            const want = ((c.fields ?? []) as { showWhen?: unknown }[]).filter((f) => f.showWhen).length;
+            const parsed = parseCollectionInput(c);
+            assert.ok(parsed.ok, `${p.key}.${String(c.key)}`);
+            assert.equal(parsed.value.fields.filter((f) => f.showWhen).length, want, `${p.key}.${String(c.key)} showWhen`);
+        }
+    }
+    const cards = PACKS.map((p) => ({ key: p.key, name: p.name, tagline: p.tagline ?? "", description: p.description, keywords: p.keywords ?? [], area: p.area ?? "", tryAsking: [], approvals: [], firstCollection: null, version: p.version, installedVersion: null, collectionNames: p.collections.map((c) => String(c.pluralName ?? c.name)), collections: [], views: [], alsoInstalls: [], requiredBy: [] }));
+    assert.equal(searchPacks(cards, "gdpr")[0].key, "privacy");
+    assert.equal(searchPacks(cards, "pto")[0].key, "time");
+    assert.equal(searchPacks(cards, "receipts")[0].key, "spend");
+    assert.equal(searchPacks(cards, "ats")[0].key, "hiring");
+    assert.equal(searchPacks(cards, "pipeline")[0].key, "crm");
+    assert.deepEqual(searchPacks(cards, "zzzz"), []);
+    assert.equal(searchPacks(cards, "").length, PACKS.length);
 });

@@ -1,8 +1,10 @@
 {
     "key": "security",
-    "version": 1,
+    "version": 2,
     "name": "Security & trust",
     "description": "The security evidence enterprise customers and auditors ask for (SOC 2, ISO 27001, NIS2), kept by agents as work happens: incidents with severity and a reviewed postmortem, quarterly access reviews signed off by a person, the risk register with accepted risks, and policies with their review dates.",
+    "tagline": "Incidents, access reviews, risks and policies",
+    "keywords": ["soc 2", "iso 27001", "nis2", "audit", "compliance", "incidents", "risk register", "policies", "access review", "security"],
     "area": "operations",
     "tryAsking": ["Schedule this quarter's access reviews for Google Workspace, GitHub and AWS, each with an owner.", "Log an incident: a customer's API key was exposed in a public repo this morning. Severity 2.", "A customer sent a security questionnaire. Which policies and reviews can we point to, and what is overdue?"],
     "collections": [
@@ -34,10 +36,10 @@
                     { "value": "closed", "label": "Reviewed and closed", "color": "green", "terminal": true, "requiresApproval": true, "locked": true }
                 ] },
                 { "key": "timeline", "label": "Timeline", "type": "longtext", "description": "Timestamped lines: detected, escalated, contained, resolved" },
-                { "key": "root_cause", "label": "Root cause", "type": "longtext" },
+                { "key": "root_cause", "label": "Root cause", "type": "longtext", "showWhen": { "field": "status", "in": ["resolved", "closed"] } },
                 { "key": "actions", "label": "Follow-up actions", "type": "longtext", "description": "One per line, each with an owner; create a task for each" },
-                { "key": "postmortem", "label": "Postmortem", "type": "url", "description": "The write-up in Storage" },
-                { "key": "resolved_date", "label": "Resolved on", "type": "date" },
+                { "key": "postmortem", "label": "Postmortem", "type": "url", "description": "The write-up in Storage", "showWhen": { "field": "status", "in": ["resolved", "closed"] } },
+                { "key": "resolved_date", "label": "Resolved on", "type": "date", "showWhen": { "field": "status", "in": ["resolved", "closed"] } },
                 { "key": "owner_person", "label": "Incident lead", "type": "person", "required": true }
             ]
         },
@@ -64,7 +66,7 @@
                 { "key": "accounts_changed", "label": "Rights reduced", "type": "number" },
                 { "key": "findings", "label": "Findings", "type": "longtext", "description": "Each account removed or changed, and why" },
                 { "key": "evidence", "label": "Evidence", "type": "url", "description": "The exported user list in Storage" },
-                { "key": "signed_off_date", "label": "Signed off on", "type": "date" }
+                { "key": "signed_off_date", "label": "Signed off on", "type": "date", "showWhen": { "field": "status", "in": ["signed_off"] } }
             ]
         },
         {

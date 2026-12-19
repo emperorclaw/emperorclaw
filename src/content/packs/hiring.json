@@ -1,8 +1,10 @@
 {
     "key": "hiring",
-    "version": 1,
+    "version": 2,
     "name": "Hiring",
     "description": "Open roles and every candidate, from application to offer: a scorecard per role, candidates screened against it, interviews, offers a person approves, and the date each rejected candidate's data must be deleted. Agents do the sorting and scheduling; people decide.",
+    "tagline": "Open roles and candidates up to the offer",
+    "keywords": ["recruiting", "ats", "jobs", "candidates", "interviews", "applicants", "offers", "talent"],
     "area": "people",
     "tryAsking": ["Open a role for a senior designer in the Design team, remote, starting in March. Draft the scorecard.", "Screen the new applicants for the designer role against its scorecard and tell me the top three.", "Which candidates have waited more than a week for an answer?"],
     "collections": [
@@ -67,11 +69,11 @@
                 ], "description": "Against the role's scorecard only" },
                 { "key": "screening_notes", "label": "Screening notes", "type": "longtext", "description": "Each scorecard line: met, partly, not met, with the evidence from the CV or interview" },
                 { "key": "next_step_date", "label": "Next step", "type": "date", "description": "Interview date or the day we promised an answer" },
-                { "key": "interview_feedback", "label": "Interview feedback", "type": "longtext", "description": "Per interviewer, against the scorecard" },
-                { "key": "decision_date", "label": "Decided on", "type": "date" },
-                { "key": "retention_days", "label": "Keep data (days)", "type": "number", "description": "How long to keep a candidate's data after the decision; 180 unless they agreed to longer" },
-                { "key": "delete_by", "label": "Delete by", "type": "date", "compute": { "op": "date_plus_days", "date": "decision_date", "days": "retention_days" }, "description": "Calculated by Emperor: the decision date plus the days we may keep the data" },
-                { "key": "keep_consent", "label": "Agreed to be kept on file", "type": "boolean" }
+                { "key": "interview_feedback", "label": "Interview feedback", "type": "longtext", "description": "Per interviewer, against the scorecard", "showWhen": { "field": "stage", "in": ["interview", "offer", "hired", "rejected"] } },
+                { "key": "decision_date", "label": "Decided on", "type": "date", "showWhen": { "field": "stage", "in": ["offer", "hired", "rejected", "withdrawn"] } },
+                { "key": "retention_days", "label": "Keep data (days)", "type": "number", "description": "How long to keep a candidate's data after the decision; 180 unless they agreed to longer", "showWhen": { "field": "stage", "in": ["rejected", "withdrawn"] } },
+                { "key": "delete_by", "label": "Delete by", "type": "date", "compute": { "op": "date_plus_days", "date": "decision_date", "days": "retention_days" }, "description": "Calculated by Emperor: the decision date plus the days we may keep the data", "showWhen": { "field": "stage", "in": ["rejected", "withdrawn"] } },
+                { "key": "keep_consent", "label": "Agreed to be kept on file", "type": "boolean", "showWhen": { "field": "stage", "in": ["rejected", "withdrawn"] } }
             ]
         }
     ],

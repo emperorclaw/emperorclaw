@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -78,6 +79,31 @@ function Pick({ id, disabled, required, value, options, onChange, placeholder, s
     return <Combobox id={id} disabled={disabled} required={required} value={value} options={list} placeholder={placeholder} searchPlaceholder={search} onChange={onChange} />;
 }
 
+/**
+ * Customers to pick from, plus "Add customer …" when the name is new, so a
+ * deal or request for a new client is logged without leaving the form.
+ */
+function CustomerPick({ field, value, onChange, names, disabled, id }: Props) {
+    const t = useTranslations("collections.record");
+    const [added, setAdded] = useState<{ id: string; name: string }[]>([]);
+    const list = [...names.customers, ...added.filter((a) => !names.customers.some((c) => c.id === a.id))];
+    const current = (value as string) ?? "";
+    const options = list.map((c) => ({ value: c.id, label: c.name }));
+    async function create(name: string): Promise<string | null> {
+        const res = await fetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) { toast.error(out.error ?? t("customerFailed")); return null; }
+        setAdded((a) => [...a, { id: out.customer.id, name: out.customer.name }]);
+        toast.success(t("customerAdded", { name: out.customer.name }));
+        return out.customer.id as string;
+    }
+    return <Combobox id={id} disabled={disabled} required={field.required} value={current}
+        options={current && !field.required ? [{ value: "", label: t("none") }, ...options] : options}
+        placeholder={t("choose")} searchPlaceholder={t("searchCustomers")}
+        onCreate={create} createLabel={(name) => t("addCustomer", { name })}
+        onChange={(v) => onChange(v || null)} />;
+}
+
 /** Short option lists stay a native select; longer ones get search. */
 const SEARCH_FROM = 8;
 
@@ -142,12 +168,11 @@ export function FieldInput(props: Props) {
             );
         }
         case "customer":
-        case "project": {
-            const list = field.type === "customer" ? names.customers : names.projects;
+            return <CustomerPick {...props} />;
+        case "project":
             return <Pick id={id} disabled={disabled} required={field.required} value={(value as string) ?? ""} placeholder={t("choose")}
-                search={field.type === "customer" ? t("searchCustomers") : t("searchProjects")}
-                options={list.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => onChange(v || null)} />;
-        }
+                search={t("searchProjects")}
+                options={names.projects.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => onChange(v || null)} />;
         case "person": {
             const current = (field.multiple ? null : value) as PersonValue | null;
             return <Pick id={id} disabled={disabled} required={field.required} value={current ? `${current.type}:${current.id}` : ""} placeholder={t("choose")} search={t("searchPeople")}

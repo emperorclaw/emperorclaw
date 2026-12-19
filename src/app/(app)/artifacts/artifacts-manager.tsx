@@ -229,7 +229,7 @@ type PreviewState =
 
 const ROOT_ID = "root";
 /** File browser columns: name + actions on phones; context, size and date join from md. */
-const BROWSER_GRID = "grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_120px_140px_80px]";
+const BROWSER_GRID = "grid grid-cols-[minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1.2fr)_120px_140px_80px]";
 
 const DEFAULT_ARTIFACT_DRAFT: ArtifactDraft = {
     title: "",
@@ -320,6 +320,7 @@ const ARTIFACT_KINDS = ["report", "invoice", "statement", "document", "export"] 
 
 export default function ArtifactsManager({ projects, tasks, customers, currentUserId }: Props) {
     const t = useTranslations("artifacts");
+    const tSections = useTranslations("navSections");
     const formatDate = useRelativeDate();
     const linkedArtifactId = useSearchParams().get("artifact");
     const router = useRouter();
@@ -1579,7 +1580,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
         <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-6">
             <div className="space-y-2">
                 <PageHeader
-                    eyebrow={t("eyebrow")}
+                    eyebrow={tSections("work")}
                     title={t("eyebrow")}
                     description={t("description")}
                     actions={
@@ -1771,9 +1772,9 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                     <CardContent className="min-h-0 px-0">
                         <div className={cn(BROWSER_GRID, "border-b border-zinc-800/80 px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500")}>
                             <span>{t("columns.name")}</span>
-                            <span className="hidden md:block">{t("columns.context")}</span>
-                            <span className="hidden md:block">{t("columns.size")}</span>
-                            <span className="hidden md:block">{t("columns.updated")}</span>
+                            <span className="hidden 2xl:block">{t("columns.context")}</span>
+                            <span className="hidden 2xl:block">{t("columns.size")}</span>
+                            <span className="hidden 2xl:block">{t("columns.updated")}</span>
                             <span />
                         </div>
                         <ScrollArea className="h-[calc(100vh-18rem)]">
@@ -2273,9 +2274,9 @@ function BrowserRow(props: {
                     <div className="truncate text-xs text-zinc-500">{props.subtitle}</div>
                 </div>
             </div>
-            <div className="hidden truncate px-2 text-sm text-zinc-400 md:block">{props.context}</div>
-            <div className="hidden px-2 text-sm text-zinc-400 md:block">{props.sizeLabel}</div>
-            <div className="hidden px-2 text-sm text-zinc-400 md:block">{props.dateLabel}</div>
+            <div className="hidden truncate px-2 text-sm text-zinc-400 2xl:block">{props.context}</div>
+            <div className="hidden px-2 text-sm text-zinc-400 2xl:block">{props.sizeLabel}</div>
+            <div className="hidden px-2 text-sm text-zinc-400 2xl:block">{props.dateLabel}</div>
             <div className="flex items-center justify-end">
                 {props.onInspect && (
                     <Button variant="ghost" size="icon-sm" onClick={(e) => { e.stopPropagation(); props.onInspect?.(); }} className="text-zinc-400 hover:text-zinc-100">

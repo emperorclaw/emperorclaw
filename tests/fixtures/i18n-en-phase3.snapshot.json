@@ -303,8 +303,8 @@
       "addMetadata": "Add metadata",
       "removeExternal": "Remove from storage and Drive"
     },
-    "eyebrow": "Storage",
-    "description": "Folder-first files, deliverables, proofs, and working documents. Keep customer and project structure clear so agents can find the right file without knowing the backing storage provider.",
+    "eyebrow": "Files",
+    "description": "Files your agents save and files you upload: deliverables, proofs and working documents, filed by customer and project.",
     "refresh": "Refresh",
     "newFolder": "New Folder",
     "newFile": "New File",
@@ -742,8 +742,8 @@
     "createFailed": "Failed to create customer.",
     "notesSaved": "Notes saved.",
     "notesFailed": "Failed to save notes.",
-    "eyebrow": "Customers",
-    "title": "Customer Directory",
+    "eyebrow": "Clients & knowledge",
+    "title": "Customers",
     "description": "Find a customer, inspect its portfolio health, and maintain the customer description agents should follow.",
     "add": "Add Customer",
     "createTitle": "Create Customer",
@@ -1244,8 +1244,8 @@
     }
   },
   "messages": {
-    "eyebrow": "Messages",
-    "title": "Team, Groups & Direct Messages",
+    "eyebrow": "Team",
+    "title": "Messages",
     "description": "Coordinate with the team, a group, or open a private agent thread."
   },
   "moduleGate": {
@@ -1689,8 +1689,8 @@
     "shared": "Shared",
     "openTeamChat": "Open team chat",
     "saveToCreateChat": "Save to create this team’s group chat",
-    "eyebrow": "Agents",
-    "title": "Organization",
+    "eyebrow": "Team",
+    "title": "Org chart",
     "description": "Choose your leaders, build teams, and open their shared chats.",
     "backToAgents": "Back to agents",
     "discard": "Discard changes",
@@ -1898,8 +1898,8 @@
     "movedToDraft": "Knowledge note moved to draft",
     "deleteFailed": "Failed to delete note",
     "deleted": "Knowledge note deleted",
-    "eyebrow": "Knowledge base",
-    "title": "Knowledge & Rules",
+    "eyebrow": "Clients & knowledge",
+    "title": "Knowledge base",
     "description": "Durable notes, SOPs, and instructions your agents read before they act.",
     "newNote": "New note",
     "newFolder": "New folder",
@@ -1917,7 +1917,7 @@
     "confirmDelete": "Click again to confirm delete",
     "graphTitle": "Knowledge graph",
     "graphOf": "Graph of {title}",
-    "vaultExplorer": "Vault explorer",
+    "vaultExplorer": "Notes",
     "searchPlaceholder": "Search notes...",
     "filters": {
       "all": "All",

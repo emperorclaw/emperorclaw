@@ -1,8 +1,10 @@
 {
     "key": "support",
-    "version": 1,
+    "version": 2,
     "name": "Support & requests",
     "description": "Every client request (questions, problems, change requests, access, billing) with an owner, a priority and a promised date, plus the feedback and feature ideas clients give you. Nothing gets lost in an inbox, and saying no to a client stays a person's call.",
+    "tagline": "Client requests, priorities and feedback",
+    "keywords": ["helpdesk", "tickets", "support", "issues", "bugs", "feature requests", "sla", "zendesk", "inbox"],
     "area": "sales",
     "tryAsking": ["Log this email from Acme as a request and triage it.", "Which client requests are overdue? Who owns each?", "What are the ideas clients ask for most?"],
     "requires": ["crm"],
@@ -40,9 +42,9 @@
                 { "key": "response_days", "label": "Promised in (days)", "type": "number", "description": "Days we promise to answer in: urgent 0, high 2, normal 5, low 10, unless the client's contract says otherwise" },
                 { "key": "due_date", "label": "Due", "type": "date", "compute": { "op": "date_plus_days", "date": "received_date", "days": "response_days" }, "description": "Calculated by Emperor: the received date plus the promised days" },
                 { "key": "first_reply_date", "label": "First reply", "type": "date" },
-                { "key": "resolved_date", "label": "Resolved on", "type": "date" },
+                { "key": "resolved_date", "label": "Resolved on", "type": "date", "showWhen": { "field": "status", "in": ["resolved", "declined"] } },
                 { "key": "description", "label": "Description", "type": "longtext", "description": "The request in the client's own words" },
-                { "key": "resolution", "label": "Resolution", "type": "longtext", "description": "What we did or told them" },
+                { "key": "resolution", "label": "Resolution", "type": "longtext", "description": "What we did or told them", "showWhen": { "field": "status", "in": ["resolved", "declined"] } },
                 { "key": "new_scope", "label": "New scope", "type": "boolean", "description": "Yes when doing it would be work the client has not paid for: the account lead decides" }
             ]
         },
@@ -69,7 +71,7 @@
                     { "value": "declined", "label": "Declined", "color": "red", "terminal": true, "requiresApproval": true }
                 ] },
                 { "key": "owner_person", "label": "Owner", "type": "person" },
-                { "key": "client_told", "label": "Clients told", "type": "boolean", "description": "Yes once every client who asked has heard the outcome" },
+                { "key": "client_told", "label": "Clients told", "type": "boolean", "description": "Yes once every client who asked has heard the outcome", "showWhen": { "field": "status", "in": ["planned", "shipped", "declined"] } },
                 { "key": "notes", "label": "Notes", "type": "longtext" }
             ]
         }

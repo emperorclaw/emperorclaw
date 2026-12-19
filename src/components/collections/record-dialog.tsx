@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { FieldDef, RecordData } from "@/lib/record-schema";
+import { fieldShown, type FieldDef, type RecordData } from "@/lib/record-schema";
 import { useTimeAgo } from "@/lib/i18n/format";
 import { useNowMs } from "@/components/views/view-panels";
 import { FieldInput } from "./field-input";
@@ -60,7 +60,11 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
     const [note, setNote] = useState("");
     const [busy, setBusy] = useState(false);
     const isNew = recordId === "new";
-    const visible = collection.fields.filter((f) => !f.hidden);
+    const stageDef = collection.stageField ? collection.fields.find((f) => f.key === collection.stageField) : undefined;
+    // Fields tied to a stage (a lost reason, a refusal reason) appear once the record reaches it.
+    const visible = collection.fields.filter((f) => !f.hidden && fieldShown(f, draft));
+    const firstStage = isNew ? stageDef?.options?.find((o) => !o.terminal)?.value : undefined;
+    const stageKey = stageDef?.key;
 
     const load = useCallback(async () => {
         if (!recordId || isNew) return;
@@ -78,9 +82,10 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
     useEffect(() => {
         setDetail(null);
         setNote("");
-        setDraft({});
+        // A new record starts at the first stage, as it would on the board.
+        setDraft(firstStage && stageKey ? { [stageKey]: firstStage } : {});
         void load();
-    }, [load]);
+    }, [load, firstStage, stageKey]);
 
     const changed = isNew
         ? Object.fromEntries(Object.entries(draft).filter(([, v]) => v !== null && v !== "" && !(Array.isArray(v) && v.length === 0)))

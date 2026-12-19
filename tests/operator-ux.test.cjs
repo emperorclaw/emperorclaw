@@ -69,8 +69,8 @@ test("Customer and pipeline operator copy avoids runtime-specific or internal ja
 test("Storage keeps operator workflow folder-first and hides technical metadata", () => {
   const storage = read("src/app/(app)/artifacts/artifacts-manager.tsx");
   const storageCopy = readUi("src/app/(app)/artifacts/artifacts-manager.tsx");
-  assertContains(storageCopy, "Folder-first files, deliverables, proofs", "storage should explain the operator workflow first");
-  assertContains(storageCopy, "without knowing the backing storage provider", "storage should keep providers abstracted from agents/operators");
+  assertContains(storageCopy, "Files your agents save and files you upload", "files should explain the operator workflow first");
+  assertNotContains(storageCopy, "backing storage provider", "files should not talk about storage providers");
   assertContains(storageCopy, "Advanced filters", "task/type filters should be behind progressive disclosure");
   assertContains(storageCopy, "Advanced folder metadata", "folder metadata JSON should be behind progressive disclosure");
   assertNotContains(storage, "All kinds", "normal storage filters should not expose implementation-ish kind language");
@@ -124,10 +124,8 @@ test("Directories scale with search-first navigation instead of card dumps", () 
   assertNotContains(searchableSelect, "onBlur", "searchable combobox should not close when focus moves into its own search input");
   assertContains(projects, "SearchableSelect", "projects should use searchable customer/project/agent filters");
   assertContains(readUi("src/app/(app)/customers/customers-client.tsx"), "Search customers", "customers should have directory search");
-  assertContains(readUi("src/app/(app)/customers/customers-client.tsx"), "Customer Directory", "customers should be framed as a scalable directory");
   const agentsCopy = readUi("src/app/(app)/agents/agents-client.tsx");
   assertContains(agentsCopy, "Search agents", "agents should have directory search");
-  assertContains(agentsCopy, "Agent Directory", "agents should be framed as a scalable directory");
   assertNotContains(customers, "grid gap-6 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-6", "customers should not render a large card dump for every customer");
 });
 

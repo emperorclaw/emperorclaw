@@ -1,9 +1,11 @@
 {
     "key": "content",
-    "version": 1,
+    "version": 2,
     "name": "Content calendar",
     "description": "Every post, article, newsletter and video from idea to published, for your own brand or your clients'. Agents draft from the brief and keep the calendar current; nothing goes out until a person approves it.",
-    "area": "sales",
+    "tagline": "Posts, articles and newsletters from idea to published",
+    "keywords": ["marketing", "social media", "blog", "editorial calendar", "newsletter", "linkedin", "video", "campaigns"],
+    "area": "marketing",
     "tryAsking": ["Plan four LinkedIn posts for next month about our new client onboarding, and draft the first one.", "What is due to publish this week, and what is still waiting for approval?", "Mark the March newsletter as published today with this link."],
     "collections": [
         {
@@ -36,8 +38,8 @@
                 { "key": "draft", "label": "Draft", "type": "longtext", "description": "The copy itself, or a link to it in Storage" },
                 { "key": "assets", "label": "Assets", "type": "url", "description": "Images or video in Storage" },
                 { "key": "feedback", "label": "Feedback", "type": "longtext", "description": "Review comments, newest first" },
-                { "key": "published_url", "label": "Published at", "type": "url" },
-                { "key": "results", "label": "Results", "type": "text", "description": "Reach, clicks or replies after a week, in one line" }
+                { "key": "published_url", "label": "Published at", "type": "url", "showWhen": { "field": "status", "in": ["published"] } },
+                { "key": "results", "label": "Results", "type": "text", "description": "Reach, clicks or replies after a week, in one line", "showWhen": { "field": "status", "in": ["published"] } }
             ]
         }
     ],

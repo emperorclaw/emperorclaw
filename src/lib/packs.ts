@@ -32,7 +32,11 @@ export type PackManifest = {
     version: number;
     name: string;
     description: string;
-    /** Where it sits in the gallery: sales, finance, people or operations. */
+    /** One line for the pack list. */
+    tagline?: string;
+    /** Words people search for that the name and description may not say (GDPR, PTO, ATS…). */
+    keywords?: string[];
+    /** Where it sits in the gallery: sales, marketing, finance, people or operations. */
     area?: string;
     /** Things to ask an agent once it is installed, shown to people as examples. */
     tryAsking?: string[];

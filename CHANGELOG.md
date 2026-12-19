@@ -11,6 +11,21 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.14] — 2026-12-18
+
+### Changed
+- **Packs: find one instead of scrolling twelve.** With no collections yet, Collections shows "Start with a pack": a search and the four most companies start with (CRM, Client delivery, Invoices, Time & leave). Every pack is in a pack browser with search (it knows the words people use: GDPR, PTO, ATS, receipts…), categories, and the pack in full: each list's stages, which steps wait for a person, and what to ask an agent. Once you have collections, packs sit behind "Browse packs" and a banner appears only when an installed pack has an update.
+- **Forms show what matters at each stage.** A field can be tied to stages (`showWhen`): a lost reason appears once a deal is lost, a refusal reason once a request is refused, the leaving checklist once someone is offboarding. Eleven packs use it. New records start at the first stage.
+- **Add a customer from any customer picker**, so a deal or request for a new client is logged without leaving the form.
+- **CRM v2:** deal owner, and "last contacted" on contacts.
+- **Customer pages show the client's records** (deals, invoices, requests, contracts…) from every collection, newest first.
+- Page titles match the menu: Customers, Agents, Org chart, People, Messages, Files, Knowledge base.
+- People hides the installation-wide role column unless someone administers the installation.
+
+### Fixed
+- Files: column headers no longer overlap when the file pane is narrow.
+- Knowledge base: with no links between notes, the graph no longer draws one giant circle under the editor.
+
 ## [0.43.13] — 2026-12-18
 
 ### Added

@@ -1,8 +1,10 @@
 {
     "key": "people",
-    "version": 1,
+    "version": 2,
     "name": "People ops",
     "description": "Who works here, from accepted offer to last day: start and end dates, manager, probation end Emperor calculates, right-to-work check, joiner and leaver checklists, and the equipment each person holds. Keeps no salaries, ID numbers or health details.",
+    "tagline": "Team members, onboarding, leaving and equipment",
+    "keywords": ["hr", "employees", "onboarding", "offboarding", "joiners", "leavers", "probation", "equipment", "laptops", "assets"],
     "area": "people",
     "tryAsking": ["Mia Novak accepted our offer: designer, starts 3 February, 90 days probation, manager Jan. Set up her onboarding.", "Who joins or leaves in the next 30 days, and what is still open on their checklists?", "Which laptops are not encrypted?"],
     "collections": [
@@ -34,12 +36,12 @@
                 { "key": "probation_end", "label": "Probation ends", "type": "date", "compute": { "op": "date_plus_days", "date": "start_date", "days": "probation_days" }, "description": "Calculated by Emperor: the start date plus the probation days" },
                 { "key": "right_to_work", "label": "Right to work checked", "type": "boolean", "description": "Yes once a person has seen the documents. Record who and when in a note; never store the document numbers." },
                 { "key": "contract", "label": "Contract", "type": "url", "description": "The signed contract in Storage (emperor://artifact/<id>), restricted folder" },
-                { "key": "accounts_ready", "label": "Accounts ready", "type": "boolean", "description": "Email, chat, Emperor and the tools their role needs" },
-                { "key": "equipment_ready", "label": "Equipment ready", "type": "boolean" },
-                { "key": "end_date", "label": "Last day", "type": "date" },
-                { "key": "leaving_reason", "label": "Leaving", "type": "select", "options": ["Resigned", "End of contract", "Let go", "Retired", "Other"] },
-                { "key": "access_removed", "label": "Access removed", "type": "boolean", "description": "Yes once every account is closed or handed over" },
-                { "key": "equipment_returned", "label": "Equipment returned", "type": "boolean" },
+                { "key": "accounts_ready", "label": "Accounts ready", "type": "boolean", "description": "Email, chat, Emperor and the tools their role needs", "showWhen": { "field": "status", "in": ["offer_accepted", "onboarding"] } },
+                { "key": "equipment_ready", "label": "Equipment ready", "type": "boolean", "showWhen": { "field": "status", "in": ["offer_accepted", "onboarding"] } },
+                { "key": "end_date", "label": "Last day", "type": "date", "showWhen": { "field": "status", "in": ["offboarding", "left"] } },
+                { "key": "leaving_reason", "label": "Leaving", "type": "select", "options": ["Resigned", "End of contract", "Let go", "Retired", "Other"], "showWhen": { "field": "status", "in": ["offboarding", "left"] } },
+                { "key": "access_removed", "label": "Access removed", "type": "boolean", "description": "Yes once every account is closed or handed over", "showWhen": { "field": "status", "in": ["offboarding", "left"] } },
+                { "key": "equipment_returned", "label": "Equipment returned", "type": "boolean", "showWhen": { "field": "status", "in": ["offboarding", "left"] } },
                 { "key": "notes", "label": "Notes", "type": "longtext", "description": "Practical notes only. Never salary, ID numbers, health or performance details." }
             ]
         },

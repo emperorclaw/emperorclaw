@@ -1,8 +1,10 @@
 {
   "key": "crm",
-  "version": 1,
+  "version": 2,
   "name": "CRM",
   "description": "Contacts and deals on top of your customers, a sales pipeline view, and the rules your agents sell by.",
+  "tagline": "Contacts, deals and your sales pipeline",
+  "keywords": ["sales", "pipeline", "leads", "prospects", "opportunities", "clients", "customers", "hubspot", "pipedrive", "salesforce"],
   "area": "sales",
   "tryAsking": ["Add the people from this email thread as contacts and link them to their company.", "Create a deal for Acme: website redesign, €12,000, expected to close next month.", "Which deals have had no activity for two weeks? Tell me what each needs next."],
   "collections": [
@@ -19,7 +21,8 @@
         { "key": "role", "label": "Role", "type": "text", "description": "Their job title or role in the buying decision" },
         { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The Emperor customer they work for. Create the customer first if it does not exist." },
         { "key": "linkedin", "label": "LinkedIn", "type": "url" },
-        { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] }
+        { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] },
+        { "key": "last_contacted", "label": "Last contacted", "type": "date", "description": "Set after every call, meeting or email that got a reply" }
       ]
     },
     {
@@ -46,7 +49,8 @@
         { "key": "next_step", "label": "Next step", "type": "text", "description": "The very next concrete action; set it on every stage change" },
         { "key": "next_step_date", "label": "Next step date", "type": "date" },
         { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] },
-        { "key": "lost_reason", "label": "Lost reason", "type": "text" }
+        { "key": "owner_person", "label": "Owner", "type": "person", "description": "Who drives this deal: a person or the agent working it" },
+        { "key": "lost_reason", "label": "Lost reason", "type": "text", "showWhen": { "field": "stage", "in": ["lost"] } }
       ]
     }
   ],

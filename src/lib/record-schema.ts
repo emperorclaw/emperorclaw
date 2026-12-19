@@ -75,6 +75,12 @@ export type FieldDef = {
      * timesheet's total). Stored like any value, so filters and views use it.
      */
     compute?: FieldCompute;
+    /**
+     * Forms show it only while another select or stage field holds one of
+     * these values (a lost reason once a deal is lost), or once it has a
+     * value. A display hint: the API and agents can always set it.
+     */
+    showWhen?: { field: string; in: string[] };
 };
 
 export type FieldCompute =
@@ -131,6 +137,13 @@ export function parseField(raw: unknown, index: number): Result<FieldDef> {
     if (description) field.description = description.slice(0, DESCRIPTION_MAX_CHARS);
     if (raw.required === true) field.required = true;
     if (raw.hidden === true) field.hidden = true;
+    if (raw.showWhen !== undefined && raw.showWhen !== null) {
+        const w = raw.showWhen;
+        const on = isObject(w) ? str(w.field) : null;
+        const values = isObject(w) && Array.isArray(w.in) ? w.in.filter((v): v is string => typeof v === "string" && v.length > 0) : [];
+        if (!on || values.length === 0 || values.length > 50) return fail(`${key}.showWhen needs field (a select or stage field) and in (1-50 of its option values)`);
+        field.showWhen = { field: on, in: values };
+    }
     if (hasOptions(type)) {
         if (!Array.isArray(raw.options) || raw.options.length === 0) return fail(`${key}: a ${type} field needs options`);
         if (raw.options.length > FIELD_MAX_OPTIONS) return fail(`${key}: at most ${FIELD_MAX_OPTIONS} options`);
@@ -195,6 +208,32 @@ export function describeCompute(c: FieldCompute): string {
     return `${c.date} ${c.op === "date_minus_days" ? "minus" : "plus"} ${c.days} days`;
 }
 
+/**
+ * showWhen points at another select or stage field of the same collection, by
+ * its option values. Lenient on purpose: when that field or an option is
+ * removed later, the hint shrinks or goes (the field is then always shown)
+ * instead of blocking the schema change.
+ */
+function checkShowWhen(fields: FieldDef[]): string | null {
+    for (const f of fields) {
+        if (!f.showWhen) continue;
+        const on = fields.find((x) => x.key === f.showWhen!.field);
+        const values = on && on.key !== f.key && (on.type === "select" || on.type === "stage")
+            ? f.showWhen.in.filter((v) => on.options?.some((o) => o.value === v)) : [];
+        if (values.length) f.showWhen = { field: f.showWhen.field, in: values };
+        else delete f.showWhen;
+    }
+    return null;
+}
+
+/** Whether a form shows this field for these values (always, unless showWhen says otherwise and it is empty). */
+export function fieldShown(f: FieldDef, data: Record<string, unknown>): boolean {
+    if (!f.showWhen) return true;
+    const own = data[f.key];
+    if (own !== undefined && own !== null && own !== "" && !(Array.isArray(own) && own.length === 0)) return true;
+    return f.showWhen.in.includes(String(data[f.showWhen.field] ?? ""));
+}
+
 /** A computed field's inputs must exist, have the right type, and not be computed themselves. */
 function checkComputedFields(fields: FieldDef[]): string | null {
     for (const f of fields) {
@@ -254,7 +293,7 @@ export function parseCollectionInput(raw: unknown): Result<CollectionInput> {
         keys.add(parsed.value.key);
         fields.push(parsed.value);
     }
-    const computeError = checkComputedFields(fields);
+    const computeError = checkComputedFields(fields) ?? checkShowWhen(fields);
     if (computeError) return fail(computeError);
     const titleField = str(raw.titleField) || fields.find((f) => f.type === "text")?.key || "";
     const title = fields.find((f) => f.key === titleField);
@@ -624,6 +663,7 @@ export function describeFields(fields: FieldDef[]): string {
         if (f.options) parts.push(`options: ${f.options.map((o) => `${o.value}${o.requiresApproval ? " [needs approval]" : ""}${o.locked ? " [locked]" : ""}${o.terminal ? " [end]" : ""}`).join(" | ")}`);
         if (f.target) parts.push(`→ ${f.target}`);
         if (f.compute) parts.push(`[calculated: ${describeCompute(f.compute)}; never set it]`);
+        if (f.showWhen) parts.push(`[when ${f.showWhen.field} is ${f.showWhen.in.join(" or ")}]`);
         if (f.currency) parts.push(f.currency);
         if (f.description) parts.push(`— ${f.description}`);
         return parts.join(" ");
