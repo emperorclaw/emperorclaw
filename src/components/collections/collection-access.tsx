@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconLock, IconUsers } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -17,27 +16,9 @@ type Choice = { id: string; name: string };
  * owners/admins plus the people, agents and groups ticked here. The rule is
  * enforced in lib/collection-access.ts for web, iPhone, search, views and MCP.
  */
-export function CollectionAccessButton({ collectionKey, collectionName, access, people, agents, groups }: {
-    collectionKey: string;
-    collectionName: string;
-    access: CollectionAccessValue;
-    people: Choice[];
-    agents: Choice[];
-    groups: Choice[];
-}) {
-    const t = useTranslations("collections.access");
-    const [open, setOpen] = useState(false);
-    const restricted = access !== null;
-    const count = access ? access.users.length + access.agents.length + access.groups.length : 0;
-    return (
-        <>
-            <Button variant="outline" size="sm" onClick={() => setOpen(true)} aria-label={t("button")}>
-                {restricted ? <IconLock /> : <IconUsers />}
-                {restricted ? t("restrictedShort", { count }) : t("everyoneShort")}
-            </Button>
-            {open && <AccessDialog collectionKey={collectionKey} collectionName={collectionName} access={access} people={people} agents={agents} groups={groups} onClose={() => setOpen(false)} />}
-        </>
-    );
+/** The dialog alone, for opening from a menu. */
+export function CollectionAccessDialog(props: { collectionKey: string; collectionName: string; access: CollectionAccessValue; people: Choice[]; agents: Choice[]; groups: Choice[]; onClose: () => void }) {
+    return <AccessDialog {...props} />;
 }
 
 function AccessDialog({ collectionKey, collectionName, access, people, agents, groups, onClose }: {

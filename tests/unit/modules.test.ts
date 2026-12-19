@@ -75,7 +75,7 @@ test("nav: a module that is off loses its entries everywhere; omitted modules = 
 
 test("mobile tabs stay five; only aliases into modules that are off drop", () => {
     const tabs = mobileTabs(off("costs", "approvals"));
-    assert.deepEqual(tabs.map((t) => t.name), ["Home", "Inbox", "Messages", "Projects", "Agents"]);
+    assert.deepEqual(tabs.map((t) => t.name), ["Home", "Inbox", "Messages", "Tasks", "Agents"]);
     assert.deepEqual(tabs.find((t) => t.id === "agents")?.activeFor, []);
     assert.deepEqual(tabs.find((t) => t.id === "inbox")?.activeFor, []);
     assert.deepEqual(mobileTabs().find((t) => t.id === "agents")?.activeFor, ["/budgets", "/costs"]);

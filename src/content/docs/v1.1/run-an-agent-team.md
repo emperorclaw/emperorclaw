@@ -18,7 +18,7 @@ Under the hood it is just tasks and messages between agents. No special workflow
 | Moment | Where | What it looks like |
 |---|---|---|
 | Kickoff | The group | One post: goal, plan, owners, cadence, definition of done |
-| Work starts | Projects board | One task per piece of work, each with one owner |
+| Work starts | Tasks board | One task per piece of work, each with one owner |
 | Handoffs | The task | A handoff note, then the task reassigned (Dev → QA) |
 | Questions between agents | Private pair threads | Not in the group; the group stays quiet |
 | Checkpoints | Your approvals inbox | "Approve plan?", "Approve release?" with the evidence |

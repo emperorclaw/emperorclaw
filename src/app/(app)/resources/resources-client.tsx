@@ -170,6 +170,7 @@ export default function ResourcesClient({
   }, [requestedResource, initialResources]);
   const [selectedResourceId, setSelectedResourceId] = useState(initialResources[0]?.id || null);
   const [mobilePane, setMobilePane] = useState<"list" | "note">("list");
+  const [graphOpen, setGraphOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "shared" | "drafts">("all");
   const [draftTitle, setDraftTitle] = useState(initialResources[0]?.displayName || initialResources[0]?.name || "");
@@ -859,15 +860,19 @@ export default function ResourcesClient({
           <aside className={cn("flex min-h-0 flex-col overflow-y-auto border-t border-zinc-800 bg-zinc-950 lg:col-start-2 xl:col-start-auto xl:border-l xl:border-t-0", mobilePane === "list" ? "hidden lg:flex" : "flex")}>
             {selectedResource && (
               <>
-                <div className="shrink-0 border-b border-zinc-800">
-                  <ExpandablePanel
+                <details className="group shrink-0 border-b border-zinc-800" open={graphOpen} onToggle={(e) => setGraphOpen((e.currentTarget as HTMLDetailsElement).open)}>
+                  <summary className="flex h-10 cursor-pointer select-none items-center justify-between px-3 text-xs font-semibold text-zinc-300 hover:bg-zinc-900/60">
+                    <span>{t("graph")}</span>
+                    <span className="font-normal text-zinc-500">{t("graphLinks", { count: insights.graph.edges.length })}</span>
+                  </summary>
+                  {graphOpen && <ExpandablePanel
                     className="h-[360px] overflow-hidden"
                     expandedClassName="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/60"
                     label={t("expandGraph")}
                   >
                     {(expanded) => <div className="h-full"><LocalGraph key={expanded ? "expanded" : "collapsed"} graph={insights.graph} selectedId={selectedResource.id} showLabels={expanded} /></div>}
-                  </ExpandablePanel>
-                </div>
+                  </ExpandablePanel>}
+                </details>
 
                 <div className="shrink-0 p-3">
                   <div className="grid grid-cols-3 gap-2 text-center text-[11px] text-zinc-500">

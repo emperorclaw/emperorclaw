@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload } from "@tabler/icons-react";
+import { IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload, IconUsers } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { CollectionAccessButton, type CollectionAccessValue } from "@/components/collections/collection-access";
+import { CollectionAccessDialog, type CollectionAccessValue } from "@/components/collections/collection-access";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -65,6 +66,9 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     const [editing, setEditing] = useState(false);
     const [importing, setImporting] = useState(false);
     const [billing, setBilling] = useState(false);
+    const [sharing, setSharing] = useState(false);
+    const tAccess = useTranslations("collections.access");
+    const restricted = !!access && access.value !== null;
     const router = useRouter();
     const openRecord = params.get("record");
 
@@ -109,15 +113,29 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                         </button>
                     </div>
                 )}
-                <div className="ml-auto flex gap-2">
-                    <a href={exportHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs text-foreground hover:bg-muted"><IconDownload className="size-3.5" aria-hidden />{t("export")}</a>
-                    {canEdit && <Button variant="outline" size="sm" onClick={() => setImporting(true)}><IconUpload />{t("import")}</Button>}
-                    {access && <CollectionAccessButton collectionKey={collection.key} collectionName={collection.pluralName} access={access.value} people={access.people} agents={access.agents} groups={access.groups} />}
-                    {canAdmin && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</Button>}
-                    {canEdit && collection.key === "invoice" && collection.packKey === "invoices" && (
-                        <Button size="sm" onClick={() => setBilling(true)}><IconFileInvoice />{t("billClient")}</Button>
+                <div className="ml-auto flex items-center gap-2">
+                    {restricted && access?.value && (
+                        <button type="button" onClick={() => setSharing(true)} title={tAccess("button")}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground hover:bg-muted">
+                            <IconLock className="size-3.5" aria-hidden />{tAccess("restrictedShort", { count: access.value.users.length + access.value.agents.length + access.value.groups.length })}
+                        </button>
                     )}
-                    {canEdit && <Button size="sm" variant={collection.key === "invoice" && collection.packKey === "invoices" ? "outline" : "default"} onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
+                    {canEdit && collection.key === "invoice" && collection.packKey === "invoices" && (
+                        <Button size="sm" variant="outline" onClick={() => setBilling(true)}><IconFileInvoice />{t("billClient")}</Button>
+                    )}
+                    {canEdit && <Button size="sm" onClick={() => set({ record: "new" })}><IconPlus />{t("new", { name: collection.name })}</Button>}
+                    {(canEdit || records.length > 0 || access || canAdmin) && <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="icon-sm" aria-label={t("more")}><IconDots /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                            {canEdit && <DropdownMenuItem onClick={() => setImporting(true)}><IconUpload />{t("import")}</DropdownMenuItem>}
+                            {records.length > 0 && <DropdownMenuItem asChild><a href={exportHref}><IconDownload />{t("export")}</a></DropdownMenuItem>}
+                            {(access || canAdmin) && (canEdit || records.length > 0) && <DropdownMenuSeparator />}
+                            {access && <DropdownMenuItem onClick={() => setSharing(true)}>{restricted ? <IconLock /> : <IconUsers />}{tAccess("button")}</DropdownMenuItem>}
+                            {canAdmin && <DropdownMenuItem onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</DropdownMenuItem>}
+                        </DropdownMenuContent>
+                    </DropdownMenu>}
                 </div>
             </div>
 
@@ -135,6 +153,9 @@ export function CollectionView({ collection, records, total, names, canEdit, can
             <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} canAdmin={canAdmin} onClose={() => set({ record: null })} />
             {canAdmin && editing && (
                 <CollectionEditor open={editing} onOpenChange={setEditing} collection={collection} collectionKeys={collectionKeys} />
+            )}
+            {access && sharing && (
+                <CollectionAccessDialog collectionKey={collection.key} collectionName={collection.pluralName} access={access.value} people={access.people} agents={access.agents} groups={access.groups} onClose={() => setSharing(false)} />
             )}
             {canEdit && importing && <ImportDialog collection={collection} onClose={() => setImporting(false)} />}
             {canEdit && billing && (

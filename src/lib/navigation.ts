@@ -71,7 +71,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
         },
         {
             title: "Work", id: "work", collapsible: true, items: [
-                { id: "projects", name: "Projects", href: "/projects", keywords: "tasks board" },
+                { id: "projects", name: "Tasks", href: "/projects", keywords: "tasks board projects kanban" },
                 { id: "timeline", name: "Timeline", href: "/timeline", keywords: "gantt chart work history handoffs" },
                 { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },
                 { id: "automations", name: "Automations", href: "/pipelines", keywords: "pipelines schedules recurring" },
@@ -118,7 +118,7 @@ export const MOBILE_TABS: NavItem[] = [
     { id: "home", name: "Home", href: "/", badge: "live" },
     { id: "inbox", name: "Inbox", href: "/inbox", badge: "inbox", activeFor: ["/approvals"] },
     { id: "messages", name: "Messages", href: "/messages", badge: "messages" },
-    { id: "projects", name: "Projects", href: "/projects" },
+    { id: "projects", name: "Tasks", href: "/projects" },
     { id: "agents", name: "Agents", href: "/agents", activeFor: ["/budgets", "/costs"] },
 ];
 

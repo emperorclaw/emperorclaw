@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { IconAlertTriangle, IconLayoutColumns, IconList, IconPlus, IconSearch, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconFolders, IconLayoutColumns, IconList, IconPlus, IconSearch, IconX } from "@tabler/icons-react";
+import { ProjectsList } from "./board/projects-list";
 import { toast } from "sonner";
 import { AnimatePresence } from "framer-motion";
 import { useFormatter, useTranslations } from "next-intl";
@@ -196,7 +197,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
     const [completingProject, setCompletingProject] = useState<string | null>(null);
     const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
     const [showAttentionOnly, setShowAttentionOnly] = useState(searchParams.get("attention") === "1");
-    const [viewMode, setViewMode] = useState<"board" | "list">("board");
+    const [viewMode, setViewMode] = useState<"board" | "list" | "projects">("board");
     const [phoneLane, setPhoneLane] = useState<string | null>(null);
     const [reviewFilter, setReviewFilter] = useState<ReviewBucket | null>(null);
     const [filtersHydrated, setFiltersHydrated] = useState(false);
@@ -230,7 +231,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
         if (savedCustomer && (savedCustomer === ALL_CUSTOMERS || customers.some((customer) => customer.id === savedCustomer))) setCustomerFilter(savedCustomer);
         if (savedSearch) setSearchQuery(savedSearch);
         if (savedHideCompleted === "0") setHideCompletedProjects(false);
-        if (savedView === "list" || savedView === "board") setViewMode(savedView);
+        if (savedView === "list" || savedView === "board" || savedView === "projects") setViewMode(savedView);
         setFiltersHydrated(true);
     }, [agents, customers, members, projects, searchParams]);
 
@@ -858,7 +859,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                     <label className="relative min-w-0 flex-[1_1_16rem]">
                         <span className="sr-only">{t("searchTasks")}</span>
                         <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-                        <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={t("searchTasks")} className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-950/80 pl-9 pr-9 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60" />
+                        <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder={viewMode === "projects" ? t("searchProjects") : t("searchTasks")} className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-950/80 pl-9 pr-9 text-sm text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60" />
                         {searchQuery && (
                             <button type="button" onClick={() => setSearchQuery("")} aria-label={t("clearSearch")} className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-zinc-500 hover:text-zinc-200"><IconX className="h-3.5 w-3.5" aria-hidden="true" /></button>
                         )}
@@ -900,6 +901,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                         <div role="group" aria-label={t("layout")} className="hidden h-10 items-center gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-1 md:inline-flex">
                             <button type="button" aria-pressed={viewMode === "board"} onClick={() => setViewMode("board")} className={cn(segmented, viewMode === "board" ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200")}><IconLayoutColumns className="h-4 w-4" aria-hidden="true" />{t("board")}</button>
                             <button type="button" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} className={cn(segmented, viewMode === "list" ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200")}><IconList className="h-4 w-4" aria-hidden="true" />{t("list")}</button>
+                            <button type="button" aria-pressed={viewMode === "projects"} onClick={() => { setViewMode("projects"); setProjectFilter(ALL_PROJECTS); }} className={cn(segmented, viewMode === "projects" ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200")}><IconFolders className="h-4 w-4" aria-hidden="true" />{t("projectsView")}</button>
                         </div>
                     </div>
                 </div>
@@ -953,7 +955,16 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                 </div>
             )}
 
-            {nothingMatches ? (
+            {viewMode === "projects" ? (
+                <ProjectsList
+                    projects={visibleProjects.filter((p) => (customerFilter === ALL_CUSTOMERS || p.customerId === customerFilter)
+                        && (!searchQuery.trim() || projectTitle(p).name.toLowerCase().includes(searchQuery.trim().toLowerCase())))}
+                    tasks={tasks}
+                    customerName={(id) => customerNameOf(id)}
+                    leadName={(id) => agentName(id)}
+                    onOpen={(id) => { setProjectFilter(id); setViewMode("board"); }}
+                />
+            ) : nothingMatches ? (
                 totalCount === 0 ? (
                     <EmptyState
                         className="flex-1 justify-center"

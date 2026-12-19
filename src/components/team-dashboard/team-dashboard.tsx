@@ -4,10 +4,10 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { IconRadar, IconBox, IconDotsVertical, IconLayoutList, IconSearch, IconX, IconHierarchy2 } from "@tabler/icons-react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { IconRadar, IconBox, IconDotsVertical, IconLayoutList, IconX, IconHierarchy2 } from "@tabler/icons-react";
 import {
-    requiresHumanAction, filterDashboardBoard, snapshotFreshness, defaultSelection, deriveSceneAgents, kpiCounts, matchesKpi, matchesQuery,
+    requiresHumanAction, filterDashboardBoard, snapshotFreshness, defaultSelection, deriveSceneAgents, kpiCounts, matchesKpi,
     type DashboardData, type KpiFilter, type SceneAgent, type ZoneId,
 } from "@/lib/team-scene";
 import { NotificationBell } from "@/components/notification-bell";
@@ -21,10 +21,8 @@ import { TeamStructure } from "./team-structure";
 import { TeamPulse } from "./team-pulse";
 import { AgentList } from "./agent-list";
 import { KpiRow } from "./kpi-row";
-import { MetricsRow } from "./metrics-row";
 import { MovementFeed } from "./movement-feed";
 import { NeedsAttention } from "./needs-attention";
-import { isPlainKey, isTypingTarget } from "@/lib/keyboard-shortcuts";
 import { SelectedAgent } from "./selected-agent";
 import { WorkBoard, type BoardAssignee } from "./work-board";
 import { useSceneCopy } from "./use-scene-copy";
@@ -78,11 +76,9 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
     const selectionTriggerRef = useRef<HTMLElement | null>(null);
     const [agentPanel, setAgentPanel] = useState<"actions" | "chat" | null>(null);
     const [kpi, setKpi] = useState<KpiFilter | null>(null);
-    const [query, setQuery] = useState("");
     const [zoneFilter, setZoneFilter] = useState<ZoneId | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const reducedMotion = usePrefersReducedMotion() || motionPaused;
-    const searchRef = useRef<HTMLInputElement>(null);
     const clock = useSyncExternalStore(subscribeClock, () => Math.floor(Date.now() / 10_000) * 10_000, () => Date.parse(data.generatedAt));
     const now = useMemo(() => new Date(Math.max(clock, Date.parse(data.generatedAt))), [clock, data.generatedAt]);
     const online = useSyncExternalStore(subscribeClock, () => navigator.onLine, () => true);
@@ -105,7 +101,7 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
     const leader = data.leader ?? null;
     const leaderAgent = leader?.kind === "agent" ? byKey.get(`agent:${leader.id}`) ?? null : null;
 
-    const isActive = useCallback((agent: SceneAgent) => (kpi === "attention" ? actionMembers.has(agent.member.key) : kpi === "working" && workingNow ? workingNow.has(agent.member.id) : matchesKpi(kpi, agent.member, agent.status)) && matchesQuery(agent, query) && (!zoneFilter || agent.zone === zoneFilter), [kpi, query, zoneFilter, actionMembers, workingNow]);
+    const isActive = useCallback((agent: SceneAgent) => (kpi === "attention" ? actionMembers.has(agent.member.key) : kpi === "working" && workingNow ? workingNow.has(agent.member.id) : matchesKpi(kpi, agent.member, agent.status)) && (!zoneFilter || agent.zone === zoneFilter), [kpi, zoneFilter, actionMembers, workingNow]);
 
     // Keep a valid selection across refreshes; fall back to the busiest member.
     const selectedKey = selected && byKey.has(selected) ? selected : defaultSelection(agents);
@@ -119,22 +115,8 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
         }
         return map;
     }, [data.members, byKey]);
-    const columns = useMemo(() => filterDashboardBoard(data.board, { kpi, query, zoneFilter, members: data.members }), [data.board, data.members, kpi, query, zoneFilter]);
+    const columns = useMemo(() => filterDashboardBoard(data.board, { kpi, query: "", zoneFilter, members: data.members }), [data.board, data.members, kpi, zoneFilter]);
 
-    useEffect(() => {
-        // Ctrl/Cmd+K is the app-wide command palette; "/" filters this page.
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "/" && isPlainKey(e) && !isTypingTarget(e.target as HTMLElement | null) && !document.querySelector("[role='dialog']")) {
-                e.preventDefault();
-                searchRef.current?.focus();
-                searchRef.current?.select();
-            }
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, []);
-
-    const shortcut = "/";
 
     const selectMember = (key: string) => {
         selectionTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -144,7 +126,6 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
     const focusMember = (key: string) => {
         selectMember(key);
         setKpi(null);
-        setQuery("");
         setZoneFilter(null);
     };
 
@@ -159,12 +140,6 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
         if (id === "attention") inboxRef.current?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" });
     };
 
-    // Throughput/cost KPI cards open the list view pre-filtered to their state.
-    const openFiltered = (filter: KpiFilter) => {
-        setKpi(filter);
-        setZoneFilter(null);
-        setView("list");
-    };
 
     return (
         <LiveLinkProvider>
@@ -172,21 +147,8 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
             <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">
                     <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-[2.1rem]">{t("title")}</h1>
-                    <p className="mt-1 text-base text-muted-foreground">{t("subtitle")}</p>
                 </div>
                 <div className="flex items-center gap-2 lg:pt-1">
-                    <label className="relative flex min-w-0 flex-1 items-center lg:w-[22rem] lg:flex-none">
-                        <span className="sr-only">{t("searchLabel")}</span>
-                        <IconSearch className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
-                        <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }}
-                            placeholder={t("searchPlaceholder")} type="search"
-                            className="h-10 w-full rounded-xl border border-border bg-card/70 pl-9 pr-16 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/25 dark:bg-zinc-950/60 [&::-webkit-search-cancel-button]:hidden" />
-                        {query ? (
-                            <button type="button" onClick={() => setQuery("")} aria-label={t("clearSearch")} className="absolute right-2 grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><IconX className="h-3.5 w-3.5" /></button>
-                        ) : (
-                            <kbd className="pointer-events-none absolute right-2.5 rounded-md border border-border bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted-foreground">{shortcut}</kbd>
-                        )}
-                    </label>
                     <NotificationBell collapsed variant="header" />
                 </div>
             </header>
@@ -194,11 +156,14 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
                 <div className="min-w-0 space-y-4">
                     <KpiRow counts={counts} active={kpi} onToggle={toggleKpi} />
-                    <details className="emperor-panel rounded-2xl"><summary className="min-h-11 cursor-pointer px-4 py-3 text-sm text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">{t("performance")}</summary><MetricsRow cost={data.cost} throughput={data.throughput} onFilter={openFiltered} /></details>
+                    <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
+                        <Link href="/costs" className="hover:text-foreground hover:underline">{t("costsLink")}</Link>
+                        <Link href="/timeline" className="hover:text-foreground hover:underline">{t("timelineLink")}</Link>
+                    </p>
 
-                    {(kpi || query || zoneFilter) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm">
-                        <span className="text-muted-foreground">{kpi === "attention" ? t("filterAttention") : kpi === "done" ? t("filterDone") : kpi === "working" ? t("filterWorking") : kpi === "waiting" ? t("filterWaiting") : t("filterOther")}{query && ` · “${query}”`}</span>
-                        <button type="button" onClick={() => { setKpi(null); setQuery(""); setZoneFilter(null); }} className="min-h-11 rounded-lg px-3 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-cyan-400">{t("clearFilters")}</button>
+                    {(kpi || zoneFilter) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm">
+                        <span className="text-muted-foreground">{kpi === "attention" ? t("filterAttention") : kpi === "done" ? t("filterDone") : kpi === "working" ? t("filterWorking") : kpi === "waiting" ? t("filterWaiting") : t("filterOther")}</span>
+                        <button type="button" onClick={() => { setKpi(null); setZoneFilter(null); }} className="min-h-11 rounded-lg px-3 font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-cyan-400">{t("clearFilters")}</button>
                     </div>}
                     <section aria-labelledby="live-workspace-title" className="emperor-panel rounded-2xl p-3 sm:p-4">
                         <header className="mb-3 flex flex-wrap items-start justify-between gap-3">
@@ -235,10 +200,10 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
                                         <DropdownMenuItem asChild><Link href="/agents">{t("manageAgents")}</Link></DropdownMenuItem>
                                         <DropdownMenuItem asChild><Link href="/agents/health">{t("agentHealth")}</Link></DropdownMenuItem>
                                         <DropdownMenuItem asChild><Link href="/projects">{t("openBoard")}</Link></DropdownMenuItem>
-                                        {(kpi || query || zoneFilter) && (
+                                        {(kpi || zoneFilter) && (
                                             <>
                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem onSelect={() => { setKpi(null); setQuery(""); setZoneFilter(null); }}>{t("clearFilters")}</DropdownMenuItem>
+                                                <DropdownMenuItem onSelect={() => { setKpi(null); setZoneFilter(null); }}>{t("clearFilters")}</DropdownMenuItem>
                                             </>
                                         )}
                                     </DropdownMenuContent>
@@ -280,7 +245,7 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
             </div>
 
             <Dialog open={agentPanel !== null && !!selected && selectedAgent?.member.key === selected} onOpenChange={(open) => { if (!open) setAgentPanel(null); }}>
-                <DialogContent overlayClassName={agentPanel === "actions" ? "bg-black/40 backdrop-blur-none" : undefined} onCloseAutoFocus={(event) => { event.preventDefault(); if (selectionTriggerRef.current?.isConnected) selectionTriggerRef.current.focus(); else searchRef.current?.focus(); }} className={cn("dark motion-reduce:animate-none overflow-hidden [&_[data-slot=dialog-close]]:top-2 [&_[data-slot=dialog-close]]:right-2 [&_[data-slot=dialog-close]]:flex [&_[data-slot=dialog-close]]:h-11 [&_[data-slot=dialog-close]]:w-11 [&_[data-slot=dialog-close]]:items-center [&_[data-slot=dialog-close]]:justify-center", agentPanel === "chat" ? "flex h-[min(88dvh,850px)] max-w-[calc(100%-1rem)] flex-col gap-0 p-0 sm:max-w-3xl" : "flex max-h-[90dvh] top-auto bottom-0 left-0 max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-b-none p-0 sm:top-4 sm:bottom-4 sm:right-4 sm:left-auto sm:max-h-none sm:w-[420px] sm:max-w-[calc(100%-2rem)] sm:rounded-2xl")}>
+                <DialogContent overlayClassName={agentPanel === "actions" ? "bg-black/40 backdrop-blur-none" : undefined} onCloseAutoFocus={(event) => { event.preventDefault(); if (selectionTriggerRef.current?.isConnected) selectionTriggerRef.current.focus(); }} className={cn("dark motion-reduce:animate-none overflow-hidden [&_[data-slot=dialog-close]]:top-2 [&_[data-slot=dialog-close]]:right-2 [&_[data-slot=dialog-close]]:flex [&_[data-slot=dialog-close]]:h-11 [&_[data-slot=dialog-close]]:w-11 [&_[data-slot=dialog-close]]:items-center [&_[data-slot=dialog-close]]:justify-center", agentPanel === "chat" ? "flex h-[min(88dvh,850px)] max-w-[calc(100%-1rem)] flex-col gap-0 p-0 sm:max-w-3xl" : "flex max-h-[90dvh] top-auto bottom-0 left-0 max-w-full translate-x-0 translate-y-0 flex-col gap-0 rounded-b-none p-0 sm:top-4 sm:bottom-4 sm:right-4 sm:left-auto sm:max-h-none sm:w-[420px] sm:max-w-[calc(100%-2rem)] sm:rounded-2xl")}>
                     <DialogTitle className={agentPanel === "chat" ? "border-b border-border px-4 py-4 pr-14 text-base" : "sr-only"}>{agentPanel === "chat" ? t("conversationWith", { name: selectedAgent?.member.name ?? "" }) : t("briefingFor", { name: selectedAgent?.member.name ?? "" })}</DialogTitle>
                     <DialogDescription className="sr-only">{agentPanel === "chat" ? t("chatDescription") : t("briefingDescription")}</DialogDescription>
                     {agentPanel === "chat" && selectedAgent ? <><div className="flex min-h-0 flex-1 flex-col"><AgentDirectChat key={selectedAgent.member.id} agentId={selectedAgent.member.id} agentName={selectedAgent.member.name} hideHeader canSend={canAct} /></div><Link href={`/messages?agent=${selectedAgent.member.id}`} className="min-h-11 border-t border-border px-4 py-3 text-center text-sm text-cyan-300">{t("openInMessages")}</Link></> : <SelectedAgent key={selectedAgent?.member.key} agent={selectedAgent} canAct={canAct} now={now} teams={data.teams} communications={data.communications} onMessage={() => setAgentPanel("chat")} />}

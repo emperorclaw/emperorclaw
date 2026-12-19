@@ -9,7 +9,7 @@ import type { ProjectTitle } from "@/lib/project-title";
 import { cn } from "@/lib/utils";
 import { useBoardLabels } from "./board-labels";
 
-const STATUS_TONE: Record<string, string> = {
+export const STATUS_TONE: Record<string, string> = {
     active: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
     paused: "border-amber-500/25 bg-amber-500/10 text-amber-300",
     completed: "border-cyan-500/25 bg-cyan-500/10 text-cyan-300",

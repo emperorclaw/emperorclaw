@@ -1,5 +1,4 @@
 import { AppSidebar } from "@/components/app-sidebar";
-import { OpenClawChat } from "@/components/openclaw-chat";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { InteractiveTour } from "@/components/interactive-tour";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
@@ -56,7 +55,6 @@ export default async function AppLayout({
                         <UpdateBanner />
                         <ModulesProvider modules={modules}>{children}</ModulesProvider>
                     </div>
-                    <OpenClawChat />
                 </main>
                 <MobileTabBar modules={modules} />
             </div>

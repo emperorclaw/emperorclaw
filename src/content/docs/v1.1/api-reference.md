@@ -337,7 +337,7 @@ Priority is an integer `0`–`100` that controls card color and sort order:
 
 Priority can be set via:
 - `POST /tasks` or `PATCH /tasks/{id}` with `"priority": 50`
-- Right-click context menu on any task card in the Projects board
+- Right-click context menu on any task card on the Tasks board
 - The task detail panel dropdown
 
 ### `GET /tasks`

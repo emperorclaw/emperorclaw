@@ -45,8 +45,8 @@ test("admin rows only for admins; Admin starts collapsed", () => {
     assert.deepEqual(adminSection?.items.map((i) => i.href), ["/costs", "/activity", "/ops"]);
 });
 
-test("mobile tabs: Home, Inbox, Messages, Projects, Agents", () => {
-    assert.deepEqual(MOBILE_TABS.map((t) => t.name), ["Home", "Inbox", "Messages", "Projects", "Agents"]);
+test("mobile tabs: Home, Inbox, Messages, Tasks, Agents", () => {
+    assert.deepEqual(MOBILE_TABS.map((t) => t.name), ["Home", "Inbox", "Messages", "Tasks", "Agents"]);
 });
 
 test("one active item, the most specific match", () => {

@@ -1093,8 +1093,8 @@
         "agent": "Agent"
       },
       "eyebrow": "Work",
-      "title": "Projects board",
-      "description": "Track work from to-do to done across all your projects.",
+      "title": "Tasks",
+      "description": "Every task across your projects, from to-do to done. Switch to Projects to see each project’s goal and progress.",
       "newProject": "Project",
       "newTask": "Task",
       "viewOnly": "You have view-only access. Ask an owner or admin for member access to add projects and tasks.",

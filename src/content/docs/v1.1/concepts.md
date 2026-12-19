@@ -59,7 +59,7 @@ Priority can be changed via:
 
 ### Needs Attention view
 
-The Projects board has a "Needs Attention" toggle that filters to tasks requiring operator intervention:
+The Tasks board has a "Needs attention" toggle that filters to tasks requiring operator intervention:
 
 - **Dead-lettered**: tasks that exhausted all retries
 - **Failed**: tasks in terminal failure state

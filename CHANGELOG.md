@@ -11,6 +11,16 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.15] — 2026-12-19
+
+### Changed
+- **Projects is now Tasks**, because the page is a board of tasks. A new **Projects** view on it lists every project with its client, lead, status and progress; click one to see its tasks.
+- **Collections: one "…" menu** for Import, Export CSV, Who can see this and Edit fields. Search, stage, Table/Board and New stay in view. Export only shows when there are records; a lock badge shows when a collection is restricted.
+- **Costs live on Costs.** Home drops its "Performance & reported costs" panel for links to Costs and Timeline; Timeline drops its token and cost totals and links to Costs.
+- **Home** drops its own search box (⌘K searches everything) and the tagline.
+- **One way into chat:** the floating chat bubble is gone; Messages has every chat.
+- **Knowledge base:** the link graph is folded into one line ("Link graph · N links") and opens on click, so the note gets the space.
+
 ## [0.43.14] — 2026-12-18
 
 ### Changed

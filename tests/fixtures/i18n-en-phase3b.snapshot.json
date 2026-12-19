@@ -148,7 +148,8 @@
       "assigned": "Assigned",
       "reassigned": "Reassigned",
       "triggered_run": "Triggered a run"
-    }
+    },
+    "costsLink": "Tokens and costs →"
   },
   "runTimeline": {
     "thinkingLine": "Thinking · {summary}",
@@ -1371,7 +1372,7 @@
       "board": "Board",
       "export": "Export CSV",
       "import": "Import",
-      "editFields": "Fields",
+      "editFields": "Edit fields",
       "new": "New {name}",
       "noMatches": "Nothing matches",
       "noMatchesHint": "Try another search or stage.",
@@ -1385,7 +1386,8 @@
       "needsApproval": "Moving here needs approval for agents",
       "boardLimit": "The board shows the {count} most recently updated",
       "back": "Collections",
-      "billClient": "Bill a client"
+      "billClient": "Bill a client",
+      "more": "More actions"
     },
     "record": {
       "newTitle": "New {name}",
@@ -1591,5 +1593,29 @@
       "count": "{count, plural, one {# record} other {# records}}",
       "untitled": "Untitled"
     }
+  },
+  "home": {
+    "dashboard": {
+      "costsLink": "Runs and costs →",
+      "timelineLink": "Who worked on what →"
+    }
+  },
+  "projects": {
+    "projectsList": {
+      "project": "Project",
+      "customer": "Client",
+      "lead": "Lead",
+      "status": "Status",
+      "progress": "Progress",
+      "progressCount": "{done} of {total} done",
+      "empty": "No projects match."
+    },
+    "board": {
+      "projectsView": "Projects"
+    }
+  },
+  "resources": {
+    "graph": "Link graph",
+    "graphLinks": "{count, plural, =0 {no links} one {# link} other {# links}}"
   }
 }

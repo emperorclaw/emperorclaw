@@ -365,15 +365,14 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
                 eyebrow={t("eyebrow")}
                 title={t("title")}
                 description={rowsMode === "agents" ? t("descriptionAgents") : t("descriptionProjects")}
+                actions={<Link href="/costs" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{t("costsLink")}</Link>}
             />
 
             {/* KPI row */}
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Total label={t("totals.runs")} value={String(data.totals.runs)} />
                 <Total label={t("totals.agentsActive")} value={String(agentsActive)} />
                 <Total label={t("totals.runTime")} value={formatBusy(data.totals.busyMs)} />
-                <Total label={t("totals.tokens")} value={formatTokenCount(data.totals.tokens)} />
-                <Total label={t("totals.cost")} value={formatCost(data.totals.costCents) ?? "$0.00"} />
                 <Total label={t("totals.successRate")} value={formatPercent(data.totals.successRate)} />
             </dl>
 

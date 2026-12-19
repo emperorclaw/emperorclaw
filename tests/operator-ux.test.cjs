@@ -42,7 +42,7 @@ test("Operator navigation and docs expose the right pages without hiding key man
   assertContains(sidebar, 'name: "Home"', "sidebar should include Home");
   assertContains(sidebar, 'name: "Inbox"', "sidebar should include the Inbox (approvals are its filter)");
   assertContains(sidebar, '"/approvals"', "the Approvals page should stay reachable through the Inbox");
-  assertContains(sidebar, 'name: "Projects"', "sidebar should include Projects");
+  assertContains(sidebar, 'name: "Tasks"', "sidebar should include Tasks");
   assertContains(sidebar, 'name: "Agents"', "sidebar should include Agents");
   assertContains(sidebar, 'name: "Files"', "sidebar should include Files");
   assertNotContains(sidebar, 'name: "Attention"', "sidebar should no longer route to the removed Attention/Incidents page");
@@ -93,7 +93,7 @@ test("Core workspaces use the standardized Emperor visual system", () => {
   assertContains(projects, "emperor-panel", "projects should use shared Emperor panels");
   assertContains(messages, "emperor-panel", "messages should use shared Emperor panels");
   const projectsCopy = readUi("src/app/(app)/projects/projects-client.tsx");
-  assertContains(projectsCopy, "Track work from to-do to done", "projects should use clear operator copy");
+  assertContains(projectsCopy, "Every task across your projects, from to-do to done", "projects should use clear operator copy");
   assertContains(projectsCopy, "More filters", "projects should hide secondary controls behind progressive disclosure");
   assertContains(messagingHub, "bg-zinc-950/70", "messages sidebar should match the OLED panel system");
   assertContains(globals, ".emperor-main .text-zinc-400", "app secondary text should be lifted on dark OLED surfaces");
