@@ -29,6 +29,10 @@
   <img src="docs/assets/emperorclaw-dashboard.webp" alt="EmperorClaw 仪表盘：正在工作的智能体、带审批的待办收件箱，以及每个智能体的实时状态" width="820" />
 </p>
 
+<p align="center"><b>30 秒演示：</b>预算、审批，以及 iPhone 和 Apple Watch 应用<br/>
+  <img src="docs/assets/emperorclaw-demo-zh.gif" alt="EmperorClaw 30 秒演示：仪表盘、每个智能体的预算、审批、iPhone 应用和 Apple Watch 应用" width="420" />
+</p>
+
 **如果说 Hermes 或 OpenClaw 是员工，那么 EmperorClaw 就是他们办公的地方。**
 
 一个智能体只是一件工具。五个分别负责销售、客服、调研和内容的智能体就是一支团队，而团队需要组织架构、任务看板、共享记忆，还需要有人盯着账单。EmperorClaw 为你的 AI 员工提供这一切：部署在你自己的服务器上，配有网页仪表盘，以及原生的 [iPhone 和 Apple Watch 应用](https://apps.apple.com/app/emperorclaw/id6838681838)。
