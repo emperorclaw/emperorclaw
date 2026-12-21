@@ -29,6 +29,10 @@
   <img src="docs/assets/emperorclaw-dashboard.webp" alt="The EmperorClaw dashboard: agents at work, an action inbox with approvals, and each agent's live status" width="820" />
 </p>
 
+<p align="center"><b>30-second tour:</b> budgets, approvals, and the iPhone and Apple Watch app<br/>
+  <img src="docs/assets/emperorclaw-demo.gif" alt="30-second tour of EmperorClaw: dashboard, per-agent budgets, approvals, the iPhone app and the Apple Watch app" width="420" />
+</p>
+
 **If Hermes or OpenClaw is the employee, EmperorClaw is the office they work in.**
 
 One agent is a tool. Five agents doing sales, support, research and content are a team, and a team needs an org chart, a task board, a shared memory and someone watching the bill. EmperorClaw gives your AI workforce all of that, on your own server, with a web dashboard and a native [iPhone and Apple Watch app](https://apps.apple.com/app/emperorclaw/id6838681838).
