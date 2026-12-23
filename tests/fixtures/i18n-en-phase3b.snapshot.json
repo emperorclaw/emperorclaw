@@ -1074,7 +1074,8 @@
       "finishForNow": "Finish for now",
       "welcome": {
         "trackTitle": "What you track",
-        "trackBody": "Ready-made lists: deals, clients, invoices"
+        "trackBody": "Ready-made lists: deals, clients, invoices",
+        "titleProfileOnly": "Tell your team about the company"
       },
       "launch": {
         "failedTitle": "Your team didn't start",
@@ -1354,11 +1355,14 @@
       "types": {
         "record": "Records"
       }
+    },
+    "livePill": {
+      "connecting": "Connecting…"
     }
   },
   "collections": {
     "list": {
-      "eyebrow": "Clients",
+      "eyebrow": "Business",
       "title": "Collections",
       "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
       "yours": "Your collections",

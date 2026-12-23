@@ -421,7 +421,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {/* Pause / Resume all: the banner for everyone when every agent is paused, the buttons for owners and admins. */}
             <PauseAllControl total={pauseState.total} paused={pauseState.paused} canManage={isOwnerOrAdmin} />
             <PinnedViewsStrip views={pinnedViews} />
-            <TeamDashboard data={data} initialView={view} hasAgents={agentRows.length > 0} canAct={canAct} isOwnerOrAdmin={isOwnerOrAdmin} />
+            <TeamDashboard data={data} initialView={view} hasAgents={agentRows.length > 0} canAct={canAct} isOwnerOrAdmin={isOwnerOrAdmin}
+                headerActions={<PauseAllControl key="pause-all" total={pauseState.total} paused={pauseState.paused} canManage={isOwnerOrAdmin} placement="header" />} />
             <RealtimeRefresh topics={["dashboard", "views"]} intervalMs={5000} />
         </div>
     );

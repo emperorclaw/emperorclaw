@@ -79,7 +79,7 @@
   },
   "navSections": {
     "work": "工作",
-    "clients": "客户",
+    "clients": "业务",
     "team": "团队",
     "admin": "管理"
   },
@@ -221,7 +221,8 @@
     "livePill": {
       "live": "实时",
       "reconnecting": "正在重新连接…每 {seconds} 秒刷新一次",
-      "reconnectingStatus": "正在重新连接"
+      "reconnectingStatus": "正在重新连接",
+      "connecting": "正在连接…"
     },
     "updateBanner": {
       "available": "EmperorClaw <strong>{version}</strong> 已发布",
@@ -265,9 +266,9 @@
     },
     "kpi": {
       "filterLabel": "按状态筛选",
-      "working": "正在工作的智能体",
-      "waiting": "待审核的智能体",
-      "done": "已交付的智能体 · 24 小时",
+      "working": "正在工作",
+      "waiting": "审核中",
+      "done": "24 小时内交付",
       "attention": "需要你处理"
     },
     "feed": {
@@ -1722,7 +1723,7 @@
       "openFile": "打开文件"
     },
     "list": {
-      "eyebrow": "客户",
+      "eyebrow": "业务",
       "title": "视图",
       "archivedTitle": "已归档的视图",
       "description": "你的智能体构建并持续更新的仪表盘：指标、图表、表格和备注，由负责它们的智能体定期刷新。",
@@ -3000,21 +3001,21 @@
       "startingUp": "⏳ 正在启动 —— 运行时正在安装并连接。首次启动可能需要一两分钟；一旦登记成功，本页会显示“在线”。",
       "neverConnected": "⚠️ 此智能体从未连接 —— 尚未收到心跳。必须运行 bridge 才能让该智能体显示为在线。",
       "seeGuideBelow": "请参阅下方的设置指南。",
-      "providerLabel": "提供商：",
+      "providerLabel": "提供商",
       "genericMcp": "🔌 通用 MCP",
       "genericMcpName": "通用 MCP",
       "changeProvider": "更改提供商",
-      "deploymentLabel": "部署方式：",
+      "deploymentLabel": "部署方式",
       "localThisServer": "🖥️ 本地（本服务器）",
       "changeDeployment": "更改部署方式",
-      "llmLabel": "LLM：",
+      "llmLabel": "LLM",
       "llmProvider": "LLM 提供商",
       "none": "无",
       "configureLlm": "配置 LLM 提供商",
       "setupGuideTitle": "模型提供商设置指南",
       "setupGuide": "ⓘ 设置指南",
-      "modelLabel": "模型：",
-      "lastSeen": "上次活动：",
+      "modelLabel": "模型",
+      "lastSeen": "上次活动",
       "budget": "预算：${used} / ${limit}",
       "budgetLabel": "预算",
       "budgetUsage": "${used} / ${limit}",
@@ -4126,7 +4127,7 @@
     "createFailed": "创建客户失败。",
     "notesSaved": "备注已保存。",
     "notesFailed": "保存备注失败。",
-    "eyebrow": "客户",
+    "eyebrow": "业务",
     "title": "客户",
     "description": "查找客户、查看其项目组合健康状况，并维护智能体应遵循的客户描述。",
     "add": "添加客户",
@@ -4156,7 +4157,6 @@
     "toCheck": "{count} 项待处理",
     "noMatches": "没有客户符合该搜索",
     "clearSearch": "清除搜索",
-    "id": "ID：{id}",
     "tags": {
       "projects": "{count, plural, other {# 个项目}}",
       "tasks": "{count, plural, other {# 个任务}}",
@@ -4842,7 +4842,7 @@
       "optional": "（可选）",
       "welcome": {
         "title": "让我们来设置你的 AI 团队",
-        "introProfileOnly": "告诉你的智能体关于公司的信息，让它们基于一致的事实工作。只需一分钟。",
+        "introProfileOnly": "你做什么、服务谁、如何工作，集中放在每个智能体都会先读的地方。只需一分钟。",
         "introProfileDone": "你的公司信息已保存。选择要跟踪的内容，连接 AI 模型并选择你的团队。",
         "intro": "介绍你的公司，选择要跟踪的内容，连接 AI 模型并选择你的团队。大约三分钟。",
         "companyTitle": "你的公司",
@@ -4850,7 +4850,8 @@
         "teamsTitle": "你的团队",
         "teamsBody": "现成的团队，各自拥有自己的聊天",
         "trackTitle": "要跟踪的内容",
-        "trackBody": "现成的列表：交易、客户、发票"
+        "trackBody": "现成的列表：交易、客户、发票",
+        "titleProfileOnly": "向你的团队介绍公司"
       },
       "company": {
         "title": "介绍一下你的公司",
@@ -5577,7 +5578,7 @@
     "movedToDraft": "知识笔记已移至草稿",
     "deleteFailed": "删除笔记失败",
     "deleted": "知识笔记已删除",
-    "eyebrow": "客户",
+    "eyebrow": "业务",
     "title": "知识库",
     "description": "你的智能体在行动前阅读的持久笔记、SOP 和指令。",
     "newNote": "新建笔记",
@@ -6181,7 +6182,7 @@
   },
   "collections": {
     "list": {
-      "eyebrow": "客户",
+      "eyebrow": "业务",
       "title": "数据集",
       "description": "带字段的自定义列表：商机、联系人、发票，任何需要跟踪的内容。智能体填写和推进记录，你在这里查看和修改。",
       "yours": "你的数据集",

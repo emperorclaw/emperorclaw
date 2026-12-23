@@ -126,14 +126,16 @@ export const LivingDesk = forwardRef<HTMLLIElement, DeskProps>(function LivingDe
                 {CONFETTI.map((c, i) => <i key={i} style={{ "--dx": c.dx, "--dy": c.dy, "--r": c.r, background: c.color } as CSSProperties} />)}
             </span>}
             <span className="mt-0.5 flex w-full min-w-0 items-center justify-center gap-1.5">
-                <span className="truncate text-[13px] font-semibold leading-5 text-slate-900 dark:text-slate-50">{m.name}</span>
+                {/* Two lines before an ellipsis, so names like "Deployment Automator" stay readable. */}
+                <span className="line-clamp-2 min-w-0 break-words text-[13px] font-semibold leading-[1.15rem] text-slate-900 dark:text-slate-50" title={m.name}>{m.name}</span>
                 {actions > 0 && <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-md bg-amber-500 dark:bg-amber-300 px-1 text-[11px] font-bold tabular-nums leading-none text-amber-950">{actions}</span>}
             </span>
             <span className={cn("flex max-w-full items-center gap-1 text-[11px] font-medium leading-4", armsUp ? "text-lime-200" : BUCKET_TONE[bucket])}>
                 <Icon className="h-3 w-3 shrink-0" stroke={2} aria-hidden="true" /><span className="truncate">{scene.caption(label)}</span>
             </span>
-            {/* The elapsed time never truncates; the title gives way. */}
-            <span id={statusId} className="mt-0.5 flex w-full min-w-0 justify-center text-xs leading-4 text-slate-600 dark:text-slate-300" title={status.task ? status.text : scene.caption(status.text, status.textCopy)}>
+            {/* The elapsed time never truncates; the title gives way. An offline agent with no task has
+                nothing more to say than "Offline" above, so the line stays empty instead of "Available". */}
+            <span id={statusId} hidden={offline && !status.task} className="mt-0.5 flex w-full min-w-0 justify-center text-xs leading-4 text-slate-600 dark:text-slate-300" title={status.task ? status.text : scene.caption(status.text, status.textCopy)}>
                 <span className="truncate">{status.task ?? scene.caption(status.text, status.textCopy)}</span>
                 {status.task && status.elapsed && <span className="shrink-0 whitespace-pre tabular-nums text-slate-500 dark:text-slate-400">{` · ${status.elapsed}`}</span>}
             </span>

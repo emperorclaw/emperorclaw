@@ -170,15 +170,15 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                     description={t("emptyDescription")}
                 />
             ) : (
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
                     <aside className={cn("emperor-panel min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5", mobileView === "detail" ? "hidden lg:block" : "")}>
                         <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 py-2 text-sm text-zinc-400">
                             <IconSearch className="h-4 w-4" />
                             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} className="w-full bg-transparent text-zinc-100 outline-none placeholder:text-zinc-500" />
                         </label>
-                        <div className="mt-3 flex flex-wrap gap-2">
+                        <div className="mt-3 flex flex-wrap gap-1.5">
                             {["all", "online", "degraded", "offline"].map((item) => (
-                                <button key={item} type="button" onClick={() => setStatus(item)} className={cn("inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-medium capitalize lg:min-h-8 lg:px-2.5 transition-colors", status === item ? "border-cyan-400/40 bg-cyan-400/10 text-cyan-100" : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100")}>
+                                <button key={item} type="button" onClick={() => setStatus(item)} className={cn("inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-medium capitalize lg:min-h-8 lg:px-2 transition-colors", status === item ? "border-cyan-400/40 bg-cyan-400/10 text-cyan-100" : "border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100")}>
                                     {item === "all" ? t("filterAll") : tStatus(item as "online")}
                                 </button>
                             ))}
@@ -191,8 +191,8 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                                 <button type="button" onClick={() => { setSelectedId(agent.id); setMobileView("detail"); window.scrollTo({ top: 0 }); document.querySelector("main")?.scrollTo({ top: 0 }); }} className={cn("flex min-w-0 w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors", selectedAgent?.id === agent.id ? "border-cyan-400/40 bg-cyan-400/10" : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-700")}>
                                     <AgentAvatar agent={agent} size="sm" />
                                     <span className="min-w-0 flex-1">
-                                        <span className="flex items-center gap-2 truncate font-medium text-zinc-100">
-                                            {agent.name}
+                                        <span className="flex items-center gap-2 font-medium text-zinc-100">
+                                            <span className="line-clamp-2 min-w-0 break-words">{agent.name}</span>
                                             {(agent.deadLetterCount > 0 || agent.failedCount > 0) && (
                                                 <span className="shrink-0 rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300" title={t("problemCounts", { deadLettered: agent.deadLetterCount, failed: agent.failedCount })}>
                                                     {agent.deadLetterCount + agent.failedCount}

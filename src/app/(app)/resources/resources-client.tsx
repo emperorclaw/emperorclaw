@@ -690,7 +690,7 @@ export default function ResourcesClient({
   const newFolderLocation = [newFolderScopeLabel, newFolderParentPath].filter(Boolean).join(" / ");
 
   return (
-    <div className="mx-auto flex min-h-0 max-w-[1800px] flex-col gap-4 lg:h-[calc(100vh-8rem)]">
+    <div className="mx-auto flex min-h-0 max-w-[1800px] flex-col gap-4 lg:h-[calc(100dvh-5.5rem)]">
       <PageHeader
         eyebrow={t("eyebrow")}
         title={t("title")}
@@ -742,7 +742,7 @@ export default function ResourcesClient({
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,38%)] xl:grid-cols-[300px_minmax(0,1fr)_360px] xl:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_minmax(0,30%)] xl:grid-cols-[300px_minmax(0,1fr)_360px] xl:grid-rows-1">
           <aside className={cn("flex-col border-b border-zinc-800 bg-zinc-950 min-h-[60dvh] lg:row-span-2 lg:min-h-0 lg:border-b-0 lg:border-r xl:row-span-1", mobilePane === "note" ? "hidden lg:flex" : "flex")}>
             <div className="border-b border-zinc-800 p-3">
               <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{t("vaultExplorer")}</div>
@@ -761,7 +761,8 @@ export default function ResourcesClient({
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               <div className="space-y-3">
                 {scopeGroups.map((group) => {
-                  const scopeCollapsed = !expandedScopes.has(group.key);
+                  // With a single scope there is nothing to choose between: it starts open (toggling marks it closed).
+                  const scopeCollapsed = scopeGroups.length > 1 ? !expandedScopes.has(group.key) : expandedScopes.has(group.key);
                   const isEmpty = group.tree.length === 0 && group.rootNotes.length === 0;
                   return (
                     <div key={group.key}>

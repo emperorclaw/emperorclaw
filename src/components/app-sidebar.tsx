@@ -194,7 +194,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                 onFocus={() => setGlideId(link.id)}
                 onBlur={() => setGlideId(null)}
                 className={cn(
-                    "relative isolate flex items-center rounded-lg px-2.5 py-[7px] text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative isolate flex items-center rounded-lg px-2.5 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     collapsed ? "justify-center gap-0" : "gap-3",
                     isActive ? "font-semibold text-foreground" : "font-medium text-muted-foreground hover:text-foreground"
                 )}
@@ -313,7 +313,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                                     onClick={() => toggleSection(section.id, section.defaultCollapsed)}
                                     aria-expanded={!sectionFolded}
                                     aria-controls={listId}
-                                    className="group hidden w-full items-center gap-1 rounded-md px-2.5 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/85 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex"
+                                    className="group hidden w-full items-center gap-1 rounded-md px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/85 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex"
                                 >
                                     <span className="flex-1 text-left">{sectionTitle(section.id)}</span>
                                     <IconChevronDown className={cn("h-3 w-3 opacity-0 transition-[transform,opacity] group-hover:opacity-100 group-focus-visible:opacity-100", sectionFolded && "-rotate-90 opacity-100")} />

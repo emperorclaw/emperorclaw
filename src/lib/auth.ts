@@ -141,7 +141,9 @@ export const authOptions: NextAuthOptions = {
             const authToken = token as AuthToken;
             const activeSession = await getActiveBrowserSession(authToken.sessionId);
             if (!session.user || !authToken.id || !authToken.sessionId || !activeSession || activeSession.userId !== authToken.id) {
-                return null as unknown as Session;
+                // An empty object, not null: next-auth's browser client crashes on a JSON null
+                // (CLIENT_FETCH_ERROR) but reads {} as signed out. Server code checks user.id.
+                return {} as Session;
             }
 
             authSession.user.id = authToken.id;

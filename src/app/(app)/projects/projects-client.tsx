@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { IconAlertTriangle, IconFolders, IconLayoutColumns, IconList, IconPlus, IconSearch, IconX } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconAlertTriangle, IconFolders, IconLayoutColumns, IconList, IconPlus, IconSearch, IconX } from "@tabler/icons-react";
 import { ProjectsList } from "./board/projects-list";
 import { toast } from "sonner";
 import { AnimatePresence } from "framer-motion";
@@ -903,19 +903,22 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                             <button type="button" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")} className={cn(segmented, viewMode === "list" ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200")}><IconList className="h-4 w-4" aria-hidden="true" />{t("list")}</button>
                             <button type="button" aria-pressed={viewMode === "projects"} onClick={() => { setViewMode("projects"); setProjectFilter(ALL_PROJECTS); }} className={cn(segmented, viewMode === "projects" ? "bg-zinc-800 text-zinc-50" : "text-zinc-400 hover:text-zinc-200")}><IconFolders className="h-4 w-4" aria-hidden="true" />{t("projectsView")}</button>
                         </div>
+                        {/* More filters opens as a small panel beside the other controls, not a row of its own. */}
+                        <details className="group relative">
+                            <summary className="inline-flex h-10 cursor-pointer select-none list-none items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 text-sm text-zinc-300 hover:border-zinc-700 hover:text-zinc-100 [&::-webkit-details-marker]:hidden">
+                                <IconAdjustmentsHorizontal className="h-4 w-4" aria-hidden="true" />{t("moreFilters")}
+                            </summary>
+                            <div className="absolute right-0 top-12 z-30 flex w-[min(22rem,85vw)] flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-xl">
+                                <SearchableSelect value={customerFilter} options={customerOptions} placeholder={t("allCustomers")} searchPlaceholder={t("searchCustomers")} onChange={setCustomerFilter} className="w-full sm:hidden" />
+                                <SearchableSelect value={assigneeFilter} options={assigneeOptions} placeholder={t("assignees.all")} searchPlaceholder={t("searchAssignees")} onChange={setAssigneeFilter} className="w-full" />
+                                <label className="inline-flex min-h-10 items-center gap-2 text-sm text-zinc-300">
+                                    <input type="checkbox" checked={!hideCompletedProjects} onChange={(event) => setHideCompletedProjects(!event.target.checked)} className="h-4 w-4 accent-cyan-500" />
+                                    {t("includeFinished")}
+                                </label>
+                            </div>
+                        </details>
                     </div>
                 </div>
-                <details className="group mt-2">
-                    <summary className="inline-flex cursor-pointer select-none items-center rounded-md px-1 py-1 text-xs font-medium text-zinc-400 hover:text-zinc-200">{t("moreFilters")}</summary>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-800/80 pt-3">
-                        <SearchableSelect value={customerFilter} options={customerOptions} placeholder={t("allCustomers")} searchPlaceholder={t("searchCustomers")} onChange={setCustomerFilter} className="min-w-[14rem] sm:hidden" />
-                        <SearchableSelect value={assigneeFilter} options={assigneeOptions} placeholder={t("assignees.all")} searchPlaceholder={t("searchAssignees")} onChange={setAssigneeFilter} className="min-w-[14rem]" />
-                        <label className="inline-flex min-h-10 items-center gap-2 text-sm text-zinc-300">
-                            <input type="checkbox" checked={!hideCompletedProjects} onChange={(event) => setHideCompletedProjects(!event.target.checked)} className="h-4 w-4 accent-cyan-500" />
-                            {t("includeFinished")}
-                        </label>
-                    </div>
-                </details>
             </div>
 
             {selectedProject && (

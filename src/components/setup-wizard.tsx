@@ -557,13 +557,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-cyan-400/25 to-violet-500/20 ring-1 ring-border">
                                     <IconSparkles className="h-10 w-10 text-cyan-800 dark:text-cyan-200" />
                                 </div>
-                                <h1 id="setup-title" className="mt-8 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t("welcome.title")}</h1>
+                                <h1 id="setup-title" className="mt-8 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{hasAgents ? t("welcome.titleProfileOnly") : t("welcome.title")}</h1>
                                 <p className="mt-4 text-base leading-7 text-muted-foreground">
                                     {hasAgents || profileComplete
                                         ? hasAgents ? t("welcome.introProfileOnly") : t("welcome.introProfileDone")
                                         : t("welcome.intro")}
                                 </p>
-                                <ul className="mt-8 grid w-full gap-3 text-left text-sm sm:grid-cols-3">
+                                {/* A company that already has agents only fills in its profile here. */}
+                                {!hasAgents && <ul className="mt-8 grid w-full gap-3 text-left text-sm sm:grid-cols-3">
                                     {[
                                         { icon: IconBuilding, title: t("welcome.companyTitle"), body: t("welcome.companyBody") },
                                         { icon: IconDatabase, title: t("welcome.trackTitle"), body: t("welcome.trackBody") },
@@ -577,7 +578,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                             </div>
                                         </li>
                                     ))}
-                                </ul>
+                                </ul>}
                                 {/* Owners/admins of a workspace with no customers yet (decided on the server). */}
                                 {showSampleOffer && <div className="mt-6 w-full"><SampleClientOffer /></div>}
                             </section>

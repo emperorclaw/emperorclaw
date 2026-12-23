@@ -64,7 +64,7 @@
   },
   "navSections": {
     "work": "Work",
-    "clients": "Clients",
+    "clients": "Business",
     "team": "Team",
     "admin": "Admin"
   },
@@ -246,10 +246,10 @@
     },
     "kpi": {
       "filterLabel": "Filter by status",
-      "working": "agents working now",
-      "waiting": "agents in review",
-      "done": "agents delivered · 24h",
-      "attention": "need you"
+      "working": "Working now",
+      "waiting": "In review",
+      "done": "Delivered in 24h",
+      "attention": "Need you"
     },
     "feed": {
       "title": "What’s moving",

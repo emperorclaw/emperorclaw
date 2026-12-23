@@ -228,7 +228,7 @@ export function PackAction({ pack: p, isAdmin, busy, onInstall, size = "sm" }: {
     }
     if (!isAdmin) return <span className="shrink-0 text-xs text-muted-foreground">{t("adminOnly")}</span>;
     return (
-        <Button size={size} className="shrink-0" disabled={busy !== null} onClick={onInstall}>
+        <Button size={size} variant="outline" className="shrink-0" disabled={busy !== null} onClick={onInstall}>
             {busy === p.key ? t("installing") : state === "update" ? t("upgrade") : t("install")}
         </Button>
     );

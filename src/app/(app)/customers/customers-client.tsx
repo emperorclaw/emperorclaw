@@ -4,10 +4,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { IconBuilding, IconDeviceFloppy, IconSearch } from "@tabler/icons-react";
+import { IconBuilding, IconDeviceFloppy, IconPlus, IconSearch } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
@@ -121,9 +122,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                 actions={
                     <Dialog open={isAddClientOpen} onOpenChange={setIsAddClientOpen}>
                         <DialogTrigger asChild>
-                            <button className="cursor-pointer rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-400/15">
-                                {t("add")}
-                            </button>
+                            <Button><IconPlus className="h-4 w-4" aria-hidden="true" />{t("add")}</Button>
                         </DialogTrigger>
                         <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-200 sm:max-w-[500px]">
                             <DialogHeader>
@@ -209,18 +208,16 @@ export default function CustomersClient({ initialData: customerData }: { initial
                         <main className="emperor-panel rounded-2xl p-4 sm:p-5">
                             <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 border-b border-zinc-800/80 pb-4 sm:pb-5">
                                 <div>
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-xl sm:text-2xl font-semibold text-zinc-100">{selectedCustomer.name}</h2>
-                                        <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">{t("id", { id: selectedCustomer.id.substring(0, 8) })}</span>
-                                    </div>
-                                    <div className="mt-2 sm:mt-3 flex flex-wrap gap-1.5 sm:gap-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
+                                    <h2 className="text-xl font-semibold text-foreground sm:text-2xl">{selectedCustomer.name}</h2>
+                                    {/* Counts that are zero say nothing; only projects and tasks always show. */}
+                                    <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium sm:mt-3">
                                         <Tag label={t("tags.projects", { count: selectedCustomer.projectCount || 0 })} />
                                         <Tag label={t("tags.tasks", { count: selectedCustomer.taskCount || 0 })} />
-                                        <Tag label={t("tags.inReview", { count: selectedCustomer.reviewCount || 0 })} />
-                                        <Tag label={t("tags.blocked", { count: selectedCustomer.blockedCount || 0 })} tone="rose" />
-                                        <Tag label={t("tags.approvals", { count: selectedCustomer.pendingApprovalCount || 0 })} tone="amber" />
-                                        <Tag label={t("tags.incidents", { count: selectedCustomer.incidentCount || 0 })} tone="slate" />
-                                        <Tag label={t("tags.pipelines", { count: selectedCustomer.pipelineCount || 0 })} tone="cyan" />
+                                        {selectedCustomer.reviewCount > 0 && <Tag label={t("tags.inReview", { count: selectedCustomer.reviewCount })} />}
+                                        {selectedCustomer.blockedCount > 0 && <Tag label={t("tags.blocked", { count: selectedCustomer.blockedCount })} tone="rose" />}
+                                        {selectedCustomer.pendingApprovalCount > 0 && <Tag label={t("tags.approvals", { count: selectedCustomer.pendingApprovalCount })} tone="amber" />}
+                                        {selectedCustomer.incidentCount > 0 && <Tag label={t("tags.incidents", { count: selectedCustomer.incidentCount })} tone="slate" />}
+                                        {selectedCustomer.pipelineCount > 0 && <Tag label={t("tags.pipelines", { count: selectedCustomer.pipelineCount })} tone="cyan" />}
                                     </div>
                                 </div>
                                 <ResourceAccessButton type="customer" id={selectedCustomer.id} />
@@ -283,32 +280,29 @@ export default function CustomersClient({ initialData: customerData }: { initial
 }
 
 function SummaryCard({ label, value, hint, accent = "slate" }: { label: string; value: number; hint: string; accent?: "slate" | "cyan" | "amber" | "emerald" | "rose" }) {
-    const tone = {
-        slate: "border-zinc-800 bg-zinc-950/50",
-        cyan: "border-cyan-500/20 bg-cyan-500/10",
-        amber: "border-amber-500/20 bg-amber-500/10",
-        emerald: "border-emerald-500/20 bg-emerald-500/10",
-        rose: "border-rose-500/20 bg-rose-500/10",
-    }[accent];
+    // Colour only means something when there is something to act on: a zero stays neutral.
+    const alert = value > 0 && (accent === "rose" || accent === "amber");
+    const tone = alert ? (accent === "rose" ? "border-rose-500/30 bg-rose-500/[0.06]" : "border-amber-500/30 bg-amber-500/[0.06]") : "border-border bg-card";
+    const valueTone = alert ? (accent === "rose" ? "text-rose-600 dark:text-rose-300" : "text-amber-600 dark:text-amber-300") : "text-foreground";
 
     return (
-        <div className={`rounded-xl border p-3 sm:p-4 ${tone}`}>
-            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">{label}</div>
-            <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-semibold text-zinc-100">{value}</div>
-            <div className="mt-0.5 sm:mt-1 text-[10px] sm:text-xs text-zinc-500">{hint}</div>
+        <div className={cn("rounded-xl border p-3 sm:p-4", tone)}>
+            <div className="text-xs font-medium text-muted-foreground">{label}</div>
+            <div className={cn("mt-1.5 text-2xl font-semibold tabular-nums", valueTone)}>{value}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>
         </div>
     );
 }
 
 function Tag({ label, tone = "zinc" }: { label: string; tone?: "zinc" | "rose" | "amber" | "emerald" | "cyan" | "slate" }) {
     const toneClass = {
-        zinc: "border-zinc-800 bg-zinc-900 text-zinc-400",
-        slate: "border-zinc-800 bg-zinc-900 text-zinc-400",
-        rose: "border-rose-500/20 bg-rose-500/10 text-rose-300",
-        amber: "border-amber-500/20 bg-amber-500/10 text-amber-300",
-        emerald: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
-        cyan: "border-cyan-500/20 bg-cyan-500/10 text-cyan-300",
+        zinc: "border-border bg-muted/40 text-muted-foreground",
+        slate: "border-border bg-muted/40 text-muted-foreground",
+        rose: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+        amber: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+        emerald: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+        cyan: "border-cyan-500/25 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
     }[tone];
 
-    return <span className={cn("rounded border px-2 py-1", toneClass)}>{label}</span>;
+    return <span className={cn("rounded-md border px-2 py-0.5", toneClass)}>{label}</span>;
 }

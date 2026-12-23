@@ -78,7 +78,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
             ],
         },
         {
-            title: "Clients", id: "clients", collapsible: true, items: [
+            title: "Business", id: "clients", collapsible: true, items: [
                 { id: "customers", name: "Clients", href: "/customers", keywords: "customers clients accounts" },
                 { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline" },
                 { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },

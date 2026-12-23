@@ -571,7 +571,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                             {/* Provider — editable */}
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("providerLabel")}</span>
+                                <span className="block text-xs text-zinc-500">{t("providerLabel")}</span>
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     {editingProvider ? (
                                         <Select
@@ -603,7 +603,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                             </div>
                             {/* Deployment mode — editable */}
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("deploymentLabel")}</span>
+                                <span className="block text-xs text-zinc-500">{t("deploymentLabel")}</span>
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     {editingDeployment ? (
                                         <Select
@@ -633,7 +633,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                             </div>
                             {/* LLM Provider — owners/admins edit it; a new endpoint's key is asked for below the card */}
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("llmLabel")}</span>
+                                <span className="block text-xs text-zinc-500">{t("llmLabel")}</span>
                                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                     {editingLlm && canAdmin ? (
                                         <>
@@ -687,7 +687,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                             </div>
                             {/* Model selector — uses pricing table for cost tracking */}
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("modelLabel")}</span>
+                                <span className="block text-xs text-zinc-500">{t("modelLabel")}</span>
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     {/* A custom endpoint serves its own model names; the priced catalog would call them unavailable. */}
                                     {data.agent.llmProvider === "custom" || !canAdmin ? <span className="truncate text-sm font-medium text-zinc-200">{data.agent.llmModel || "—"}</span> : <ModelSearchSelect
@@ -714,11 +714,11 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                                 </div>
                             </div>
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("lastSeen")}</span>
+                                <span className="block text-xs text-zinc-500">{t("lastSeen")}</span>
                                 <span className="block text-sm font-medium text-zinc-200">{agent.lastSeenAt ? format.dateTime(new Date(agent.lastSeenAt), { timeStyle: "medium" }) : "—"}</span>
                             </div>
                             <div className="min-w-0 space-y-1">
-                                <span className="block text-xs uppercase tracking-wide text-zinc-500">{t("budgetLabel")}</span>
+                                <span className="block text-xs text-zinc-500">{t("budgetLabel")}</span>
                                 <span className={cn(
                                     "block text-sm font-medium",
                                     (agent.monthlyBudgetCents ?? 0) > 0

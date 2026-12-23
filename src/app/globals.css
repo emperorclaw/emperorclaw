@@ -1511,3 +1511,16 @@ details > summary svg {
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .ec-chat-shimmer { animation: none; background: none; color: inherit; }
 }
+
+/* The toolbar wraps onto a second row instead of clipping its last buttons in a narrow editor. */
+.emperor-mdx-editor .mdxeditor-toolbar {
+  flex-wrap: wrap;
+  height: auto;
+  row-gap: 0.25rem;
+}
+
+/* MDXEditor paints its selects and popups with a fixed white --basePageBg; follow the app theme instead. */
+.mdxeditor.emperor-mdx-editor,
+.mdxeditor-popup-container.mdxeditor-popup-container {
+  --basePageBg: var(--card);
+}

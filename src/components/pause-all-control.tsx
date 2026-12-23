@@ -15,7 +15,11 @@ type Mode = "pause" | "resume";
  * paused (so an idle team never looks broken); only owners and admins get
  * the buttons, and each action asks first.
  */
-export function PauseAllControl({ total, paused, canManage }: { total: number; paused: number; canManage: boolean }) {
+/**
+ * "banner": the full-width notice shown when every agent is paused.
+ * "header": the compact Pause all / Resume all buttons beside the page title.
+ */
+export function PauseAllControl({ total, paused, canManage, placement = "banner" }: { total: number; paused: number; canManage: boolean; placement?: "banner" | "header" }) {
     const t = useTranslations("shell.pauseAll");
     const tCommon = useTranslations("common");
     const router = useRouter();
@@ -48,7 +52,7 @@ export function PauseAllControl({ total, paused, canManage }: { total: number; p
 
     return (
         <>
-            {allPaused ? (
+            {placement === "banner" ? allPaused && (
                 <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3">
                     <IconPlayerPauseFilled className="h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
                     <div className="min-w-0 flex-1">
@@ -63,7 +67,7 @@ export function PauseAllControl({ total, paused, canManage }: { total: number; p
                         </Button>
                     )}
                 </div>
-            ) : canManage ? (
+            ) : !allPaused && canManage ? (
                 <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
                     {paused > 0 && <span>{t("somePaused", { paused, total })}</span>}
                     {paused > 0 && (

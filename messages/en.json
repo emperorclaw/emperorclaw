@@ -79,7 +79,7 @@
   },
   "navSections": {
     "work": "Work",
-    "clients": "Clients",
+    "clients": "Business",
     "team": "Team",
     "admin": "Admin"
   },
@@ -221,7 +221,8 @@
     "livePill": {
       "live": "Live",
       "reconnecting": "Reconnecting… refreshing every {seconds} s",
-      "reconnectingStatus": "Reconnecting"
+      "reconnectingStatus": "Reconnecting",
+      "connecting": "Connecting…"
     },
     "updateBanner": {
       "available": "EmperorClaw <strong>{version}</strong> is available",
@@ -265,10 +266,10 @@
     },
     "kpi": {
       "filterLabel": "Filter by status",
-      "working": "agents working now",
-      "waiting": "agents in review",
-      "done": "agents delivered · 24h",
-      "attention": "need you"
+      "working": "Working now",
+      "waiting": "In review",
+      "done": "Delivered in 24h",
+      "attention": "Need you"
     },
     "feed": {
       "title": "What’s moving",
@@ -1722,7 +1723,7 @@
       "openFile": "Open file"
     },
     "list": {
-      "eyebrow": "Clients",
+      "eyebrow": "Business",
       "title": "Views",
       "archivedTitle": "Archived views",
       "description": "Dashboards your agents build and keep up to date: metrics, charts, tables and notes, refreshed by the agent that owns them.",
@@ -3000,21 +3001,21 @@
       "startingUp": "⏳ Starting up — the runtime is being installed and connected. The first boot can take a minute or two; this page shows “online” once it checks in.",
       "neverConnected": "⚠️ This agent has never connected — no heartbeat received yet. The bridge must be running for the agent to appear online.",
       "seeGuideBelow": "See the setup guide below.",
-      "providerLabel": "Provider:",
+      "providerLabel": "Provider",
       "genericMcp": "🔌 Generic MCP",
       "genericMcpName": "Generic MCP",
       "changeProvider": "Change provider",
-      "deploymentLabel": "Deployment:",
+      "deploymentLabel": "Deployment",
       "localThisServer": "🖥️ Local (This server)",
       "changeDeployment": "Change deployment",
-      "llmLabel": "LLM:",
+      "llmLabel": "LLM",
       "llmProvider": "LLM provider",
       "none": "None",
       "configureLlm": "Configure LLM provider",
       "setupGuideTitle": "Model provider setup guide",
       "setupGuide": "ⓘ setup guide",
-      "modelLabel": "Model:",
-      "lastSeen": "Last seen:",
+      "modelLabel": "Model",
+      "lastSeen": "Last seen",
       "budget": "Budget: ${used} / ${limit}",
       "budgetLabel": "Budget",
       "budgetUsage": "${used} / ${limit}",
@@ -4126,7 +4127,7 @@
     "createFailed": "Failed to create client.",
     "notesSaved": "Notes saved.",
     "notesFailed": "Failed to save notes.",
-    "eyebrow": "Clients",
+    "eyebrow": "Business",
     "title": "Clients",
     "description": "Find a client, inspect its portfolio health, and maintain the client description agents should follow.",
     "add": "Add client",
@@ -4156,7 +4157,6 @@
     "toCheck": "{count} to check",
     "noMatches": "No clients match that search",
     "clearSearch": "Clear the search",
-    "id": "ID: {id}",
     "tags": {
       "projects": "{count, plural, one {# project} other {# projects}}",
       "tasks": "{count, plural, one {# task} other {# tasks}}",
@@ -4842,7 +4842,7 @@
       "optional": "(optional)",
       "welcome": {
         "title": "Let's set up your AI team",
-        "introProfileOnly": "Tell your agents about the company so they work from the same facts. It takes a minute.",
+        "introProfileOnly": "What you do, who you serve and how you work, in one place every agent reads first. It takes a minute.",
         "introProfileDone": "Your company is on file. Pick what it keeps track of, connect an AI model and choose your team.",
         "intro": "Tell us about your company, pick what it keeps track of, connect an AI model and choose your team. About three minutes.",
         "companyTitle": "Your company",
@@ -4850,7 +4850,8 @@
         "teamsTitle": "Your teams",
         "teamsBody": "Ready-made teams with their own chats",
         "trackTitle": "What you track",
-        "trackBody": "Ready-made lists: deals, clients, invoices"
+        "trackBody": "Ready-made lists: deals, clients, invoices",
+        "titleProfileOnly": "Tell your team about the company"
       },
       "company": {
         "title": "Tell us about your company",
@@ -5577,7 +5578,7 @@
     "movedToDraft": "Knowledge note moved to draft",
     "deleteFailed": "Failed to delete note",
     "deleted": "Knowledge note deleted",
-    "eyebrow": "Clients",
+    "eyebrow": "Business",
     "title": "Knowledge base",
     "description": "Durable notes, SOPs, and instructions your agents read before they act.",
     "newNote": "New note",
@@ -6181,7 +6182,7 @@
   },
   "collections": {
     "list": {
-      "eyebrow": "Clients",
+      "eyebrow": "Business",
       "title": "Collections",
       "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
       "yours": "Your collections",

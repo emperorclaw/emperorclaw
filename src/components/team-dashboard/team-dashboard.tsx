@@ -4,7 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { IconRadar, IconBox, IconDotsVertical, IconLayoutList, IconX, IconHierarchy2 } from "@tabler/icons-react";
 import {
     requiresHumanAction, filterDashboardBoard, snapshotFreshness, defaultSelection, deriveSceneAgents, kpiCounts, matchesKpi,
@@ -52,8 +52,10 @@ const AgentDirectChat = dynamic(() => import("@/components/agent-direct-chat").t
 /** Container: owns filters and selection, derives everything else from server data. */
 const DASHBOARD_VIEWS = ["scene", "pulse", "list", "teams"] as const;
 
-export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
+export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, headerActions }: {
     data: DashboardData;
+    /** Page-level controls shown beside the title (Pause all agents). */
+    headerActions?: ReactNode;
     initialView?: "scene" | "pulse" | "list" | "teams";
     hasAgents: boolean;
     canAct: boolean;
@@ -149,6 +151,7 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin }: {
                     <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-[2.1rem]">{t("title")}</h1>
                 </div>
                 <div className="flex items-center gap-2 lg:pt-1">
+                    {headerActions}
                     <NotificationBell collapsed variant="header" />
                 </div>
             </header>

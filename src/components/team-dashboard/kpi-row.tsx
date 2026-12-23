@@ -3,11 +3,11 @@ import { useTranslations } from "next-intl";
 import type { KpiFilter } from "@/lib/team-scene";
 import { cn } from "@/lib/utils";
 
-const KPIS: Array<{ id: KpiFilter; icon: typeof IconUsers; tone: string; tile: string; dot: string; ring: string }> = [
-    { id: "working", icon: IconUsers, tone: "text-sky-500 dark:text-sky-300", tile: "bg-sky-500/10", dot: "bg-sky-400", ring: "ring-sky-400/60" },
-    { id: "waiting", icon: IconPlayerPause, tone: "text-amber-500 dark:text-amber-300", tile: "bg-amber-500/10", dot: "bg-amber-400", ring: "ring-amber-400/60" },
-    { id: "done", icon: IconCheck, tone: "text-emerald-500 dark:text-emerald-300", tile: "bg-emerald-500/10", dot: "bg-emerald-400", ring: "ring-emerald-400/60" },
-    { id: "attention", icon: IconAlertTriangle, tone: "text-rose-500 dark:text-rose-300", tile: "bg-rose-500/10", dot: "bg-rose-400", ring: "ring-rose-400/60" },
+const KPIS: Array<{ id: KpiFilter; icon: typeof IconUsers; tone: string; tile: string; ring: string }> = [
+    { id: "working", icon: IconUsers, tone: "text-sky-500 dark:text-sky-300", tile: "bg-sky-500/10", ring: "ring-sky-400/60" },
+    { id: "waiting", icon: IconPlayerPause, tone: "text-amber-500 dark:text-amber-300", tile: "bg-amber-500/10", ring: "ring-amber-400/60" },
+    { id: "done", icon: IconCheck, tone: "text-emerald-500 dark:text-emerald-300", tile: "bg-emerald-500/10", ring: "ring-emerald-400/60" },
+    { id: "attention", icon: IconAlertTriangle, tone: "text-rose-500 dark:text-rose-300", tile: "bg-rose-500/10", ring: "ring-rose-400/60" },
 ];
 
 export function KpiRow({ counts, active, onToggle }: { counts: Record<KpiFilter, number>; active: KpiFilter | null; onToggle: (id: KpiFilter) => void }) {
@@ -29,10 +29,7 @@ export function KpiRow({ counts, active, onToggle }: { counts: Record<KpiFilter,
                                 <kpi.icon className={cn("h-4 w-4", kpi.tone)} stroke={1.8} />
                             </span>
                         </span>
-                        <span className="flex min-w-0 items-baseline gap-1.5 text-xs text-muted-foreground sm:text-sm" title={t(kpi.id)}>
-                            <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full", kpi.dot)} />
-                            <span className="line-clamp-2 leading-snug">{t(kpi.id)}</span>
-                        </span>
+                        <span className="line-clamp-2 min-w-0 text-xs leading-snug text-muted-foreground sm:text-sm" title={t(kpi.id)}>{t(kpi.id)}</span>
                     </button>
                 );
             })}
