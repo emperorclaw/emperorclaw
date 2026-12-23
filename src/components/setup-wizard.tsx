@@ -510,6 +510,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
 
     const stepsShown = hasAgents ? STEPS.filter((s) => s.id === "welcome" || s.id === "company") : STEPS;
     // Without a way to start agents here, the model step is about connecting agents instead.
+    // Nothing was hired at all (the request itself failed): offer a retry or another place to run agents.
+    const launchFailed = step === "launch" && !launching && !created && Boolean(error);
     const stepLabel = (id: Step) => (id === "model" && available === false ? "connect" : id);
     const packList = packs ?? [];
     const suggested = suggestedPacks(businessType);
@@ -719,8 +721,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                             {PROVIDERS.map((p) => (
                                                 <button key={p.id} type="button" aria-pressed={provider === p.id}
                                                     onClick={() => { setProvider(p.id); setModel(p.defaultModel); setKeyState({ status: "idle", message: "" }); }}
-                                                    className={cn("rounded-2xl border p-4 text-left transition-colors", provider === p.id ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
-                                                    <span className="flex items-center justify-between text-sm font-medium text-foreground">{providerLabel(p)}{p.id === "openrouter" && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{t("model.recommended")}</span>}</span>
+                                                    className={cn("flex flex-col items-start justify-start rounded-2xl border p-4 text-left transition-colors", provider === p.id ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
+                                                    <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm font-medium text-foreground">{providerLabel(p)}{p.id === "openrouter" && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{t("model.recommended")}</span>}</span>
                                                     <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`model.providerHints.${p.copy}`)}</span>
                                                 </button>
                                             ))}
@@ -852,11 +854,23 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                         {step === "launch" && (
                             <section className="mx-auto max-w-2xl space-y-6">
                                 <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{online ? t("launch.ready") : t("launch.starting")}</h1>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                        {launching ? t("launch.creating") : online ? t("launch.readyHint") : t("launch.startingHint")}
-                                    </p>
+                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{launchFailed ? t("launch.failedTitle") : online ? t("launch.ready") : t("launch.starting")}</h1>
+                                    {!launchFailed && (
+                                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                            {launching ? t("launch.creating") : online ? t("launch.readyHint") : t("launch.startingHint")}
+                                        </p>
+                                    )}
                                 </header>
+                                {launchFailed && (
+                                    <div className="space-y-4 rounded-2xl border border-border bg-muted/20 p-5">
+                                        <p className="text-sm leading-6 text-muted-foreground">{t("launch.failedBody")}</p>
+                                        <div className="flex flex-wrap gap-2">
+                                            <Button onClick={() => void launch()}>{t("launch.tryAgain")}</Button>
+                                            <Button variant="outline" onClick={() => setHostOpen(true)}><IconDeviceDesktop className="h-4 w-4" />{t("model.connectComputer")}</Button>
+                                        </div>
+                                        <ConnectHostDialog elevated open={hostOpen} onOpenChange={setHostOpen} onConnected={() => void launch()} />
+                                    </div>
+                                )}
                                 {/* The first hire waits on the one-time runtime download; show it when one is running. */}
                                 <HermesImageProgress
                                     active={launching}
@@ -961,12 +975,12 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                             {step === "launch" && (
                                 <>
                                     <Button variant="ghost" onClick={() => void goToDashboard()} disabled={launching}>{t("goToDashboard")}</Button>
-                                    <DisabledReason reason={online ? null : lead ? t("leadOffline", { name: lead.name }) : t("yourLeadOffline")}>
+                                    {!launchFailed && <DisabledReason reason={online ? null : lead ? t("leadOffline", { name: lead.name }) : t("yourLeadOffline")}>
                                         <Button onClick={() => void openDirectChat()} disabled={!online}>
                                             {!online && created?.some((r) => r.success) && <IconLoader2 className="h-4 w-4 animate-spin" />}
                                             <IconMessage className="h-4 w-4" />{lead ? t("openDirectChatWith", { name: lead.name }) : t("openDirectChat")}
                                         </Button>
-                                    </DisabledReason>
+                                    </DisabledReason>}
                                 </>
                             )}
                         </div>

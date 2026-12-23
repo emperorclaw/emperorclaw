@@ -1340,7 +1340,7 @@
       "model": {
         "title": "Connect an AI model",
         "intro": "Your agents think with a language model, so they need an API key. It's stored encrypted and only your agents use it.",
-        "unavailableHint": "Installing with the one-line installer (Docker) lets EmperorClaw start agents on this server for you.",
+        "unavailableHint": "EmperorClaw starts agents by itself when it is installed with Docker (the one-line installer does this). Otherwise, the command above sets up agents on any Linux machine, including this one.",
         "dockerGuide": "Docker install guide",
         "recommended": "Recommended",
         "providerHints": {

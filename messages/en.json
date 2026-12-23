@@ -805,7 +805,7 @@
       "displayName": "Display name",
       "displayNamePlaceholder": "Your full name",
       "roleTitle": "Role / Title",
-      "roleTitlePlaceholder": "e.g. SEO Lead, Project Manager, Client Contact",
+      "roleTitlePlaceholder": "e.g. Founder, Project Manager",
       "roleTitleHint": "Free text — helps agents know what you're responsible for.",
       "saving": "Saving...",
       "save": "Save profile",
@@ -1383,8 +1383,8 @@
     "connect": {
       "createFailed": "Could not create a code",
       "copyFailed": "Copy failed; select the command and copy it by hand.",
-      "title": "Connect a host",
-      "description": "Run this on the Linux machine (with systemd) where your Hermes agents run, as the same user that runs them (not root). It installs emperor-hermes {version}, checks its checksum and connects the machine. Agents already running there are found automatically.",
+      "title": "Connect a machine to run agents",
+      "description": "Run this on the Linux machine (with systemd) where your agents should run: this same server or another one. Use a normal user, not root. It installs emperor-hermes {version}, checks its checksum and connects the machine. Agents already running there are found automatically.",
       "connected": "{name} is connected.",
       "connectedHint": "Its agents show up on the host card within a minute.",
       "pairingCode": "Pairing code {code}",
@@ -1395,7 +1395,7 @@
       "oneTimeHint": "The code works once. The host gets its own key, separate from agent tokens; you can revoke it here at any time.",
       "newCode": "New code",
       "done": "Done",
-      "localhostWarning": "This address only works on this computer. To connect another machine, open EmperorClaw at an address it can reach (your server's domain or network IP) and copy the command from there."
+      "localhostWarning": "This command uses a localhost address, so it only works when you run it on this same machine. To use another machine, open EmperorClaw at an address that machine can reach (your domain or network IP) and copy the command from there."
     },
     "hostStatus": {
       "online": "online",
@@ -4874,7 +4874,7 @@
       "model": {
         "title": "Connect an AI model",
         "intro": "Your agents think with a language model, so they need an API key. It's stored encrypted and only your agents use it.",
-        "unavailableHint": "Installing with the one-line installer (Docker) lets EmperorClaw start agents on this server for you.",
+        "unavailableHint": "EmperorClaw starts agents by itself when it is installed with Docker (the one-line installer does this). Otherwise, the command above sets up agents on any Linux machine, including this one.",
         "dockerGuide": "Docker install guide",
         "recommended": "Recommended",
         "providerHints": {
@@ -4893,12 +4893,12 @@
         "hideModel": "Hide model",
         "chooseModel": "Choose a specific model",
         "modelExample": "e.g. {model}",
-        "unavailableIntro": "This server can't start agents on its own. Connect a computer to run them, or connect an agent you already have. Your company, packs and knowledge are saved either way.",
-        "connectComputer": "Connect a computer",
-        "connectComputerHint": "Run one command on a Linux server or VM. It installs the agent runtime, connects back here, and your agents run there.",
+        "unavailableIntro": "EmperorClaw can't start agents from inside this install yet. Agents can still run on this same machine or on another one: connect it below. Your company, packs and knowledge are saved either way.",
+        "connectComputer": "Run agents on this machine or another",
+        "connectComputerHint": "Run one command where the agents should live: this same server is fine. It installs Hermes, connects back here, and new agents run there.",
         "connectExisting": "Connect an agent you already run",
         "connectExistingHint": "Hermes, OpenClaw or another MCP client. Opens Settings → Advanced with the connection details.",
-        "whyNoAgents": "Why can't this server start agents?",
+        "whyNoAgents": "Why isn't this automatic?",
         "titleConnect": "Connect your agents"
       },
       "team": {
@@ -4962,7 +4962,10 @@
         "watchInChat": "Watch in chat",
         "openTask": "Open the task",
         "knowledgeCount": "Knowledge base ({count})",
-        "privateChatHint": "Its direct chat is private, so no @mention is needed. For work that should be tracked, create a task and assign it; every morning each agent reviews its open tasks."
+        "privateChatHint": "Its direct chat is private, so no @mention is needed. For work that should be tracked, create a task and assign it; every morning each agent reviews its open tasks.",
+        "failedTitle": "Your team didn't start",
+        "failedBody": "Nothing was created, so it's safe to try again. If this server can't run agents, run them on this machine or another one instead.",
+        "tryAgain": "Try again"
       },
       "back": "Back",
       "getStarted": "Get started",

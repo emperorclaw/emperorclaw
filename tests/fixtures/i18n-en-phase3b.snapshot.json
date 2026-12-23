@@ -462,7 +462,7 @@
       "memoryReserved": "Not enough free memory ({left} MB left after the {reserved} MB the setups already queued need; a new agent needs {need} MB)"
     },
     "connect": {
-      "localhostWarning": "This address only works on this computer. To connect another machine, open EmperorClaw at an address it can reach (your server's domain or network IP) and copy the command from there."
+      "localhostWarning": "This command uses a localhost address, so it only works when you run it on this same machine. To use another machine, open EmperorClaw at an address that machine can reach (your domain or network IP) and copy the command from there."
     }
   },
   "apiErrors": {
@@ -1051,12 +1051,12 @@
           "anthropic": "Claude models, billed by Anthropic.",
           "openai": "GPT models, billed by OpenAI."
         },
-        "unavailableIntro": "This server can't start agents on its own. Connect a computer to run them, or connect an agent you already have. Your company, packs and knowledge are saved either way.",
-        "connectComputer": "Connect a computer",
-        "connectComputerHint": "Run one command on a Linux server or VM. It installs the agent runtime, connects back here, and your agents run there.",
+        "unavailableIntro": "EmperorClaw can't start agents from inside this install yet. Agents can still run on this same machine or on another one: connect it below. Your company, packs and knowledge are saved either way.",
+        "connectComputer": "Run agents on this machine or another",
+        "connectComputerHint": "Run one command where the agents should live: this same server is fine. It installs Hermes, connects back here, and new agents run there.",
         "connectExisting": "Connect an agent you already run",
         "connectExistingHint": "Hermes, OpenClaw or another MCP client. Opens Settings → Advanced with the connection details.",
-        "whyNoAgents": "Why can't this server start agents?",
+        "whyNoAgents": "Why isn't this automatic?",
         "titleConnect": "Connect your agents"
       },
       "packs": {
@@ -1075,6 +1075,11 @@
       "welcome": {
         "trackTitle": "What you track",
         "trackBody": "Ready-made lists: deals, clients, invoices"
+      },
+      "launch": {
+        "failedTitle": "Your team didn't start",
+        "failedBody": "Nothing was created, so it's safe to try again. If this server can't run agents, run them on this machine or another one instead.",
+        "tryAgain": "Try again"
       }
     },
     "interactiveTour": {

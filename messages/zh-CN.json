@@ -805,7 +805,7 @@
       "displayName": "显示名称",
       "displayNamePlaceholder": "你的全名",
       "roleTitle": "角色 / 职位",
-      "roleTitlePlaceholder": "例如：SEO 负责人、项目经理、客户联系人",
+      "roleTitlePlaceholder": "例如：创始人、项目经理",
       "roleTitleHint": "自由填写——帮助智能体了解你负责的内容。",
       "saving": "正在保存…",
       "save": "保存个人资料",
@@ -1383,8 +1383,8 @@
     "connect": {
       "createFailed": "无法创建代码",
       "copyFailed": "复制失败；请手动选中命令进行复制。",
-      "title": "连接主机",
-      "description": "在运行 Hermes 智能体的 Linux 机器（使用 systemd）上，以运行这些智能体的同一用户身份（而非 root）执行此命令。它会安装 emperor-hermes {version}、校验其校验和并连接该机器。已在该机器上运行的智能体会被自动发现。",
+      "title": "连接一台运行智能体的机器",
+      "description": "在智能体要运行的 Linux 机器（需有 systemd）上运行：可以是这台服务器，也可以是另一台。请使用普通用户，而不是 root。它会安装 emperor-hermes {version}，校验其校验和并连接这台机器。已在那里运行的智能体会被自动发现。",
       "connected": "{name} 已连接。",
       "connectedHint": "其智能体会在一分钟内显示在主机卡片上。",
       "pairingCode": "配对代码 {code}",
@@ -1395,7 +1395,7 @@
       "oneTimeHint": "该代码仅可使用一次。主机会获得自己的密钥，与智能体令牌相互独立；你可随时在此处撤销。",
       "newCode": "新代码",
       "done": "完成",
-      "localhostWarning": "此地址只能在本机使用。要连接另一台机器，请通过它能访问的地址（服务器域名或局域网 IP）打开 EmperorClaw，再从那里复制命令。"
+      "localhostWarning": "此命令使用 localhost 地址，因此只有在同一台机器上运行时才有效。要使用另一台机器，请通过该机器能访问的地址（你的域名或局域网 IP）打开 EmperorClaw，再从那里复制命令。"
     },
     "hostStatus": {
       "online": "在线",
@@ -4874,7 +4874,7 @@
       "model": {
         "title": "连接 AI 模型",
         "intro": "你的智能体依赖语言模型进行思考，因此需要一个 API 密钥。密钥加密存储，仅供你的智能体使用。",
-        "unavailableHint": "使用一行安装命令（Docker）安装后，EmperorClaw 就能在此服务器上为你启动智能体。",
+        "unavailableHint": "使用 Docker 安装时（一行安装命令即是如此），EmperorClaw 会自行启动智能体。否则，上面的命令可以在任何 Linux 机器上设置智能体，包括本机。",
         "dockerGuide": "Docker 安装指南",
         "recommended": "推荐",
         "providerHints": {
@@ -4893,12 +4893,12 @@
         "hideModel": "隐藏模型",
         "chooseModel": "选择特定模型",
         "modelExample": "例如 {model}",
-        "unavailableIntro": "此服务器无法自行启动智能体。连接一台电脑来运行它们，或连接你已有的智能体。无论哪种方式，你的公司、套件和知识都已保存。",
-        "connectComputer": "连接一台电脑",
-        "connectComputerHint": "在 Linux 服务器或虚拟机上运行一条命令。它会安装智能体运行时并连接回这里，你的智能体就在那里运行。",
+        "unavailableIntro": "EmperorClaw 目前无法在此安装内部启动智能体。智能体仍可在同一台机器或另一台机器上运行：在下方连接即可。无论哪种方式，你的公司、套件和知识都已保存。",
+        "connectComputer": "在本机或另一台机器上运行智能体",
+        "connectComputerHint": "在智能体要运行的机器上执行一条命令：就在这台服务器上也可以。它会安装 Hermes 并连接回这里，新的智能体就在那里运行。",
         "connectExisting": "连接你已在运行的智能体",
         "connectExistingHint": "Hermes、OpenClaw 或其他 MCP 客户端。将打开 设置 → 高级，显示连接信息。",
-        "whyNoAgents": "为什么此服务器无法启动智能体？",
+        "whyNoAgents": "为什么不是自动的？",
         "titleConnect": "连接你的智能体"
       },
       "team": {
@@ -4962,7 +4962,10 @@
         "watchInChat": "在聊天中查看",
         "openTask": "打开任务",
         "knowledgeCount": "知识库（{count}）",
-        "privateChatHint": "它的直接聊天是私密的，因此无需 @提及。对于需要跟踪的工作，请创建任务并分配；每天早上每个智能体都会检查其待处理任务。"
+        "privateChatHint": "它的直接聊天是私密的，因此无需 @提及。对于需要跟踪的工作，请创建任务并分配；每天早上每个智能体都会检查其待处理任务。",
+        "failedTitle": "你的团队未能启动",
+        "failedBody": "尚未创建任何内容，可以放心重试。如果此服务器无法运行智能体，可改为在本机或另一台机器上运行。",
+        "tryAgain": "重试"
       },
       "back": "返回",
       "getStarted": "开始使用",
