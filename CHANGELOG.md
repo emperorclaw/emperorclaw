@@ -11,6 +11,16 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.18] — 2026-12-23
+
+### Changed
+- Setup and the connect dialog say agents can run on this same server, not only on another machine ("Run agents on this machine or another").
+- If starting the team fails outright, setup shows "Your team didn't start" with Try again and Run agents on this machine or another, instead of an empty screen with a chat button that did nothing.
+- The Everyone chat says who sees it and how to get an agent's reply.
+
+### Fixed
+- Provider cards in setup no longer overlap the Recommended badge; the role placeholder no longer gets cut off.
+
 ## [0.43.17] — 2026-12-23
 
 First-run setup, reworked so a new company is useful out of the box.
