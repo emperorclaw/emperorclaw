@@ -38,7 +38,7 @@
     "notFoundBody": "你要找的页面不存在或已被移动。",
     "goHome": "返回首页",
     "backToDashboard": "返回仪表盘",
-    "loadingWorkspace": "正在加载工作区…"
+    "loadingWorkspace": "正在加载…"
   },
   "time": {
     "justNow": "刚刚",
@@ -72,14 +72,14 @@
     "org": "组织架构",
     "people": "成员",
     "costs": "成本",
-    "activity": "动态",
+    "activity": "审计日志",
     "ops": "运维",
     "settings": "设置",
     "collections": "数据集"
   },
   "navSections": {
     "work": "工作",
-    "clients": "客户与知识库",
+    "clients": "客户",
     "team": "团队",
     "admin": "管理"
   },
@@ -98,7 +98,7 @@
     "org": "组织架构 组织 结构 汇报",
     "people": "成员 邀请 用户 角色",
     "costs": "成本 预算 花费 费用 令牌 模型",
-    "activity": "动态 审计 日志 历史 变更",
+    "activity": "动态 审计 日志 历史 谁修改了",
     "ops": "运维 平台 运行时 公司 用户 存储 错误",
     "settings": "设置 工作区 偏好 令牌 通知",
     "collections": "crm 商机 联系人 发票 记录 列表 表格 销售漏斗"
@@ -113,14 +113,14 @@
       "searchAndJump": "搜索并跳转",
       "openNavigation": "打开导航",
       "navigation": "导航",
-      "navigationDescription": "工作区中的所有页面。",
+      "navigationDescription": "你公司的所有页面。",
       "mobileNavigation": "移动端导航",
       "signOut": "退出登录",
       "search": "搜索",
       "searchTitle": "搜索（{key} K）",
       "newTask": "新建任务",
       "mainNavigation": "主导航",
-      "workspaceSettings": "工作区设置",
+      "workspaceSettings": "公司设置",
       "logout": "退出登录",
       "documentation": "文档",
       "expandSidebar": "展开侧边栏",
@@ -158,7 +158,7 @@
         "openInbox": "打开收件箱",
         "newTask": "新建任务",
         "messageAgent": "给智能体发消息",
-        "hireAgent": "雇用智能体",
+        "hireAgent": "添加智能体",
         "approvalHistory": "审批历史"
       },
       "types": {
@@ -187,7 +187,7 @@
         "h": "前往首页",
         "i": "前往收件箱",
         "m": "前往消息",
-        "p": "前往项目",
+        "p": "前往任务",
         "t": "前往时间线",
         "a": "前往智能体"
       }
@@ -315,7 +315,7 @@
       "range": "第 {start}–{end} 个，共 {total} 个智能体"
     },
     "pulse": {
-      "intro": "在工作区和桌面显示屏上保持同一身份。工作状态与连接状态和待处理操作分开显示。",
+      "intro": "在应用和桌面显示屏上保持同一身份。工作状态与连接状态和待处理操作分开显示。",
       "empty": "没有匹配的智能体。清除筛选即可查看整个团队。",
       "ariaLabel": "{name}：{caption}",
       "ariaLabelActions": "{name}：{caption}，{count} 项待处理操作",
@@ -346,7 +346,7 @@
       "companyLeader": "公司负责人",
       "membershipNote": "团队成员关系 · 智能体可以共享",
       "noTeams": "没有符合此视图的团队。",
-      "openMessages": "打开消息以创建群组",
+      "openMessages": "打开消息以创建团队",
       "openConversation": "打开 {name} 的会话",
       "editMembers": "编辑成员和用途",
       "saving": "正在保存…",
@@ -369,7 +369,7 @@
       "showAll": "显示全部 {count} 个智能体",
       "humanMembers": "{count, plural, other {# 名人类成员}}",
       "withoutTeam": "未加入团队的智能体（{count}）",
-      "teamCreatedFallback": "团队会话已创建。请通过“已有群组”将其添加到组织架构。"
+      "teamCreatedFallback": "团队聊天已创建。请将其作为已有团队添加到组织架构。"
     },
     "selected": {
       "restartFailed": "无法重启运行时",
@@ -499,8 +499,8 @@
       "zoomOut": "缩小",
       "fitAll": "显示全部",
       "emptyTitle": "你的办公室已准备就绪",
-      "emptyBody": "雇用一个智能体，它就会在这里占用一个工位。你可以实时看到它在做什么。",
-      "hireFirst": "雇用你的第一个智能体"
+      "emptyBody": "添加一个智能体，它就会在这里占用一个工位。你可以实时看到它在做什么。",
+      "hireFirst": "添加你的第一个智能体"
     }
   },
   "scene": {
@@ -593,7 +593,6 @@
     "descriptionUnread": "{count} 条未读。来自智能体的决策和阻塞，最紧急的在前。",
     "description": "来自智能体的决策和阻塞，最紧急的在前。供参考信号单独列出。",
     "markAllRead": "全部标为已读",
-    "approvalHistory": "审批历史",
     "filterToolbar": "筛选收件箱",
     "filters": {
       "needs": "需要你处理",
@@ -753,12 +752,17 @@
       }
     },
     "allApprovals": "全部审批",
-    "allApprovalsHint": "所有待处理的审批，包括正在等待智能体或其他人的审批。作为所有者或管理员，你可以决定其中任何一个。"
+    "allApprovalsHint": "所有待处理的审批，包括正在等待智能体或其他人的审批。作为所有者或管理员，你可以决定其中任何一个。",
+    "tabs": {
+      "label": "收件箱分区",
+      "inbox": "收件箱",
+      "history": "审批历史"
+    }
   },
   "settings": {
     "sections": {
       "personal": "个人",
-      "workspace": "工作区",
+      "workspace": "公司",
       "connections": "连接",
       "system": "系统"
     },
@@ -769,14 +773,10 @@
       "notificationsDescription": "选择何时以及在哪里接收更新。",
       "routines": "智能体例行任务",
       "routinesDescription": "设置每日回顾，并维护共享的运营规则。",
-      "members": "成员与权限",
-      "membersDescription": "管理成员及其工作区权限。",
       "directChats": "私聊",
       "directChatsDescription": "选择与智能体的私聊是共享的还是私密的。",
       "modules": "模块",
-      "modulesDescription": "为该公司开启或关闭 Emperor 的部分功能。数据会保留。",
-      "connections": "智能体连接",
-      "connectionsDescription": "添加智能体，或连接你已在使用的运行时。",
+      "modulesDescription": "为此公司开启或关闭 EmperorClaw 的部分功能。数据会保留。",
       "tokens": "访问令牌",
       "tokensDescription": "管理智能体和外部连接的凭据。",
       "runtimeHosts": "运行主机",
@@ -786,11 +786,13 @@
       "updates": "更新",
       "updatesDescription": "检查并管理已安装的应用版本。",
       "advanced": "高级设置",
-      "advancedDescription": "手动运行时命令和连接诊断。",
+      "advancedDescription": "手动连接运行时、设置提示词和诊断。",
       "instance": "实例",
       "instanceDescription": "整个自托管安装的设置。",
       "approvals": "审批",
-      "approvalsDescription": "谁来决定智能体的请求，以及未决请求何时上报。"
+      "pricing": "模型定价",
+      "approvalsDescription": "谁来决定智能体的请求，以及未决请求何时上报。",
+      "pricingDescription": "每个模型的价格。支出和预算据此估算。"
     },
     "profile": {
       "mobileApps": "连接 iPhone 和 Apple Watch",
@@ -976,7 +978,7 @@
       "adminsOnly": "只有管理员可以更改此设置。",
       "stallTitle": "停滞任务提醒",
       "stallBody": "当工作停止推进时，向任务负责人发送私密提醒；若任务持续停滞，则升级一次。消息会合并发送；团队聊天不会收到提醒。",
-      "stallOffNote": "关闭此功能将停止该工作区的停滞任务提醒和升级。新任务分配和每日审核保持各自原有行为。",
+      "stallOffNote": "关闭此功能将停止该公司的停滞任务提醒和升级。新任务分配和每日审核保持各自原有行为。",
       "whatTitle": "每个智能体会收到什么",
       "whatIntro": "其直接聊天中的一条消息，附有其任务的实时卡片：",
       "what": {
@@ -989,7 +991,7 @@
       },
       "sendNow": "立即发送今日审核",
       "doctrineTitle": "团队准则",
-      "doctrineIntro": "将你的初始知识库与规则更新到最新的运行准则。",
+      "doctrineIntro": "将你的初始知识库更新到最新的运行准则。",
       "doctrineBody": "添加任何新的操作手册和模板，更新你未编辑过的笔记，对你编辑过的笔记保持原样并改为给出建议。",
       "doctrineButton": "更新初始准则"
     },
@@ -1018,7 +1020,7 @@
         "waitingOnline": "正在等待显示屏上线",
         "joiningWifi": "正在连接 Wi-Fi",
         "serverAnswered": "Wi-Fi 已连接，服务器返回 {status}。正在重试",
-        "contacting": "Wi-Fi 已连接。正在联系 Emperor Claw"
+        "contacting": "Wi-Fi 已连接。正在联系 EmperorClaw"
       },
       "live": "你的显示屏已上线",
       "busy": {
@@ -1128,21 +1130,21 @@
       "resendFailed": "重新发送邀请失败",
       "roleFailed": "更改角色失败",
       "roleUpdated": "角色已更新",
-      "removeFailed": "移除成员失败",
-      "memberRemoved": "成员已移除",
-      "scopeLoadFailed": "无法加载该成员的访问范围。请重试。",
+      "removeFailed": "无法移除此人",
+      "memberRemoved": "已从公司移除",
+      "scopeLoadFailed": "无法加载此人的访问范围。请重试。",
       "scopeUpdated": "访问范围已更新",
       "scopeSaveFailed": "保存范围失败",
       "eyebrow": "团队",
-      "title": "成员",
-      "description": "管理团队成员、角色和邀请。",
-      "inviteTitle": "邀请成员",
+      "title": "人员",
+      "description": "邀请人员、设置角色，并选择他们可以看到的内容。",
+      "inviteTitle": "邀请他人",
       "invitationEmail": "邀请邮箱",
       "invitationRole": "邀请角色",
       "sendInvitation": "发送邀请",
-      "teamMembers": "团队成员（{count}）",
-      "noMembers": "未找到成员。",
-      "tableCaption": "团队成员与访问权限",
+      "teamMembers": "人员（{count}）",
+      "noMembers": "这里还没有人。",
+      "tableCaption": "人员与访问权限",
       "columns": {
         "email": "邮箱",
         "companyRole": "公司角色",
@@ -1157,27 +1159,27 @@
       "customAccess": "自定义访问：{access}",
       "accessScope": "访问范围",
       "changeRole": "更改角色",
-      "removeMember": "移除成员",
+      "removeMember": "从公司移除",
       "pendingInvitations": "待处理邀请（{count}）",
       "resend": "重新发送",
       "revoke": "撤销",
       "changeRoleTitle": "更改角色",
-      "changeRoleDescription": "为该成员选择工作区角色。",
-      "workspaceRole": "工作区角色",
-      "removeTitle": "移除成员",
-      "removeDescription": "确定要将该成员从工作区移除吗？此操作可通过重新邀请来撤销。",
+      "changeRoleDescription": "为此人选择公司角色。",
+      "workspaceRole": "公司角色",
+      "removeTitle": "从公司移除",
+      "removeDescription": "确定将此人从公司移除吗？之后可以再次邀请。",
       "scopeTitle": "访问范围",
       "restricted": "受限访问",
       "restrictedHint": "（未勾选 = 查看全部）",
-      "restrictedExplain": "受限成员只能看到已勾选的内容：所选智能体，以及所选客户的项目、任务、文件和知识库。列表中未勾选任何内容即表示无法查看其中任何内容。",
-      "noneSelected": "未选择任何智能体或客户：该成员将看不到任何智能体和客户工作。",
-      "noAgentsSelected": "未选择任何智能体：该成员将看不到任何智能体或其会话。",
-      "noCustomersSelected": "未选择任何客户：该成员将看不到任何项目、任务或客户文件。",
+      "restrictedExplain": "受限人员只能看到已勾选的内容：所选智能体，以及所选客户的项目、任务、文件和知识库。某一列表未勾选任何项，即表示看不到该列表中的任何内容。",
+      "noneSelected": "未选择任何智能体或客户：此人将看不到任何智能体和客户工作。",
+      "noAgentsSelected": "未选择任何智能体：此人将看不到任何智能体或其会话。",
+      "noCustomersSelected": "未选择任何客户：此人将看不到任何项目、任务或客户文件。",
       "visibleAgents": "可见智能体",
       "noAgents": "无智能体",
       "visibleCustomers": "可见客户",
       "noCustomers": "无客户",
-      "saveScope": "保存范围",
+      "saveScope": "保存访问范围",
       "invitePlaceholder": "colleague@company.com"
     },
     "updates": {
@@ -1213,9 +1215,8 @@
       "changelog": "更新日志 — v{version}"
     },
     "page": {
-      "eyebrow": "工作区",
       "title": "设置",
-      "description": "管理你的个人资料、工作区和连接。",
+      "description": "你的个人资料、公司设置和连接。",
       "section": "设置部分",
       "sections": "设置部分",
       "platformOps": "平台运维 ↗"
@@ -1335,7 +1336,7 @@
       "inviteOnly": "仅限邀请",
       "name": "实例名称",
       "nameHint": "显示在电子邮件和页面标题中的名称。",
-      "namePlaceholder": "我的 Emperor Claw 实例"
+      "namePlaceholder": "我的 EmperorClaw 实例"
     },
     "approvals": {
       "title": "审批",
@@ -1719,7 +1720,7 @@
       "openFile": "打开文件"
     },
     "list": {
-      "eyebrow": "工作区",
+      "eyebrow": "客户",
       "title": "视图",
       "archivedTitle": "已归档的视图",
       "description": "你的智能体构建并持续更新的仪表盘：指标、图表、表格和备注，由负责它们的智能体定期刷新。",
@@ -2259,7 +2260,7 @@
       "seeOnTimeline": "在时间线查看此项目",
       "olderFailed": "无法加载更早的记录",
       "breadcrumb": "面包屑",
-      "projects": "项目",
+      "projects": "任务",
       "actions": "操作",
       "workingNow": "正在工作",
       "customer": "客户",
@@ -2351,7 +2352,7 @@
       "restarting": "正在重启…",
       "retryRuntime": "重试运行时",
       "emptyTitle": "还没有智能体",
-      "emptyDescription": "团队里还没有人，因此不会有任何工作运行。使用上方的「雇用智能体」：选择一个角色并连接你的 AI 模型，Emperor 就会为你启动智能体。",
+      "emptyDescription": "团队里还没有人，因此不会有任何工作运行。使用上方的「添加智能体」：选择一个角色并连接你的 AI 模型，EmperorClaw 就会为你启动智能体。",
       "search": "搜索智能体",
       "filterAll": "全部",
       "problemCounts": "{deadLettered} 封死信、{failed} 个失败",
@@ -2493,13 +2494,13 @@
         "update_project": "更新项目",
         "create_knowledge_note": "创建知识库笔记",
         "update_knowledge_note": "编辑知识库笔记",
-        "create_agent": "雇用智能体",
+        "create_agent": "添加智能体",
         "update_agent": "更新智能体",
-        "create_group": "创建群聊",
-        "update_group": "编辑群聊",
-        "add_group_members": "添加群组成员",
-        "remove_group_member": "移除群组成员",
-        "archive_group": "归档群聊",
+        "create_group": "创建团队",
+        "update_group": "编辑团队",
+        "add_group_members": "添加团队成员",
+        "remove_group_member": "移除团队成员",
+        "archive_group": "归档团队",
         "update_objective": "设置其目标",
         "create_view": "创建视图",
         "update_view": "编辑视图",
@@ -2666,7 +2667,7 @@
       "saved": "范围已保存",
       "adminsOnly": "只有所有者和管理员才能更改此智能体的范围。",
       "dataScope": "数据范围",
-      "dataScopeHint": "限制此智能体可以读取或操作的客户和项目——包括其下的任务、文件以及知识库和规则。无论范围如何，团队聊天始终可见。",
+      "dataScopeHint": "限制此智能体可以读取或操作的客户和项目：包括其下的任务、文件和知识库笔记。无论范围如何，团队聊天始终可见。",
       "restricted": "受限",
       "restrictedHint": "（未勾选 = 可见所有内容）",
       "lockedOut": "未选择任何客户或项目——在添加至少一个之前，此智能体将看不到任何内容。",
@@ -2763,7 +2764,7 @@
       "theAgent": "智能体",
       "hostQueueFailed": "{name} 已创建，但无法将其在主机上的设置加入队列",
       "hostQueueFailedHint": "{error} 打开该智能体以重试。",
-      "hire": "聘用智能体",
+      "hire": "添加智能体",
       "steps": {
         "role": "选择角色",
         "provider": "它如何运行？",
@@ -2821,7 +2822,7 @@
       "afterOther": "1. 配置你的运行时  2. 将其指向 EmperorClaw 的 MCP 端点  3. 智能体在首次心跳时注册",
       "troubleshooting": "故障排除指南 →",
       "creating": "创建中……",
-      "hireAndSetUp": "聘用并设置"
+      "hireAndSetUp": "添加并设置"
     },
     "easySetup": {
       "customEndpoint": "自定义（兼容 OpenAI）",
@@ -2871,13 +2872,13 @@
       "restartFailed": "无法重启此智能体",
       "restartRequested": "已请求重启。请在「智能体」中查看该智能体的实时状态。",
       "settingUpOn": "正在 {host} 上设置。几分钟后即可上线。",
-      "hireFailed": "无法聘用此智能体",
+      "hireFailed": "无法添加此智能体",
       "hiringFailed": "聘用失败",
       "failed": "快捷设置失败",
       "noResult": "设置未返回此智能体的结果。",
-      "trigger": "聘用智能体或团队",
+      "trigger": "添加智能体",
       "titles": {
-        "roles": "聘用智能体或团队",
+        "roles": "添加智能体或团队",
         "model": "选择模型",
         "provider": "连接 LLM 提供方",
         "provisioning": "正在配置智能体……",
@@ -2902,7 +2903,7 @@
       "hiringSetup": "聘用设置",
       "oneAgent": "一个智能体",
       "aTeam": "一个团队",
-      "moreThanOne": "聘用多个智能体",
+      "moreThanOne": "添加多个智能体",
       "howMany": "要聘用多少个智能体？",
       "fewer": "更少的智能体",
       "more": "更多的智能体",
@@ -2950,13 +2951,13 @@
       "nameTheTeam": "为团队命名以继续。",
       "chooseLead": "选择团队负责人以继续。",
       "continue": "继续",
-      "hireOnHost": "在 {host} 上聘用并设置",
+      "hireOnHost": "在 {host} 上添加并设置",
       "createAndStart": "创建并启动 {count, plural, other {# 个智能体}}",
       "retryProvisioning": "重试置备",
       "viewAgents": "查看智能体",
       "availability": {
         "sign_in": "登录以创建工作进程。",
-        "not_admin": "请让工作区的所有者或管理员雇佣本地智能体。",
+        "not_admin": "请让公司的所有者或管理员添加本地智能体。",
         "no_docker": "此安装需要挂载了套接字的 Docker 才能自动设置 Hermes。",
         "docker_unresponsive": "Docker 无响应。请重启 Docker 后重试。",
         "docker_access": "应用无法访问 Docker。请重新运行安装程序以修复套接字权限，然后重试。"
@@ -3175,8 +3176,8 @@
       "person": "成员",
       "agent": "智能体"
     },
-    "eyebrow": "组织",
-    "title": "动态",
+    "eyebrow": "管理",
+    "title": "审计日志",
     "description": "谁改了什么：智能体设置、预算和范围、任务移动和负责人、审批、成员、项目、客户和知识库笔记。仅保留标题、名称、状态和数字，绝不保留消息文本或机密。",
     "filterLabel": "筛选动态",
     "who": "谁",
@@ -3287,7 +3288,7 @@
       },
       "register_agent": "<who>{actor}</who> 创建了 <target>智能体 {label}</target> {detail}",
       "delete_agent": "<who>{actor}</who> 删除了 <target>智能体 {label}</target> {detail}",
-      "hire_hermes_agent": "<who>{actor}</who> 聘用了 <target>智能体 {label}</target> {detail}",
+      "hire_hermes_agent": "<who>{actor}</who> 添加了 <target>智能体 {label}</target> {detail}",
       "pipeline": {
         "run_started": "<who>{actor}</who> 运行了<target>自动化 {label}</target> {detail}",
         "paused": "<who>{actor}</who> 暂停了<target>自动化 {label}</target> {detail}",
@@ -3421,10 +3422,10 @@
     "dismissedToast": "已忽略。已告知 {name} 不要执行。",
     "sentBackToast": "已连同你的备注退回给 {name}。",
     "somethingWrong": "出了点问题",
-    "eyebrow": "审批",
-    "title": "决策队列",
-    "description": "智能体在支出、向公司外部发送任何内容、发布、删除或关闭需要审批的工作之前会先请求批准。你的决定和备注会直接反馈给该智能体。",
-    "searchPlaceholder": "搜索审批…",
+    "eyebrow": "收件箱",
+    "title": "审批历史",
+    "description": "所有已处理的审批：批准、退回或驳回了什么，由谁处理，以及他们的备注。",
+    "searchPlaceholder": "搜索已处理的审批…",
     "searchLabel": "搜索审批",
     "waitingOnYou": "待你处理",
     "noMatches": "没有审批符合该搜索",
@@ -3433,7 +3434,7 @@
     "emptyDescription": "还没有智能体请求支出、发送、发布、删除或关闭需要审批的工作。新的请求会显示在这里和收件箱中。",
     "recentlyDecided": "最近已处理",
     "noDecidedMatches": "没有已处理的审批符合该搜索。",
-    "noDecisions": "还没有任何决定。你处理过的审批会显示在这里。",
+    "noDecisions": "你和团队处理过的审批会显示在这里。",
     "waitingOnAgent": "等待 {name}（智能体）",
     "waitingOnPeople": "等待 {names}",
     "waitingOnAdmins": "等待所有者或管理员",
@@ -3449,7 +3450,10 @@
       "not_permitted": "只有所有者、管理员、该智能体的所有者或被允许决定审批的人可以决定此请求。"
     },
     "redactedTitle": "审批请求：{action}",
-    "redactedHint": "详细信息只向可以决定它的人显示。"
+    "redactedHint": "详细信息只向可以决定它的人显示。",
+    "waitingInInbox": "有 {count} 项审批正在等待你处理",
+    "openInbox": "在收件箱中处理 →",
+    "noDecisionsTitle": "还没有决定"
   },
   "approvalCard": {
     "title": "审批请求",
@@ -3529,12 +3533,12 @@
       "replaced": "文件内容已替换",
       "fileDeleted": "文件已删除",
       "untrackedRemoved": "未跟踪条目已加入从 Drive 移除的队列",
-      "tracked": "文件现由 Emperor 跟踪",
+      "tracked": "文件已添加到“文件”",
       "csvRefreshed": "CSV 网格已刷新"
     },
     "badges": {
       "folders": "{count} 个文件夹",
-      "tracked": "{count} 个已跟踪",
+      "tracked": "{count} 个文件",
       "needsMetadata": "{count} 个需要元数据"
     },
     "kinds": {
@@ -3550,7 +3554,7 @@
       "company": "公司"
     },
     "inspectorView": {
-      "openCsv": "打开 CSV 工作区",
+      "openCsv": "在 CSV 编辑器中打开",
       "openLarge": "打开大视图",
       "replace": "替换内容",
       "markCanonical": "标记为规范",
@@ -3662,7 +3666,7 @@
     "invalidFileName": "输入不含文件夹或路径字符的文件名",
     "createFolderFirst": "请先在 Emperor 中创建此文件夹，再跟踪其中的文件。",
     "selectScopeFirst": "跟踪此文件前，请先选择客户或项目。",
-    "root": "根目录",
+    "root": "全部文件",
     "menu": {
       "open": "打开",
       "newFileHere": "在此新建文件",
@@ -3679,7 +3683,6 @@
     },
     "eyebrow": "文件",
     "description": "智能体保存的文件和你上传的文件：交付物、校样和工作文档，按客户和项目归档。",
-    "refresh": "刷新",
     "newFolder": "新建文件夹",
     "newFile": "新建文件",
     "upload": "上传",
@@ -3719,8 +3722,8 @@
     "delete": "删除",
     "folderInspector": {
       "rootSubtitle": "顶层文件夹容器",
-      "rootBody": "根目录是所有存储文件夹的顶层容器。",
-      "rootFolder": "根文件夹",
+      "rootBody": "“全部文件”是包含所有文件夹的顶层。",
+      "rootFolder": "全部文件",
       "save": "保存文件夹"
     },
     "fields": {
@@ -3796,7 +3799,7 @@
     },
     "previewDialog": {
       "fallbackTitle": "文件预览",
-      "csvDescription": "在更大的工作区中查看文件，并在不离开存储面板的情况下编辑 CSV 内容。",
+      "csvDescription": "在更大的编辑器中查看文件，并在不离开“文件”的情况下编辑 CSV 内容。",
       "textDescription": "直接在存储中预览和编辑此轻量文件。",
       "description": "展开预览，便于舒适阅读和核对。",
       "rawHint": "当你需要精确控制格式或粘贴的数据时，直接编辑原始 CSV。",
@@ -3827,13 +3830,13 @@
       "emailNotVerified": "登录前请先验证你的邮箱。我们在注册时已发送激活链接。",
       "invalidCredentials": "邮箱或密码错误",
       "title": "欢迎回来",
-      "subtitle": "指挥你的 AI 劳动力",
+      "subtitle": "登录你的公司",
       "email": "邮箱",
       "emailPlaceholder": "name@company.com",
       "password": "密码",
       "forgot": "忘记密码？",
-      "submit": "进入指挥中心",
-      "verifyFirst": "新工作区必须先验证邮箱。",
+      "submit": "登录",
+      "verifyFirst": "新公司必须先验证邮箱。",
       "resendActivation": "重新发送激活",
       "createAccount": "创建账户",
       "documentation": "文档"
@@ -3863,9 +3866,9 @@
       "headingBootstrap": "设置你的实例",
       "headingInvited": "接受你的邀请",
       "headingOpen": "创建账户",
-      "subtitleBootstrap": "{verify, select, yes {设置你的 Emperor Claw 工作区并验证邮箱以激活。} other {设置你的 Emperor Claw 工作区。}}",
+      "subtitleBootstrap": "{verify, select, yes {为你的公司设置 EmperorClaw 并验证邮箱以激活。} other {为你的公司设置 EmperorClaw。}}",
       "subtitleInvited": "你已被邀请以{role}身份加入{company}。",
-      "subtitleOpen": "{verify, select, yes {创建你的 Emperor Claw 账户并验证邮箱以激活。} other {创建你的 Emperor Claw 账户。}}",
+      "subtitleOpen": "{verify, select, yes {创建你的 EmperorClaw 账户并验证邮箱以激活。} other {创建你的 EmperorClaw 账户。}}",
       "invitedTo": "受邀加入{company}",
       "roleLabel": "角色：",
       "companyName": "公司名称",
@@ -3877,14 +3880,14 @@
       "confirmPassword": "确认密码",
       "passwordsDiffer": "两次输入的密码尚不一致。",
       "betaTitle": "Beta 版提示",
-      "betaBody": "Emperor Claw 是按原样提供的 Beta 版软件。我们不保证所存储数据或智能体输出的安全性、留存、恢复、可用性或适用性。你需要对系统的使用方式以及在此放置的数据负责。",
+      "betaBody": "EmperorClaw 是按原样提供的 Beta 版软件。我们不保证所存储数据或智能体输出的安全性、留存、恢复、可用性或适用性。你需要对系统的使用方式以及在此放置的数据负责。",
       "betaSecrets": "请勿存储关键密钥、受监管数据、仅限生产的凭据，或其他你无法承受暴露、丢失或重建的信息。",
       "betaAuthorized": "创建即表示你确认，你有权使用此邮箱地址注册下方填写的公司。",
       "betaAccept": "我了解此产品处于 Beta 阶段，不提供任何保证，并对自己在此工作区内运行的数据和操作负责。",
-      "verificationNotice": "我们会先向此邮箱发送验证链接，工作区方可使用。",
+      "verificationNotice": "我们会先向此邮箱发送验证链接，账户方可使用。",
       "noEmailServer": "未配置邮件服务器，因此你的账户会立即激活——注册完成后即可登录。",
-      "oneWorkspace": "除非你有意使用彼此隔离的数据集和智能体状态，否则每家公司只创建一个工作区。",
-      "submitBootstrap": "创建工作区",
+      "oneWorkspace": "每家公司只创建一个账户，除非你需要彼此隔离的数据和智能体。",
+      "submitBootstrap": "创建公司",
       "submitInvited": "接受邀请",
       "submitOpen": "创建账户",
       "haveAccount": "已有账户？",
@@ -3928,9 +3931,9 @@
       "sentTo": "我们已向<address>{email}</address>发送激活链接。",
       "sentToYou": "我们已向你的邮箱地址发送激活链接。",
       "nextStep": "下一步",
-      "nextStepBody": "打开验证邮件并点击激活链接。在地址确认之前，工作区将保持锁定。",
+      "nextStepBody": "打开验证邮件并点击激活链接。在地址确认之前，你的账户将保持锁定。",
       "betaTitle": "Beta 版提醒",
-      "betaBody": "Emperor Claw 是按原样提供的 Beta 版软件。请勿存储关键密钥、受监管数据，或其他你无法承受暴露、丢失或重建的内容。",
+      "betaBody": "EmperorClaw 是按原样提供的 Beta 版软件。请勿存储关键密钥、受监管数据，或其他你无法承受暴露、丢失或重建的内容。",
       "resend": "重新发送激活邮件",
       "differentEmail": "使用其他邮箱",
       "backToLogin": "返回登录",
@@ -3943,9 +3946,9 @@
       "verified": "邮箱已验证。你现在可以登录了。",
       "networkError": "验证邮箱时发生网络错误。请重新尝试链接。",
       "verifyingTitle": "正在验证你的邮箱",
-      "activatedTitle": "工作区已激活",
+      "activatedTitle": "账户已激活",
       "beforeContinue": "继续之前",
-      "betaBody": "Emperor Claw 仍为 Beta 版软件。请谨慎使用工作区，并避免在其中存放关键或受监管的数据。",
+      "betaBody": "EmperorClaw 仍为 Beta 版软件。请谨慎使用，并避免在其中存放关键或受监管的数据。",
       "logIn": "登录",
       "failedTitle": "验证失败",
       "resendActivation": "重新发送激活",
@@ -3965,7 +3968,7 @@
       "wantsToConnect": "{app} 想要连接",
       "anAppWantsToConnect": "有一个应用想要连接",
       "yourCompany": "你的公司",
-      "grants": "这将授予对公司智能体、任务、项目、知识库与规则以及消息功能的访问权限——与手动创建的智能体访问令牌拥有相同权限。你可以随时在设置 → 令牌中撤销。",
+      "grants": "这将授予对公司智能体、任务、项目、知识库以及消息功能的访问权限——与手动创建的智能体访问令牌拥有相同权限。你可以随时在设置 → 访问令牌中撤销。",
       "approve": "批准",
       "deny": "拒绝"
     }
@@ -4035,7 +4038,7 @@
     "nearingTitle": "接近上限，点击关闭。",
     "noAgents": "未找到智能体。",
     "pricingTitle": "模型定价",
-    "pricingEditHint": "点击价格进行编辑，切换 ✓ 以禁用，点击 + 添加新价格。",
+    "pricingEditHint": "用于估算支出的价格。点击价格即可修改；点击 ✓ 可停用模型。",
     "pricingReadHint": "价格用于估算费用（每 100 万 tokens 的美元价格）。",
     "pricingColumns": {
       "provider": "提供商",
@@ -4111,7 +4114,7 @@
       "bar": "{day}：{cost} · {runs, plural, other {# 次运行}}"
     },
     "loading": "正在加载成本",
-    "eyebrow": "财务",
+    "eyebrow": "管理",
     "title": "成本",
     "budgetsDescription": "点击限额或模型进行内联编辑。切换 ✓ 以禁用模型。估算用量：80% 时警告；100% 时阻止后续 Codex/Hermes 轮次。正在运行的轮次可能超出限额。",
     "description": "智能体运行的成本，按客户、项目、模型和智能体分类。已上报的成本来自运行时；估算的成本按你的模型定价表计价。"
@@ -4121,7 +4124,7 @@
     "createFailed": "创建客户失败。",
     "notesSaved": "备注已保存。",
     "notesFailed": "保存备注失败。",
-    "eyebrow": "客户与知识库",
+    "eyebrow": "客户",
     "title": "客户",
     "description": "查找客户、查看其项目组合健康状况，并维护智能体应遵循的客户描述。",
     "add": "添加客户",
@@ -4402,7 +4405,7 @@
       "file": "正在打开文件…"
     },
     "savedAt": "已保存 {time}",
-    "savedInStorage": "已保存到 Storage",
+    "savedInStorage": "已保存到“文件”",
     "openingWorkbook": "正在打开工作簿…",
     "errors": {
       "details": "无法加载文件详细信息",
@@ -4411,9 +4414,9 @@
       "open": "无法打开此文件",
       "save": "无法保存文件"
     },
-    "saved": "已保存到 Storage",
+    "saved": "已保存到“文件”",
     "cantOpen": "无法打开此文件",
-    "backToStorage": "返回 Storage",
+    "backToStorage": "返回“文件”",
     "beta": "Beta",
     "saving": "正在保存…",
     "unsaved": "未保存的更改",
@@ -4467,20 +4470,6 @@
     "rateLimited": "提供方正在限流：请稍候再重试",
     "labelIn": "{label}，{seconds} 秒后"
   },
-  "goalHub": {
-    "eyebrow": "自主任务控制中心",
-    "title": "今天的任务是什么？",
-    "description": "描述你的高层目标。Emperor Claw 编排器会将其拆分为项目和任务，并分配给最合适的智能体。",
-    "placeholder": "例如：审计我们的主落地页 SEO 并启动一个基础 Twitter 推广活动",
-    "thinking": "思考中",
-    "breakDown": "拆分",
-    "cancel": "取消",
-    "provisioning": "正在配置基础设施…",
-    "initiated": "任务已启动",
-    "execute": "执行任务计划",
-    "online": "编排器已上线",
-    "poweredBy": "由 OpenClaw 自主逻辑驱动"
-  },
   "goals": {
     "cadence": {
       "15": "每 15 分钟",
@@ -4522,40 +4511,40 @@
       "support": "客服"
     },
     "somethingWrong": "出了点问题",
-    "nameRequired": "请为群组命名。",
-    "saveFailed": "无法保存群组",
-    "archiveFailed": "无法归档群组",
-    "manageTitle": "管理群组",
-    "newTitle": "新建群组",
-    "description": "面向选定智能体与人员的共享工作区。当你 @ 提及时，智能体会回复。",
+    "nameRequired": "请为团队命名。",
+    "saveFailed": "无法保存团队",
+    "archiveFailed": "无法归档团队",
+    "manageTitle": "管理团队",
+    "newTitle": "新建团队",
+    "description": "面向选定智能体与人员的共享聊天。当你 @ 提及时，智能体会回复。",
     "icon": "图标",
-    "iconLabel": "群组图标",
+    "iconLabel": "团队图标",
     "defaultIcon": "默认",
     "name": "名称",
     "namePlaceholder": "开发团队",
     "purpose": "用途",
     "purposeHint": "（智能体每次都会阅读此内容）",
-    "purposePlaceholder": "此群组负责的工作，以及成员应如何使用它。",
+    "purposePlaceholder": "此团队负责什么，以及成员应如何使用其聊天。",
     "members": "成员",
     "memberCounts": "{agents, plural, one {# 个智能体} other {# 个智能体}} · {humans, plural, one {# 人} other {# 人}}",
     "findPlaceholder": "查找智能体或人员",
     "findLabel": "查找成员",
     "agent": "智能体",
     "noMatches": "没有与“{query}”匹配的人员。",
-    "autoAdded": "你会被自动添加。公司中的任何人都可以打开群组；发帖后即成为成员。",
+    "autoAdded": "你会被自动加入。公司中的任何人都可以打开团队聊天；发言后即成为成员。",
     "coordinator": "协调员",
     "optional": "（可选）",
     "noCoordinator": "无协调员",
     "agentOption": "{name} · 智能体",
     "humanOption": "{name} · 人员",
     "coordinatorHint": "负责协调本团队的工作并帮助解决阻碍。成员也可以属于其他团队。",
-    "archiveConfirm": "归档此群组？",
+    "archiveConfirm": "归档此团队？",
     "archive": "归档",
     "keep": "保留",
     "cancel": "取消",
     "saving": "保存中…",
     "save": "保存",
-    "create": "创建群组"
+    "create": "创建团队"
   },
   "hermesImage": {
     "unpackingOf": "正在解压智能体运行时（仅一次）—— {done} / {total} GB",
@@ -4576,7 +4565,7 @@
     "switchCurrent": "切换对话。当前：{title}",
     "agentCount": "{count} 个智能体",
     "groupPlaceholder": "发送消息至 {title}…（@ 某位成员，或 @all）",
-    "teamChannel": "团队频道",
+    "teamChannel": "所有人",
     "privateAgentConversation": "私密智能体对话",
     "privateEarlier": "当直接聊天还是私密模式时的私人对话",
     "workLogDescription": "系统更新以及该智能体自行启动的工作",
@@ -4584,15 +4573,15 @@
     "teamDescription": "所有成员都可以查看并回复。@提及智能体即可获得回复。",
     "title": "消息",
     "subtitle": "团队与直接对话",
-    "filterPlaceholder": "筛选智能体……",
+    "filterPlaceholder": "搜索聊天…",
     "filterLabel": "筛选对话",
     "markAllRead": "全部标为已读",
     "markAllReadFailed": "无法将对话标为已读，请重试。",
     "everyone": "所有人",
-    "groups": "群组",
-    "newGroup": "新建群组",
+    "groups": "团队",
+    "newGroup": "新建团队",
     "showAgentConversations": "显示智能体之间的对话",
-    "createGroupHint": "为团队创建群组，例如你的开发人员和测试人员",
+    "createGroupHint": "创建团队，例如你的开发人员和测试人员",
     "directMessages": "直接消息",
     "operator": "操作员",
     "noDirectYet": "还没有直接对话。",
@@ -4600,11 +4589,11 @@
     "noMatches": "没有智能体匹配该搜索",
     "clearSearch": "清除搜索",
     "emptyTitle": "还没有可聊天的智能体",
-    "emptyDescription": "每个智能体一经聘用，就会在此拥有直接聊天。前往「智能体」聘用一个。",
+    "emptyDescription": "每个智能体添加后，就会在此拥有直接聊天。前往「智能体」添加一个。",
     "backToConversations": "返回对话列表",
     "switchConversation": "切换对话",
     "directMessagesMenu": "直接消息",
-    "manageMembers": "管理群组成员",
+    "manageMembers": "管理团队成员",
     "membersSettings": "成员与设置",
     "showConversations": "显示对话",
     "focusConversation": "聚焦对话",
@@ -4620,7 +4609,7 @@
     "resultCount": "{more, select, yes {{count, plural, one {#+ 个结果} other {#+ 个结果}}} other {{count, plural, one {# 个结果} other {# 个结果}}}}",
     "eyebrow": "搜索",
     "title": "搜索所有内容",
-    "description": "任务及其备注、消息、知识库与规则、文件、项目、客户和智能体。",
+    "description": "任务及其备注、消息、知识库笔记、文件、项目、客户和智能体。",
     "placeholder": "搜索任务、消息、知识库、文件…",
     "clear": "清除搜索",
     "filterByType": "按类型筛选",
@@ -4642,7 +4631,7 @@
   "timeline": {
     "loading": "正在加载时间线",
     "loadFailed": "无法加载时间线",
-    "eyebrow": "时间线",
+    "eyebrow": "工作",
     "title": "谁做了什么",
     "costsLink": "Token 与成本 →",
     "descriptionAgents": "每个智能体一行：它何时忙碌、在做什么，以及哪个智能体把工作交给了哪个。人员的操作会以标记显示在其所触及的智能体上。",
@@ -4765,9 +4754,8 @@
     }
   },
   "messages": {
-    "eyebrow": "团队",
     "title": "消息",
-    "description": "与团队或群组协作，或开启私密的智能体会话。"
+    "description": "与所有人、某个团队或单个智能体私下交流。"
   },
   "moduleGate": {
     "title": "{module} 模块已关闭",
@@ -4856,13 +4844,13 @@
         "companyTitle": "你的公司",
         "companyBody": "让智能体了解你的业务",
         "teamsTitle": "你的团队",
-        "teamsBody": "现成的团队，各自拥有自己的群聊",
+        "teamsBody": "现成的团队，各自拥有自己的聊天",
         "documentedTitle": "已建档",
         "documentedBody": "你的负责人编写公司手册"
       },
       "company": {
         "title": "介绍一下你的公司",
-        "intro": "每个智能体在工作前都会先阅读这些信息。你可以随时在知识与规则中修改。",
+        "intro": "每个智能体在工作前都会先阅读这些信息。你可以随时在知识库中修改。",
         "nameLabel": "公司名称",
         "namePlaceholder": "Acme Robotics",
         "company": "公司",
@@ -4878,7 +4866,7 @@
         "houseRulesHint": "（可选，每行一条）",
         "houseRulesPlaceholder": "未经审批不得报价\n用西班牙语回复客户",
         "documentIt": "让我的负责人智能体记录公司信息",
-        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识与规则笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识与规则笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}"
+        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}"
       },
       "model": {
         "title": "连接 AI 模型",
@@ -4906,7 +4894,7 @@
       "team": {
         "title": "选择你的团队",
         "suggested": "根据你的公司类型推荐。",
-        "intro": "任意组合都可以。每个团队都有自己的专家和自己的群聊；老板统领所有团队。",
+        "intro": "任意组合都可以。每个团队都有自己的专家和自己的聊天；老板统领所有团队。",
         "templatesLabel": "团队模板",
         "yourAgents": "你的智能体",
         "addSpecialist": "添加专家",
@@ -4914,9 +4902,9 @@
         "nameLabel": "{role} 名称",
         "lead": "负责人",
         "leadsEveryTeam": "统领每个团队",
-        "noGroup": "无群组",
+        "noGroup": "无团队聊天",
         "remove": "移除 {name}",
-        "groupChats": "群聊",
+        "groupChats": "团队聊天",
         "groupMembers": "{names}、你",
         "smallMachine": "每个智能体都在自己的运行时中运行。在小型机器（如树莓派、笔记本）上，先从 {count} 个或更少开始，之后再添加。",
         "noBoss": "没有老板时，请自行向每位专家分配工作。"
@@ -4954,16 +4942,16 @@
         "online": "在线",
         "retry": "重试",
         "startingLabel": "启动中",
-        "groupsCreated": "群聊已创建",
-        "groupWith": "与 {names} 和你的群聊",
+        "groupsCreated": "团队聊天已创建",
+        "groupWith": "与 {names} 和你的团队聊天",
         "groupNotReady": "尚未就绪；请创建缺失的资料或重试聊天",
         "creatingChats": "正在创建团队聊天……",
         "retryChats": "重试团队聊天",
-        "documenting": "{name} 正在知识与规则中记录 {company} 的信息",
-        "documentingYours": "{name} 正在知识与规则中记录你的公司信息",
+        "documenting": "{name} 正在知识库中记录 {company} 的信息",
+        "documentingYours": "{name} 正在知识库中记录你的公司信息",
         "watchInChat": "在聊天中查看",
         "openTask": "打开任务",
-        "knowledgeCount": "知识与规则（{count}）",
+        "knowledgeCount": "知识库（{count}）",
         "privateChatHint": "它的直接聊天是私密的，因此无需 @提及。对于需要跟踪的工作，请创建任务并分配；每天早上每个智能体都会检查其待处理任务。"
       },
       "back": "返回",
@@ -4992,39 +4980,10 @@
       "removedKept": "示例数据已删除。你在示例项目中添加的内容已保留。",
       "removed": "示例数据已删除。",
       "sectionLabel": "示例数据",
-      "cardTitle": "此工作区包含示例数据",
+      "cardTitle": "此公司包含示例数据",
       "cardBody": "示例：{name}、其项目、三个任务和一条备注，均于设置期间添加。删除只会移除这些行；你自行添加的内容会保留。",
       "removing": "正在删除…",
       "remove": "删除示例数据"
-    },
-    "workspaceTour": {
-      "start": "开始导览",
-      "title": "Emperor Claw 工作区导览",
-      "intro": "快速了解工作、上下文、文件以及智能体操作所在的位置。",
-      "close": "关闭工作区导览",
-      "done": "完成",
-      "steps": {
-        "projects": {
-          "title": "从项目开始",
-          "body": "项目承载业务目标。项目内的任务是智能体可以领取、完成并提交审核的具体工作。"
-        },
-        "knowledge": {
-          "title": "将可复用的上下文放入知识库与规则",
-          "body": "智能体在这里获取持久指令：SOP、客户规则、收件箱详情、模板、身份和运营准则。"
-        },
-        "storage": {
-          "title": "将文件保存在存储中",
-          "body": "存储用于存放交付物、凭证、导出的报告、工作文件以及需要在聊天之外保留的上传内容。"
-        },
-        "messages": {
-          "title": "使用消息进行协调",
-          "body": "消息展示你、管理者与工作智能体之间实时的控制面对话。"
-        },
-        "agents": {
-          "title": "智能体即运行时",
-          "body": "智能体是已连接的 OpenClaw 工作者。除非共享业务上下文确实属于某一台机器，否则不要将其放入智能体的本地设置。"
-        }
-      }
     },
     "interactiveTour": {
       "close": "关闭导览",
@@ -5034,58 +4993,54 @@
       "next": "下一步",
       "steps": {
         "dashboard": {
-          "title": "仪表盘——你的指挥中心",
-          "body": "你的大本营。一眼查看智能体状态、最近动态、团队聊天和待处理问题。左侧边栏可带你前往各处。"
+          "title": "首页：正在发生什么",
+          "body": "哪些智能体在工作、哪些事项在推进、哪些卡住了。左侧菜单可前往其他所有页面。"
         },
-        "projects": {
-          "title": "项目——工作所在之处",
-          "body": "为每个业务目标创建项目。在项目内，将工作拆分为智能体领取、执行并提交审核的任务。随着进展，将任务在 Kanban 中拖动。"
-        },
-        "automations": {
-          "title": "自动化——自动运行的重复性工作",
-          "body": "设置流水线和重复任务定义。智能体在此注册其自动化，让你始终了解正在运行的内容。"
-        },
-        "knowledge": {
-          "title": "知识库——持久上下文",
-          "body": "存储 SOP、客户规则、模板和运营准则。智能体在执行任务前会在此读取内容——这是它们的长期记忆。"
+        "inbox": {
+          "title": "收件箱：需要你处理的事",
+          "body": "审批、受阻任务和智能体的提问都会出现在这里。做出决定、解除阻塞或回复后，智能体会继续工作。过往决定在“审批历史”中。"
         },
         "messages": {
-          "title": "消息——团队协作",
-          "body": "你与智能体之间的实时对话。直接会话用于人机控制，团队频道用于广播可见性。"
+          "title": "消息：与智能体交流",
+          "body": "与所有人、某个团队或单个智能体私下聊天。在共享聊天中，@ 提及你需要的智能体。"
         },
-        "approvals": {
-          "title": "审批——人在环中",
-          "body": "需要你签字确认的任务会显示在这里。审核智能体的输出，批准或要求修改，并持续执行质量关卡。"
+        "projects": {
+          "title": "任务：工作本身",
+          "body": "智能体处理的每项任务，按项目分组。在看板上跟进进度，打开任务查看其经过，或切换到项目视图。"
         },
-        "agents": {
-          "title": "智能体——你的 AI 团队",
-          "body": "招聘并管理你的 AI 智能体。每个智能体都有资料、角色、在组织架构中的位置，以及运行它的运行时。"
-        },
-        "customers": {
-          "title": "客户——客户上下文",
-          "body": "按客户组织工作。将项目、任务和知识库关联到特定客户，实现清晰的区分。"
+        "automations": {
+          "title": "自动化：周期性工作",
+          "body": "按计划或触发条件运行的工作。查看运行内容、上次运行时间及其产出。"
         },
         "files": {
-          "title": "文件——持久存储",
-          "body": "在聊天之外保留的交付物、凭证、报告和上传内容。智能体将输出存储在这里供你审核。"
+          "title": "文件：交付物与上传",
+          "body": "智能体保存的报告、草稿和文档，以及你上传的文件，按客户和项目归档。"
         },
-        "settings": {
-          "title": "设置——工作区配置",
-          "body": "管理智能体连接的 API 令牌，配置实例设置并控制工作区访问权限。成员标签页可让你邀请团队并管理角色。"
-        },
-        "docs": {
-          "title": "文档——随时了解更多",
-          "body": "涵盖 OpenClaw 智能体、Hermes 桥接、流水线、webhook 和高级配置的完整指南。可随时从侧边栏访问。"
+        "customers": {
+          "title": "客户：你服务的对象",
+          "body": "每个客户汇集其项目、文件和笔记，并保存智能体为其工作时应遵循的背景信息。"
         },
         "collections": {
-          "title": "集合 — 你自己的列表",
-          "body": "商机、联系人、发票：安装一个模板包，或让智能体设计一个。智能体保持记录最新，“赢单”或“已付款”等阶段由人审批，每个列表谁能看到由你决定。"
+          "title": "数据集：你自己的列表",
+          "body": "商机、联系人、发票：安装一个资源包，或让智能体设计一个。智能体保持记录更新，由人批准“赢单”或“已付款”等阶段，并由你决定谁能查看每个列表。"
+        },
+        "knowledge": {
+          "title": "知识库：智能体应了解的内容",
+          "body": "标准操作流程、规则、模板和公司信息。智能体工作前会先阅读，因此写在这里的规则处处适用。"
+        },
+        "agents": {
+          "title": "智能体：你的团队",
+          "body": "添加智能体，设置其角色和模型，并查看其健康状况。组织架构图显示谁领导哪个团队。"
+        },
+        "settings": {
+          "title": "设置",
+          "body": "你的个人资料和通知、公司模块和审批规则、访问令牌以及模型定价。"
         }
       }
     }
   },
   "ops": {
-    "eyebrow": "运维",
+    "eyebrow": "管理",
     "title": "平台运维",
     "description": "为用户、工作区、运行时和平台错误提供启动可见性。",
     "nav": {
@@ -5216,7 +5171,7 @@
     "addBelowLeader": "添加到公司负责人下方",
     "chooseLeaderFor": "为 {team} 选择负责人",
     "chooseLeaderForThis": "为此团队选择负责人",
-    "chooseAgentsFor": "为 {team} 选择智能体。保存后它们会加入该团队群聊，同时保留其原有团队。此团队负责人会在此协调它们的工作。",
+    "chooseAgentsFor": "为 {team} 选择智能体。保存后它们会加入该团队聊天，同时保留其原有团队。此团队负责人会在此协调它们的工作。",
     "existingChat": "{count, plural, one {# 位成员} other {# 位成员}} · 已有聊天",
     "addTeammatesCount": "{count, plural, =0 {添加成员} one {添加 # 位成员} other {添加 # 位成员}}",
     "worksWith": "与 {team} 协作。其负责人会协调此团队的工作；其他团队角色保持不变。",
@@ -5235,7 +5190,7 @@
     "aiAgent": "AI 智能体",
     "shared": "共享",
     "openTeamChat": "打开团队聊天",
-    "saveToCreateChat": "保存以创建此团队的群聊",
+    "saveToCreateChat": "保存以创建此团队的聊天",
     "eyebrow": "团队",
     "title": "组织架构",
     "description": "选择负责人、组建团队，并打开它们的共享聊天。",
@@ -5258,11 +5213,11 @@
     "chooseCompanyLeader": "选择公司负责人",
     "chooseAgent": "选择智能体",
     "descTeamLeader": "为此团队选择一名专职 AI 负责人。负责人只属于一个团队；专家可在团队间共享。负责人会加入其群聊。",
-    "descTeam": "每个团队在消息中都有一处共享群聊。可在此创建新团队，或复用已有聊天及其成员和历史记录。",
+    "descTeam": "每个团队在消息中都有一个聊天。可在此创建新团队，或复用已有团队及其成员和历史记录。",
     "descReplacement": "选择一名替代者。保存会更新此团队及其聊天；其他团队保持不变。",
     "descDefault": "选择现有人员和团队。共享智能体会保留它们的其他角色。",
     "agentOptionHint": "向此节点汇报的 AI 智能体",
-    "teamOptionHint": "创建带群聊的团队，或复用已有团队",
+    "teamOptionHint": "创建团队，或复用已有团队",
     "human": "人类",
     "searchTeamsLabel": "搜索团队",
     "searchPeopleLabel": "按姓名或角色搜索",
@@ -5278,7 +5233,7 @@
     "chooseAiLeaderButton": "选择 AI 负责人",
     "back": "返回",
     "nodeOptions": "节点选项",
-    "teamNodeDescription": "一名 AI 负责人、共享成员和一个群聊。可与此团队并列创建其他团队。",
+    "teamNodeDescription": "一名 AI 负责人、共享成员和一个团队聊天。可与此团队并列创建其他团队。",
     "manageRelationship": "管理此汇报关系。",
     "addBelow": "添加到下方",
     "changeAiLeader": "更换 AI 负责人",
@@ -5288,7 +5243,7 @@
     "editTeamNamePurpose": "编辑团队名称与用途",
     "archiveTeamChat": "归档团队与聊天",
     "saveBeforeEditing": "编辑或归档团队前，请先保存图表更改。",
-    "saveToCreate": "保存更改即可创建群聊。可先添加成员。",
+    "saveToCreate": "保存更改即可创建团队聊天。可先添加成员。",
     "agentProfile": "智能体资料",
     "removeFromTeam": "从此团队移除",
     "removeBranch": "从图表中移除分支",
@@ -5327,7 +5282,7 @@
       "customer": "客户",
       "project": "项目",
       "agent": "智能体",
-      "company": "公司工作区"
+      "company": "公司"
     },
     "graph": {
       "trigger": "触发器",
@@ -5359,8 +5314,7 @@
     "description": "智能体为你反复执行的工作：查看每个自动化由哪个智能体运行、下次何时运行，可以立即运行、暂停，并打开每次运行。",
     "metrics": {
       "active": "活跃",
-      "runs": "运行",
-      "documented": "已记录"
+      "runs": "运行"
     },
     "explorer": "自动化",
     "searchPlaceholder": "搜索自动化",
@@ -5613,7 +5567,7 @@
     "movedToDraft": "知识笔记已移至草稿",
     "deleteFailed": "删除笔记失败",
     "deleted": "知识笔记已删除",
-    "eyebrow": "客户与知识库",
+    "eyebrow": "客户",
     "title": "知识库",
     "description": "你的智能体在行动前阅读的持久笔记、SOP 和指令。",
     "newNote": "新建笔记",
@@ -5762,7 +5716,7 @@
   "mentions": {
     "mentionQuery": "提及“{query}”",
     "mentionAgent": "提及智能体",
-    "everyone": "群组中的所有人"
+    "everyone": "此聊天中的所有人"
   },
   "richText": {
     "showLess": "收起",
@@ -5856,7 +5810,7 @@
     "yesterday": "昨天",
     "sendFailed": "消息发送失败——已保留草稿，请重试。",
     "unknownAgent": "未知智能体",
-    "title": "团队频道",
+    "title": "所有人",
     "typingOne": "{name} 正在输入…",
     "online": "{count, plural, other {# 个智能体在线}}",
     "thread": "团队话题",
@@ -5864,19 +5818,19 @@
     "you": "你",
     "typing": "{count, plural, other {{names} 正在输入…}}",
     "mention": "提及智能体",
-    "placeholder": "发消息到团队频道…",
+    "placeholder": "给所有人发消息…",
     "teamPlaceholder": "向团队发消息…（@ 提及）",
     "uploadFailed": "上传失败",
     "system": "系统",
     "namesAnd": "{names} 和 {last}",
-    "groupChat": "群聊",
-    "agentTeamChat": "智能体团队聊天",
+    "groupChat": "团队聊天",
+    "agentTeamChat": "所有人",
     "newCount": "{count} 条新消息",
     "offline": "{count, plural, other {# 个智能体离线}}",
     "liveFeed": "实时动态",
     "jumpToLatest": "{count, plural, other {# 条新消息}} · 跳到最新",
     "emptyGroup": "还没有消息。@提及成员以获得回复。",
-    "emptyTeam": "还没有任何沟通。",
+    "emptyTeam": "还没有消息。",
     "loading": "加载中…",
     "loadOlder": "加载更早的消息",
     "member": "成员",
@@ -5892,7 +5846,7 @@
     "attachFilesHint": "附加文件或粘贴图片 (Ctrl+V)",
     "send": "发送消息",
     "sendHint": "回车发送 · Shift+Enter 换行",
-    "readOnly": "只读预览——打开团队频道参与聊天",
+    "readOnly": "只读预览：打开“所有人”聊天以参与",
     "sections": {
       "update": "更新",
       "evidence": "证据",
@@ -5948,7 +5902,7 @@
     "unauthorized": "你尚未登录。",
     "signInRequired": "请登录以继续。",
     "forbidden": "你没有执行此操作的权限。",
-    "noMembership": "你不是此工作区的成员。",
+    "noMembership": "你不是此公司的成员。",
     "notFound": "未找到。",
     "jsonBodyRequired": "请求为空或格式错误。",
     "validationFailed": "部分字段无效。",
@@ -5962,7 +5916,7 @@
     "viewNotFound": "未找到视图。",
     "resourceNotFound": "未找到。",
     "memberNotFound": "未找到成员。",
-    "companyNotFound": "未找到工作区。",
+    "companyNotFound": "未找到公司。",
     "approvalNotFound": "未找到审批。",
     "authFieldsRequired": "请输入你的邮箱和密码。",
     "missingFields": "缺少一些必填字段。",
@@ -5973,9 +5927,9 @@
     "passwordTooShort": "密码至少需要 15 个字符。",
     "companyNameRequired": "请输入公司名称。",
     "companyNameLength": "公司名称长度须为 2 到 120 个字符。",
-    "betaDisclaimerRequired": "请确认 Beta 数据免责声明以创建工作区。",
+    "betaDisclaimerRequired": "请确认 Beta 数据免责声明以创建账户。",
     "inviteOnly": "此实例仅限邀请使用。请向管理员索取邀请。",
-    "noCompany": "未找到工作区。请联系你的管理员。",
+    "noCompany": "未找到公司。请联系你的管理员。",
     "inviteExpired": "此邀请已过期。请向管理员索取新的邀请。",
     "inviteConsumed": "此邀请已被使用。",
     "inviteInvalid": "此邀请无效或已过期。",
@@ -5989,46 +5943,46 @@
     "greeting": "你好，{email}：",
     "linkFallback": "如果按钮无法使用，请复制此链接并粘贴到浏览器中：",
     "welcome": {
-      "preheader": "你的 Emperor Claw 工作区已就绪。",
-      "eyebrow": "工作区已就绪",
-      "title": "欢迎使用 Emperor Claw",
-      "intro": "你的控制平面已就绪。现在你可以登录并开始在工作区内运行智能体。",
-      "thanks": "感谢加入 Emperor Claw。此工作区让你的 OpenClaw 智能体在共享的公司环境中获得持久的协调、受限的资源和运行状态。",
-      "start": "在将工作区用于生产关键操作之前，请先登录、连接你的首批智能体，并查看设置指南。",
-      "footnote": "Beta 软件。Emperor Claw 按“原样”提供，不附带任何关于安全、保留、恢复、可用性或适合任何用途的保证。你仍需对在工作区内存储和运行的内容负责。"
+      "preheader": "你的 EmperorClaw 账户已就绪。",
+      "eyebrow": "账户已就绪",
+      "title": "欢迎使用 EmperorClaw",
+      "intro": "现在你可以登录并开始与你的智能体协作。",
+      "thanks": "感谢加入 EmperorClaw。它为你的智能体提供一个共享的协作空间：任务、审批、知识和聊天，并限定在你的公司范围内。",
+      "start": "在将其用于关键工作之前，请先登录、添加你的首批智能体，并阅读设置指南。",
+      "footnote": "Beta 软件。EmperorClaw 按“原样”提供，不附带任何关于安全、保留、恢复、可用性或适合任何用途的保证。你仍需对在工作区内存储和运行的内容负责。"
     },
     "verification": {
-      "subject": "验证你的 Emperor Claw 电子邮件",
-      "preheader": "验证你的电子邮件以激活你的 Emperor Claw 工作区。",
+      "subject": "验证你的 EmperorClaw 电子邮件",
+      "preheader": "验证你的电子邮件以激活你的 EmperorClaw 账户。",
       "eyebrow": "电子邮件验证",
       "title": "确认你的电子邮件地址",
-      "intro": "验证此地址以激活你的工作区并完成注册。",
-      "created": "已为 {company} 创建新的 Emperor Claw 工作区。请确认此电子邮件地址以激活访问权限。",
+      "intro": "验证此地址以激活你的账户并完成注册。",
+      "created": "已为 {company} 创建新的 EmperorClaw 账户。请确认此电子邮件地址以激活访问权限。",
       "beforeTitle": "继续之前",
-      "beforeBody": "Emperor Claw 目前处于 beta 阶段。我们不保证安全、保留、恢复、不间断可用性，或适用于受监管或业务关键型工作负载。",
+      "beforeBody": "EmperorClaw 目前处于 beta 阶段。我们不保证安全、保留、恢复、不间断可用性，或适用于受监管或业务关键型工作负载。",
       "noSecrets": "请勿存储密钥、受监管数据、仅限生产的凭据，或任何你无法承受暴露、丢失或重建的信息。",
       "expiry": "此验证链接将在 24 小时后过期。如果你未发起此注册，可以忽略此电子邮件。",
       "cta": "验证电子邮件",
-      "footnote": "激活工作区即表示你确认 Emperor Claw 是按“原样”提供的 beta 软件，并且你仍对其使用方式及其中存储的数据负责。",
+      "footnote": "激活账户即表示你确认 EmperorClaw 是按“原样”提供的 beta 软件，并且你仍对其使用方式及其中存储的数据负责。",
       "yourCompany": "你的公司"
     },
     "passwordReset": {
-      "subject": "重置你的 Emperor Claw 密码",
-      "preheader": "重置你的 Emperor Claw 密码。",
+      "subject": "重置你的 EmperorClaw 密码",
+      "preheader": "重置你的 EmperorClaw 密码。",
       "eyebrow": "账户安全",
       "title": "重置你的密码",
-      "intro": "使用下方安全链接为你的 Emperor Claw 账户设置新密码。",
+      "intro": "使用下方安全链接为你的 EmperorClaw 账户设置新密码。",
       "received": "我们收到了一条重置此账户密码的请求。如果这是你本人操作，请使用下方链接设置新密码。",
       "ignore": "如果你未请求重置，可以忽略此消息。你现有的密码将保持不变。",
       "cta": "重置密码",
       "footnote": "为保护你的账户安全，密码重置链接会自动过期，成功修改密码后已激活的浏览器会话将被注销。"
     },
     "invitation": {
-      "subject": "你受邀加入 Emperor Claw 上的 {company}",
+      "subject": "你受邀加入 EmperorClaw 上的 {company}",
       "invited": "你已被邀请以 {role} 身份加入 {company}。",
       "accept": "点击此处接受邀请",
       "expires": "此邀请将于 {date, date, long} 过期。",
-      "theWorkspace": "该工作区"
+      "theWorkspace": "该公司"
     },
     "notification": {
       "open": "在 EmperorClaw 中打开",
@@ -6123,8 +6077,8 @@
     "email": "登录邮箱",
     "verified": "邮箱已验证",
     "unverified": "邮箱未验证",
-    "accessRole": "工作区权限",
-    "noWorkspace": "未加入工作区",
+    "accessRole": "公司权限",
+    "noWorkspace": "未加入公司",
     "roles": {
       "owner": "所有者",
       "admin": "管理员",
@@ -6217,7 +6171,7 @@
   },
   "collections": {
     "list": {
-      "eyebrow": "客户与知识",
+      "eyebrow": "客户",
       "title": "数据集",
       "description": "带字段的自定义列表：商机、联系人、发票，任何需要跟踪的内容。智能体填写和推进记录，你在这里查看和修改。",
       "yours": "你的数据集",
@@ -6456,10 +6410,10 @@
       "description": "所有者和管理员始终可以看到所有集合。其余一切都遵循此设置：列表、记录、搜索、看板、iPhone 应用以及每个智能体。",
       "everyone": "所有人",
       "everyoneHint": "所有能看到其客户和项目的人员和智能体。",
-      "restricted": "仅限选定的人员、群组和智能体",
+      "restricted": "仅限选定的人员、团队和智能体",
       "restrictedHint": "其他人看不到它的存在：不会出现在列表、搜索、看板或智能体工具中。",
       "people": "人员",
-      "groups": "群组",
+      "groups": "团队",
       "agents": "智能体",
       "none": "暂无",
       "cancel": "取消",

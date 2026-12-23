@@ -141,7 +141,7 @@ export function teamPlanProblemKind(plan: TeamPlan): TeamPlanProblem | null {
 /** English wording of each problem (onboarding.wizard.planProblems in messages/en.json). */
 export const TEAM_PLAN_PROBLEM_TEXT: Record<TeamPlanProblem, string> = {
     empty: "Pick at least one team or agent.",
-    tooMany: `Start with at most ${MAX_WIZARD_AGENTS} agents; you can hire more later.`,
+    tooMany: `Start with at most ${MAX_WIZARD_AGENTS} agents; you can add more later.`,
     unnamed: "Every agent needs a name.",
     nameTooLong: "Keep names under 40 characters.",
     duplicateName: "Two agents have the same name.",

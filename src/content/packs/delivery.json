@@ -1,6 +1,6 @@
 {
     "key": "delivery",
-    "version": 3,
+    "version": 4,
     "name": "Client delivery",
     "description": "What you sold, and what you owe the client: engagements (retainers and projects) linked to the won deal and the Emperor project, and the deliverables in each, through internal review, client sign-off and acceptance.",
     "tagline": "Engagements and deliverables you owe clients",
@@ -19,7 +19,7 @@
             "stageField": "status",
             "fields": [
                 { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Client and what it is, e.g. \"Acme — website retainer\"" },
-                { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+                { "key": "customer", "label": "Client", "type": "customer", "required": true, "scopes": true },
                 { "key": "deal", "label": "Deal", "type": "record", "target": "deal", "description": "The won deal this engagement delivers" },
                 { "key": "project", "label": "Project", "type": "project", "description": "The Emperor project where the tasks for this engagement live" },
                 { "key": "kind", "label": "Kind", "type": "select", "options": ["Retainer", "Fixed scope", "Hourly"] },
@@ -57,7 +57,7 @@
             "fields": [
                 { "key": "name", "label": "Name", "type": "text", "required": true },
                 { "key": "engagement", "label": "Engagement", "type": "record", "target": "engagement", "required": true },
-                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The engagement's customer, so people who see only that client see this" },
+                { "key": "customer", "label": "Client", "type": "customer", "scopes": true, "description": "The engagement's customer, so people who see only that client see this" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "planned", "label": "Planned", "color": "slate" },
                     { "value": "in_progress", "label": "In progress", "color": "blue" },

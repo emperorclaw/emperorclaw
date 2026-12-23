@@ -13,7 +13,6 @@ import { SegmentPill, Swap, useTabDirection } from "@/components/ui/motion";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { UpdateSettingsTab } from "@/components/update-settings-tab";
-import MembersClient from "./members/members-client";
 import { NotificationSettingsTab } from "./notification-settings-tab";
 import { RoutineSettingsTab } from "./routine-settings-tab";
 import { DirectChatSettingsTab } from "./direct-chat-settings-tab";
@@ -37,16 +36,10 @@ type SettingsToken = {
     includeAgentThoughts?: boolean;
 };
 
+import { ModelPricingPanel } from "@/components/model-pricing-panel";
 import { resolveSettingsTab, settingsItemKey, settingsSections, type SettingsTab } from "@/lib/settings-navigation";
 import type { Locale } from "@/i18n/config";
 
-type Member = {
-    id: string;
-    email: string;
-    companyRole: string;
-    instanceRole: string;
-    joinedAt: string | null;
-};
 type TokenScope = "mcp_full" | "mcp_danger" | "requests" | "read_only";
 
 /** Labelled by settings.connections.runtimes.<key>. */
@@ -145,24 +138,12 @@ export default function SettingsClient({
     initialTokens,
     companyRole,
     instanceRole,
-    currentUserId,
-    currentUserRole,
-    companyId,
-    initialMembers,
-    agents,
-    customersData,
     isPlatformAdmin = false,
     modules,
 }: {
     initialTokens: SettingsToken[];
     companyRole: string;
     instanceRole: string;
-    currentUserId?: string;
-    currentUserRole?: string;
-    companyId?: string;
-    initialMembers?: Member[];
-    agents?: { id: string; name: string }[];
-    customersData?: { id: string; name: string }[];
     /** Ops (runtimes, errors, users across companies) lives here now, not in the main menu. */
     isPlatformAdmin?: boolean;
     /** Tabs that belong to a module (Displays) hide while it is off. */
@@ -343,7 +324,7 @@ export default function SettingsClient({
 
     return (
         <div className="mx-auto min-w-0 max-w-[1440px] @container space-y-6">
-            <PageHeader eyebrow={t("page.eyebrow")} title={t("page.title")} description={t("page.description")} />
+            <PageHeader title={t("page.title")} description={t("page.description")} />
             {isAdmin && <SampleDataCard />}
             <div className="grid min-w-0 gap-6 @min-[900px]:grid-cols-[200px_minmax(0,1fr)]">
                 <aside className="min-w-0">
@@ -399,7 +380,7 @@ export default function SettingsClient({
                 <NotificationSettingsTab isAdmin={instanceRole === "instance_admin" || companyRole === "owner" || companyRole === "admin"} />
             )}
 
-            {activeTab === "connections" && (
+            {activeTab === "advanced" && (
                 <section className="grid gap-3 sm:gap-4 xl:grid-cols-2">
                     <article className="rounded-2xl border border-border bg-card p-5 sm:p-6 xl:col-span-2"><h2 className="text-lg font-semibold">{t("connections.startTitle")}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{t("connections.startBody")}</p><Button asChild className="mt-4 min-h-11"><Link href="/agents">{t("connections.openAgents")} <IconArrowRight className="h-4 w-4" /></Link></Button></article>
                     {runtimeCards.map((runtime) => (
@@ -657,6 +638,8 @@ export default function SettingsClient({
 
             {activeTab === "updates" && <UpdateSettingsTab />}
 
+            {activeTab === "pricing" && isAdmin && <ModelPricingPanel canEdit={isPlatformAdmin} />}
+
             {activeTab === "advanced" && (
                 <section className="space-y-4">
                     <div className="emperor-panel rounded-2xl sm:rounded-2xl p-4 sm:p-6">
@@ -686,17 +669,6 @@ export default function SettingsClient({
                 <InstanceSettingsTab />
             )}
 
-            {activeTab === "members" && currentUserId && currentUserRole && companyId && initialMembers && agents && customersData && (
-                <MembersClient
-                    embedded
-                    currentUserId={currentUserId}
-                    currentUserRole={currentUserRole}
-                    companyId={companyId}
-                    initialMembers={initialMembers}
-                    agents={agents}
-                    customersData={customersData}
-                />
-            )}
                     </div>
                     </Swap>
                 </div>

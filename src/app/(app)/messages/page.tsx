@@ -100,8 +100,7 @@ export default async function MessagesPage() {
         <div className="mx-auto flex h-[calc(100dvh-8.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[1800px] flex-col gap-3 md:h-[calc(100dvh-2.5rem)]">
             <div className="hidden shrink-0 items-end justify-between gap-6 sm:flex">
                 <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{t("eyebrow")}</p>
-                    <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-zinc-100">{t("title")}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">{t("title")}</h1>
                 </div>
                 <p className="max-w-xl pb-0.5 text-right text-xs leading-5 text-zinc-500">
                     {t("description")}

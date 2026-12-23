@@ -1585,10 +1585,6 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                     description={t("description")}
                     actions={
                         <>
-                            <Button variant="outline" onClick={() => void reloadWorkspace()} className="border-zinc-800 bg-zinc-950 text-zinc-200 hover:bg-zinc-900">
-                                <IconRefresh className="size-4" />
-                                {t("refresh")}
-                            </Button>
                             <Button variant="outline" onClick={beginCreateFolder} className="cursor-pointer border-zinc-800 bg-zinc-950 text-zinc-200 hover:bg-zinc-900">
                                 <IconFolderPlus className="size-4" />
                                 {t("newFolder")}

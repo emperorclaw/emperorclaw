@@ -15,7 +15,7 @@ export const SEARCH_TYPE_LABELS: Record<SearchType, string> = {
     knowledge: "Knowledge",
     file: "Files",
     project: "Projects",
-    customer: "Customers",
+    customer: "Clients",
     agent: "Agents",
     record: "Records",
 };

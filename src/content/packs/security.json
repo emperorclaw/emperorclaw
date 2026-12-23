@@ -1,6 +1,6 @@
 {
     "key": "security",
-    "version": 2,
+    "version": 3,
     "name": "Security & trust",
     "description": "The security evidence enterprise customers and auditors ask for (SOC 2, ISO 27001, NIS2), kept by agents as work happens: incidents with severity and a reviewed postmortem, quarterly access reviews signed off by a person, the risk register with accepted risks, and policies with their review dates.",
     "tagline": "Incidents, access reviews, risks and policies",
@@ -27,7 +27,7 @@
                 { "key": "detected_date", "label": "Detected", "type": "date", "required": true },
                 { "key": "kind", "label": "Kind", "type": "select", "options": ["Outage", "Leaked secret", "Phishing", "Malware", "Unauthorised access", "Lost or stolen device", "Vulnerability", "Vendor incident", "Other"] },
                 { "key": "systems", "label": "Systems affected", "type": "text" },
-                { "key": "customer_impact", "label": "Customers affected", "type": "boolean" },
+                { "key": "customer_impact", "label": "Clients affected", "type": "boolean" },
                 { "key": "personal_data", "label": "Personal data involved", "type": "boolean", "description": "If yes, it is also a data breach: record it in Privacy if that pack is installed, and start the 72-hour clock" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "open", "label": "Open", "color": "red" },

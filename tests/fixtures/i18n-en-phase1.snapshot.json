@@ -24,7 +24,7 @@
     "notFoundBody": "The page you're looking for doesn't exist or has been moved.",
     "goHome": "Go home",
     "backToDashboard": "Back to dashboard",
-    "loadingWorkspace": "Loading workspace..."
+    "loadingWorkspace": "Loading…"
   },
   "time": {
     "justNow": "just now",
@@ -52,19 +52,19 @@
     "views": "Views",
     "automations": "Automations",
     "files": "Files",
-    "customers": "Customers",
+    "customers": "Clients",
     "knowledge": "Knowledge base",
     "agents": "Agents",
     "org": "Org chart",
     "people": "People",
     "costs": "Costs",
-    "activity": "Activity",
+    "activity": "Audit log",
     "ops": "Operations",
     "settings": "Settings"
   },
   "navSections": {
     "work": "Work",
-    "clients": "Clients & knowledge",
+    "clients": "Clients",
     "team": "Team",
     "admin": "Admin"
   },
@@ -77,13 +77,13 @@
     "views": "dashboards panels reports charts metrics",
     "automations": "pipelines schedules recurring",
     "files": "artifacts documents storage",
-    "customers": "clients accounts",
+    "customers": "customers clients accounts",
     "knowledge": "brain doctrine notes resources",
     "agents": "hire workers bots",
     "org": "organization structure reports",
     "people": "members invite users roles",
     "costs": "budgets spend money tokens clients models",
-    "activity": "audit log history who changed",
+    "activity": "activity audit log history who changed",
     "ops": "platform runtimes companies users storage errors",
     "settings": "workspace preferences tokens notifications"
   },
@@ -97,14 +97,14 @@
       "searchAndJump": "Search and jump",
       "openNavigation": "Open navigation",
       "navigation": "Navigation",
-      "navigationDescription": "Every page in your workspace.",
+      "navigationDescription": "Every page for your company.",
       "mobileNavigation": "Mobile navigation",
       "signOut": "Sign out",
       "search": "Search",
       "searchTitle": "Search ({key} K)",
       "newTask": "New task",
       "mainNavigation": "Main",
-      "workspaceSettings": "Workspace Settings",
+      "workspaceSettings": "Company settings",
       "logout": "Logout",
       "documentation": "Documentation",
       "expandSidebar": "Expand sidebar",
@@ -118,7 +118,7 @@
     },
     "palette": {
       "title": "Command palette",
-      "inputLabel": "Search pages, agents, projects, customers, tasks and messages",
+      "inputLabel": "Search pages, agents, projects, clients, tasks and messages",
       "placeholder": "Jump to a page, or search everything",
       "results": "Results",
       "searching": "Searching…",
@@ -132,7 +132,7 @@
         "pages": "Pages",
         "agents": "Agents",
         "projects": "Projects",
-        "customers": "Customers",
+        "customers": "Clients",
         "tasks": "Tasks",
         "recentTasks": "Recent tasks",
         "matches": "Matches",
@@ -142,7 +142,7 @@
         "openInbox": "Open inbox",
         "newTask": "New task",
         "messageAgent": "Message an agent",
-        "hireAgent": "Hire agent",
+        "hireAgent": "Add agent",
         "approvalHistory": "Approval history"
       },
       "types": {
@@ -151,7 +151,7 @@
         "knowledge": "Knowledge",
         "file": "Files",
         "project": "Projects",
-        "customer": "Customers",
+        "customer": "Clients",
         "agent": "Agents"
       }
     },
@@ -170,7 +170,7 @@
         "h": "Go to Home",
         "i": "Go to Inbox",
         "m": "Go to Messages",
-        "p": "Go to Projects",
+        "p": "Go to Tasks",
         "t": "Go to Timeline",
         "a": "Go to Agents"
       }
@@ -296,7 +296,7 @@
       "range": "{start}–{end} of {total} agents"
     },
     "pulse": {
-      "intro": "One identity across your workspace and desk display. Work state stays separate from connection and pending actions.",
+      "intro": "One identity across the app and the desk display. Work state stays separate from connection and pending actions.",
       "empty": "No agents match. Clear your filters to see the team.",
       "ariaLabel": "{name}: {caption}",
       "ariaLabelActions": "{name}: {caption}, {count} pending actions",
@@ -327,7 +327,7 @@
       "companyLeader": "Company leader",
       "membershipNote": "Team membership · agents can be shared",
       "noTeams": "No teams match this view.",
-      "openMessages": "Open Messages to create a group",
+      "openMessages": "Open Messages to create a team",
       "openConversation": "Open {name} conversation",
       "editMembers": "Edit members & purpose",
       "saving": "Saving…",
@@ -350,7 +350,7 @@
       "showAll": "Show all {count} agents",
       "humanMembers": "{count, plural, one {# human member} other {# human members}}",
       "withoutTeam": "Agents without a team ({count})",
-      "teamCreatedFallback": "Team chat created. Add it to the organization using Existing group."
+      "teamCreatedFallback": "Team chat created. Add it to the org chart as an existing team."
     },
     "selected": {
       "restartFailed": "Couldn't restart the runtime",
@@ -480,8 +480,8 @@
       "zoomOut": "Zoom out",
       "fitAll": "Fit all",
       "emptyTitle": "Your office is ready",
-      "emptyBody": "Hire an agent and it takes a desk here. You will see what it works on, live.",
-      "hireFirst": "Hire your first agent"
+      "emptyBody": "Add an agent and it takes a desk here. You will see what it works on, live.",
+      "hireFirst": "Add your first agent"
     }
   },
   "scene": {
@@ -574,7 +574,6 @@
     "descriptionUnread": "{count} unread. Decisions and blockers from your agents, most urgent first.",
     "description": "Decisions and blockers from your agents, most urgent first. FYI signals are kept apart.",
     "markAllRead": "Mark all as read",
-    "approvalHistory": "Approval history",
     "filterToolbar": "Filter the inbox",
     "filters": {
       "needs": "Needs you",
@@ -610,7 +609,7 @@
     "empty": {
       "noMatch": "Nothing matches “{query}”",
       "nothingArchived": "Nothing archived",
-      "searchScope": "Search looks at titles, agents, people, projects and customers in this view.",
+      "searchScope": "Search looks at titles, agents, people, projects and clients in this view.",
       "archiveHelp": "Archive an item with its button or the e key. It stays here until something about it changes.",
       "clearSearch": "Clear search",
       "backToTheInbox": "Back to the inbox",
@@ -635,7 +634,7 @@
       "coversTasks": "Covers {count} tasks",
       "noDetails": "No details given",
       "details": "Details ({count})",
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project",
       "open": "Open"
     },
@@ -689,7 +688,7 @@
   "settings": {
     "sections": {
       "personal": "Personal",
-      "workspace": "Workspace",
+      "workspace": "Company",
       "connections": "Connections",
       "system": "System"
     },
@@ -700,14 +699,10 @@
       "notificationsDescription": "Choose when and where you receive updates.",
       "routines": "Agent routines",
       "routinesDescription": "Set the daily review and maintain shared operating rules.",
-      "members": "People & access",
-      "membersDescription": "Manage people and their workspace permissions.",
       "directChats": "Direct chats",
       "directChatsDescription": "Choose whether direct chats with agents are shared or private.",
       "modules": "Modules",
-      "modulesDescription": "Turn parts of Emperor on or off for this company. Data is kept.",
-      "connections": "Agent connections",
-      "connectionsDescription": "Add agents or connect a runtime you already use.",
+      "modulesDescription": "Turn parts of EmperorClaw on or off for this company. Data is kept.",
       "tokens": "Access tokens",
       "tokensDescription": "Manage credentials for agents and external connections.",
       "runtimeHosts": "Runtime hosts",
@@ -717,23 +712,23 @@
       "updates": "Updates",
       "updatesDescription": "Check and manage the installed application version.",
       "advanced": "Advanced setup",
-      "advancedDescription": "Manual runtime commands and connection diagnostics.",
+      "advancedDescription": "Connect a runtime by hand, setup prompts and diagnostics.",
       "instance": "Instance",
       "instanceDescription": "Settings for the entire self-hosted installation."
     },
     "profile": {
-      "title": "Your Profile",
+      "title": "Your profile",
       "intro": "Agents can see this info to know who to contact for what.",
       "loadError": "Could not load your profile.",
       "retry": "Retry",
       "loading": "Loading your profile…",
-      "displayName": "Display Name",
+      "displayName": "Display name",
       "displayNamePlaceholder": "Your full name",
       "roleTitle": "Role / Title",
       "roleTitlePlaceholder": "e.g. SEO Lead, Project Manager, Client Contact",
       "roleTitleHint": "Free text — helps agents know what you're responsible for.",
       "saving": "Saving...",
-      "save": "Save Profile",
+      "save": "Save profile",
       "updated": "Profile updated",
       "saveFailed": "Failed to save profile",
       "loadFailed": "Could not load your profile"

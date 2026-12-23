@@ -19,7 +19,7 @@ test("Storage creates Office and lightweight files without an external service",
     assert.match(manager, /Create and edit/);
     assert.match(manager, /createInitialFileContent/);
     assert.match(manager, /router\.push\(`\/artifacts\/\$\{payload\.artifact\.id\}\/edit`\)/);
-    assert.match(manager, /New File Here/);
+    assert.match(manager, /New file here/);
     assert.match(manager, /Rename file/);
     assert.match(manager, /\/api\/ui\/artifacts\/\$\{renameFileDraft\.artifactId\}\/move/);
     assert.match(manager, /The extension stays fixed/);

@@ -123,7 +123,7 @@ test("Directories scale with search-first navigation instead of card dumps", () 
   assertContains(searchableSelect, "Escape", "searchable combobox should close on escape");
   assertNotContains(searchableSelect, "onBlur", "searchable combobox should not close when focus moves into its own search input");
   assertContains(projects, "SearchableSelect", "projects should use searchable customer/project/agent filters");
-  assertContains(readUi("src/app/(app)/customers/customers-client.tsx"), "Search customers", "customers should have directory search");
+  assertContains(readUi("src/app/(app)/customers/customers-client.tsx"), "Search clients", "clients should have directory search");
   const agentsCopy = readUi("src/app/(app)/agents/agents-client.tsx");
   assertContains(agentsCopy, "Search agents", "agents should have directory search");
   assertNotContains(customers, "grid gap-6 rounded-xl border border-zinc-800/80 bg-zinc-900/50 p-6", "customers should not render a large card dump for every customer");
@@ -141,13 +141,12 @@ test("Operator polish pass keeps advanced pages consistent and removes dead-feel
   assertContains(readUi("src/app/(app)/resources/resources-client.tsx"), "Move back to draft", "published KB notes should be reversible without hunting in metadata");
   assertContains(readUi("src/app/(app)/resources/resources-client.tsx"), "Agent context is separate", "KB copy should clarify published versus agent injection");
 
-  [approvals, storage].forEach((source) => {
-    assertContains(source, "max-w-[1800px]", "operator pages should use the standard wide workspace container");
-  });
+  assertContains(storage, "max-w-[1800px]", "operator pages should use the standard wide workspace container");
+  assertContains(approvals, "<InboxTabs active=\"history\" />", "approval history is the Inbox's second tab");
 
   assertContains(settings, "max-w-[1440px]", "settings should constrain form width while retaining its grouped navigation");
   assertContains(readUi("src/app/(app)/settings/settings-client.tsx"), "Settings section", "mobile settings should provide a labeled section selector");
-  assertContains(readUi("src/app/(app)/approvals/approvals-client.tsx"), "Decision Queue", "approvals should be framed as a useful operator queue");
+  assertContains(readUi("src/app/(app)/approvals/approvals-client.tsx"), "Approval history", "decided approvals are framed as history; pending ones live in the Inbox");
   assertNotContains(agents, "What belongs here", "agent cards should not repeat generic instructional copy");
   assertNotContains(agents, "Open detail", "the agent panel is the profile; there is no duplicate detail page");
   assertContains(agents, 'searchParams.get("agent")', "?agent=<id> deep links open that agent in the directory");

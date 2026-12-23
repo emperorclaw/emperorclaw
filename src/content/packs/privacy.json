@@ -1,6 +1,6 @@
 {
     "key": "privacy",
-    "version": 2,
+    "version": 3,
     "name": "Privacy & data",
     "description": "The GDPR records every company must keep, kept current by agents: what personal data you process, why, where and for how long (with retention rules), people's requests to see or delete their data with the one-month deadline Emperor calculates, and data breaches with the 72-hour notification decision a person takes. Installs Vendors & contracts, whose tools are your processors.",
     "tagline": "GDPR register, data requests and breaches",
@@ -58,7 +58,7 @@
                 { "key": "kind", "label": "Kind", "type": "select", "required": true, "options": ["Access", "Erasure", "Rectification", "Portability", "Objection", "Restriction", "Stop marketing"] },
                 { "key": "requester", "label": "Requester", "type": "text", "required": true, "description": "The person's name as they gave it" },
                 { "key": "requester_email", "label": "Requester email", "type": "email" },
-                { "key": "customer", "label": "Customer", "type": "customer", "description": "If the person belongs to a customer account" },
+                { "key": "customer", "label": "Client", "type": "customer", "description": "If the person belongs to a customer account" },
                 { "key": "channel", "label": "Received via", "type": "select", "options": ["Email", "Web form", "Letter", "Phone", "Support request", "Other"] },
                 { "key": "received_date", "label": "Received", "type": "date", "required": true },
                 { "key": "response_days", "label": "Days to answer", "type": "number", "description": "30 by default; 90 only when a person decided to extend it" },

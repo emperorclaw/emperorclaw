@@ -3,7 +3,6 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agents, llmPricing, tokenUsageLog } from "@/db/schema";
 import { requireCompanyAccess } from "@/lib/company-access";
-import { getPlatformAdminSession } from "@/lib/platform-admin";
 import { canWrite } from "@/lib/role-matrix";
 import { getScopedAgentIds, type MemberScope } from "@/lib/member-scope";
 import { getTranslations } from "next-intl/server";
@@ -30,11 +29,9 @@ export default async function CostsPage({ searchParams }: { searchParams: Promis
     let body: React.ReactNode;
     if (query.tab === "budgets" || !query.dimension) {
         const data = await loadBudgets(access.companyId, access.scope);
-        // Model pricing is instance-wide: only platform admins edit it (POST /api/ui/pricing).
-        const canEditPricing = (await getPlatformAdminSession())?.isPlatformAdmin === true;
         body = (
             <BudgetClient initialAgents={data.agents} initialPricing={data.pricing} initialWeeklyCost={data.weeklyCost}
-                canEdit={canWrite(access.role)} canEditPricing={canEditPricing} />
+                canEdit={canWrite(access.role)} />
         );
     } else {
         const view = await loadCostsView({ companyId: access.companyId, scope: access.scope }, query.dimension, query.range, query.filter);

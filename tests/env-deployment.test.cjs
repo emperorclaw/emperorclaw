@@ -90,14 +90,11 @@ test(".env.example includes DEPLOYMENT_MODE", () => {
 
 // ── T-5.4: Sidebar navigation ────────────────────────────────────────────
 
-test("Members moved from sidebar to Settings tab", () => {
-  const sidebar = read("src/components/app-sidebar.tsx");
-  // Members was intentionally moved inside Settings for cleaner nav
-  // It should NOT appear in the sidebar nav directly
-  assert(!sidebar.includes('url: "/settings/members"'),
-    "sidebar should not contain Members nav link — it lives under Settings now");
-  assertContains(read("src/app/(app)/settings/settings-client.tsx"), "Members",
-    "settings-client must expose Members to admin+ roles");
+test("People has one door: the Team menu, at /people", () => {
+  const navigation = read("src/lib/navigation.ts");
+  assertContains(navigation, 'href: "/people"', "People lives in the Team menu");
+  assert(!read("src/lib/settings-navigation.ts").includes("id:'members'"), "Settings no longer repeats People");
+  assertContains(read("src/app/(app)/settings/page.tsx"), 'redirect("/people")', "old ?tab=members links reach People");
 });
 
 // ── T-7.1: Role-based UI visibility ───────────────────────────────────────

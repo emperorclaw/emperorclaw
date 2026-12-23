@@ -26,7 +26,7 @@ export type ModuleDefinition = {
 };
 
 export const MODULES: readonly ModuleDefinition[] = [
-    { key: "customers", label: "Customers", description: "Client records, with their projects, knowledge and views grouped per client.", routes: ["/customers"] },
+    { key: "customers", label: "Clients", description: "Client records, with their projects, knowledge and views grouped per client.", routes: ["/customers"] },
     { key: "automations", label: "Automations", description: "Pipelines and schedules that agents register and run.", routes: ["/pipelines"] },
     { key: "timeline", label: "Timeline", description: "A Gantt chart of who worked on what, and when.", routes: ["/timeline"] },
     { key: "costs", label: "Costs", description: "Spend by client, project, model and agent, with budgets.", routes: ["/costs", "/budgets"] },
@@ -65,8 +65,8 @@ export function resolveModules(raw: unknown): ModuleState {
 
 /** Company templates set the starting modules; choosing one changes nothing else. */
 export const COMPANY_TEMPLATES = [
-    { id: "agency", label: "Agency", description: "You work for clients. Every module, Customers included.", off: [] },
-    { id: "product", label: "Product / solo", description: "You build your own product. Everything except Customers.", off: ["customers"] },
+    { id: "agency", label: "Agency", description: "You work for clients. Every module, Clients included.", off: [] },
+    { id: "product", label: "Product / solo", description: "You build your own product. Everything except Clients.", off: ["customers"] },
     { id: "operations", label: "Operations", description: "You run processes. Approvals and Automations; the rest stays off until you need it.", off: ["customers", "timeline", "costs", "views", "displays"] },
 ] as const satisfies readonly { id: string; label: string; description: string; off: readonly ModuleKey[] }[];
 

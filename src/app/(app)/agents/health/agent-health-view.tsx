@@ -37,10 +37,6 @@ function useAgo() {
     };
 }
 
-function money(cents: number): string {
-    return `$${(cents / 100).toFixed(cents >= 10_000 ? 0 : 2)}`;
-}
-
 function Spark({ values }: { values: number[] }) {
     const max = Math.max(1, ...values);
     return (
@@ -98,9 +94,7 @@ function AgentCard({ agent }: { agent: AgentHealth }) {
                 <Metric label={t("metrics.done7d")} value={agent.doneTasks} />
             </div>
             <div className="flex items-end justify-between gap-3 border-t border-zinc-800/80 pt-2.5">
-                <div className="text-xs text-zinc-500">
-                    {t.rich("monthly", { cost: money(agent.monthlyCostCents), tokens: agent.monthlyTokens, num: (chunks) => <span className="tabular-nums text-zinc-300">{chunks}</span> })}
-                </div>
+                <span />
                 <div className="flex flex-col items-end gap-0.5">
                     <Spark values={agent.repliesByDay} />
                     <span className="text-[10px] text-zinc-600">{t("repliesPerDay")}</span>
@@ -157,7 +151,6 @@ export function AgentHealthView({ initial }: { initial: CompanyHealth }) {
                 { label: tr("stats.unanswered"), value: String(t.unanswered), tone: t.unanswered ? "negative" : "positive", hint: t.unanswered ? tr("stats.waitingOver10") : tr("stats.nothingWaiting") },
                 { label: tr("stats.failedMessages"), value: String(t.failed), tone: t.failed ? "negative" : "positive", hint: tr("stats.lastDays", { days: health.windowDays }) },
                 { label: tr("stats.medianReply"), value: formatDuration(t.medianResponseMs), tone: "neutral", hint: tr("stats.medianReplyHint") },
-                { label: tr("stats.costThisMonth"), value: money(t.costCents), tone: "neutral" },
             ]} />
 
             {health.attention.length > 0 && (

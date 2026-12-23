@@ -1,6 +1,6 @@
 {
     "key": "vendors",
-    "version": 1,
+    "version": 2,
     "name": "Vendors & contracts",
     "description": "Every tool and service you pay for, and every contract you have signed (clients, vendors, lease, insurance), with owners, costs, renewal and notice dates Emperor calculates, and which vendors handle personal data. Stops silent renewals and keeps the subprocessor list current.",
     "tagline": "Subscriptions and contracts with renewal dates",
@@ -54,7 +54,7 @@
                 { "key": "counterparty", "label": "Counterparty", "type": "text", "required": true, "description": "The other party's legal name" },
                 { "key": "kind", "label": "Kind", "type": "select", "options": ["Master services agreement", "Statement of work", "NDA", "Data processing agreement", "Order form", "Lease", "Insurance", "Partnership", "Other"] },
                 { "key": "side", "label": "Side", "type": "select", "options": ["Client", "Vendor", "Partner", "Landlord", "Insurer", "Other"], "description": "Who the counterparty is to us" },
-                { "key": "customer", "label": "Customer", "type": "customer", "description": "For a client contract: the customer" },
+                { "key": "customer", "label": "Client", "type": "customer", "description": "For a client contract: the customer" },
                 { "key": "subscription", "label": "Subscription", "type": "record", "target": "subscription", "description": "For a vendor contract: the tool or service it covers" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "draft", "label": "Draft", "color": "slate" },

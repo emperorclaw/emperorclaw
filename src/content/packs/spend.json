@@ -1,6 +1,6 @@
 {
     "key": "spend",
-    "version": 3,
+    "version": 4,
     "name": "Spend",
     "description": "Expenses with their receipts, and purchases people ask to make before buying. Send a photo of a receipt and the agent fills in the expense; a person approves; at month end the accountant gets one clean list with every receipt. Rebillable costs are flagged so they reach the client's invoice.",
     "tagline": "Expenses, receipts and purchase requests",
@@ -26,7 +26,7 @@
                 { "key": "paid_with", "label": "Paid with", "type": "select", "options": ["Personal card or cash", "Company card", "Invoice / transfer"], "description": "Personal card or cash means we owe the person" },
                 { "key": "receipt", "label": "Receipt", "type": "url", "description": "The receipt in Storage (emperor://artifact/<id>). Every expense needs one." },
                 { "key": "project", "label": "Project", "type": "project" },
-                { "key": "customer", "label": "Customer", "type": "customer" },
+                { "key": "customer", "label": "Client", "type": "customer" },
                 { "key": "rebillable", "label": "Rebill to client", "type": "boolean", "description": "Yes when the client pays this back on their invoice" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "draft", "label": "Draft", "color": "slate" },

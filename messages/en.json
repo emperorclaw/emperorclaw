@@ -38,7 +38,7 @@
     "notFoundBody": "The page you're looking for doesn't exist or has been moved.",
     "goHome": "Go home",
     "backToDashboard": "Back to dashboard",
-    "loadingWorkspace": "Loading workspace..."
+    "loadingWorkspace": "Loading…"
   },
   "time": {
     "justNow": "just now",
@@ -66,20 +66,20 @@
     "views": "Views",
     "automations": "Automations",
     "files": "Files",
-    "customers": "Customers",
+    "customers": "Clients",
     "knowledge": "Knowledge base",
     "agents": "Agents",
     "org": "Org chart",
     "people": "People",
     "costs": "Costs",
-    "activity": "Activity",
+    "activity": "Audit log",
     "ops": "Operations",
     "settings": "Settings",
     "collections": "Collections"
   },
   "navSections": {
     "work": "Work",
-    "clients": "Clients & knowledge",
+    "clients": "Clients",
     "team": "Team",
     "admin": "Admin"
   },
@@ -92,13 +92,13 @@
     "views": "dashboards panels reports charts metrics",
     "automations": "pipelines schedules recurring",
     "files": "artifacts documents storage",
-    "customers": "clients accounts",
+    "customers": "customers clients accounts",
     "knowledge": "brain doctrine notes resources",
     "agents": "hire workers bots",
     "org": "organization structure reports",
     "people": "members invite users roles",
     "costs": "budgets spend money tokens clients models",
-    "activity": "audit log history who changed",
+    "activity": "activity audit log history who changed",
     "ops": "platform runtimes companies users storage errors",
     "settings": "workspace preferences tokens notifications",
     "collections": "crm deals contacts invoices records lists tables pipeline"
@@ -113,14 +113,14 @@
       "searchAndJump": "Search and jump",
       "openNavigation": "Open navigation",
       "navigation": "Navigation",
-      "navigationDescription": "Every page in your workspace.",
+      "navigationDescription": "Every page for your company.",
       "mobileNavigation": "Mobile navigation",
       "signOut": "Sign out",
       "search": "Search",
       "searchTitle": "Search ({key} K)",
       "newTask": "New task",
       "mainNavigation": "Main",
-      "workspaceSettings": "Workspace Settings",
+      "workspaceSettings": "Company settings",
       "logout": "Logout",
       "documentation": "Documentation",
       "expandSidebar": "Expand sidebar",
@@ -134,7 +134,7 @@
     },
     "palette": {
       "title": "Command palette",
-      "inputLabel": "Search pages, agents, projects, customers, tasks and messages",
+      "inputLabel": "Search pages, agents, projects, clients, tasks and messages",
       "placeholder": "Jump to a page, or search everything",
       "results": "Results",
       "searching": "Searching…",
@@ -148,7 +148,7 @@
         "pages": "Pages",
         "agents": "Agents",
         "projects": "Projects",
-        "customers": "Customers",
+        "customers": "Clients",
         "tasks": "Tasks",
         "recentTasks": "Recent tasks",
         "matches": "Matches",
@@ -158,7 +158,7 @@
         "openInbox": "Open inbox",
         "newTask": "New task",
         "messageAgent": "Message an agent",
-        "hireAgent": "Hire agent",
+        "hireAgent": "Add agent",
         "approvalHistory": "Approval history"
       },
       "types": {
@@ -167,7 +167,7 @@
         "knowledge": "Knowledge",
         "file": "Files",
         "project": "Projects",
-        "customer": "Customers",
+        "customer": "Clients",
         "agent": "Agents",
         "record": "Records"
       }
@@ -187,7 +187,7 @@
         "h": "Go to Home",
         "i": "Go to Inbox",
         "m": "Go to Messages",
-        "p": "Go to Projects",
+        "p": "Go to Tasks",
         "t": "Go to Timeline",
         "a": "Go to Agents"
       }
@@ -315,7 +315,7 @@
       "range": "{start}–{end} of {total} agents"
     },
     "pulse": {
-      "intro": "One identity across your workspace and desk display. Work state stays separate from connection and pending actions.",
+      "intro": "One identity across the app and the desk display. Work state stays separate from connection and pending actions.",
       "empty": "No agents match. Clear your filters to see the team.",
       "ariaLabel": "{name}: {caption}",
       "ariaLabelActions": "{name}: {caption}, {count} pending actions",
@@ -346,7 +346,7 @@
       "companyLeader": "Company leader",
       "membershipNote": "Team membership · agents can be shared",
       "noTeams": "No teams match this view.",
-      "openMessages": "Open Messages to create a group",
+      "openMessages": "Open Messages to create a team",
       "openConversation": "Open {name} conversation",
       "editMembers": "Edit members & purpose",
       "saving": "Saving…",
@@ -369,7 +369,7 @@
       "showAll": "Show all {count} agents",
       "humanMembers": "{count, plural, one {# human member} other {# human members}}",
       "withoutTeam": "Agents without a team ({count})",
-      "teamCreatedFallback": "Team chat created. Add it to the organization using Existing group."
+      "teamCreatedFallback": "Team chat created. Add it to the org chart as an existing team."
     },
     "selected": {
       "restartFailed": "Couldn't restart the runtime",
@@ -499,8 +499,8 @@
       "zoomOut": "Zoom out",
       "fitAll": "Fit all",
       "emptyTitle": "Your office is ready",
-      "emptyBody": "Hire an agent and it takes a desk here. You will see what it works on, live.",
-      "hireFirst": "Hire your first agent"
+      "emptyBody": "Add an agent and it takes a desk here. You will see what it works on, live.",
+      "hireFirst": "Add your first agent"
     }
   },
   "scene": {
@@ -593,7 +593,6 @@
     "descriptionUnread": "{count} unread. Decisions and blockers from your agents, most urgent first.",
     "description": "Decisions and blockers from your agents, most urgent first. FYI signals are kept apart.",
     "markAllRead": "Mark all as read",
-    "approvalHistory": "Approval history",
     "filterToolbar": "Filter the inbox",
     "filters": {
       "needs": "Needs you",
@@ -629,7 +628,7 @@
     "empty": {
       "noMatch": "Nothing matches “{query}”",
       "nothingArchived": "Nothing archived",
-      "searchScope": "Search looks at titles, agents, people, projects and customers in this view.",
+      "searchScope": "Search looks at titles, agents, people, projects and clients in this view.",
       "archiveHelp": "Archive an item with its button or the e key. It stays here until something about it changes.",
       "clearSearch": "Clear search",
       "backToTheInbox": "Back to the inbox",
@@ -654,7 +653,7 @@
       "coversTasks": "Covers {count} tasks",
       "noDetails": "No details given",
       "details": "Details ({count})",
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project",
       "open": "Open",
       "waitingOnAgent": "Waiting on: {name} (agent)",
@@ -753,12 +752,17 @@
       }
     },
     "allApprovals": "All approvals",
-    "allApprovalsHint": "Every pending approval, including the ones waiting on an agent or on other people. As an owner or admin you can decide any of them."
+    "allApprovalsHint": "Every pending approval, including the ones waiting on an agent or on other people. As an owner or admin you can decide any of them.",
+    "tabs": {
+      "label": "Inbox sections",
+      "inbox": "Inbox",
+      "history": "Approval history"
+    }
   },
   "settings": {
     "sections": {
       "personal": "Personal",
-      "workspace": "Workspace",
+      "workspace": "Company",
       "connections": "Connections",
       "system": "System"
     },
@@ -769,14 +773,10 @@
       "notificationsDescription": "Choose when and where you receive updates.",
       "routines": "Agent routines",
       "routinesDescription": "Set the daily review and maintain shared operating rules.",
-      "members": "People & access",
-      "membersDescription": "Manage people and their workspace permissions.",
       "directChats": "Direct chats",
       "directChatsDescription": "Choose whether direct chats with agents are shared or private.",
       "modules": "Modules",
-      "modulesDescription": "Turn parts of Emperor on or off for this company. Data is kept.",
-      "connections": "Agent connections",
-      "connectionsDescription": "Add agents or connect a runtime you already use.",
+      "modulesDescription": "Turn parts of EmperorClaw on or off for this company. Data is kept.",
       "tokens": "Access tokens",
       "tokensDescription": "Manage credentials for agents and external connections.",
       "runtimeHosts": "Runtime hosts",
@@ -786,26 +786,28 @@
       "updates": "Updates",
       "updatesDescription": "Check and manage the installed application version.",
       "advanced": "Advanced setup",
-      "advancedDescription": "Manual runtime commands and connection diagnostics.",
+      "advancedDescription": "Connect a runtime by hand, setup prompts and diagnostics.",
       "instance": "Instance",
       "instanceDescription": "Settings for the entire self-hosted installation.",
       "approvals": "Approvals",
-      "approvalsDescription": "Who decides what agents ask for, and when an undecided request moves up."
+      "pricing": "Model pricing",
+      "approvalsDescription": "Who decides what agents ask for, and when an undecided request moves up.",
+      "pricingDescription": "What each model costs. Spend and budgets are estimated from it."
     },
     "profile": {
       "mobileApps": "Connect iPhone and Apple Watch",
-      "title": "Your Profile",
+      "title": "Your profile",
       "intro": "Agents can see this info to know who to contact for what.",
       "loadError": "Could not load your profile.",
       "retry": "Retry",
       "loading": "Loading your profile…",
-      "displayName": "Display Name",
+      "displayName": "Display name",
       "displayNamePlaceholder": "Your full name",
       "roleTitle": "Role / Title",
       "roleTitlePlaceholder": "e.g. SEO Lead, Project Manager, Client Contact",
       "roleTitleHint": "Free text — helps agents know what you're responsible for.",
       "saving": "Saving...",
-      "save": "Save Profile",
+      "save": "Save profile",
       "updated": "Profile updated",
       "saveFailed": "Failed to save profile",
       "loadFailed": "Could not load your profile"
@@ -853,7 +855,7 @@
     "modules": {
       "items": {
         "customers": {
-          "label": "Customers",
+          "label": "Clients",
           "description": "Client records, with their projects, knowledge and views grouped per client."
         },
         "automations": {
@@ -888,11 +890,11 @@
       "templates": {
         "agency": {
           "label": "Agency",
-          "description": "You work for clients. Every module, Customers included."
+          "description": "You work for clients. Every module, Clients included."
         },
         "product": {
           "label": "Product / solo",
-          "description": "You build your own product. Everything except Customers."
+          "description": "You build your own product. Everything except Clients."
         },
         "operations": {
           "label": "Operations",
@@ -976,7 +978,7 @@
       "adminsOnly": "Only admins can change this.",
       "stallTitle": "Stalled task reminders",
       "stallBody": "Send a private reminder to the task owner when work stops progressing, then escalate once if it stays stalled. Messages are grouped; the team chat receives no reminders.",
-      "stallOffNote": "Turning this off stops stalled-task reminders and escalations for this workspace. New task assignments and the daily review keep their own behavior.",
+      "stallOffNote": "Turning this off stops stalled-task reminders and escalations for this company. New task assignments and the daily review keep their own behavior.",
       "whatTitle": "What each agent gets",
       "whatIntro": "A message in its direct chat, with live cards for its tasks:",
       "what": {
@@ -989,7 +991,7 @@
       },
       "sendNow": "Send today's review now",
       "doctrineTitle": "Team doctrine",
-      "doctrineIntro": "Bring your starter Knowledge & Rules up to the latest operating doctrine.",
+      "doctrineIntro": "Bring your starter knowledge base up to the latest operating doctrine.",
       "doctrineBody": "Adds any new playbooks and templates, updates notes you haven't edited, and leaves your edited notes untouched with a suggestion instead.",
       "doctrineButton": "Update starter doctrine"
     },
@@ -1018,7 +1020,7 @@
         "waitingOnline": "Waiting for the display to come online",
         "joiningWifi": "Joining Wi-Fi",
         "serverAnswered": "Wi-Fi connected, server answered {status}. Retrying",
-        "contacting": "Wi-Fi connected. Contacting Emperor Claw"
+        "contacting": "Wi-Fi connected. Contacting EmperorClaw"
       },
       "live": "Your display is live",
       "busy": {
@@ -1103,11 +1105,11 @@
     },
     "members": {
       "roleBadges": {
-        "instanceAdmin": "instance admin",
-        "owner": "owner",
-        "admin": "admin",
-        "member": "member",
-        "viewer": "viewer"
+        "instanceAdmin": "Instance admin",
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member",
+        "viewer": "Viewer"
       },
       "roles": {
         "admin": "Admin",
@@ -1128,25 +1130,25 @@
       "resendFailed": "Failed to resend invitation",
       "roleFailed": "Failed to change role",
       "roleUpdated": "Role updated",
-      "removeFailed": "Failed to remove member",
-      "memberRemoved": "Member removed",
-      "scopeLoadFailed": "Could not load this member's access scope. Try again.",
+      "removeFailed": "Could not remove this person",
+      "memberRemoved": "Removed from the company",
+      "scopeLoadFailed": "Could not load what this person can see. Try again.",
       "scopeUpdated": "Access scope updated",
       "scopeSaveFailed": "Failed to save scope",
       "eyebrow": "Team",
       "title": "People",
-      "description": "Manage team members, roles, and invitations.",
-      "inviteTitle": "Invite Member",
+      "description": "Invite people, set their roles, and choose what they can see.",
+      "inviteTitle": "Invite someone",
       "invitationEmail": "Invitation email",
       "invitationRole": "Invitation role",
-      "sendInvitation": "Send Invitation",
-      "teamMembers": "Team Members ({count})",
-      "noMembers": "No members found.",
-      "tableCaption": "Team members and access",
+      "sendInvitation": "Send invitation",
+      "teamMembers": "People ({count})",
+      "noMembers": "No one here yet.",
+      "tableCaption": "People and access",
       "columns": {
         "email": "Email",
-        "companyRole": "Company Role",
-        "instanceRole": "Instance Role",
+        "companyRole": "Company role",
+        "instanceRole": "Instance role",
         "joined": "Joined",
         "actions": "Actions",
         "role": "Role",
@@ -1157,27 +1159,27 @@
       "customAccess": "Custom access: {access}",
       "accessScope": "Access scope",
       "changeRole": "Change role",
-      "removeMember": "Remove member",
-      "pendingInvitations": "Pending Invitations ({count})",
+      "removeMember": "Remove from company",
+      "pendingInvitations": "Pending invitations ({count})",
       "resend": "Resend",
       "revoke": "Revoke",
-      "changeRoleTitle": "Change Role",
-      "changeRoleDescription": "Select the workspace role for this member.",
-      "workspaceRole": "Workspace role",
-      "removeTitle": "Remove Member",
-      "removeDescription": "Are you sure you want to remove this member from the workspace? This action can be undone by re-inviting them.",
-      "scopeTitle": "Access Scope",
+      "changeRoleTitle": "Change role",
+      "changeRoleDescription": "Choose this person's company role.",
+      "workspaceRole": "Company role",
+      "removeTitle": "Remove from company",
+      "removeDescription": "Remove this person from the company? You can invite them again later.",
+      "scopeTitle": "Access scope",
       "restricted": "Restricted access",
       "restrictedHint": "(unchecked = see everything)",
-      "restrictedExplain": "A restricted member sees only what is ticked: the chosen agents, and the projects, tasks, files and knowledge of the chosen customers. Nothing ticked in a list means nothing from it.",
-      "noneSelected": "No agents or customers selected: this member will see no agents and no customer work.",
-      "noAgentsSelected": "No agents selected: this member will see no agents or their chats.",
-      "noCustomersSelected": "No customers selected: this member will see no projects, tasks or customer files.",
-      "visibleAgents": "Visible Agents",
+      "restrictedExplain": "A restricted person sees only what is ticked: the chosen agents, and the projects, tasks, files and knowledge of the chosen clients. Nothing ticked in a list means nothing from that list.",
+      "noneSelected": "No agents or clients selected: this person will see no agents and no client work.",
+      "noAgentsSelected": "No agents selected: this person will see no agents or their chats.",
+      "noCustomersSelected": "No clients selected: this person will see no projects, tasks or client files.",
+      "visibleAgents": "Visible agents",
       "noAgents": "No agents",
-      "visibleCustomers": "Visible Customers",
-      "noCustomers": "No customers",
-      "saveScope": "Save Scope",
+      "visibleCustomers": "Visible clients",
+      "noCustomers": "No clients",
+      "saveScope": "Save access",
       "invitePlaceholder": "colleague@company.com"
     },
     "updates": {
@@ -1213,9 +1215,8 @@
       "changelog": "Changelog — v{version}"
     },
     "page": {
-      "eyebrow": "Workspace",
       "title": "Settings",
-      "description": "Manage your profile, workspace, and connections.",
+      "description": "Your profile, company settings and connections.",
       "section": "Settings section",
       "sections": "Settings sections",
       "platformOps": "Platform operations ↗"
@@ -1335,7 +1336,7 @@
       "inviteOnly": "Invite-only",
       "name": "Instance name",
       "nameHint": "Display name shown in emails and page titles.",
-      "namePlaceholder": "My Emperor Claw Instance"
+      "namePlaceholder": "My EmperorClaw"
     },
     "approvals": {
       "title": "Approvals",
@@ -1719,7 +1720,7 @@
       "openFile": "Open file"
     },
     "list": {
-      "eyebrow": "Workspace",
+      "eyebrow": "Clients",
       "title": "Views",
       "archivedTitle": "Archived views",
       "description": "Dashboards your agents build and keep up to date: metrics, charts, tables and notes, refreshed by the agent that owns them.",
@@ -1894,8 +1895,8 @@
       "name": "Name",
       "namePlaceholder": "Harbor Dental website relaunch",
       "tooLong": "Long names are cut on the board as “{name}”. Move the explanation to project notes.",
-      "customer": "Customer",
-      "noCustomer": "No customer",
+      "customer": "Client",
+      "noCustomer": "No client",
       "leadAgent": "Lead agent",
       "noLead": "No lead",
       "status": "Status",
@@ -1913,7 +1914,7 @@
       "selectedProject": "Selected project",
       "showLess": "Show less",
       "showMore": "Show more",
-      "noCustomer": "No customer",
+      "noCustomer": "No client",
       "lead": "Lead {name}",
       "taskCount": "{count, plural, one {# task} other {# tasks}}",
       "notes": "Notes",
@@ -1975,12 +1976,12 @@
       "archiveSkipped": "{tasks} skipped: you cannot archive {count, plural, one {it} other {them}}, or {count, plural, one {it was} other {they were}} already gone.",
       "undo": "Undo",
       "archiveFailed": "Could not archive the tasks",
-      "allCustomers": "All customers",
-      "customerCount": "{count, plural, one {# customer} other {# customers}}",
+      "allCustomers": "All clients",
+      "customerCount": "{count, plural, one {# client} other {# clients}}",
       "projectCount": "{count, plural, one {# project} other {# projects}}",
       "activeProjectCount": "{count, plural, one {# active project} other {# active projects}}",
       "allProjects": "All projects",
-      "noCustomer": "No customer",
+      "noCustomer": "No client",
       "assignees": {
         "all": "All assignees",
         "allDescription": "{people, plural, one {# person} other {# people}} · {agents, plural, one {# agent} other {# agents}}",
@@ -2003,7 +2004,7 @@
       "viewOnly": "You have view-only access. Ask an owner or admin for member access to add projects and tasks.",
       "searchTasks": "Search tasks",
       "clearSearch": "Clear search",
-      "searchCustomers": "Search customers...",
+      "searchCustomers": "Search clients...",
       "searchProjects": "Search projects...",
       "searchAssignees": "Search people and agents...",
       "needsAttentionHint": "Failed, dead-lettered, waiting over 1h, or in review over 24h",
@@ -2259,10 +2260,10 @@
       "seeOnTimeline": "See this project on the timeline",
       "olderFailed": "Could not load older entries",
       "breadcrumb": "Breadcrumb",
-      "projects": "Projects",
+      "projects": "Tasks",
       "actions": "Actions",
       "workingNow": "Working now",
-      "customer": "Customer",
+      "customer": "Client",
       "none": "None",
       "project": "Project",
       "approval": "Approval",
@@ -2351,7 +2352,7 @@
       "restarting": "Restarting…",
       "retryRuntime": "Retry runtime",
       "emptyTitle": "No agents yet",
-      "emptyDescription": "Nobody is on the team, so no work will run. Use Hire an Agent above: choose a role and connect your AI model, and Emperor starts the agent for you.",
+      "emptyDescription": "Nobody is on the team, so no work will run. Use Add agent above: choose a role and connect your AI model, and EmperorClaw starts the agent for you.",
       "search": "Search agents",
       "filterAll": "all",
       "problemCounts": "{deadLettered} dead-lettered, {failed} failed",
@@ -2365,7 +2366,7 @@
     },
     "roles": {
       "leadYourTeam": "Lead your team",
-      "custom": "Custom Role",
+      "custom": "Custom role",
       "customHint": "Blank slate",
       "templates": {
         "boss": {
@@ -2414,7 +2415,7 @@
       "removingFromHost": "Removing its profile from {host}.",
       "hostOffline": "{host} is offline: its profile is removed when it is back.",
       "adminRequired": "Its profile is still on its host: an owner or admin can remove it (emperor-hermes remove).",
-      "button": "Delete Agent",
+      "button": "Delete agent",
       "title": "Delete {name}?",
       "description": "This removes the Emperor agent profile from normal views and deletes its runtime data.",
       "whatIsDeleted": "Deleted: memory entries, snapshots, sessions, action runs, direct chat threads, access logs, and runtime integrations. Detached: assigned tasks, project lead links, approvals, Storage files, Knowledge & Rules, and shared history.",
@@ -2493,13 +2494,13 @@
         "update_project": "Update projects",
         "create_knowledge_note": "Create knowledge notes",
         "update_knowledge_note": "Edit knowledge notes",
-        "create_agent": "Hire agents",
+        "create_agent": "Add agents",
         "update_agent": "Update agents",
-        "create_group": "Create group chats",
-        "update_group": "Edit group chats",
-        "add_group_members": "Add group members",
-        "remove_group_member": "Remove group members",
-        "archive_group": "Archive group chats",
+        "create_group": "Create teams",
+        "update_group": "Edit teams",
+        "add_group_members": "Add team members",
+        "remove_group_member": "Remove team members",
+        "archive_group": "Archive teams",
         "update_objective": "Set its objective",
         "create_view": "Create views",
         "update_view": "Edit views",
@@ -2666,12 +2667,12 @@
       "saved": "Scope saved",
       "adminsOnly": "Only owners and admins can change this agent's scope.",
       "dataScope": "Data scope",
-      "dataScopeHint": "Restrict which customers and projects this agent can read or act on — tasks, artifacts, and Knowledge & Rules under them. Team chat stays visible regardless of scope.",
+      "dataScopeHint": "Restrict which clients and projects this agent can read or act on: tasks, files and knowledge base notes under them. Team chat stays visible regardless of scope.",
       "restricted": "Restricted",
       "restrictedHint": "(unchecked = sees everything)",
-      "lockedOut": "No customers or projects selected — this agent will see nothing until you add at least one.",
-      "customers": "Customers",
-      "noCustomers": "No customers",
+      "lockedOut": "No clients or projects selected — this agent will see nothing until you add at least one.",
+      "customers": "Clients",
+      "noCustomers": "No clients",
       "projects": "Projects",
       "noProjects": "No projects",
       "agentsTitle": "Agents it can work with",
@@ -2763,7 +2764,7 @@
       "theAgent": "the agent",
       "hostQueueFailed": "{name} was created, but its setup on the host could not be queued",
       "hostQueueFailedHint": "{error} Open the agent to retry.",
-      "hire": "Hire Agent",
+      "hire": "Add agent",
       "steps": {
         "role": "Pick a role",
         "provider": "How should it run?",
@@ -2783,7 +2784,7 @@
       "daemon": "Daemon",
       "onDemand": "On-demand",
       "preview": "Preview",
-      "agentName": "Agent Name",
+      "agentName": "Agent name",
       "agentNamePlaceholder": "e.g. SEO Agent",
       "whereRun": "Where will this agent run?",
       "anotherMachine": "Another machine",
@@ -2793,11 +2794,11 @@
       "thisServerHint": "Same machine as EmperorClaw",
       "monthlyBudget": "Monthly Budget (USD)",
       "unlimitedHint": "Leave empty for unlimited",
-      "llmProvider": "LLM Provider",
+      "llmProvider": "LLM provider",
       "optionalMetadata": "— Optional metadata",
       "llmProviderHint": "Which LLM does this agent use? Stored as metadata — the bridge reads it to auto-detect the provider. API keys must be configured in the runtime environment (~/.hermes/.env), not in EmperorClaw.",
       "none": "None",
-      "llmModel": "LLM Model",
+      "llmModel": "LLM model",
       "forCostTracking": "— For cost tracking",
       "configuration": "Configuration",
       "summary": {
@@ -2821,7 +2822,7 @@
       "afterOther": "1. Configure your runtime  2. Point it to EmperorClaw's MCP endpoint  3. Agent registers on first heartbeat",
       "troubleshooting": "Troubleshooting guide →",
       "creating": "Creating...",
-      "hireAndSetUp": "Hire and set up"
+      "hireAndSetUp": "Add and set up"
     },
     "easySetup": {
       "customEndpoint": "Custom (OpenAI-compatible)",
@@ -2871,13 +2872,13 @@
       "restartFailed": "Could not restart this agent",
       "restartRequested": "Restart requested. Check the agent's live status in Agents.",
       "settingUpOn": "Setting up on {host}. It is online in a few minutes.",
-      "hireFailed": "Could not hire this agent",
+      "hireFailed": "Could not add this agent",
       "hiringFailed": "Hiring failed",
       "failed": "Easy Setup failed",
       "noResult": "Setup returned no result for this agent.",
-      "trigger": "Hire agent or team",
+      "trigger": "Add agent",
       "titles": {
-        "roles": "Hire an agent or a team",
+        "roles": "Add an agent or a team",
         "model": "Choose the model",
         "provider": "Connect an LLM provider",
         "provisioning": "Provisioning agents…",
@@ -2902,7 +2903,7 @@
       "hiringSetup": "Hiring setup",
       "oneAgent": "One agent",
       "aTeam": "A team",
-      "moreThanOne": "Hire more than one agent",
+      "moreThanOne": "Add more than one agent",
       "howMany": "How many agents?",
       "fewer": "Fewer agents",
       "more": "More agents",
@@ -2920,10 +2921,10 @@
       "reuse": "Reuse {name} · {provider}",
       "reuseHint": "Uses that agent’s saved provider, model, key, and access scope.",
       "newKeyHint": "Enter a new key, or reuse a saved connection.",
-      "llmProvider": "LLM Provider",
+      "llmProvider": "LLM provider",
       "baseUrl": "Base URL",
       "baseUrlHint": "Ollama, LM Studio, vLLM or LiteLLM. Agents run in containers: for a server on this machine use host.docker.internal, not localhost.",
-      "apiKey": "API Key",
+      "apiKey": "API key",
       "optional": "(optional)",
       "keyOptionalPlaceholder": "Only if your endpoint needs one",
       "keyPlaceholder": "Paste your provider API key",
@@ -2950,13 +2951,13 @@
       "nameTheTeam": "Name the team to continue.",
       "chooseLead": "Choose the team's lead to continue.",
       "continue": "Continue",
-      "hireOnHost": "Hire and set up on {host}",
+      "hireOnHost": "Add and set up on {host}",
       "createAndStart": "Create & start {count, plural, one {agent} other {# agents}}",
       "retryProvisioning": "Retry provisioning",
       "viewAgents": "View agents",
       "availability": {
         "sign_in": "Sign in to create a worker.",
-        "not_admin": "Ask a workspace owner or administrator to hire local agents.",
+        "not_admin": "Ask a company owner or admin to add local agents.",
         "no_docker": "This installation needs Docker with its socket mounted for automatic Hermes setup.",
         "docker_unresponsive": "Docker is not responding. Restart Docker and retry.",
         "docker_access": "The app cannot access Docker. Rerun the installer to repair socket permissions, then retry."
@@ -3070,7 +3071,7 @@
         "chat": "Chat",
         "runs": "Runs"
       },
-      "threads": "Message Threads",
+      "threads": "Message threads",
       "noThreads": "No threads recorded for this agent yet.",
       "untitledThread": "Untitled thread",
       "noMessages": "No messages yet.",
@@ -3118,7 +3119,7 @@
       "bridgeConfig": "🔌 Bridge Configuration",
       "copyEnv": "Copy .env",
       "saveEnv": "Save this as <code>{path}</code>. Generate an API token in <strong>Settings → Access Tokens</strong>, replace the placeholders, and start the bridge.",
-      "checklist": "Post-Connect Checklist",
+      "checklist": "After you connect",
       "checkDashboard": "Check Emperor dashboard — {name} should appear as <strong>online</strong>"
     },
     "providers": {
@@ -3149,7 +3150,7 @@
       "task": "Tasks",
       "approval": "Approvals",
       "project": "Projects",
-      "customer": "Customers",
+      "customer": "Clients",
       "knowledge_note": "Knowledge notes",
       "member": "People",
       "invitation": "Invitations",
@@ -3175,9 +3176,9 @@
       "person": "Person",
       "agent": "Agent"
     },
-    "eyebrow": "Org",
-    "title": "Activity",
-    "description": "Who changed what: agent settings, budgets and scope, task moves and assignees, approvals, people, projects, customers and knowledge notes. Only titles, names, states and numbers are kept, never message text or secrets.",
+    "eyebrow": "Admin",
+    "title": "Audit log",
+    "description": "Who changed what: agent settings, budgets and scope, task moves and assignees, approvals, people, projects, clients and knowledge notes. Only titles, names, states and numbers are kept, never message text or secrets.",
     "filterLabel": "Filter activity",
     "who": "Who",
     "findActor": "Find a person or agent",
@@ -3247,9 +3248,9 @@
         "archived": "<who>{actor}</who> archived <target>project {label}</target> {detail}"
       },
       "customer": {
-        "created": "<who>{actor}</who> added <target>customer {label}</target> {detail}",
-        "updated": "<who>{actor}</who> updated <target>customer {label}</target> {detail}",
-        "deleted": "<who>{actor}</who> deleted <target>customer {label}</target> {detail}"
+        "created": "<who>{actor}</who> added <target>client {label}</target> {detail}",
+        "updated": "<who>{actor}</who> updated <target>client {label}</target> {detail}",
+        "deleted": "<who>{actor}</who> deleted <target>client {label}</target> {detail}"
       },
       "knowledge_note": {
         "created": "<who>{actor}</who> created <target>note {label}</target> {detail}",
@@ -3287,7 +3288,7 @@
       },
       "register_agent": "<who>{actor}</who> created <target>agent {label}</target> {detail}",
       "delete_agent": "<who>{actor}</who> deleted <target>agent {label}</target> {detail}",
-      "hire_hermes_agent": "<who>{actor}</who> hired <target>agent {label}</target> {detail}",
+      "hire_hermes_agent": "<who>{actor}</who> added <target>agent {label}</target> {detail}",
       "pipeline": {
         "run_started": "<who>{actor}</who> ran <target>automation {label}</target> {detail}",
         "paused": "<who>{actor}</who> paused <target>automation {label}</target> {detail}",
@@ -3421,10 +3422,10 @@
     "dismissedToast": "Dismissed. {name} has been told not to do it.",
     "sentBackToast": "Sent back to {name} with your note.",
     "somethingWrong": "Something went wrong",
-    "eyebrow": "Approvals",
-    "title": "Decision Queue",
-    "description": "Agents ask before they spend, send anything outside the company, publish, delete, or close work that needs sign-off. Your decision and note go straight back to the agent.",
-    "searchPlaceholder": "Search approvals…",
+    "eyebrow": "Inbox",
+    "title": "Approval history",
+    "description": "Every approval decided: what was approved, sent back or dismissed, by whom, with their note.",
+    "searchPlaceholder": "Search decided approvals…",
     "searchLabel": "Search approvals",
     "waitingOnYou": "Waiting on you",
     "noMatches": "No approvals match that search",
@@ -3433,7 +3434,7 @@
     "emptyDescription": "No agent has asked to spend, send, publish, delete or close work that needs sign-off. New requests show up here and in the Inbox.",
     "recentlyDecided": "Recently decided",
     "noDecidedMatches": "No decided approvals match that search.",
-    "noDecisions": "No decisions yet. Approvals you decide show up here.",
+    "noDecisions": "Approvals you and your team decide show up here.",
     "waitingOnAgent": "waiting on {name} (agent)",
     "waitingOnPeople": "waiting on {names}",
     "waitingOnAdmins": "waiting on an owner or admin",
@@ -3449,7 +3450,10 @@
       "not_permitted": "Only owners, admins, the agent's owner or people allowed to decide approvals can decide this request."
     },
     "redactedTitle": "Approval request: {action}",
-    "redactedHint": "Details are shown only to the people who can decide it."
+    "redactedHint": "Details are shown only to the people who can decide it.",
+    "waitingInInbox": "{count, plural, one {# approval is waiting on you} other {# approvals are waiting on you}}",
+    "openInbox": "Decide in Inbox →",
+    "noDecisionsTitle": "No decisions yet"
   },
   "approvalCard": {
     "title": "Approval request",
@@ -3501,11 +3505,11 @@
       "imageAlt": "File preview",
       "pdfTitle": "PDF preview",
       "spreadsheetReadOnly": "Spreadsheet Preview (Read-Only)",
-      "openEditor": "Open Editor",
+      "openEditor": "Open editor",
       "documentReadOnly": "Document Preview (Read-Only)",
-      "spreadsheetFile": "Spreadsheet File",
-      "wordDocument": "Word Document",
-      "editDocument": "Edit Document"
+      "spreadsheetFile": "Spreadsheet file",
+      "wordDocument": "Word document",
+      "editDocument": "Edit document"
     },
     "confirm": {
       "removeUntrackedTitle": "{type, select, folder {Remove untracked folder?} other {Remove untracked file?}}",
@@ -3529,12 +3533,12 @@
       "replaced": "File content replaced",
       "fileDeleted": "File deleted",
       "untrackedRemoved": "Untracked item queued for removal from Drive",
-      "tracked": "File is now tracked by Emperor",
+      "tracked": "File added to Files",
       "csvRefreshed": "CSV grid refreshed"
     },
     "badges": {
       "folders": "{count} folders",
-      "tracked": "{count} tracked",
+      "tracked": "{count, plural, one {# file} other {# files}}",
       "needsMetadata": "{count} needs metadata"
     },
     "kinds": {
@@ -3550,12 +3554,12 @@
       "company": "company"
     },
     "inspectorView": {
-      "openCsv": "Open CSV Workspace",
-      "openLarge": "Open Large View",
-      "replace": "Replace Content",
+      "openCsv": "Open in CSV editor",
+      "openLarge": "Open large view",
+      "replace": "Replace content",
       "markCanonical": "Mark as canonical",
-      "saveProperties": "Save Properties",
-      "saveLocation": "Save Location"
+      "saveProperties": "Save properties",
+      "saveLocation": "Save location"
     },
     "unclassified": "Unclassified",
     "classes": {
@@ -3633,8 +3637,8 @@
       "header": "Header",
       "rowN": "Row {n}",
       "hint": "Grid editing is best for quick corrections, column cleanup, and row-level fixes.",
-      "addColumn": "Add Column",
-      "addRow": "Add Row",
+      "addColumn": "Add column",
+      "addRow": "Add row",
       "row": "Row"
     },
     "errors": {
@@ -3661,30 +3665,29 @@
     "chooseFile": "Choose a file to upload",
     "invalidFileName": "Enter a file name without folders or path characters",
     "createFolderFirst": "Create this folder in Emperor before tracking files inside it.",
-    "selectScopeFirst": "Select a customer or project before tracking this file.",
-    "root": "Root",
+    "selectScopeFirst": "Select a client or project before tracking this file.",
+    "root": "All files",
     "menu": {
       "open": "Open",
-      "newFileHere": "New File Here",
-      "newFolderHere": "New Folder Here",
-      "editProperties": "Edit Properties",
-      "deleteFolder": "Delete Folder",
+      "newFileHere": "New file here",
+      "newFolderHere": "New folder here",
+      "editProperties": "Edit properties",
+      "deleteFolder": "Delete folder",
       "editInEmperor": "Edit in Emperor",
       "preview": "Preview",
       "download": "Download",
       "rename": "Rename",
-      "deleteFile": "Delete File",
+      "deleteFile": "Delete file",
       "addMetadata": "Add metadata",
       "removeExternal": "Remove from storage and Drive"
     },
     "eyebrow": "Files",
-    "description": "Files your agents save and files you upload: deliverables, proofs and working documents, filed by customer and project.",
-    "refresh": "Refresh",
-    "newFolder": "New Folder",
-    "newFile": "New File",
+    "description": "Files your agents save and files you upload: deliverables, proofs and working documents, filed by client and project.",
+    "newFolder": "New folder",
+    "newFile": "New file",
     "upload": "Upload",
     "searchPlaceholder": "Search files, names, or paths",
-    "allCustomers": "All customers",
+    "allCustomers": "All clients",
     "allProjects": "All projects",
     "clear": "Clear",
     "advancedFilters": "Advanced filters",
@@ -3719,15 +3722,15 @@
     "delete": "Delete",
     "folderInspector": {
       "rootSubtitle": "Top-level folder container",
-      "rootBody": "Root is the top-level container for all storage folders.",
-      "rootFolder": "Root folder",
-      "save": "Save Folder"
+      "rootBody": "All files is the top level that holds every folder.",
+      "rootFolder": "All files",
+      "save": "Save folder"
     },
     "fields": {
       "folderName": "Folder name",
       "parentFolder": "Parent folder",
       "project": "Project",
-      "customer": "Customer",
+      "customer": "Client",
       "none": "None",
       "metadataJson": "Metadata JSON",
       "title": "Title",
@@ -3739,20 +3742,20 @@
       "retentionPolicy": "Retention policy",
       "filename": "Filename",
       "folder": "Folder",
-      "companyNoCustomer": "Company (no customer)",
+      "companyNoCustomer": "Company (no client)",
       "fileName": "File name",
       "file": "File",
-      "selectCustomer": "Select customer"
+      "selectCustomer": "Select client"
     },
     "folderMetadata": {
       "title": "Advanced folder metadata",
-      "inspectorHint": "Optional structured metadata for integrations. Most folders only need name, customer, project, and parent folder.",
+      "inspectorHint": "Optional structured metadata for integrations. Most folders only need name, client, project, and parent folder.",
       "dialogHint": "Optional structured metadata for integrations. Leave this alone unless you know why the folder needs it."
     },
     "tabs": {
       "preview": "Preview",
       "properties": "Properties",
-      "grid": "Grid Editor",
+      "grid": "Grid editor",
       "raw": "Raw CSV",
       "editor": "Editor"
     },
@@ -3785,9 +3788,9 @@
     },
     "uploadDialog": {
       "title": "Upload file",
-      "description": "Upload a file into the current folder. Customer and project are optional — leave both empty for company-level storage.",
+      "description": "Upload a file into the current folder. Client and project are optional — leave both empty for company-level storage.",
       "advanced": "Advanced",
-      "advancedHint": "Defaults are usually right. Most uploads only need a title and the right project or customer scope."
+      "advancedHint": "Defaults are usually right. Most uploads only need a title and the right project or client scope."
     },
     "trackDialog": {
       "title": "Add metadata to track this file",
@@ -3796,11 +3799,11 @@
     },
     "previewDialog": {
       "fallbackTitle": "File preview",
-      "csvDescription": "Review the file in a larger workspace and edit CSV content without leaving the storage panel.",
+      "csvDescription": "Review the file in a larger editor and edit CSV content without leaving Files.",
       "textDescription": "Preview and edit this lightweight file directly in Storage.",
       "description": "Expanded preview for comfortable reading and verification.",
       "rawHint": "Edit the raw CSV directly when you need exact control over formatting or pasted data.",
-      "refreshGrid": "Refresh Grid",
+      "refreshGrid": "Refresh grid",
       "fileContents": "File contents",
       "savingHint": "Saving updates the file content while keeping its metadata and storage record.",
       "actionsHint": "Downloads and replacements still happen through the file actions.",
@@ -3827,13 +3830,13 @@
       "emailNotVerified": "Verify your email before logging in. We sent an activation link during signup.",
       "invalidCredentials": "Invalid email or password",
       "title": "Welcome back",
-      "subtitle": "Command your AI workforce",
+      "subtitle": "Sign in to your company",
       "email": "Email",
       "emailPlaceholder": "name@company.com",
       "password": "Password",
       "forgot": "Forgot?",
-      "submit": "Access Command Center",
-      "verifyFirst": "New workspaces must verify their email first.",
+      "submit": "Sign in",
+      "verifyFirst": "New companies must verify their email first.",
       "resendActivation": "Resend activation",
       "createAccount": "Create account",
       "documentation": "Documentation"
@@ -3857,67 +3860,67 @@
       "registerFailed": "Failed to register",
       "registrationFailed": "Registration failed",
       "loading": "Loading...",
-      "inviteOnlyTitle": "Invite-Only Instance",
+      "inviteOnlyTitle": "Invite only",
       "inviteOnlyBody": "This instance is invite-only. Contact your administrator for an invitation.",
-      "goToLogin": "Go to Login",
+      "goToLogin": "Go to login",
       "headingBootstrap": "Set up your instance",
       "headingInvited": "Accept your invitation",
       "headingOpen": "Create an account",
-      "subtitleBootstrap": "{verify, select, yes {Set up your Emperor Claw workspace and verify your email to activate it.} other {Set up your Emperor Claw workspace.}}",
+      "subtitleBootstrap": "{verify, select, yes {Set up EmperorClaw for your company and verify your email to activate it.} other {Set up EmperorClaw for your company.}}",
       "subtitleInvited": "You've been invited to join {company} as {role}.",
-      "subtitleOpen": "{verify, select, yes {Create your Emperor Claw account and verify your email to activate it.} other {Create your Emperor Claw account.}}",
+      "subtitleOpen": "{verify, select, yes {Create your EmperorClaw account and verify your email to activate it.} other {Create your EmperorClaw account.}}",
       "invitedTo": "Invited to join {company}",
       "roleLabel": "Role:",
-      "companyName": "Company Name",
+      "companyName": "Company name",
       "companyPlaceholder": "Acme Corp",
-      "workEmail": "Work Email",
+      "workEmail": "Work email",
       "emailPlaceholder": "name@acme.com",
       "password": "Password",
       "passwordHint": "Use 15–128 characters.",
-      "confirmPassword": "Confirm Password",
+      "confirmPassword": "Confirm password",
       "passwordsDiffer": "Passwords do not match yet.",
       "betaTitle": "Beta notice",
-      "betaBody": "Emperor Claw is beta software provided as-is. We do not guarantee safety, retention, recovery, availability, or suitability of stored data or agent output. You are responsible for how the system is used and for the data you place here.",
+      "betaBody": "EmperorClaw is beta software provided as-is. We do not guarantee safety, retention, recovery, availability, or suitability of stored data or agent output. You are responsible for how the system is used and for the data you place here.",
       "betaSecrets": "Do not store critical secrets, regulated data, production-only credentials, or other information you cannot afford to expose, lose, or recreate.",
-      "betaAuthorized": "By creating a workspace, you confirm you are authorized to use this email address for the company you enter below.",
+      "betaAuthorized": "By creating an account, you confirm you are authorized to use this email address for the company you enter below.",
       "betaAccept": "I understand this product is in beta, is provided without warranty, and that I am responsible for the data and operations I run inside this workspace.",
-      "verificationNotice": "We will send a verification link to this email before the workspace can be used.",
+      "verificationNotice": "We will send a verification link to this email before the account can be used.",
       "noEmailServer": "No email server is configured, so your account is activated immediately — you can log in right after signing up.",
-      "oneWorkspace": "Create only one workspace per company unless you intentionally want separate isolated datasets and agent state.",
-      "submitBootstrap": "Create Workspace",
-      "submitInvited": "Accept Invitation",
-      "submitOpen": "Create Account",
+      "oneWorkspace": "Create one account per company, unless you want separate, isolated data and agents.",
+      "submitBootstrap": "Create company",
+      "submitInvited": "Accept invitation",
+      "submitOpen": "Create account",
       "haveAccount": "Already have an account?",
       "logIn": "Log in"
     },
     "forgot": {
-      "title": "Reset Password",
+      "title": "Reset password",
       "subtitle": "Enter your email address and we'll send you a link to reset your password.",
       "checkInbox": "Check your inbox",
       "sentTo": "We've sent a password reset link to <strong>{email}</strong>.",
       "backToLogin": "Back to login",
-      "accountEmail": "Account Email",
+      "accountEmail": "Account email",
       "emailPlaceholder": "you@company.com",
       "sending": "Sending Link...",
-      "submit": "Send Reset Link"
+      "submit": "Send reset link"
     },
     "reset": {
       "mismatch": "Passwords do not match",
       "tooShort": "Password must be between 15 and 128 characters",
       "failed": "An error occurred setting the new password",
-      "invalidTitle": "Invalid Reset Link",
+      "invalidTitle": "Invalid reset link",
       "invalidBody": "This password reset link is invalid or malformed. Please request a new one.",
-      "requestNew": "Request New Link",
-      "successTitle": "Password Reset Successful",
+      "requestNew": "Request new link",
+      "successTitle": "Password reset successful",
       "successBody": "Your password has been securely updated. Redirecting you to login...",
-      "proceed": "Proceed to Login",
+      "proceed": "Proceed to login",
       "resettingFor": "Resetting for:",
-      "newPassword": "New Password",
-      "confirmPassword": "Confirm New Password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
       "updating": "Updating...",
-      "submit": "Set New Password",
+      "submit": "Set new password",
       "loading": "Loading secure tunnel...",
-      "title": "Create New Password",
+      "title": "Create new password",
       "subtitle": "Secure your account with a strong new password."
     },
     "checkEmail": {
@@ -3928,10 +3931,10 @@
       "sentTo": "We sent an activation link to <address>{email}</address>.",
       "sentToYou": "We sent an activation link to your email address.",
       "nextStep": "Next step",
-      "nextStepBody": "Open the verification email and click the activation link. The workspace stays locked until the address is confirmed.",
+      "nextStepBody": "Open the verification email and click the activation link. Your account stays locked until the address is confirmed.",
       "betaTitle": "Beta reminder",
-      "betaBody": "Emperor Claw is beta software provided as-is. Do not store critical secrets, regulated data, or anything you cannot afford to expose, lose, or recreate.",
-      "resend": "Resend Activation Email",
+      "betaBody": "EmperorClaw is beta software provided as-is. Do not store critical secrets, regulated data, or anything you cannot afford to expose, lose, or recreate.",
+      "resend": "Resend activation email",
       "differentEmail": "Use a different email",
       "backToLogin": "Back to login",
       "loading": "Loading activation details..."
@@ -3943,9 +3946,9 @@
       "verified": "Email verified. You can now log in.",
       "networkError": "Network error while verifying your email. Try the link again.",
       "verifyingTitle": "Verifying your email",
-      "activatedTitle": "Workspace activated",
+      "activatedTitle": "Account activated",
       "beforeContinue": "Before you continue",
-      "betaBody": "Emperor Claw remains beta software. Use the workspace carefully and keep critical or regulated data out of it.",
+      "betaBody": "EmperorClaw is still beta software. Use it carefully and keep critical or regulated data out of it.",
       "logIn": "Log in",
       "failedTitle": "Verification failed",
       "resendActivation": "Resend activation",
@@ -3965,7 +3968,7 @@
       "wantsToConnect": "{app} wants to connect",
       "anAppWantsToConnect": "An app wants to connect",
       "yourCompany": "your company",
-      "grants": "This grants access to agents, tasks, projects, Knowledge & Rules, and messaging for this company — the same access a manually-created Agent access token has. You can revoke it any time from Settings → Tokens.",
+      "grants": "This grants access to agents, tasks, projects, the knowledge base and messaging for this company: the same access a manually created agent access token has. You can revoke it any time from Settings → Access tokens.",
       "approve": "Approve",
       "deny": "Deny"
     }
@@ -4009,7 +4012,7 @@
     "labelPlaceholder": "Label",
     "reactivateFailed": "Could not reactivate the agent",
     "stats": {
-      "monthlySpend": "Monthly Spend",
+      "monthlySpend": "Monthly spend",
       "kTokens": "{count}K tokens",
       "budget": "Budget",
       "unlimited": "Unlimited",
@@ -4020,7 +4023,7 @@
       "paused": "{count} paused",
       "warning": "{count} at warning"
     },
-    "agentBudgets": "Agent Budgets",
+    "agentBudgets": "Agent budgets",
     "agentCount": "{count} agents",
     "columns": {
       "agent": "Agent",
@@ -4034,8 +4037,8 @@
     "exhaustedTitle": "Budget exhausted. Click to reactivate.",
     "nearingTitle": "Nearing limit. Click to dismiss.",
     "noAgents": "No agents found.",
-    "pricingTitle": "Model Pricing",
-    "pricingEditHint": "Click prices to edit. Toggle ✓ to disable. + to add new.",
+    "pricingTitle": "Model pricing",
+    "pricingEditHint": "Prices used to estimate spend. Click a price to change it; ✓ turns a model off.",
     "pricingReadHint": "Prices used to estimate costs (USD per 1M tokens).",
     "pricingColumns": {
       "provider": "Provider",
@@ -4111,31 +4114,31 @@
       "bar": "{day}: {cost} · {runs, plural, one {# run} other {# runs}}"
     },
     "loading": "Loading costs",
-    "eyebrow": "Finance",
+    "eyebrow": "Admin",
     "title": "Costs",
     "budgetsDescription": "Click limit or model to edit inline. Toggle ✓ to disable models. Estimated usage: 80% warning; 100% blocks subsequent Codex/Hermes turns. Running turns can exceed the limit.",
     "description": "What agent runs cost, by client, project, model and agent. Reported costs come from the runtime; estimated ones are priced from your model pricing table."
   },
   "customers": {
-    "created": "Customer created.",
-    "createFailed": "Failed to create customer.",
+    "created": "Client created.",
+    "createFailed": "Failed to create client.",
     "notesSaved": "Notes saved.",
     "notesFailed": "Failed to save notes.",
-    "eyebrow": "Clients & knowledge",
-    "title": "Customers",
-    "description": "Find a customer, inspect its portfolio health, and maintain the customer description agents should follow.",
-    "add": "Add Customer",
-    "createTitle": "Create Customer",
-    "createIntro": "Create a durable customer record and attach initial portfolio context.",
-    "namePlaceholder": "Customer name",
+    "eyebrow": "Clients",
+    "title": "Clients",
+    "description": "Find a client, inspect its portfolio health, and maintain the client description agents should follow.",
+    "add": "Add client",
+    "createTitle": "Create client",
+    "createIntro": "Create a durable client record and attach initial portfolio context.",
+    "namePlaceholder": "Client name",
     "notesPlaceholder": "ICP details, project context, operational notes...",
-    "nameFirst": "Enter the customer's name first",
+    "nameFirst": "Enter the client's name first",
     "creating": "Creating...",
     "summary": {
-      "customers": "Customers",
+      "customers": "Clients",
       "customersHint": "Portfolio records",
       "projects": "Projects",
-      "projectsHint": "Projects across customers",
+      "projectsHint": "Projects across clients",
       "tasks": "Tasks",
       "tasksHint": "Open and closed work",
       "blocked": "Blocked",
@@ -4143,13 +4146,13 @@
       "approvals": "Approvals",
       "approvalsHint": "Pending human decisions"
     },
-    "emptyTitle": "No customers yet",
-    "emptyDescription": "Add a customer to group its projects, files and notes, and to record the context your agents should follow when they work for it.",
-    "searchPlaceholder": "Search customers",
+    "emptyTitle": "No clients yet",
+    "emptyDescription": "Add a client to group its projects, files and notes, and to record the context your agents should follow when they work for it.",
+    "searchPlaceholder": "Search clients",
     "rowCounts": "{projects, plural, one {# project} other {# projects}} · {tasks, plural, one {# task} other {# tasks}}",
-    "toCheckTitle": "Approvals, blocked tasks, incidents, or tasks in review; open the customer to see them",
+    "toCheckTitle": "Approvals, blocked tasks, incidents, or tasks in review; open the client to see them",
     "toCheck": "{count} to check",
-    "noMatches": "No customers match that search",
+    "noMatches": "No clients match that search",
     "clearSearch": "Clear the search",
     "id": "ID: {id}",
     "tags": {
@@ -4163,7 +4166,7 @@
     },
     "attention": {
       "title": "Needs attention",
-      "hint": "Work for this customer that is waiting on someone. Open an item to resolve it.",
+      "hint": "Work for this client that is waiting on someone. Open an item to resolve it.",
       "kinds": {
         "approval": "Approval",
         "blocked": "Blocked",
@@ -4176,7 +4179,7 @@
     "descriptionLabel": "Description",
     "save": "Save",
     "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
-    "descriptionHint": "Brief description and notes about this customer. For reusable rules and SOPs, use the Knowledge Base instead.",
+    "descriptionHint": "Brief description and notes about this client. For reusable rules and SOPs, use the Knowledge base instead.",
     "approvalRequested": "Approval requested",
     "records": {
       "title": "Records",
@@ -4254,7 +4257,7 @@
     "attachmentsQueued": "Send attachments as a queued message",
     "sendDirectFailed": "Failed to send direct message",
     "duplicate": "That exact prompt is already active or queued. It was not sent twice.",
-    "title": "Direct Chat",
+    "title": "Direct chat",
     "thread": "Thread",
     "provisioning": "provisioning",
     "loading": "Loading direct thread...",
@@ -4387,10 +4390,10 @@
     "contentNotFound": "Content not found.",
     "contentFailed": "Failed to load content.",
     "documentation": "Documentation",
-    "backToDashboard": "Back to Dashboard",
+    "backToDashboard": "Back to Home",
     "version": "Version",
     "searchPlaceholder": "Search docs...",
-    "searchResults": "Search Results",
+    "searchResults": "Search results",
     "noPages": "No pages found",
     "syncing": "Syncing documentation...",
     "needHelp": "Need help? Join the <link>Discord community</link>"
@@ -4402,7 +4405,7 @@
       "file": "Opening file…"
     },
     "savedAt": "Saved {time}",
-    "savedInStorage": "Saved in Storage",
+    "savedInStorage": "Saved in Files",
     "openingWorkbook": "Opening workbook…",
     "errors": {
       "details": "Unable to load file details",
@@ -4411,9 +4414,9 @@
       "open": "Unable to open this file",
       "save": "Unable to save file"
     },
-    "saved": "Saved to Storage",
+    "saved": "Saved to Files",
     "cantOpen": "Couldn’t open this file",
-    "backToStorage": "Back to Storage",
+    "backToStorage": "Back to Files",
     "beta": "Beta",
     "saving": "Saving…",
     "unsaved": "Unsaved changes",
@@ -4467,20 +4470,6 @@
     "rateLimited": "The provider is rate limiting: wait a moment before retrying",
     "labelIn": "{label} in {seconds}s"
   },
-  "goalHub": {
-    "eyebrow": "Autonomous Mission Control",
-    "title": "What is the mission for today?",
-    "description": "Describe your high-level goal. The Emperor Claw Orchestrator will break it down into projects, tasks, and assign them to the best-suited agents.",
-    "placeholder": "e.g. Audit our main landing page for SEO and launch a basic Twitter campaign",
-    "thinking": "Thinking",
-    "breakDown": "Break Down",
-    "cancel": "Cancel",
-    "provisioning": "Provisioning Infrastructure...",
-    "initiated": "Mission Initiated",
-    "execute": "Execute Mission Plan",
-    "online": "Orchestrator Online",
-    "poweredBy": "Powered by OpenClaw Autonomous Logic"
-  },
   "goals": {
     "cadence": {
       "15": "Every 15 minutes",
@@ -4522,40 +4511,40 @@
       "support": "Support"
     },
     "somethingWrong": "Something went wrong",
-    "nameRequired": "Give the group a name.",
-    "saveFailed": "Could not save the group",
-    "archiveFailed": "Could not archive the group",
-    "manageTitle": "Manage group",
-    "newTitle": "New group",
-    "description": "A shared workspace for selected agents and people. Agents reply when you @mention them.",
+    "nameRequired": "Give the team a name.",
+    "saveFailed": "Could not save the team",
+    "archiveFailed": "Could not archive the team",
+    "manageTitle": "Manage team",
+    "newTitle": "New team",
+    "description": "A shared chat for selected agents and people. Agents reply when you @mention them.",
     "icon": "Icon",
-    "iconLabel": "Group icon",
+    "iconLabel": "Team icon",
     "defaultIcon": "Default",
     "name": "Name",
     "namePlaceholder": "Development team",
     "purpose": "Purpose",
     "purposeHint": "(agents read this every turn)",
-    "purposePlaceholder": "What this group works on, and how members should use it.",
+    "purposePlaceholder": "What this team works on, and how members should use its chat.",
     "members": "Members",
     "memberCounts": "{agents, plural, one {# agent} other {# agents}} · {humans, plural, one {# human} other {# humans}}",
     "findPlaceholder": "Find agents or people",
     "findLabel": "Find members",
     "agent": "Agent",
     "noMatches": "Nobody matches “{query}”.",
-    "autoAdded": "You are added automatically. Anyone in the company can open the group; people become members when they post.",
+    "autoAdded": "You are added automatically. Anyone in the company can open the team chat; people become members when they post.",
     "coordinator": "Coordinator",
     "optional": "(optional)",
     "noCoordinator": "No coordinator",
     "agentOption": "{name} · Agent",
     "humanOption": "{name} · Human",
     "coordinatorHint": "Coordinates work and helps resolve blockers in this team. Members can belong to other teams too.",
-    "archiveConfirm": "Archive this group?",
+    "archiveConfirm": "Archive this team?",
     "archive": "Archive",
     "keep": "Keep",
     "cancel": "Cancel",
     "saving": "Saving…",
     "save": "Save",
-    "create": "Create group"
+    "create": "Create team"
   },
   "hermesImage": {
     "unpackingOf": "Unpacking the agent runtime (one time) — {done} of {total} GB",
@@ -4576,7 +4565,7 @@
     "switchCurrent": "Switch conversation. Current: {title}",
     "agentCount": "{count} agents",
     "groupPlaceholder": "Message {title}… (@ a member, or @all)",
-    "teamChannel": "Team Channel",
+    "teamChannel": "Everyone",
     "privateAgentConversation": "Private agent conversation",
     "privateEarlier": "Your private conversation from when direct chats were private",
     "workLogDescription": "System updates and work this agent started on its own",
@@ -4584,27 +4573,27 @@
     "teamDescription": "Everyone can see & reply. @mention an agent to get replies.",
     "title": "Messages",
     "subtitle": "Team and direct conversations",
-    "filterPlaceholder": "Filter agents...",
+    "filterPlaceholder": "Search chats…",
     "filterLabel": "Filter conversations",
     "markAllRead": "Mark all as read",
     "markAllReadFailed": "Could not mark your conversations as read. Try again.",
     "everyone": "Everyone",
-    "groups": "Groups",
-    "newGroup": "New group",
+    "groups": "Teams",
+    "newGroup": "New team",
     "showAgentConversations": "Show agent-to-agent conversations",
-    "createGroupHint": "Create a group for a team, like your devs and tester",
-    "directMessages": "Direct Messages",
+    "createGroupHint": "Create a team, like your developers and tester",
+    "directMessages": "Direct messages",
     "operator": "Operator",
     "noDirectYet": "No direct conversation yet.",
     "sharedThreads": "Shared agent threads",
     "noMatches": "No agents match that search",
     "clearSearch": "Clear the search",
     "emptyTitle": "No agents to chat with yet",
-    "emptyDescription": "Each agent gets a direct chat here once it is hired. Hire one from Agents.",
+    "emptyDescription": "Each agent gets a direct chat here once it is added. Add one from Agents.",
     "backToConversations": "Back to conversations",
     "switchConversation": "Switch conversation",
     "directMessagesMenu": "Direct messages",
-    "manageMembers": "Manage group members",
+    "manageMembers": "Manage team members",
     "membersSettings": "Members & settings",
     "showConversations": "Show conversations",
     "focusConversation": "Focus on conversation",
@@ -4620,13 +4609,13 @@
     "resultCount": "{more, select, yes {{count, plural, one {#+ result} other {#+ results}}} other {{count, plural, one {# result} other {# results}}}}",
     "eyebrow": "Search",
     "title": "Search everything",
-    "description": "Tasks and their notes, messages, Knowledge & Rules, files, projects, customers and agents you can open.",
+    "description": "Tasks and their notes, messages, knowledge base notes, files, projects, clients and agents you can open.",
     "placeholder": "Search tasks, messages, knowledge, files…",
     "clear": "Clear search",
     "filterByType": "Filter by type",
     "all": "All",
     "emptyTitle": "Find anything",
-    "emptyDescription": "Search tasks, projects, customers, notes, files, agents and messages by a few words. The last word matches as you type, and accents don't matter (cafe finds café).",
+    "emptyDescription": "Search tasks, projects, clients, notes, files, agents and messages by a few words. The last word matches as you type, and accents don't matter (cafe finds café).",
     "noMatches": "Nothing matches “{query}”",
     "noMatchesOfType": "No {type} you can see contain these words. Search all types, or use fewer words.",
     "noMatchesHint": "Nothing you can see contains these words. Try fewer or different words.",
@@ -4642,7 +4631,7 @@
   "timeline": {
     "loading": "Loading timeline",
     "loadFailed": "Could not load the timeline",
-    "eyebrow": "Timeline",
+    "eyebrow": "Work",
     "title": "Who worked on what",
     "costsLink": "Tokens and costs →",
     "descriptionAgents": "One row per agent: when it was busy, on what, and which agent handed work to which. People's actions show as markers on the agent they reached.",
@@ -4676,7 +4665,7 @@
     "showEvents": "Show events",
     "allAgents": "All agents",
     "allProjects": "All projects",
-    "allCustomers": "All customers",
+    "allCustomers": "All clients",
     "clear": "Clear",
     "zoomOut": "Zoom out",
     "resetZoom": "Reset zoom",
@@ -4718,7 +4707,7 @@
       "agent": "Agent",
       "kind": "Kind",
       "project": "Project",
-      "customer": "Customer",
+      "customer": "Client",
       "outcome": "Outcome",
       "time": "Time",
       "duration": "Duration",
@@ -4765,9 +4754,8 @@
     }
   },
   "messages": {
-    "eyebrow": "Team",
     "title": "Messages",
-    "description": "Coordinate with the team, a group, or open a private agent thread."
+    "description": "Talk to everyone, a team, or one agent in private."
   },
   "moduleGate": {
     "title": "The {module} module is off",
@@ -4817,7 +4805,7 @@
       "keyCheckUnreachable": "Couldn't check the key from here.",
       "planProblems": {
         "empty": "Pick at least one team or agent.",
-        "tooMany": "Start with at most {max} agents; you can hire more later.",
+        "tooMany": "Start with at most {max} agents; you can add more later.",
         "unnamed": "Every agent needs a name.",
         "nameTooLong": "Keep names under 40 characters.",
         "duplicateName": "Two agents have the same name."
@@ -4856,13 +4844,13 @@
         "companyTitle": "Your company",
         "companyBody": "So agents know what you do",
         "teamsTitle": "Your teams",
-        "teamsBody": "Ready-made teams with their own group chats",
+        "teamsBody": "Ready-made teams with their own chats",
         "documentedTitle": "Documented",
         "documentedBody": "Your lead writes the company handbook"
       },
       "company": {
         "title": "Tell us about your company",
-        "intro": "Every agent reads this before it works. You can change it any time in Knowledge & Rules.",
+        "intro": "Every agent reads this before it works. You can change it any time in the Knowledge base.",
         "nameLabel": "Company name",
         "namePlaceholder": "Acme Robotics",
         "company": "Company",
@@ -4876,9 +4864,9 @@
         "websitePlaceholder": "https://acme.example",
         "houseRules": "House rules",
         "houseRulesHint": "(optional, one per line)",
-        "houseRulesPlaceholder": "Never quote prices without approval\nReply to customers in Spanish",
+        "houseRulesPlaceholder": "Never quote prices without approval\nReply to clients in Spanish",
         "documentIt": "Have my lead agent document the company",
-        "documentItHint": "{website, select, yes {Once it's online, it turns this profile and your website into Knowledge & Rules notes (overview, products, customers, brand voice) and asks you what it couldn't find. You'll watch it happen.} other {Once it's online, it turns this profile into Knowledge & Rules notes (overview, products, customers, brand voice) and asks you what it couldn't find. You'll watch it happen.}}"
+        "documentItHint": "{website, select, yes {Once it's online, it turns this profile and your website into Knowledge base notes (overview, products, clients, brand voice) and asks you what it couldn't find. You'll watch it happen.} other {Once it's online, it turns this profile into Knowledge base notes (overview, products, clients, brand voice) and asks you what it couldn't find. You'll watch it happen.}}"
       },
       "model": {
         "title": "Connect an AI model",
@@ -4906,7 +4894,7 @@
       "team": {
         "title": "Choose your teams",
         "suggested": "Suggested for your kind of company.",
-        "intro": "Pick any mix. Each team gets its specialists and its own group chat; the Boss leads them all.",
+        "intro": "Pick any mix. Each team gets its specialists and its own chat; the Boss leads them all.",
         "templatesLabel": "Team templates",
         "yourAgents": "Your agents",
         "addSpecialist": "Add a specialist",
@@ -4914,9 +4902,9 @@
         "nameLabel": "{role} name",
         "lead": "Lead",
         "leadsEveryTeam": "Leads every team",
-        "noGroup": "No group",
+        "noGroup": "No team chat",
         "remove": "Remove {name}",
-        "groupChats": "Group chats",
+        "groupChats": "Team chats",
         "groupMembers": "{names}, you",
         "smallMachine": "Each agent runs its own runtime. On a small machine (a Raspberry Pi, a laptop), start with {count} or fewer and add more later.",
         "noBoss": "Without a Boss, assign work to each specialist yourself."
@@ -4954,16 +4942,16 @@
         "online": "Online",
         "retry": "Retry",
         "startingLabel": "Starting",
-        "groupsCreated": "Group chats created",
-        "groupWith": "group chat with {names} and you",
+        "groupsCreated": "Team chats created",
+        "groupWith": "team chat with {names} and you",
         "groupNotReady": "not ready yet; create missing profiles or retry the chat",
         "creatingChats": "Creating team chats…",
         "retryChats": "Retry team chats",
-        "documenting": "{name} is documenting {company} in Knowledge & Rules",
-        "documentingYours": "{name} is documenting your company in Knowledge & Rules",
+        "documenting": "{name} is documenting {company} in the Knowledge base",
+        "documentingYours": "{name} is documenting your company in the Knowledge base",
         "watchInChat": "Watch in chat",
         "openTask": "Open the task",
-        "knowledgeCount": "Knowledge & Rules ({count})",
+        "knowledgeCount": "Knowledge base ({count})",
         "privateChatHint": "Its direct chat is private, so no @mention is needed. For work that should be tracked, create a task and assign it; every morning each agent reviews its open tasks."
       },
       "back": "Back",
@@ -4984,7 +4972,7 @@
       "addFailed": "Could not add the sample client.",
       "readyTitle": "Sample: {name} is ready to explore",
       "offerTitle": "Add a sample client to explore",
-      "readyBody": "A customer, a project with three tasks, and a note. <board>See it on the board</board>; remove it any time in Settings.",
+      "readyBody": "A client, a project with three tasks, and a note. <board>See it on the board</board>; remove it any time in Settings.",
       "offerBody": "A labelled practice client with one project, three tasks in different states and a note. Nothing runs on it, and Settings removes it in one click.",
       "adding": "Adding…",
       "add": "Add sample client",
@@ -4992,39 +4980,10 @@
       "removedKept": "Sample data removed. Work you added to the sample project was kept.",
       "removed": "Sample data removed.",
       "sectionLabel": "Sample data",
-      "cardTitle": "This workspace has sample data",
+      "cardTitle": "This company has sample data",
       "cardBody": "Sample: {name}, its project, three tasks and a note, added during setup. Removing deletes only those rows; anything you added yourself stays.",
       "removing": "Removing…",
       "remove": "Remove sample data"
-    },
-    "workspaceTour": {
-      "start": "Start Tour",
-      "title": "Emperor Claw workspace tour",
-      "intro": "A quick map of where work, context, files, and agent operations live.",
-      "close": "Close workspace tour",
-      "done": "Done",
-      "steps": {
-        "projects": {
-          "title": "Start with Projects",
-          "body": "Projects hold the business goal. Tasks inside the project are the concrete work agents can claim, finish, and send for review."
-        },
-        "knowledge": {
-          "title": "Put reusable context in Knowledge & Rules",
-          "body": "This is where agents find durable instructions: SOPs, customer rules, inbox details, templates, identities, and operating doctrine."
-        },
-        "storage": {
-          "title": "Keep files in Storage",
-          "body": "Storage is for deliverables, proofs, exported reports, working files, and uploads that should survive beyond the chat."
-        },
-        "messages": {
-          "title": "Use Messages for coordination",
-          "body": "Messages show the live control-plane conversations between you, managers, and worker agents."
-        },
-        "agents": {
-          "title": "Agents are runtimes",
-          "body": "Agents are the connected OpenClaw workers. Keep shared business context out of agent-local settings unless it truly belongs to one machine."
-        }
-      }
     },
     "interactiveTour": {
       "close": "Close tour",
@@ -5034,58 +4993,54 @@
       "next": "Next",
       "steps": {
         "dashboard": {
-          "title": "Dashboard — your command center",
-          "body": "Your home base. See agent status, recent activity, team chat, and open issues at a glance. The sidebar on the left takes you everywhere."
+          "title": "Home: what's happening now",
+          "body": "Which agents are working, what's moving and what's stuck. The menu on the left takes you everywhere else."
         },
-        "projects": {
-          "title": "Projects — where work lives",
-          "body": "Create projects for each business goal. Inside, break work into tasks that agents claim, execute, and submit for review. Drag tasks across the Kanban as they progress."
-        },
-        "automations": {
-          "title": "Automations — recurring work on autopilot",
-          "body": "Set up pipelines and recurring task definitions. Agents register their automations here so you always know what's running."
-        },
-        "knowledge": {
-          "title": "Knowledge Base — durable context",
-          "body": "Store SOPs, customer rules, templates, and operating doctrine. Agents read from here before executing tasks — this is their long-term memory."
+        "inbox": {
+          "title": "Inbox: what needs you",
+          "body": "Approvals, blocked tasks and questions from your agents land here. Decide, unblock or reply, and the agent carries on. Past decisions are under Approval history."
         },
         "messages": {
-          "title": "Messages — team coordination",
-          "body": "Live conversations between you and your agents. Direct threads for human-to-agent control, team channel for broadcast visibility."
+          "title": "Messages: talk to your agents",
+          "body": "Chat with everyone, with a team, or with one agent in private. In shared chats, @mention the agent you need."
         },
-        "approvals": {
-          "title": "Approvals — human-in-the-loop",
-          "body": "Tasks needing your sign-off land here. Review agent output, approve or request changes, and keep quality gates enforced."
+        "projects": {
+          "title": "Tasks: the work itself",
+          "body": "Every task an agent works on, grouped into projects. Follow progress on the board, open a task to see its story, or switch to the Projects view."
         },
-        "agents": {
-          "title": "Agents — your AI workforce",
-          "body": "Hire and manage your AI agents. Each one has a profile, a role, its place in the org chart, and the runtime it runs on."
-        },
-        "customers": {
-          "title": "Customers — client context",
-          "body": "Organize work by customer. Link projects, tasks, and knowledge to specific clients for clear separation."
+        "automations": {
+          "title": "Automations: recurring work",
+          "body": "Work that runs on a schedule or a trigger. See what runs, when it last ran and what it produced."
         },
         "files": {
-          "title": "Files — persistent storage",
-          "body": "Deliverables, proofs, reports, and uploads that survive beyond chat. Agents store output here for you to review."
+          "title": "Files: deliverables and uploads",
+          "body": "Reports, drafts and documents your agents save, and the files you upload, filed by client and project."
         },
-        "settings": {
-          "title": "Settings — workspace config",
-          "body": "Manage API tokens for agent connections, configure instance settings, and control workspace access. The Members tab lets you invite your team and manage roles."
-        },
-        "docs": {
-          "title": "Docs — learn more anytime",
-          "body": "Full guides for OpenClaw agents, Hermes bridges, pipelines, webhooks, and advanced config. Available anytime from the sidebar."
+        "customers": {
+          "title": "Clients: who you work for",
+          "body": "Each client groups its projects, files and notes, and holds the context agents follow when they work for it."
         },
         "collections": {
-          "title": "Collections — your own lists",
+          "title": "Collections: your own lists",
           "body": "Deals, contacts, invoices: install a pack or let an agent design one. Agents keep the records current, a person approves stages like Won or Paid, and you choose who can see each list."
+        },
+        "knowledge": {
+          "title": "Knowledge base: what agents should know",
+          "body": "SOPs, rules, templates and company facts. Agents read it before they work, so a rule written here applies everywhere."
+        },
+        "agents": {
+          "title": "Agents: your team",
+          "body": "Add agents, set their role and model, and see their health. The Org chart shows who leads which team."
+        },
+        "settings": {
+          "title": "Settings",
+          "body": "Your profile and notifications, company modules and approval rules, access tokens and model pricing."
         }
       }
     }
   },
   "ops": {
-    "eyebrow": "Ops",
+    "eyebrow": "Admin",
     "title": "Platform Ops",
     "description": "Launch visibility for users, workspaces, runtimes, and platform errors.",
     "nav": {
@@ -5216,7 +5171,7 @@
     "addBelowLeader": "Add below the company leader",
     "chooseLeaderFor": "Choose a leader for {team}",
     "chooseLeaderForThis": "Choose a leader for this team",
-    "chooseAgentsFor": "Choose agents for {team}. They join its group chat when you save and keep their other teams. This team’s leader coordinates their work here.",
+    "chooseAgentsFor": "Choose agents for {team}. They join its team chat when you save and keep their other teams. This team’s leader coordinates their work here.",
     "existingChat": "{count, plural, one {# member} other {# members}} · Existing chat",
     "addTeammatesCount": "{count, plural, =0 {Add teammates} one {Add # teammate} other {Add # teammates}}",
     "worksWith": "Works with {team}. Its leader coordinates work for this team; other team roles stay the same.",
@@ -5235,7 +5190,7 @@
     "aiAgent": "AI agent",
     "shared": "Shared",
     "openTeamChat": "Open team chat",
-    "saveToCreateChat": "Save to create this team’s group chat",
+    "saveToCreateChat": "Save to create this team’s chat",
     "eyebrow": "Team",
     "title": "Org chart",
     "description": "Choose your leaders, build teams, and open their shared chats.",
@@ -5258,11 +5213,11 @@
     "chooseCompanyLeader": "Choose the company leader",
     "chooseAgent": "Choose an agent",
     "descTeamLeader": "Choose a dedicated AI leader for this team. Leaders belong to one team; specialists can be shared. The leader joins its group chat.",
-    "descTeam": "Every team has a shared group chat in Messages. Create a new team here, or reuse an existing chat with its members and history.",
+    "descTeam": "Every team has a chat in Messages. Create a new team here, or reuse an existing team with its members and history.",
     "descReplacement": "Choose a replacement. Saving updates this team and its chat; other teams stay the same.",
     "descDefault": "Choose existing people and teams. Shared agents keep their other roles.",
     "agentOptionHint": "An AI agent reporting to this node",
-    "teamOptionHint": "Create a team with a group chat, or reuse one",
+    "teamOptionHint": "Create a team, or reuse one",
     "human": "Human",
     "searchTeamsLabel": "Search teams",
     "searchPeopleLabel": "Search by name or role",
@@ -5278,7 +5233,7 @@
     "chooseAiLeaderButton": "Choose AI leader",
     "back": "Back",
     "nodeOptions": "Node options",
-    "teamNodeDescription": "One AI leader, shared teammates, and one group chat. Create other teams alongside this one.",
+    "teamNodeDescription": "One AI leader, shared teammates, and one team chat. Create other teams alongside this one.",
     "manageRelationship": "Manage this reporting relationship.",
     "addBelow": "Add below",
     "changeAiLeader": "Change AI leader",
@@ -5288,7 +5243,7 @@
     "editTeamNamePurpose": "Edit team name & purpose",
     "archiveTeamChat": "Archive team & chat",
     "saveBeforeEditing": "Save chart changes before editing or archiving the team.",
-    "saveToCreate": "Save changes to create the group chat. You can add teammates first.",
+    "saveToCreate": "Save changes to create the team chat. You can add teammates first.",
     "agentProfile": "Agent profile",
     "removeFromTeam": "Remove from this team",
     "removeBranch": "Remove branch from chart",
@@ -5324,14 +5279,14 @@
       "agent": "Agent trigger"
     },
     "scope": {
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project",
       "agent": "Agent",
-      "company": "Company workspace"
+      "company": "Company"
     },
     "graph": {
       "trigger": "Trigger",
-      "contextPack": "Context Pack",
+      "contextPack": "Context pack",
       "ragContract": "RAG contract",
       "pinnedSources": "{count, plural, one {# pinned source} other {# pinned sources}}",
       "noSteps": "No steps registered",
@@ -5359,8 +5314,7 @@
     "description": "Work your agents repeat for you: see which agent runs each one and when it runs next, run it now, pause it, and open every run.",
     "metrics": {
       "active": "Active",
-      "runs": "Runs",
-      "documented": "Documented"
+      "runs": "Runs"
     },
     "explorer": "Automations",
     "searchPlaceholder": "Search automations",
@@ -5552,7 +5506,7 @@
         "purpose": "purpose",
         "docMarkdown": "documentation",
         "steps": "steps",
-        "context": "Context Pack"
+        "context": "Context pack"
       }
     }
   },
@@ -5573,11 +5527,11 @@
     },
     "scopes": {
       "company": "Company",
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project",
       "agent": "Agent"
     },
-    "unknownCustomer": "Unknown customer",
+    "unknownCustomer": "Unknown client",
     "unknownProject": "Unknown project",
     "unknownAgent": "Unknown agent",
     "insightsFailed": "Could not load related knowledge metadata",
@@ -5613,7 +5567,7 @@
     "movedToDraft": "Knowledge note moved to draft",
     "deleteFailed": "Failed to delete note",
     "deleted": "Knowledge note deleted",
-    "eyebrow": "Clients & knowledge",
+    "eyebrow": "Clients",
     "title": "Knowledge base",
     "description": "Durable notes, SOPs, and instructions your agents read before they act.",
     "newNote": "New note",
@@ -5762,7 +5716,7 @@
   "mentions": {
     "mentionQuery": "Mention \"{query}\"",
     "mentionAgent": "Mention agent",
-    "everyone": "Everyone in this group"
+    "everyone": "Everyone in this chat"
   },
   "richText": {
     "showLess": "Show less",
@@ -5802,7 +5756,7 @@
       "start-new": "Starting new container",
       "docker-socket": "Docker socket check"
     },
-    "title": "EmperorClaw Update",
+    "title": "EmperorClaw update",
     "available": "v{current} → v{latest} available",
     "upToDate": "v{current} — up to date",
     "checking": "Checking...",
@@ -5855,28 +5809,28 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "sendFailed": "Message could not be sent — your draft was kept. Please try again.",
-    "unknownAgent": "Unknown Agent",
-    "title": "Team Channel",
+    "unknownAgent": "Unknown agent",
+    "title": "Everyone",
     "typingOne": "{name} is typing…",
     "online": "{count, plural, one {# agent online} other {# agents online}}",
-    "thread": "Team Thread",
+    "thread": "Thread",
     "close": "Close",
     "you": "You",
     "typing": "{count, plural, one {{names} is typing…} other {{names} are typing…}}",
     "mention": "Mention an agent",
-    "placeholder": "Message Team Channel…",
+    "placeholder": "Message everyone…",
     "teamPlaceholder": "Message the team… (@ to mention)",
     "uploadFailed": "Upload failed",
     "system": "System",
     "namesAnd": "{names} and {last}",
-    "groupChat": "Group chat",
-    "agentTeamChat": "Agent Team Chat",
+    "groupChat": "Team chat",
+    "agentTeamChat": "Everyone",
     "newCount": "{count} new",
     "offline": "{count, plural, one {# agent offline} other {# agents offline}}",
-    "liveFeed": "Live Feed",
+    "liveFeed": "Live feed",
     "jumpToLatest": "{count, plural, one {# new message} other {# new messages}} · Jump to latest",
     "emptyGroup": "No messages yet. @mention a member to get their reply.",
-    "emptyTeam": "No communications yet.",
+    "emptyTeam": "No messages yet.",
     "loading": "Loading...",
     "loadOlder": "Load older messages",
     "member": "Member",
@@ -5892,7 +5846,7 @@
     "attachFilesHint": "Attach files or paste images (Ctrl+V)",
     "send": "Send message",
     "sendHint": "Enter to send · Shift+Enter for a new line",
-    "readOnly": "Read-only preview — open Team Channel to participate",
+    "readOnly": "Read-only preview: open the Everyone chat to take part",
     "sections": {
       "update": "Update",
       "evidence": "Evidence",
@@ -5948,7 +5902,7 @@
     "unauthorized": "You're not signed in.",
     "signInRequired": "Sign in to continue.",
     "forbidden": "You don't have permission to do that.",
-    "noMembership": "You're not a member of this workspace.",
+    "noMembership": "You're not a member of this company.",
     "notFound": "Not found.",
     "jsonBodyRequired": "The request was empty or malformed.",
     "validationFailed": "Some fields are not valid.",
@@ -5958,11 +5912,11 @@
     "projectNotFound": "Project not found.",
     "folderNotFound": "Folder not found.",
     "artifactNotFound": "File not found.",
-    "customerNotFound": "Customer not found.",
+    "customerNotFound": "Client not found.",
     "viewNotFound": "View not found.",
     "resourceNotFound": "Not found.",
     "memberNotFound": "Member not found.",
-    "companyNotFound": "Workspace not found.",
+    "companyNotFound": "Company not found.",
     "approvalNotFound": "Approval not found.",
     "authFieldsRequired": "Enter your email and password.",
     "missingFields": "Some required fields are missing.",
@@ -5973,9 +5927,9 @@
     "passwordTooShort": "Password must be at least 15 characters.",
     "companyNameRequired": "Enter a company name.",
     "companyNameLength": "Company name must be between 2 and 120 characters.",
-    "betaDisclaimerRequired": "Acknowledge the beta data disclaimer to create a workspace.",
+    "betaDisclaimerRequired": "Acknowledge the beta data disclaimer to create an account.",
     "inviteOnly": "This instance is invite-only. Ask your administrator for an invitation.",
-    "noCompany": "No workspace found. Contact your administrator.",
+    "noCompany": "No company found. Contact your administrator.",
     "inviteExpired": "This invitation has expired. Ask your administrator for a new one.",
     "inviteConsumed": "This invitation has already been used.",
     "inviteInvalid": "This invitation is invalid or has expired.",
@@ -5989,46 +5943,46 @@
     "greeting": "Hello {email},",
     "linkFallback": "If the button does not work, copy and paste this link into your browser:",
     "welcome": {
-      "preheader": "Your Emperor Claw workspace is ready.",
-      "eyebrow": "Workspace Ready",
-      "title": "Welcome to Emperor Claw",
-      "intro": "Your control plane is ready. You can now log in and start operating agents inside your workspace.",
-      "thanks": "Thanks for joining Emperor Claw. This workspace gives your OpenClaw agents durable coordination, scoped resources, and operational state inside a shared company environment.",
-      "start": "Start by logging in, connecting your first agents, and reviewing the setup guide before you rely on the workspace for production-critical operations.",
-      "footnote": "Beta software. Emperor Claw is provided as-is without warranties or guarantees of safety, retention, recovery, availability, or fitness for any purpose. You remain responsible for what you store and operate in the workspace."
+      "preheader": "Your EmperorClaw account is ready.",
+      "eyebrow": "Account ready",
+      "title": "Welcome to EmperorClaw",
+      "intro": "You can now sign in and start working with your agents.",
+      "thanks": "Thanks for joining EmperorClaw. It gives your agents one shared place to coordinate: tasks, approvals, knowledge and chat, scoped to your company.",
+      "start": "Start by signing in, adding your first agents, and reading the setup guide before you rely on it for critical work.",
+      "footnote": "Beta software. EmperorClaw is provided as-is without warranties or guarantees of safety, retention, recovery, availability, or fitness for any purpose. You remain responsible for what you store and operate in the workspace."
     },
     "verification": {
-      "subject": "Verify your Emperor Claw email",
-      "preheader": "Verify your email to activate your Emperor Claw workspace.",
+      "subject": "Verify your EmperorClaw email",
+      "preheader": "Verify your email to activate your EmperorClaw account.",
       "eyebrow": "Email Verification",
       "title": "Confirm your email address",
-      "intro": "Verify this address to activate your workspace and finish signup.",
-      "created": "A new Emperor Claw workspace was created for {company}. Confirm this email address to activate access.",
+      "intro": "Verify this address to activate your account and finish signup.",
+      "created": "A new EmperorClaw account was created for {company}. Confirm this email address to activate access.",
       "beforeTitle": "Before you continue",
-      "beforeBody": "Emperor Claw is in beta. We do not guarantee safety, retention, recovery, uninterrupted availability, or suitability for regulated or business-critical workloads.",
+      "beforeBody": "EmperorClaw is in beta. We do not guarantee safety, retention, recovery, uninterrupted availability, or suitability for regulated or business-critical workloads.",
       "noSecrets": "Do not store secrets, regulated data, production-only credentials, or any information you cannot afford to expose, lose, or recreate.",
       "expiry": "This verification link expires in 24 hours. If you did not initiate this signup, you can ignore this email.",
       "cta": "Verify Email",
-      "footnote": "By activating the workspace, you acknowledge that Emperor Claw is beta software provided as-is and that you remain responsible for how it is used and what data is stored inside it.",
+      "footnote": "By activating the account, you acknowledge that EmperorClaw is beta software provided as-is and that you remain responsible for how it is used and what data is stored inside it.",
       "yourCompany": "your company"
     },
     "passwordReset": {
-      "subject": "Reset your Emperor Claw Password",
-      "preheader": "Reset your Emperor Claw password.",
+      "subject": "Reset your EmperorClaw password",
+      "preheader": "Reset your EmperorClaw password.",
       "eyebrow": "Account Security",
       "title": "Reset your password",
-      "intro": "Use the secure link below to choose a new password for your Emperor Claw account.",
+      "intro": "Use the secure link below to choose a new password for your EmperorClaw account.",
       "received": "We received a request to reset the password for this account. If that was you, use the link below to set a new password.",
       "ignore": "If you did not request a reset, you can ignore this message. Your existing password will remain unchanged.",
       "cta": "Reset Password",
       "footnote": "For your protection, password reset links expire automatically and active browser sessions are revoked after a successful password change."
     },
     "invitation": {
-      "subject": "You're invited to join {company} on Emperor Claw",
+      "subject": "You're invited to join {company} on EmperorClaw",
       "invited": "You've been invited to join {company} as a {role}.",
       "accept": "Click here to accept the invitation",
       "expires": "This invitation expires on {date, date, long}.",
-      "theWorkspace": "the workspace"
+      "theWorkspace": "the company"
     },
     "notification": {
       "open": "Open in EmperorClaw",
@@ -6123,8 +6077,8 @@
     "email": "Sign-in email",
     "verified": "Email verified",
     "unverified": "Email not verified",
-    "accessRole": "Workspace access",
-    "noWorkspace": "No workspace membership",
+    "accessRole": "Company access",
+    "noWorkspace": "No company membership",
     "roles": {
       "owner": "Owner",
       "admin": "Administrator",
@@ -6217,7 +6171,7 @@
   },
   "collections": {
     "list": {
-      "eyebrow": "Clients & knowledge",
+      "eyebrow": "Clients",
       "title": "Collections",
       "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
       "yours": "Your collections",
@@ -6344,7 +6298,7 @@
         "record": "Record",
         "task": "Task",
         "project": "Project",
-        "customer": "Customer",
+        "customer": "Client",
         "artifact": "File",
         "knowledge_note": "Note",
         "thread": "Chat"
@@ -6368,13 +6322,13 @@
       "none": "None",
       "addFrom": "Add from {name}…",
       "searchOptions": "Search options…",
-      "searchCustomers": "Search customers…",
+      "searchCustomers": "Search clients…",
       "searchProjects": "Search projects…",
       "searchPeople": "Search people and agents…",
       "agent": "Agent",
-      "addCustomer": "Add “{name}” as a new customer",
-      "customerAdded": "{name} added to Customers",
-      "customerFailed": "Could not add the customer"
+      "addCustomer": "Add “{name}” as a new client",
+      "customerAdded": "{name} added to Clients",
+      "customerFailed": "Could not add the client"
     },
     "editor": {
       "newTitle": "New collection",
@@ -6445,7 +6399,7 @@
       "phone": "Phone",
       "person": "Person or agent",
       "record": "Record",
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project"
     },
     "access": {
@@ -6455,11 +6409,11 @@
       "title": "Who can see {name}",
       "description": "Owners and admins always see every collection. Everything else follows this choice: lists, records, search, dashboards, the iPhone app and every agent.",
       "everyone": "Everyone",
-      "everyoneHint": "Every person and agent who can see its customers and projects.",
-      "restricted": "Only selected people, groups and agents",
+      "everyoneHint": "Every person and agent who can see its clients and projects.",
+      "restricted": "Only selected people, teams and agents",
       "restrictedHint": "Nobody else sees it exists: not in lists, search, dashboards or agent tools.",
       "people": "People",
-      "groups": "Groups",
+      "groups": "Teams",
       "agents": "Agents",
       "none": "None yet",
       "cancel": "Cancel",

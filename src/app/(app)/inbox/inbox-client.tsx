@@ -6,11 +6,12 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import {
-    IconArchive, IconArchiveOff, IconArrowRight, IconBuildingStore, IconCheck, IconChecks, IconClock, IconFolder, IconHistory, IconInbox, IconMessage,
+    IconArchive, IconArchiveOff, IconArrowRight, IconBuildingStore, IconCheck, IconChecks, IconClock, IconFolder, IconInbox, IconMessage,
     IconPlayerPlay, IconRefresh, IconRobot, IconSearch, IconUser, IconX,
 } from "@tabler/icons-react";
 import { FailureFixButton } from "@/components/failure-fix";
 import { PageHeader } from "@/components/page-header";
+import { InboxTabs } from "@/components/inbox-tabs";
 import { KIND_STYLE } from "@/components/team-dashboard/needs-attention";
 import { useInboxState } from "@/components/use-inbox-state";
 import { refreshNavBadges } from "@/components/use-nav-badges";
@@ -30,7 +31,6 @@ import { useSceneCopy } from "@/components/team-dashboard/use-scene-copy";
 import { MotionItem, MotionList, SegmentPill } from "@/components/ui/motion";
 import { EntityContextMenu, MENU_ICONS, type EntityMenuEntry } from "@/components/entity-context-menu";
 import { cn } from "@/lib/utils";
-import { useModuleEnabled } from "@/components/modules-provider";
 
 type Agent = { key: string; id: string; name: string; role: string | null };
 type Decision = "approved" | "rejected" | "dismissed";
@@ -59,7 +59,6 @@ export function InboxClient({ entries, archived, otherApprovals = [], isOwnerOrA
     filter: InboxView;
 }) {
     // Approval history off hides only its page: decisions stay here in the Inbox.
-    const approvalHistory = useModuleEnabled("approvals");
     const t = useTranslations("inbox");
     const tCommon = useTranslations("common");
     const router = useRouter();
@@ -267,14 +266,11 @@ export function InboxClient({ entries, archived, otherApprovals = [], isOwnerOrA
                                 <IconChecks className="h-4 w-4" />{t("markAllRead")}
                             </button>
                         )}
-                        {approvalHistory && (
-                            <Link href="/approvals" className={cn(BTN, NEUTRAL, "text-sm font-medium")}>
-                                <IconHistory className="h-4 w-4" />{t("approvalHistory")}
-                            </Link>
-                        )}
                     </>
                 }
             />
+
+            <InboxTabs active="inbox" />
 
             {/* Phone: four equal cells, count over label (never overflows). Desktop: one row, FYI set apart. */}
             <div role="toolbar" aria-label={t("filterToolbar")} className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:inline-flex sm:w-max dark:bg-white/[0.02]">

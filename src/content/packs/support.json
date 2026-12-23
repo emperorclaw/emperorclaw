@@ -1,6 +1,6 @@
 {
     "key": "support",
-    "version": 2,
+    "version": 3,
     "name": "Support & requests",
     "description": "Every client request (questions, problems, change requests, access, billing) with an owner, a priority and a promised date, plus the feedback and feature ideas clients give you. Nothing gets lost in an inbox, and saying no to a client stays a person's call.",
     "tagline": "Client requests, priorities and feedback",
@@ -19,7 +19,7 @@
             "stageField": "status",
             "fields": [
                 { "key": "subject", "label": "Subject", "type": "text", "required": true, "description": "One line, written as the client's need, e.g. \"Add two users to the portal\"" },
-                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true },
+                { "key": "customer", "label": "Client", "type": "customer", "scopes": true },
                 { "key": "contact", "label": "Contact", "type": "record", "target": "contact", "description": "Who asked" },
                 { "key": "channel", "label": "Channel", "type": "select", "options": ["Email", "Chat", "Call", "Meeting", "Portal", "Other"] },
                 { "key": "type", "label": "Type", "type": "select", "options": ["Question", "Problem", "Change request", "Access", "Billing", "Other"] },
@@ -59,7 +59,7 @@
             "fields": [
                 { "key": "subject", "label": "Subject", "type": "text", "required": true, "description": "The ask in one line, e.g. \"Export reports to Excel\"" },
                 { "key": "kind", "label": "Kind", "type": "select", "options": ["Feature request", "Improvement", "Complaint", "Praise"] },
-                { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The first client who asked; others go in Also asked by" },
+                { "key": "customer", "label": "Client", "type": "customer", "scopes": true, "description": "The first client who asked; others go in Also asked by" },
                 { "key": "request", "label": "From request", "type": "record", "target": "request" },
                 { "key": "also_asked_by", "label": "Also asked by", "type": "longtext", "description": "One line per other client who asked, with the date" },
                 { "key": "votes", "label": "Times asked", "type": "number", "description": "How many clients asked, counting the first" },

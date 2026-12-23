@@ -1,6 +1,6 @@
 {
   "key": "invoices",
-  "version": 3,
+  "version": 4,
   "name": "Invoice tracking",
   "description": "Get paid without retyping: Emperor drafts each client's invoice from accepted deliverables, approved billable hours and rebillable expenses, a person approves it, and an agent issues it in your billing tool (accounting software, Stripe, your accountant). Then it tracks what is sent, paid and overdue, and drafts the reminders.",
   "tagline": "Bill clients and chase what is unpaid",
@@ -18,7 +18,7 @@
       "titleField": "number",
       "fields": [
         { "key": "number", "label": "Number", "type": "text", "required": true, "description": "The provider's invoice number, exactly as issued. A draft Emperor prepared reads \"Draft · <customer> · <date>\" until the provider issues the real one. Never invent one." },
-        { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+        { "key": "customer", "label": "Client", "type": "customer", "required": true, "scopes": true },
         { "key": "deal", "label": "Deal", "type": "record", "target": "deal", "description": "The won deal this invoice bills, if any" },
         { "key": "status", "label": "Status", "type": "stage", "options": [
           { "value": "draft", "label": "Draft", "color": "slate" },

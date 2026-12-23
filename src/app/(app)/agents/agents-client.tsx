@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { IconArrowLeft, IconHierarchy2, IconHeartbeat, IconLoader2, IconRobot, IconSearch, IconWallet } from "@tabler/icons-react";
+import { IconArrowLeft, IconHeartbeat, IconLoader2, IconRobot, IconSearch } from "@tabler/icons-react";
 import { CreateAgentDialog } from "./create-agent-dialog";
 import { EasySetupDialog } from "./easy-setup-dialog";
 import { AgentDetailPanel } from "./agent-detail-panel";
@@ -132,20 +132,12 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                 description={t("description")}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link href="/agents/organization" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/5 px-3 text-sm text-cyan-400 hover:bg-cyan-500/10"><IconHierarchy2 className="h-4 w-4" />{t("organization")}</Link>
                         <Link
                             href="/agents/health"
                             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-800 px-3 text-sm text-zinc-300 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100"
                         >
                             <IconHeartbeat className="h-4 w-4" />
                             {t("health")}
-                        </Link>
-                        <Link
-                            href="/budgets"
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-800 px-3 text-sm text-zinc-300 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100"
-                        >
-                            <IconWallet className="h-4 w-4" />
-                            {t("budgets")}
                         </Link>
                         <EasySetupDialog key={hireRequested ? "hire" : "idle"} defaultOpen={hireRequested} onAgentCreated={handleAgentCreated} onSwitchToAdvanced={() => setAdvancedDialogOpen(true)} />
                         <CreateAgentDialog onAgentCreated={handleAgentCreated} open={advancedDialogOpen}

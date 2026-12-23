@@ -57,7 +57,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
     const admin: NavItem[] = [
         ...(isCompanyAdmin ? [
             { id: "costs", name: "Costs", href: "/costs", activeFor: ["/budgets"], keywords: "budgets spend money tokens clients models" },
-            { id: "activity", name: "Activity", href: "/activity", keywords: "audit log history who changed" },
+            { id: "activity", name: "Audit log", href: "/activity", keywords: "activity audit log history who changed" },
         ] satisfies NavItem[] : []),
         ...(isPlatformAdmin ? [{ id: "ops", name: "Operations", href: "/ops", keywords: "platform runtimes companies users storage errors" }] satisfies NavItem[] : []),
     ];
@@ -72,16 +72,16 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
         {
             title: "Work", id: "work", collapsible: true, items: [
                 { id: "projects", name: "Tasks", href: "/projects", keywords: "tasks board projects kanban" },
-                { id: "timeline", name: "Timeline", href: "/timeline", keywords: "gantt chart work history handoffs" },
-                { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },
                 { id: "automations", name: "Automations", href: "/pipelines", keywords: "pipelines schedules recurring" },
+                { id: "timeline", name: "Timeline", href: "/timeline", keywords: "gantt chart work history handoffs" },
                 { id: "files", name: "Files", href: "/artifacts", keywords: "artifacts documents storage" },
             ],
         },
         {
-            title: "Clients & knowledge", id: "clients", collapsible: true, items: [
-                { id: "customers", name: "Customers", href: "/customers", keywords: "clients accounts" },
+            title: "Clients", id: "clients", collapsible: true, items: [
+                { id: "customers", name: "Clients", href: "/customers", keywords: "customers clients accounts" },
                 { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline" },
+                { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },
                 { id: "knowledge", name: "Knowledge base", href: "/resources", keywords: "brain doctrine notes resources" },
             ],
         },
@@ -90,7 +90,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
                 // Costs is an Admin row for admins; everyone else reaches it from Agents.
                 { id: "agents", name: "Agents", href: "/agents", activeFor: isCompanyAdmin ? [] : ["/budgets", "/costs"], keywords: "hire workers bots" },
                 { id: "org", name: "Org chart", href: "/agents/organization", keywords: "organization structure reports" },
-                ...(isCompanyAdmin ? [{ id: "people", name: "People", href: "/settings/members", keywords: "members invite users roles" }] satisfies NavItem[] : []),
+                ...(isCompanyAdmin ? [{ id: "people", name: "People", href: "/people", activeFor: ["/settings/members"], keywords: "members invite users roles" }] satisfies NavItem[] : []),
             ],
         },
         ...(admin.length ? [{ title: "Admin", id: "admin", collapsible: true, defaultCollapsed: true, items: admin }] satisfies NavSection[] : []),

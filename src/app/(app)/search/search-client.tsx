@@ -184,7 +184,6 @@ export function SearchClient({ initialQuery, initialType, initial }: { initialQu
     return (
         <div className="mx-auto max-w-[1100px] space-y-5 pb-20">
             <PageHeader
-                eyebrow={t("eyebrow")}
                 title={t("title")}
                 description={t("description")}
             />

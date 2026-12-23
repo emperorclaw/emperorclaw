@@ -103,7 +103,7 @@ test("target links go to the task page, agent panel, project and settings", () =
     assert.equal(auditTargetHref("task", AGENT_ID, {}), `/projects/tasks/${AGENT_ID}`);
     assert.equal(auditTargetHref("agent", AGENT_ID, {}), `/agents?agent=${AGENT_ID}`);
     assert.equal(auditTargetHref("project", AGENT_ID, {}), `/projects?project=${AGENT_ID}`);
-    assert.equal(auditTargetHref("member", USER_ID, {}), "/settings/members");
+    assert.equal(auditTargetHref("member", USER_ID, {}), "/people");
     assert.equal(auditTargetHref("approval", AGENT_ID, { after: { taskIds: [USER_ID] } }), `/projects/tasks/${USER_ID}`);
     assert.equal(auditTargetHref("artifact", AGENT_ID, {}), null);
 });

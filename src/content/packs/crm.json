@@ -1,6 +1,6 @@
 {
   "key": "crm",
-  "version": 2,
+  "version": 3,
   "name": "CRM",
   "description": "Contacts and deals on top of your customers, a sales pipeline view, and the rules your agents sell by.",
   "tagline": "Contacts, deals and your sales pipeline",
@@ -19,7 +19,7 @@
         { "key": "email", "label": "Email", "type": "email" },
         { "key": "phone", "label": "Phone", "type": "phone" },
         { "key": "role", "label": "Role", "type": "text", "description": "Their job title or role in the buying decision" },
-        { "key": "customer", "label": "Customer", "type": "customer", "scopes": true, "description": "The Emperor customer they work for. Create the customer first if it does not exist." },
+        { "key": "customer", "label": "Client", "type": "customer", "scopes": true, "description": "The client they work for. Create the client first if it does not exist." },
         { "key": "linkedin", "label": "LinkedIn", "type": "url" },
         { "key": "source", "label": "Source", "type": "select", "options": ["Inbound", "Outbound", "Referral", "Event"] },
         { "key": "last_contacted", "label": "Last contacted", "type": "date", "description": "Set after every call, meeting or email that got a reply" }
@@ -33,7 +33,7 @@
       "description": "A sale we are working on. One deal per opportunity; it moves through the stages until won or lost.",
       "fields": [
         { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Customer + what they buy, e.g. \"Acme website retainer\"" },
-        { "key": "customer", "label": "Customer", "type": "customer", "required": true, "scopes": true },
+        { "key": "customer", "label": "Client", "type": "customer", "required": true, "scopes": true },
         { "key": "contacts", "label": "Contacts", "type": "record", "target": "contact", "multiple": true },
         { "key": "stage", "label": "Stage", "type": "stage", "options": [
           { "value": "lead", "label": "Lead", "color": "slate" },

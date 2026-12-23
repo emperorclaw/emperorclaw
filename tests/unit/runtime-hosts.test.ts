@@ -287,7 +287,7 @@ test("settings: Runtime hosts is an admin tab", async () => {
     const ids = (access: { isAdmin: boolean; instanceAdmin: boolean }) => settingsSections(access).flatMap((s) => s.items.map((i) => i.id as string));
     assert.ok(ids({ isAdmin: true, instanceAdmin: false }).includes("runtime-hosts"));
     assert.ok(!ids({ isAdmin: false, instanceAdmin: false }).includes("runtime-hosts"));
-    assert.equal(resolveSettingsTab("runtime-hosts", { isAdmin: false, instanceAdmin: false }), "connections");
+    assert.equal(resolveSettingsTab("runtime-hosts", { isAdmin: false, instanceAdmin: false }), "profile");
 });
 
 test("connect command: plain http needs --insecure unless localhost or a literal private address", async () => {

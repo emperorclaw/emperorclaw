@@ -191,7 +191,7 @@ function triggerText(pipeline: PipelineRow) {
 
 function scopeLabel(pipeline: PipelineRow, agentsMap: Record<string, string>, projectsMap: Record<string, string>, customersMap: Record<string, string>) {
   const parts = [
-    pipeline.customerId ? customersMap[pipeline.customerId] || "Customer" : null,
+    pipeline.customerId ? customersMap[pipeline.customerId] || "Client" : null,
     pipeline.projectId ? projectsMap[pipeline.projectId] || "Project" : null,
     pipeline.ownerAgentId ? agentsMap[pipeline.ownerAgentId] || "Agent" : null,
   ].filter(Boolean);
@@ -591,7 +591,6 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
 
   const activeCount = pipelines.filter((pipeline) => pipeline.status === "active").length;
   const runCount = pipelines.reduce((sum, pipeline) => sum + (pipeline.runCount || 0), 0);
-  const documentedCount = pipelines.filter((pipeline) => parseSteps(pipeline.stepsJson).length > 0 || pipeline.docMarkdown).length;
 
   return (
     <div className="mx-auto flex max-w-[1800px] flex-col gap-6">
@@ -600,10 +599,9 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
           title={t("title")}
           description={t("description")}
           actions={
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full sm:w-auto">
               <Metric label={t("metrics.active")} value={activeCount} icon={IconPlayerPlay} />
               <Metric label={t("metrics.runs")} value={runCount} icon={IconRepeat} />
-              <Metric label={t("metrics.documented")} value={documentedCount} icon={IconFileText} />
             </div>
           }
         />

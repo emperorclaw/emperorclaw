@@ -88,7 +88,12 @@
       "alreadyDecidedBy": "Already decided by {name}."
     },
     "allApprovals": "All approvals",
-    "allApprovalsHint": "Every pending approval, including the ones waiting on an agent or on other people. As an owner or admin you can decide any of them."
+    "allApprovalsHint": "Every pending approval, including the ones waiting on an agent or on other people. As an owner or admin you can decide any of them.",
+    "tabs": {
+      "label": "Inbox sections",
+      "inbox": "Inbox",
+      "history": "Approval history"
+    }
   },
   "tasks": {
     "timeline": {
@@ -349,7 +354,7 @@
     "easySetup": {
       "availability": {
         "sign_in": "Sign in to create a worker.",
-        "not_admin": "Ask a workspace owner or administrator to hire local agents.",
+        "not_admin": "Ask a company owner or admin to add local agents.",
         "no_docker": "This installation needs Docker with its socket mounted for automatic Hermes setup.",
         "docker_unresponsive": "Docker is not responding. Restart Docker and retry.",
         "docker_access": "The app cannot access Docker. Rerun the installer to repair socket permissions, then retry."
@@ -462,7 +467,7 @@
     "unauthorized": "You're not signed in.",
     "signInRequired": "Sign in to continue.",
     "forbidden": "You don't have permission to do that.",
-    "noMembership": "You're not a member of this workspace.",
+    "noMembership": "You're not a member of this company.",
     "notFound": "Not found.",
     "jsonBodyRequired": "The request was empty or malformed.",
     "validationFailed": "Some fields are not valid.",
@@ -472,11 +477,11 @@
     "projectNotFound": "Project not found.",
     "folderNotFound": "Folder not found.",
     "artifactNotFound": "File not found.",
-    "customerNotFound": "Customer not found.",
+    "customerNotFound": "Client not found.",
     "viewNotFound": "View not found.",
     "resourceNotFound": "Not found.",
     "memberNotFound": "Member not found.",
-    "companyNotFound": "Workspace not found.",
+    "companyNotFound": "Company not found.",
     "approvalNotFound": "Approval not found.",
     "authFieldsRequired": "Enter your email and password.",
     "missingFields": "Some required fields are missing.",
@@ -487,9 +492,9 @@
     "passwordTooShort": "Password must be at least 15 characters.",
     "companyNameRequired": "Enter a company name.",
     "companyNameLength": "Company name must be between 2 and 120 characters.",
-    "betaDisclaimerRequired": "Acknowledge the beta data disclaimer to create a workspace.",
+    "betaDisclaimerRequired": "Acknowledge the beta data disclaimer to create an account.",
     "inviteOnly": "This instance is invite-only. Ask your administrator for an invitation.",
-    "noCompany": "No workspace found. Contact your administrator.",
+    "noCompany": "No company found. Contact your administrator.",
     "inviteExpired": "This invitation has expired. Ask your administrator for a new one.",
     "inviteConsumed": "This invitation has already been used.",
     "inviteInvalid": "This invitation is invalid or has expired.",
@@ -503,46 +508,46 @@
     "greeting": "Hello {email},",
     "linkFallback": "If the button does not work, copy and paste this link into your browser:",
     "welcome": {
-      "preheader": "Your Emperor Claw workspace is ready.",
-      "eyebrow": "Workspace Ready",
-      "title": "Welcome to Emperor Claw",
-      "intro": "Your control plane is ready. You can now log in and start operating agents inside your workspace.",
-      "thanks": "Thanks for joining Emperor Claw. This workspace gives your OpenClaw agents durable coordination, scoped resources, and operational state inside a shared company environment.",
-      "start": "Start by logging in, connecting your first agents, and reviewing the setup guide before you rely on the workspace for production-critical operations.",
-      "footnote": "Beta software. Emperor Claw is provided as-is without warranties or guarantees of safety, retention, recovery, availability, or fitness for any purpose. You remain responsible for what you store and operate in the workspace."
+      "preheader": "Your EmperorClaw account is ready.",
+      "eyebrow": "Account ready",
+      "title": "Welcome to EmperorClaw",
+      "intro": "You can now sign in and start working with your agents.",
+      "thanks": "Thanks for joining EmperorClaw. It gives your agents one shared place to coordinate: tasks, approvals, knowledge and chat, scoped to your company.",
+      "start": "Start by signing in, adding your first agents, and reading the setup guide before you rely on it for critical work.",
+      "footnote": "Beta software. EmperorClaw is provided as-is without warranties or guarantees of safety, retention, recovery, availability, or fitness for any purpose. You remain responsible for what you store and operate in the workspace."
     },
     "verification": {
-      "subject": "Verify your Emperor Claw email",
-      "preheader": "Verify your email to activate your Emperor Claw workspace.",
+      "subject": "Verify your EmperorClaw email",
+      "preheader": "Verify your email to activate your EmperorClaw account.",
       "eyebrow": "Email Verification",
       "title": "Confirm your email address",
-      "intro": "Verify this address to activate your workspace and finish signup.",
-      "created": "A new Emperor Claw workspace was created for {company}. Confirm this email address to activate access.",
+      "intro": "Verify this address to activate your account and finish signup.",
+      "created": "A new EmperorClaw account was created for {company}. Confirm this email address to activate access.",
       "beforeTitle": "Before you continue",
-      "beforeBody": "Emperor Claw is in beta. We do not guarantee safety, retention, recovery, uninterrupted availability, or suitability for regulated or business-critical workloads.",
+      "beforeBody": "EmperorClaw is in beta. We do not guarantee safety, retention, recovery, uninterrupted availability, or suitability for regulated or business-critical workloads.",
       "noSecrets": "Do not store secrets, regulated data, production-only credentials, or any information you cannot afford to expose, lose, or recreate.",
       "expiry": "This verification link expires in 24 hours. If you did not initiate this signup, you can ignore this email.",
       "cta": "Verify Email",
-      "footnote": "By activating the workspace, you acknowledge that Emperor Claw is beta software provided as-is and that you remain responsible for how it is used and what data is stored inside it.",
+      "footnote": "By activating the account, you acknowledge that EmperorClaw is beta software provided as-is and that you remain responsible for how it is used and what data is stored inside it.",
       "yourCompany": "your company"
     },
     "passwordReset": {
-      "subject": "Reset your Emperor Claw Password",
-      "preheader": "Reset your Emperor Claw password.",
+      "subject": "Reset your EmperorClaw password",
+      "preheader": "Reset your EmperorClaw password.",
       "eyebrow": "Account Security",
       "title": "Reset your password",
-      "intro": "Use the secure link below to choose a new password for your Emperor Claw account.",
+      "intro": "Use the secure link below to choose a new password for your EmperorClaw account.",
       "received": "We received a request to reset the password for this account. If that was you, use the link below to set a new password.",
       "ignore": "If you did not request a reset, you can ignore this message. Your existing password will remain unchanged.",
       "cta": "Reset Password",
       "footnote": "For your protection, password reset links expire automatically and active browser sessions are revoked after a successful password change."
     },
     "invitation": {
-      "subject": "You're invited to join {company} on Emperor Claw",
+      "subject": "You're invited to join {company} on EmperorClaw",
       "invited": "You've been invited to join {company} as a {role}.",
       "accept": "Click here to accept the invitation",
       "expires": "This invitation expires on {date, date, long}.",
-      "theWorkspace": "the workspace"
+      "theWorkspace": "the company"
     },
     "notification": {
       "open": "Open in EmperorClaw",
@@ -604,9 +609,9 @@
         "archived": "<who>{actor}</who> archived <target>project {label}</target> {detail}"
       },
       "customer": {
-        "created": "<who>{actor}</who> added <target>customer {label}</target> {detail}",
-        "updated": "<who>{actor}</who> updated <target>customer {label}</target> {detail}",
-        "deleted": "<who>{actor}</who> deleted <target>customer {label}</target> {detail}"
+        "created": "<who>{actor}</who> added <target>client {label}</target> {detail}",
+        "updated": "<who>{actor}</who> updated <target>client {label}</target> {detail}",
+        "deleted": "<who>{actor}</who> deleted <target>client {label}</target> {detail}"
       },
       "knowledge_note": {
         "created": "<who>{actor}</who> created <target>note {label}</target> {detail}",
@@ -644,7 +649,7 @@
       },
       "register_agent": "<who>{actor}</who> created <target>agent {label}</target> {detail}",
       "delete_agent": "<who>{actor}</who> deleted <target>agent {label}</target> {detail}",
-      "hire_hermes_agent": "<who>{actor}</who> hired <target>agent {label}</target> {detail}",
+      "hire_hermes_agent": "<who>{actor}</who> added <target>agent {label}</target> {detail}",
       "pipeline": {
         "run_started": "<who>{actor}</who> ran <target>automation {label}</target> {detail}",
         "paused": "<who>{actor}</who> paused <target>automation {label}</target> {detail}",
@@ -779,7 +784,9 @@
     },
     "items": {
       "approvals": "Approvals",
-      "approvalsDescription": "Who decides what agents ask for, and when an undecided request moves up."
+      "approvalsDescription": "Who decides what agents ask for, and when an undecided request moves up.",
+      "pricing": "Model pricing",
+      "pricingDescription": "What each model costs. Spend and budgets are estimated from it."
     },
     "approvals": {
       "title": "Approvals",
@@ -1001,7 +1008,7 @@
         "purpose": "purpose",
         "docMarkdown": "documentation",
         "steps": "steps",
-        "context": "Context Pack"
+        "context": "Context pack"
       }
     }
   },
@@ -1035,8 +1042,12 @@
     "interactiveTour": {
       "steps": {
         "collections": {
-          "title": "Collections — your own lists",
+          "title": "Collections: your own lists",
           "body": "Deals, contacts, invoices: install a pack or let an agent design one. Agents keep the records current, a person approves stages like Won or Paid, and you choose who can see each list."
+        },
+        "inbox": {
+          "title": "Inbox: what needs you",
+          "body": "Approvals, blocked tasks and questions from your agents land here. Decide, unblock or reply, and the agent carries on. Past decisions are under Approval history."
         }
       }
     }
@@ -1121,7 +1132,10 @@
       "not_permitted": "Only owners, admins, the agent's owner or people allowed to decide approvals can decide this request."
     },
     "redactedTitle": "Approval request: {action}",
-    "redactedHint": "Details are shown only to the people who can decide it."
+    "redactedHint": "Details are shown only to the people who can decide it.",
+    "waitingInInbox": "{count, plural, one {# approval is waiting on you} other {# approvals are waiting on you}}",
+    "openInbox": "Decide in Inbox →",
+    "noDecisionsTitle": "No decisions yet"
   },
   "approvers": {
     "modeLabel": "Who approves",
@@ -1196,8 +1210,8 @@
   "account.email": "Sign-in email",
   "account.verified": "Email verified",
   "account.unverified": "Email not verified",
-  "account.accessRole": "Workspace access",
-  "account.noWorkspace": "No workspace membership",
+  "account.accessRole": "Company access",
+  "account.noWorkspace": "No company membership",
   "account.roles.owner": "Owner",
   "account.roles.admin": "Administrator",
   "account.roles.member": "Member",
@@ -1296,7 +1310,7 @@
   },
   "collections": {
     "list": {
-      "eyebrow": "Clients & knowledge",
+      "eyebrow": "Clients",
       "title": "Collections",
       "description": "Your own lists with fields: deals, contacts, invoices, anything you track. Agents fill and move records; you see and change them here.",
       "yours": "Your collections",
@@ -1423,7 +1437,7 @@
         "record": "Record",
         "task": "Task",
         "project": "Project",
-        "customer": "Customer",
+        "customer": "Client",
         "artifact": "File",
         "knowledge_note": "Note",
         "thread": "Chat"
@@ -1447,13 +1461,13 @@
       "none": "None",
       "addFrom": "Add from {name}…",
       "searchOptions": "Search options…",
-      "searchCustomers": "Search customers…",
+      "searchCustomers": "Search clients…",
       "searchProjects": "Search projects…",
       "searchPeople": "Search people and agents…",
       "agent": "Agent",
-      "addCustomer": "Add “{name}” as a new customer",
-      "customerAdded": "{name} added to Customers",
-      "customerFailed": "Could not add the customer"
+      "addCustomer": "Add “{name}” as a new client",
+      "customerAdded": "{name} added to Clients",
+      "customerFailed": "Could not add the client"
     },
     "editor": {
       "newTitle": "New collection",
@@ -1524,7 +1538,7 @@
       "phone": "Phone",
       "person": "Person or agent",
       "record": "Record",
-      "customer": "Customer",
+      "customer": "Client",
       "project": "Project"
     },
     "access": {
@@ -1534,11 +1548,11 @@
       "title": "Who can see {name}",
       "description": "Owners and admins always see every collection. Everything else follows this choice: lists, records, search, dashboards, the iPhone app and every agent.",
       "everyone": "Everyone",
-      "everyoneHint": "Every person and agent who can see its customers and projects.",
-      "restricted": "Only selected people, groups and agents",
+      "everyoneHint": "Every person and agent who can see its clients and projects.",
+      "restricted": "Only selected people, teams and agents",
       "restrictedHint": "Nobody else sees it exists: not in lists, search, dashboards or agent tools.",
       "people": "People",
-      "groups": "Groups",
+      "groups": "Teams",
       "agents": "Agents",
       "none": "None yet",
       "cancel": "Cancel",

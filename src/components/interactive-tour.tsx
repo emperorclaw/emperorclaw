@@ -4,30 +4,30 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { IconArrowLeft, IconArrowRight, IconDatabase, IconRosetteDiscountCheck, IconRobot, IconFolder, IconGitBranch, IconDeviceSdCard, IconKey, IconLayoutDashboard, IconMessage, IconFileText, IconShieldCheck, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconDatabase, IconInbox, IconRobot, IconFolder, IconGitBranch, IconDeviceSdCard, IconKey, IconLayoutDashboard, IconMessage, IconFileText, IconShieldCheck, IconX } from "@tabler/icons-react";
 
 import { pathEnabled, type ModuleState } from "@/lib/modules";
 
 const TOUR_DONE_KEY = "emperor:interactive-tour:v1";
 
 interface TourStep {
-    /** Title and body: onboarding.interactiveTour.steps.{id} in messages/*.json. */
-    id: "dashboard" | "projects" | "automations" | "knowledge" | "messages" | "approvals" | "agents" | "customers" | "collections" | "files" | "settings";
+    /** Title and body: onboarding.interactiveTour.steps.{id} in messages/*.json. In menu order. */
+    id: "dashboard" | "inbox" | "messages" | "projects" | "automations" | "files" | "customers" | "collections" | "knowledge" | "agents" | "settings";
     href: string;
     icon: typeof IconLayoutDashboard;
 }
 
 const TOUR_STEPS: TourStep[] = [
     { id: "dashboard", href: "/", icon: IconLayoutDashboard },
+    { id: "inbox", href: "/inbox", icon: IconInbox },
+    { id: "messages", href: "/messages", icon: IconMessage },
     { id: "projects", href: "/projects", icon: IconFolder },
     { id: "automations", href: "/pipelines", icon: IconGitBranch },
-    { id: "knowledge", href: "/resources", icon: IconFileText },
-    { id: "messages", href: "/messages", icon: IconMessage },
-    { id: "approvals", href: "/approvals", icon: IconRosetteDiscountCheck },
-    { id: "agents", href: "/agents", icon: IconRobot },
+    { id: "files", href: "/artifacts", icon: IconDeviceSdCard },
     { id: "customers", href: "/customers", icon: IconShieldCheck },
     { id: "collections", href: "/collections", icon: IconDatabase },
-    { id: "files", href: "/artifacts", icon: IconDeviceSdCard },
+    { id: "knowledge", href: "/resources", icon: IconFileText },
+    { id: "agents", href: "/agents", icon: IconRobot },
     { id: "settings", href: "/settings", icon: IconKey },
 ];
 

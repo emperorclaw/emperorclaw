@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/app-sidebar";
+import { HtmlLang } from "@/components/html-lang";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { InteractiveTour } from "@/components/interactive-tour";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
@@ -33,7 +34,7 @@ export default async function AppLayout({
     const [locale, timeZone, now, syncLocale] = await Promise.all([getLocale(), getTimeZone(), getNow(), localeNeedsSync()]);
     const intl = { locale, timeZone, now, syncLocale };
     // The root layout is static (lang="en"); set the real language before first paint.
-    const langScript = <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)}` }} />;
+    const langScript = <HtmlLang locale={locale} />;
 
     if (!companyId) {
         return <AppIntlProvider {...intl}>{langScript}{children}</AppIntlProvider>;

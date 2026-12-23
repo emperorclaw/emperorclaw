@@ -41,7 +41,7 @@ export const GO_CHORDS: Record<string, { href: string; label: string }> = {
     h: { href: "/", label: "Home" },
     i: { href: "/inbox", label: "Inbox" },
     m: { href: "/messages", label: "Messages" },
-    p: { href: "/projects", label: "Projects" },
+    p: { href: "/projects", label: "Tasks" },
     t: { href: "/timeline", label: "Timeline" },
     a: { href: "/agents", label: "Agents" },
 };

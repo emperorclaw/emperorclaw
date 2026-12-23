@@ -54,7 +54,8 @@ test("one active item, the most specific match", () => {
     assert.equal(activeNavHref("/", items), "/");
     assert.equal(activeNavHref("/agents/organization", items), "/agents/organization");
     assert.equal(activeNavHref("/agents/123", items), "/agents");
-    assert.equal(activeNavHref("/settings/members", items), "/settings/members");
+    assert.equal(activeNavHref("/settings/members", items), "/people", "the old People address lights People");
+    assert.equal(activeNavHref("/people", items), "/people");
     assert.equal(activeNavHref("/approvals", items), "/inbox", "approvals is the inbox's filter");
     assert.equal(activeNavHref("/costs", items), "/costs");
     assert.equal(activeNavHref("/budgets", items), "/costs", "the old budgets route is Costs");

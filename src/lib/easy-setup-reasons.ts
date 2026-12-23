@@ -6,7 +6,7 @@
  */
 export const EASY_SETUP_REASONS = {
     sign_in: "Sign in to create a worker.",
-    not_admin: "Ask a workspace owner or administrator to hire local agents.",
+    not_admin: "Ask a company owner or admin to add local agents.",
     no_docker: "This installation needs Docker with its socket mounted for automatic Hermes setup.",
     docker_unresponsive: "Docker is not responding. Restart Docker and retry.",
     docker_access: "The app cannot access Docker. Rerun the installer to repair socket permissions, then retry.",

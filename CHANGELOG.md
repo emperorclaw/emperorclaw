@@ -11,6 +11,28 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.16] — 2026-12-23
+
+Product clean-up, phase 1 of the December product audit: one name per thing, one door per feature.
+
+### Changed
+- **Menu**: Work is Tasks, Automations, Timeline, Files. A new **Clients** section holds Clients, Collections, Views and Knowledge base. Activity is now **Audit log**. Page labels match the menu section each page sits in.
+- **Names**: Customers → **Clients** (menu, pages, filters, collection fields; pack fields renamed too, and packs get a version bump so installed companies see the update). Message groups → **Teams**. Workspace → **Company** in user-facing copy. "Hire agent or team" → **Add agent**. "Knowledge & Rules" → **Knowledge base** everywhere. The team chat is **Everyone**. The brand is written **EmperorClaw**. Labels are in sentence case.
+- **Sign-in** button says **Sign in**.
+- **Inbox** has two tabs: Inbox and **Approval history**. Approval history lists decided approvals only; anything still waiting points back to the Inbox. The "Decision Queue" title is gone.
+- **People** has its own address, `/people`, in the Team menu. Old Settings → People links redirect there.
+- **Settings** opens on Your profile. Settings → People & access is gone, and Agent connections merged into Advanced setup (`?tab=connections` still works).
+- **Model pricing** moved from the Costs → Budgets tab to Settings → Model pricing.
+- **Agents** header: Health and Add agent only (Org chart and Costs are in the menu). Agent health no longer shows cost; that lives on Costs.
+- **Files**: "Root" is "All files", the badge counts files, and the Refresh button is gone. Automations drops the "Documented" counter. The task page breadcrumb says Tasks.
+- The **guided tour** follows the current menu.
+
+### Fixed
+- No more "Encountered a script tag" console error on every page (the page language is set from a client effect).
+
+### Removed
+- Unused components: the goal hub, the old public home page and the old workspace tour.
+
 ## [0.43.15] — 2026-12-19
 
 ### Changed

@@ -24,16 +24,16 @@ const message = (tree: Tree, key: string) => key.split(".").reduce<string | Tree
 const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 test("emails render in English by default, unchanged in wording", () => {
-    assert.equal(passwordResetSubject(), "Reset your Emperor Claw Password");
-    assert.equal(emailVerificationSubject("en"), "Verify your Emperor Claw email");
+    assert.equal(passwordResetSubject(), "Reset your EmperorClaw password");
+    assert.equal(emailVerificationSubject("en"), "Verify your EmperorClaw email");
     const reset = getPasswordResetEmailHtml("ana@example.com", "https://app.test/reset?token=t", "en");
     assert.match(reset, /Reset your password/);
     assert.match(reset, /Hello <strong>ana@example\.com<\/strong>,/);
     assert.match(reset, /If the button does not work, copy and paste this link into your browser:/);
     assert.match(reset, />\s*Reset Password\s*</);
     const verify = getEmailVerificationEmailHtml("ana@example.com", "https://app.test/v", "Acme <Corp>");
-    assert.match(verify, /A new Emperor Claw workspace was created for <strong>Acme &lt;Corp&gt;<\/strong>\. Confirm this email address to activate access\./);
-    assert.match(getWelcomeEmailHtml("ana@example.com"), /Welcome to Emperor Claw/);
+    assert.match(verify, /A new EmperorClaw account was created for <strong>Acme &lt;Corp&gt;<\/strong>\. Confirm this email address to activate access\./);
+    assert.match(getWelcomeEmailHtml("ana@example.com"), /Welcome to EmperorClaw/);
     assert.equal(yourCompanyLabel(), "your company");
 });
 
@@ -53,17 +53,17 @@ test("emails render in Simplified Chinese for a zh-CN recipient (English where a
     const welcome = getWelcomeEmailHtml("ana@example.com", "zh-CN");
     assert.ok(welcome.includes(zhMessage("email.welcome.title")));
     // An unknown locale falls back to English.
-    assert.equal(passwordResetSubject("fr"), "Reset your Emperor Claw Password");
+    assert.equal(passwordResetSubject("fr"), "Reset your EmperorClaw password");
 });
 
 test("invitation email: subject, escaped values and a localized date", () => {
     const expiresAt = new Date("2026-11-06T12:00:00Z");
     const english = getInvitationEmail({ companyName: "Acme & Co", role: "editor", inviteUrl: "https://app.test/signup?invite=x&email=a%40b.c", expiresAt });
-    assert.equal(english.subject, "You're invited to join Acme & Co on Emperor Claw");
+    assert.equal(english.subject, "You're invited to join Acme & Co on EmperorClaw");
     assert.match(english.html, /You&#39;ve been invited to join <strong>Acme &amp; Co<\/strong> as a <strong>editor<\/strong>\./);
     assert.match(english.html, /href="https:\/\/app\.test\/signup\?invite=x&amp;email=a%40b\.c"/);
     assert.match(english.html, /This invitation expires on November 6, 2026\./);
-    assert.equal(getInvitationEmail({ companyName: null, role: "viewer", inviteUrl: "u", expiresAt }).subject, "You're invited to join the workspace on Emperor Claw");
+    assert.equal(getInvitationEmail({ companyName: null, role: "viewer", inviteUrl: "u", expiresAt }).subject, "You're invited to join the company on EmperorClaw");
     const chinese = getInvitationEmail({ companyName: "Acme", role: "editor", inviteUrl: "u", expiresAt, locale: "zh-CN" });
     assert.ok(chinese.html.includes(escape(message(zh, "email.invitation.accept"))));
     assert.ok(chinese.html.includes("2026"), "the date is formatted, not left as a placeholder");

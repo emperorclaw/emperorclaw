@@ -245,7 +245,7 @@ export function scopeAuditFields(scopeJson: unknown): AuditFields {
 
 const TARGET_NOUNS: Record<string, string> = {
     agent: "agent", task: "task", approval: "approval", member: "", invitation: "an invitation for",
-    company: "", organization: "", project: "project", customer: "customer", knowledge_note: "note",
+    company: "", organization: "", project: "project", customer: "client", knowledge_note: "note",
     pricing: "pricing for", view: "view", runtime_host: "host", pipeline: "automation", thread: "a chat with",
 };
 
@@ -326,7 +326,7 @@ const VERBS: Record<string, string> = {
     // Rows written before 0.14 by lib/mcp.ts logAudit.
     register_agent: "created",
     delete_agent: "deleted",
-    hire_hermes_agent: "hired",
+    hire_hermes_agent: "added",
     "company.direct_chat_mode_changed": "changed company settings",
 };
 
@@ -595,7 +595,7 @@ export function auditTargetHref(targetType: string, targetId: string, payload: A
             return typeof taskIds[0] === "string" ? taskHref(taskIds[0]) : "/approvals";
         }
         case "member":
-        case "invitation": return "/settings/members";
+        case "invitation": return "/people";
         case "organization": return "/agents/organization";
         case "pricing": return "/costs?tab=budgets";
         case "view": return `/views/${encodeURIComponent(targetId)}`;
@@ -609,7 +609,7 @@ export function auditTargetHref(targetType: string, targetId: string, payload: A
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
     name: "Name", role: "Role", provider: "Runtime", deploymentMode: "Deployment", llmProvider: "LLM provider",
     llmModel: "Model", llmEndpointHost: "Model endpoint", llmKeyChanged: "API key replaced", concurrencyLimit: "Concurrency", monthlyBudgetCents: "Monthly budget", budgetStatus: "Budget state",
-    scopeMode: "Scope", scopeCustomerIds: "Customers", scopeProjectIds: "Projects", scopeAgentIds: "Agents",
+    scopeMode: "Scope", scopeCustomerIds: "Clients", scopeProjectIds: "Projects", scopeAgentIds: "Agents",
     title: "Title", state: "State", priority: "Priority", assigneeType: "Assignee type", assigneeId: "Assignee",
     status: "Status", instanceRole: "Instance role", email: "Email", directChatMode: "Direct chat mode",
     customerId: "Customer", leadAgentId: "Lead agent", requireApprovalForDone: "Approval before done",
