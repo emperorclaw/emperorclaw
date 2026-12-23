@@ -42,7 +42,7 @@ maybe("the CRM pack installs collections, a view and a note, and installing agai
     assert.deepEqual(again.viewsCreated, []);
     assert.deepEqual(again.notesCreated, []);
     const [crm] = await listPacks(w.companyId);
-    assert.equal(crm.installedVersion, 2);
+    assert.equal(crm.installedVersion, 3);
 });
 
 maybe("an agent creates and moves a deal; Won waits for approval and applies when the call is repeated", async () => {
@@ -290,7 +290,7 @@ maybe("the invoice pack installs CRM first, then tracks an invoice from draft to
     assert.deepEqual(installed.requiredInstalled, ["crm"]);
     assert.deepEqual(installed.viewsCreated, ["Receivables"]);
     const status = Object.fromEntries((await listPacks(company.id)).map((p) => [p.key, p.installedVersion]));
-    assert.deepEqual(status, { crm: 2, invoices: 3, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
+    assert.deepEqual(status, { crm: 3, invoices: 4, delivery: null, time: null, vendors: null, support: null, people: null, hiring: null, spend: null, privacy: null, security: null, content: null });
     assert.deepEqual((await applyPack(company.id, { userId: owner.userId, role: "owner" }, "invoices")).requiredInstalled, []);
 
     const mcp = await mcpClientFor(company.id, finance.id);
