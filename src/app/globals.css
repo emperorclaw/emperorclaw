@@ -1275,6 +1275,24 @@ details > summary svg {
   animation: ec-tab-back var(--duration-spring) var(--ease-spring) backwards;
 }
 
+/* Setup: screens slide in from where you are heading, the team arrives one by
+   one (--ec-crew is its place in line), and an agent that comes online wakes
+   up with a small spring. */
+@keyframes ec-crew-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes ec-wake { from { opacity: 0.6; transform: scale(0.88); } }
+
+.ec-step-forward { animation: ec-tab-forward var(--duration-spring) var(--ease-spring) backwards; }
+.ec-step-back { animation: ec-tab-back var(--duration-spring) var(--ease-spring) backwards; }
+.ec-crew { animation: ec-crew-in var(--duration-spring) var(--ease-spring) calc(var(--ec-crew, 0) * 60ms) backwards; }
+.ec-wake { animation: ec-wake var(--duration-spring) var(--ease-spring) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-step-forward,
+  .ec-step-back,
+  .ec-crew,
+  .ec-wake { animation: ec-skeleton-in 160ms ease-out backwards; }
+}
+
 /* Loading placeholders fade in after a beat (a fast load never flashes
    them), and the page that replaces them rises in through .ec-page-arrive,
    so skeleton -> content reads as a crossfade rather than a hard swap. */

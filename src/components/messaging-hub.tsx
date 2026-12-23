@@ -17,6 +17,7 @@ import {
     IconUsers,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import { plainText } from "@/lib/attention-rules";
 import { MotionItem, MotionList, PopPresence, Presence, Swap } from "@/components/ui/motion";
 import { AgentContextMenu, EntityContextMenu, MENU_ICONS, absoluteUrl, useCopyToClipboard } from "@/components/entity-context-menu";
 import {
@@ -634,7 +635,7 @@ export function MessagingHub({
                                             <PopPresence show={unread(group.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(group.unreadCount)}</PopPresence>
                                         </div>
                                         <span className="block truncate text-[11px] text-zinc-500">
-                                            {group.lastMessageText || t("groupRow", { count: agentCount, time: formatRelativeMessageTime(group.lastMessageAt) })}
+                                            {(group.lastMessageText && plainText(group.lastMessageText).trim()) || t("groupRow", { count: agentCount, time: formatRelativeMessageTime(group.lastMessageAt) })}
                                         </span>
                                     </div>
                                 </MotionItem>
@@ -707,7 +708,7 @@ export function MessagingHub({
                                         </div>
                                     </div>
                                     <div className="mt-2 text-xs leading-relaxed text-zinc-500 truncate">
-                                        {thread.lastMessageText || t("noDirectYet")}
+                                        {(thread.lastMessageText && plainText(thread.lastMessageText).trim()) || t("noDirectYet")}
                                     </div>
                                 </div>
                             </MotionItem>
@@ -747,7 +748,7 @@ export function MessagingHub({
                                             <PopPresence show={unread(thread.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(thread.unreadCount)}</PopPresence>
                                         </div>
                                         <span className="block truncate text-[11px] text-zinc-500">
-                                            {thread.lastMessageText || formatRelativeMessageTime(thread.lastMessageAt)}
+                                            {(thread.lastMessageText && plainText(thread.lastMessageText).trim()) || formatRelativeMessageTime(thread.lastMessageAt)}
                                         </span>
                                     </div>
                                 </MotionItem>

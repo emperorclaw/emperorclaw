@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { IconArrowLeft, IconArrowRight, IconDatabase, IconInbox, IconRobot, IconFolder, IconLayoutDashboard, IconMessage, IconX } from "@tabler/icons-react";
 
@@ -30,10 +30,13 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
     const t = useTranslations("onboarding.interactiveTour");
     const steps = useMemo(() => TOUR_STEPS.filter((s) => pathEnabled(s.href, modules)), [modules]);
     const router = useRouter();
+    const onHome = usePathname() === "/";
     const [step, setStep] = useState(0);
     const [open, setOpen] = useState(false);
 
     useEffect(() => {
+        // It starts on Home, which it introduces: never over the first chat with an agent.
+        if (!onHome) return;
         const done = window.localStorage.getItem(TOUR_DONE_KEY);
         if (done === "done") return;
         // Never over first-run setup: wait until the setup assistant has closed.
@@ -43,7 +46,7 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
             setOpen(true);
         }, 700);
         return () => window.clearInterval(id);
-    }, []);
+    }, [onHome]);
 
     const close = useCallback(() => {
         window.localStorage.setItem(TOUR_DONE_KEY, "done");
@@ -68,8 +71,8 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
     const last = step === steps.length - 1;
 
     return createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none">
-            <div className="pointer-events-auto mb-6 mx-4 w-full max-w-lg ec-appear force-dark">
+        <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none sm:justify-end sm:pr-2">
+            <div className="pointer-events-auto mb-6 mx-4 w-full max-w-md ec-appear force-dark">
                 <div className="relative rounded-2xl border border-cyan-400/20 bg-card shadow-2xl shadow-black/60 backdrop-blur-xl">
                     {/* Progress */}
                     <div className="absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl bg-muted">

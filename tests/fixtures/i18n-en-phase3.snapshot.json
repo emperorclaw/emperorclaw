@@ -470,8 +470,7 @@
         "companyName": "Enter a company name with at least 2 characters.",
         "disclaimer": "You must acknowledge the beta data disclaimer.",
         "email": "Enter your work email.",
-        "passwordLength": "Password must be between 15 and 128 characters.",
-        "passwordMismatch": "Passwords do not match."
+        "passwordLength": "Password must be between 15 and 128 characters."
       },
       "registerFailed": "Failed to register",
       "registrationFailed": "Registration failed",
@@ -492,9 +491,7 @@
       "workEmail": "Work email",
       "emailPlaceholder": "name@acme.com",
       "password": "Password",
-      "passwordHint": "Use 15–128 characters.",
-      "confirmPassword": "Confirm password",
-      "passwordsDiffer": "Passwords do not match yet.",
+      "passwordHint": "At least 15 characters. A short sentence works well.",
       "betaTitle": "Read the beta notice",
       "betaBody": "EmperorClaw is beta software provided as-is. We do not guarantee safety, retention, recovery, availability, or suitability of stored data or agent output. You are responsible for how the system is used and for the data you place here.",
       "betaSecrets": "Do not store critical secrets, regulated data, production-only credentials, or other information you cannot afford to expose, lose, or recreate.",
@@ -1264,7 +1261,7 @@
       },
       "other": {
         "label": "Something else",
-        "hint": "Start with a lead and add as you go"
+        "hint": "Start small, add as you go"
       }
     },
     "wizard": {
@@ -1288,7 +1285,7 @@
       "doc": {
         "handingOver": "Handing over the job…",
         "startsWhenOnline": "Starts as soon as {name} is online.",
-        "done": "{count, plural, =0 {Done: its notes written. Every agent now reads them.} one {Done: # note written. Every agent now reads them.} other {Done: # notes written. Every agent now reads them.}}",
+        "done": "{count, plural, =0 {Every agent now reads it.} one {# note written. Every agent now reads it.} other {# notes written. Every agent now reads them.}}",
         "waiting": "Sent. Waiting for {name} to pick it up…",
         "writing": "Writing… updated {notes}",
         "reading": "{name} is reading your profile and website…"
@@ -1298,7 +1295,7 @@
         "welcome": "Welcome",
         "company": "Your company",
         "model": "AI model",
-        "team": "Your teams",
+        "team": "Your team",
         "launch": "Launch"
       },
       "setUpLater": "Set up later",
@@ -1306,23 +1303,21 @@
       "later": "Later",
       "optional": "(optional)",
       "welcome": {
-        "title": "Let's set up your AI team",
+        "title": "Meet your AI team",
         "introProfileOnly": "What you do, who you serve and how you work, in one place every agent reads first. It takes a minute.",
-        "introProfileDone": "Your company is on file. Pick what it keeps track of, connect an AI model and choose your team.",
-        "intro": "Tell us about your company, pick what it keeps track of, connect an AI model and choose your team. About three minutes.",
-        "companyTitle": "Your company",
-        "companyBody": "So agents know what you do. Your lead writes the handbook.",
-        "teamsTitle": "Your teams",
-        "teamsBody": "Ready-made teams with their own chats"
+        "introProfileDone": "Your company is on file. Connect an AI model and choose your team.",
+        "intro": "Tell them what you do, connect an AI model, and they start working. About two minutes.",
+        "companyTitle": "Say what you do",
+        "companyBody": "One sentence is enough to start.",
+        "teamsTitle": "Launch your team",
+        "teamsBody": "We suggest who you need."
       },
       "company": {
         "title": "Tell us about your company",
-        "intro": "Every agent reads this before it works. You can change it any time in the Knowledge base.",
+        "intro": "Every agent reads this before it works.",
         "nameLabel": "Company name",
         "namePlaceholder": "Acme Robotics",
-        "company": "Company",
-        "change": "Change",
-        "whatLabel": "What does it do, and for whom?",
+        "whatLabel": "In a sentence, and who it's for",
         "whatPlaceholder": "We build warehouse robots for mid-size logistics companies in Europe.",
         "kindLabel": "What kind of company is it?",
         "website": "Website",
@@ -1355,32 +1350,23 @@
         "modelExample": "e.g. {model}"
       },
       "team": {
-        "title": "Choose your teams",
-        "suggested": "Suggested for your kind of company.",
-        "intro": "Pick any mix. Each team gets its specialists and its own chat; the Boss leads them all.",
-        "templatesLabel": "Team templates",
+        "title": "Here's your team",
+        "suggested": "Picked for your kind of company.",
+        "intro": "Rename anyone, or change the mix below. Each team gets its own chat.",
+        "templatesLabel": "Teams",
         "yourAgents": "Your agents",
         "addSpecialist": "Add a specialist",
         "addAgent": "+ Add an agent",
         "nameLabel": "{role} name",
-        "lead": "Lead",
-        "leadsEveryTeam": "Leads every team",
-        "noGroup": "No team chat",
         "remove": "Remove {name}",
-        "groupChats": "Team chats",
-        "groupMembers": "{names}, you",
         "smallMachine": "Each agent runs its own runtime. On a small machine (a Raspberry Pi, a laptop), start with {count} or fewer and add more later.",
         "noBoss": "Without a Boss, assign work to each specialist yourself."
       },
       "launch": {
         "ready": "Your team is ready",
-        "starting": "Starting your team",
-        "creating": "Creating your agents…",
-        "readyHint": "Talk to your lead in its private chat, or give it a project.",
-        "startingHint": "The first start downloads and connects each agent. This can take a minute or two.",
-        "creatingCount": "Creating {count, plural, one {# agent} other {# agents}}…",
-        "createdOnline": "{name} is created and online",
-        "createdStarting": "{name} is created and starting up…",
+        "starting": "Your team is waking up",
+        "readyHint": "Say hello to your lead. It already has its first job.",
+        "startingHint": "The first start sets up each agent. This can take a minute or two.",
         "failed": "Failed",
         "online": "Online",
         "retry": "Retry",
@@ -1394,8 +1380,7 @@
         "documentingYours": "{name} is documenting your company in the Knowledge base",
         "watchInChat": "Watch in chat",
         "openTask": "Open the task",
-        "knowledgeCount": "Knowledge base ({count})",
-        "privateChatHint": "Its direct chat is private, so no @mention is needed. For work that should be tracked, create a task and assign it; every morning each agent reviews its open tasks."
+        "knowledgeCount": "Knowledge base ({count})"
       },
       "back": "Back",
       "getStarted": "Get started",
@@ -1403,7 +1388,7 @@
       "continue": "Continue",
       "checkingKey": "Checking key…",
       "continueAnyway": "Continue anyway",
-      "createAgents": "Create {count, plural, one {# agent} other {# agents}}",
+      "createAgents": "Launch {count, plural, one {# agent} other {# agents}}",
       "goToDashboard": "Go to dashboard",
       "leadOffline": "{name} isn't online yet. This turns on as soon as it connects.",
       "yourLeadOffline": "Your lead isn't online yet. This turns on as soon as it connects.",

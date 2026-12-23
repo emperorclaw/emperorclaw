@@ -56,7 +56,7 @@ export const BUSINESS_TYPES = [
     { id: "ecommerce", label: "E-commerce", hint: "Online store, D2C brand", teams: ["support", "marketing"] },
     { id: "services", label: "Services & consulting", hint: "Clients, proposals, delivery", teams: ["outreach"] },
     { id: "finance", label: "Finance & accounting", hint: "Books, reporting, analysis", teams: ["finance"] },
-    { id: "other", label: "Something else", hint: "Start with a lead and add as you go", teams: [] },
+    { id: "other", label: "Something else", hint: "Start small, add as you go", teams: [] },
 ] as const satisfies readonly { id: string; label: string; hint: string; teams: readonly TeamTemplateId[] }[];
 
 export type BusinessTypeId = typeof BUSINESS_TYPES[number]["id"];

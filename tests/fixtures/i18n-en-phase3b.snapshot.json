@@ -1028,16 +1028,11 @@
   "onboarding": {
     "wizard": {
       "steps": {
-        "work": "How you work",
-        "packs": "What you track",
         "connect": "Connect agents"
       },
       "work": {
-        "title": "How you work",
-        "intro": "Optional. These start from your current settings; change what you like, or skip and keep them.",
+        "title": "Private chats, daily review and more",
         "loading": "Loading your settings…",
-        "profileTitle": "Your name and role",
-        "profileHint": "Your name and role help agents know who to contact. Once you add your name, you sit at the top of the org chart, above your lead agent.",
         "reviewTitle": "Daily review",
         "reviewHint": "Each agent gets a short review of its open tasks at this time every day.",
         "reviewTime": "Time",
@@ -1048,14 +1043,9 @@
         "emailBlocked": "Blocked, stalled or failed work",
         "emailOff": "Email is not set up on this server, so approvals and blocked work show up in your notifications here in the app.",
         "moreInSettings": "More in Settings",
-        "skip": "Skip",
-        "skipHint": "Skip keeps these settings as they are. You can change all of them later in Settings.",
         "saveFailed": "Some of your settings could not be saved. You can change them in Settings."
       },
       "reportingNotPlaced": "Some teams could not be put on the org chart automatically. Add them in Agents → Organization.",
-      "company": {
-        "modulesHint": "Starts with the {template} set of modules. Change them any time in Settings → Modules."
-      },
       "model": {
         "providerHints": {
           "anthropic": "Claude models, billed by Anthropic.",
@@ -1070,27 +1060,39 @@
         "titleConnect": "Connect your agents"
       },
       "packs": {
-        "title": "What should your company keep track of?",
-        "intro": "Each pack adds ready-made lists, with stages and the rules your agents follow. We picked the usual ones for your kind of company.",
-        "loading": "Loading packs…",
-        "unavailable": "Packs aren't available right now. You can add them any time from Collections.",
-        "installed": "Installed",
-        "showAll": "Show all {count} packs",
-        "hint": "Nothing is sent anywhere. Add, change or remove packs later in Collections.",
+        "title": "Ready-made lists",
         "installing": "Adding {name}…",
-        "install": "Add {count, plural, one {# pack} other {# packs}}",
-        "failed": "Couldn't add {names}. You can add it later from Collections."
+        "failed": "Couldn't add {names}. You can add it later from Collections.",
+        "ready": "Ready-made lists for you: <strong>{names}</strong>",
+        "none": "none",
+        "choose": "Change",
+        "doneChoosing": "Done"
       },
       "finishForNow": "Finish for now",
       "welcome": {
-        "trackTitle": "What you track",
-        "trackBody": "Ready-made lists: deals, clients, invoices",
-        "titleProfileOnly": "Tell your team about the company"
+        "titleProfileOnly": "Tell your team about the company",
+        "modelTitle": "Connect a model",
+        "modelBody": "Paste one key. Free models work too."
       },
       "launch": {
         "failedTitle": "Your team didn't start",
         "failedBody": "Nothing was created, so it's safe to try again. If this server can't run agents, run them on this machine or another one instead.",
-        "tryAgain": "Try again"
+        "tryAgain": "Try again",
+        "next": "Up next",
+        "documented": "{name} wrote your company handbook",
+        "dockerDown": "Docker isn't answering on this computer, so your agents are saved but can't start. Check that Docker is running, then try again.",
+        "someFailed": "{names} couldn't start. Everything is saved, so it's safe to try again.",
+        "details": "Details"
+      },
+      "company": {
+        "more": "House rules and handbook",
+        "titleNamed": "What does {company} do?",
+        "changeName": "Change the company name"
+      },
+      "team": {
+        "yourName": "What should they call you?",
+        "yourNamePlaceholder": "Your name",
+        "yourNameHint": "With a name, you sit at the top of the org chart and agents come to you by name."
       }
     },
     "interactiveTour": {
@@ -1697,5 +1699,15 @@
   "resources": {
     "graph": "Link graph",
     "graphLinks": "{count, plural, =0 {no links} one {# link} other {# links}}"
+  },
+  "auth": {
+    "signup": {
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    }
+  },
+  "hermesImage": {
+    "compact": "Getting the agent software",
+    "compactPercent": "Getting the agent software: {percent}%"
   }
 }

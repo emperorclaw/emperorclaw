@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { IconBell, IconLock, IconSunrise, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconBell, IconLock, IconSunrise, IconUsers } from "@tabler/icons-react";
 import { Input } from "@/components/ui/input";
 import { SettingsSwitch } from "@/components/ui/settings-switch";
 import { cn } from "@/lib/utils";
 import type { DirectChatMode } from "@/lib/direct-chat-mode";
 
 /**
- * Setup's optional "How you work" step: four settings, each pre-filled from
- * and saved through the same API the Settings page uses (profile, direct
- * chats, agent routine, notification preferences). A setting this person
- * cannot read or change is left out. Skip saves nothing.
+ * Setup's optional "How you work" settings: each is pre-filled from and saved
+ * through the same API the Settings page uses (direct chats, agent routine,
+ * notification preferences; the person's own name is asked beside the team).
+ * A setting this person cannot read or change is left out.
  */
 
 /** Notification kinds behind each email choice (settings.notifications has the full list). */
@@ -74,6 +74,8 @@ export async function saveWorkSettings(initial: WorkSettings, next: WorkSettings
     if (next.email && next.email.kinds.join() !== initial.email?.kinds.join()) jobs.push(send("/api/notifications/preferences", "PUT", { emailKinds: next.email.kinds }));
     const results = await Promise.allSettled(jobs);
     const profileSaved = results[0].status === "fulfilled";
+    // The sidebar shows this name: tell it, as the profile settings do.
+    if (profileSaved && profileChanged) window.dispatchEvent(new Event("account-profile-updated"));
     return {
         ok: results.every((result) => result.status === "fulfilled"),
         named: profileSaved && Boolean((profileChanged ? next.profile : initial.profile)?.displayName.trim()),
@@ -88,38 +90,16 @@ export function withLocalTimeZone(settings: WorkSettings): WorkSettings {
 const has = (kinds: string[], group: readonly string[]) => group.every((kind) => kinds.includes(kind));
 const toggle = (kinds: string[], group: readonly string[], on: boolean) => on ? [...new Set([...kinds, ...group])] : kinds.filter((kind) => !group.includes(kind));
 
-export function SetupWorkStep({ value, onChange, loading }: { value: WorkSettings; onChange: (next: WorkSettings) => void; loading: boolean }) {
+export function SetupWorkOptions({ value, onChange, loading }: { value: WorkSettings; onChange: (next: WorkSettings) => void; loading: boolean }) {
     const t = useTranslations("onboarding.wizard.work");
-    const tProfile = useTranslations("settings.profile");
     const tChats = useTranslations("settings.directChats");
     const chatOptions = useMemo(() => [{ mode: "private" as const, icon: IconLock }, { mode: "shared" as const, icon: IconUsers }], []);
     const panel = "rounded-2xl border border-border bg-muted/20 p-4";
     const heading = "flex items-center gap-2 text-sm font-medium text-foreground";
 
     return (
-        <section className="mx-auto max-w-2xl space-y-5">
-            <header>
-                <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{t("title")}</h1>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("intro")}</p>
-            </header>
+        <div className="space-y-4">
             {loading && <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>}
-
-            {value.profile && (
-                <div className={panel}>
-                    <h2 className={heading}><IconUser className="h-4 w-4 text-primary" aria-hidden />{t("profileTitle")}</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">{t("profileHint")}</p>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <label className="block">
-                            <span className="text-xs font-medium text-foreground">{tProfile("displayName")}</span>
-                            <Input value={value.profile.displayName} maxLength={80} placeholder={tProfile("displayNamePlaceholder")} onChange={(e) => onChange({ ...value, profile: { ...value.profile!, displayName: e.target.value } })} className="mt-1 h-11" />
-                        </label>
-                        <label className="block">
-                            <span className="text-xs font-medium text-foreground">{tProfile("roleTitle")}</span>
-                            <Input value={value.profile.roleTitle} maxLength={80} placeholder={tProfile("roleTitlePlaceholder")} onChange={(e) => onChange({ ...value, profile: { ...value.profile!, roleTitle: e.target.value } })} className="mt-1 h-11" />
-                        </label>
-                    </div>
-                </div>
-            )}
 
             {value.directChatMode && (
                 <div className={panel}>
@@ -173,7 +153,6 @@ export function SetupWorkStep({ value, onChange, loading }: { value: WorkSetting
                 </div>
             )}
 
-            <p className="text-xs text-muted-foreground">{t("skipHint")}</p>
-        </section>
+        </div>
     );
 }

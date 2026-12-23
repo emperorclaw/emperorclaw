@@ -29,8 +29,9 @@ if [ -n "$DOMAIN" ] && ! valid_domain "$DOMAIN"; then
 fi
 # With curl ... | bash, stdin is this script, so ask on the terminal instead.
 # No terminal (CI, cloud-init) means no question: blank keeps the local setup.
+# A Mac is someone's own computer: --domain still works there, but is not asked.
 TTY="${EMPEROR_INSTALL_TTY:-/dev/tty}"
-if [ -z "$DOMAIN" ] && [ "$PROMPT" = 1 ] && (: < "$TTY") 2>/dev/null; then
+if [ -z "$DOMAIN" ] && [ "$PROMPT" = 1 ] && [ "$(uname -s)" != Darwin ] && (: < "$TTY") 2>/dev/null; then
     while :; do
         printf 'Domain for HTTPS (leave blank for local only): ' >&2
         ANSWER=""
@@ -203,9 +204,14 @@ if [ "$PUBLIC_URL" != "http://localhost:3000" ]; then
         exit 1
     fi
 fi
-echo "Ready! Open $PUBLIC_URL/signup and create your admin account."
-echo "Emperor setup then walks you through your company, your AI model key, and your first team."
-echo "Agent runtimes are downloaded and connected automatically."
+echo
+echo "Ready! Open $PUBLIC_URL/signup to create your company and launch your team."
+# Without a domain the app only listens on this machine; over SSH that is not where the browser is.
+if [ "$PUBLIC_URL" = "http://localhost:3000" ] && [ -n "${SSH_CONNECTION:-}" ]; then
+    SERVER_IP=$(printf '%s' "$SSH_CONNECTION" | awk '{ print $3 }')
+    echo "This is a remote server: on your own computer, run  ssh -L 3000:localhost:3000 $(id -un)@$SERVER_IP  and keep it open, then open that address."
+fi
+echo
 echo "Install folder: $INSTALL_DIR"
 echo "Stop: ${DOCKER[*]} compose down (keeps data). Update: bash scripts/update.sh --docker"
 if [ "$OPEN_BROWSER" = 1 ]; then

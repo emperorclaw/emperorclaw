@@ -382,9 +382,9 @@ curl -fsSL https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/instal
 irm https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/install.ps1 | iex
 ```
 
-**2. 注册。** 等待出现 **Ready!**，打开 `http://localhost:3000/signup` 并创建管理员账号。
+**2. 创建你的公司。** 安装完成后浏览器会自动打开（或访问 `http://localhost:3000`）。
 
-**3. 按照 Emperor 的引导完成设置。** 介绍你的公司，粘贴一个模型 key（推荐 OpenRouter；在启动任何东西之前都会先校验），选择推荐的团队并启动。当主管智能体上线后，打开它的聊天窗口打个招呼。
+**3. 启动你的团队。** 用一句话说明你做什么，粘贴一个模型 key（OpenRouter 提供免费模型），然后点击 **启动**。智能体会逐个上线，你的负责人会开始编写公司手册。
 
 接下来：创建一个项目，添加一个预期结果明确的任务，指派出去，然后看着它推进。
 

@@ -51,7 +51,7 @@ export function hermesImageProgressLabel(state: Pick<PullState, "phase" | "downl
  * /api/runtime/hermes-image every 2 s. Renders `fallback` whenever no pull is
  * running, including when the endpoint is missing or fails.
  */
-export function HermesImageProgress({ active, fallback = null, className }: { active: boolean; fallback?: ReactNode; className?: string }) {
+export function HermesImageProgress({ active, compact = false, fallback = null, className }: { active: boolean; /** One short line with a percentage, for narrow places. */ compact?: boolean; fallback?: ReactNode; className?: string }) {
     const t = useTranslations("hermesImage");
     const [state, setState] = useState<PullState | null>(null);
 
@@ -76,12 +76,12 @@ export function HermesImageProgress({ active, fallback = null, className }: { ac
     if (!active || state?.status !== "pulling") return <>{fallback}</>;
     const percent = state.percent;
     const message = hermesImageProgressMessage(state);
-    const label = t(message.key, message.values);
+    const label = compact ? (percent === undefined ? t("compact") : t("compactPercent", { percent: Math.round(percent) })) : t(message.key, message.values);
     return (
         <div className={cn("space-y-1.5", className)}>
-            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className={cn("tabular-nums text-muted-foreground", compact ? "text-xs" : "text-sm")}>{label}</p>
             <div
-                className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                className={cn("w-full overflow-hidden rounded-full bg-muted", compact ? "h-1" : "h-2")}
                 role="progressbar"
                 aria-label={state.phase === "extracting" ? t("unpackingLabel") : t("downloadLabel")}
                 aria-valuemin={0}

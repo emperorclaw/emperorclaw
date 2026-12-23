@@ -29,16 +29,17 @@ On Windows, open PowerShell and paste:
 irm https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/install.ps1 | iex
 ```
 
-When run from a terminal, the installer first asks **Domain for HTTPS (leave
-blank for local only)**. Press Enter for a local install, or type a domain to set
-up HTTPS as described [below](#optional-your-own-domain-with-automatic-https).
+On a Mac or a Windows desktop there is nothing to answer. On a Linux or Windows
+server the installer first asks **Domain for HTTPS (leave blank for local only)**:
+press Enter to skip it, or type a domain to set up HTTPS as described
+[below](#optional-your-own-domain-with-automatic-https).
 Before starting the app it warns if port 3000 (and 80/443 with a domain) is
 already used by another program.
 
 Wait for **Ready!**. The installer checks app/database readiness and verifies
 Docker access for local worker creation. It opens your browser when supported;
 otherwise open [http://localhost:3000/signup](http://localhost:3000/signup).
-Create your admin account. The first account administers the self-hosted instance
+Create your company: a name, your email and one password. The first account administers the self-hosted instance
 and can use its update controls without manually configuring an email allowlist.
 
 If you are connected to a remote server, localhost is that server, not your
@@ -50,13 +51,13 @@ ssh -L 3000:localhost:3000 your-user@your-server
 
 Then open localhost:3000 on your laptop while the tunnel is connected.
 
-## 3. Create your first Hermes worker
+## 3. Launch your team
 
-After you create your account, **Emperor setup** opens on the dashboard and walks
-you through your company, your AI model key, and your first team: tell it
-about your company, paste a model API key (OpenRouter is recommended and starts on
-a free model; the key is checked before anything starts), pick a suggested team,
-and launch. Hermes, the plugin, an agent-bound token, and the connection are
+After you create your account, **Emperor setup** opens. Say what your company does
+in one sentence and pick its kind, paste a model API key (OpenRouter is
+recommended and starts on a free model; the key is checked before anything
+starts), look over the suggested team, and press **Launch**. Each agent appears at
+once and comes online as it starts. Hermes, the plugin, an agent-bound token, and the connection are
 configured automatically. Your provider supplies the model and bills API usage;
 the key is the one external credential you supply. Your lead agent then documents
 the company in Knowledge & Rules while you watch.

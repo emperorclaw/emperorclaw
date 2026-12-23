@@ -4,7 +4,10 @@ $ErrorActionPreference = "Stop"
 $domainPattern = '^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z0-9.-]+$'
 if ($Domain -and $Domain -notmatch $domainPattern) { throw "Use a domain such as claw.example.com, without https:// or a path." }
 # Ask for a domain only when someone can answer; blank keeps the local setup.
-if (-not $Domain -and -not $NoPrompt -and $env:EMPEROR_INSTALL_NONINTERACTIVE -ne '1' -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+# Desktop Windows (ProductType 1) is someone's own computer: -Domain still works there, but is not asked.
+$desktop = $false
+try { $desktop = (Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).ProductType -eq 1 } catch { $desktop = $false }
+if (-not $Domain -and -not $NoPrompt -and -not $desktop -and $env:EMPEROR_INSTALL_NONINTERACTIVE -ne '1' -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
     while ($true) {
         try { $answer = "$(Read-Host 'Domain for HTTPS (leave blank for local only)')".Trim() } catch { $answer = '' }
         if (-not $answer -or $answer -match $domainPattern) { $Domain = $answer; break }
@@ -140,8 +143,7 @@ if ($publicUrl -ne 'http://localhost:3000') {
     }
     if (-not $publicReady) { throw "App is ready locally but public URL is not ready. Check DNS, ports 80/443 and docker compose logs --tail=50 caddy. Open $publicUrl/signup after DNS is ready." }
 }
-Write-Host "Ready! Open $publicUrl/signup and create your admin account." -ForegroundColor Green
-Write-Host 'Emperor setup then walks you through your company, your AI model key, and your first team.'
-Write-Host 'Agent runtimes are downloaded and connected automatically.'
+Write-Host ''
+Write-Host "Ready! Open $publicUrl/signup to create your company and launch your team." -ForegroundColor Green
 Write-Host "Install folder: $InstallDir. Update: .\scripts\update.ps1 -Docker"
 if (-not $NoBrowser) { Start-Process "$publicUrl/signup" }

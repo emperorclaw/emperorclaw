@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { IconAlertTriangle, IconLoader2, IconShieldX, IconCircleCheck } from "@tabler/icons-react";
+import { IconAlertTriangle, IconEye, IconEyeOff, IconLoader2, IconShieldX, IconCircleCheck } from "@tabler/icons-react";
 import { AuthBackground } from "@/components/auth-background";
 import { useTranslations } from "next-intl";
 import { CustomLogo } from "@/components/custom-logo";
@@ -26,7 +26,7 @@ function SignupForm() {
 
     const [email, setEmail] = useState(emailParam);
     const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [companyName, setCompanyName] = useState("");
     const [acceptBetaDisclaimer, setAcceptBetaDisclaimer] = useState(false);
     const [error, setError] = useState("");
@@ -55,7 +55,6 @@ function SignupForm() {
 
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedCompanyName = companyName.trim().replace(/\s+/g, " ");
-    const passwordsMatch = password === confirmPassword;
 
     useEffect(() => {
         if (inviteParam) {
@@ -123,9 +122,6 @@ function SignupForm() {
         }
         if (password.length < 15 || password.length > 128) {
             return t("validation.passwordLength");
-        }
-        if (!passwordsMatch) {
-            return t("validation.passwordMismatch");
         }
         return "";
     };
@@ -337,38 +333,23 @@ function SignupForm() {
 
                         <div className="space-y-1">
                             <label htmlFor="signup-password" className="text-sm font-medium text-zinc-400">{t("password")}</label>
+                            <div className="relative">
                             <input
                                 id="signup-password"
-                                type="password"
+                                type={showPassword ? "text" : "password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
                                 minLength={15}
                                 maxLength={128}
                                 autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
-                                placeholder="........"
-                            />
+                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 pr-12 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
+                                />
+                                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-pressed={showPassword} aria-label={showPassword ? t("hidePassword") : t("showPassword")} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:text-zinc-200">
+                                    {showPassword ? <IconEyeOff className="h-4 w-4" /> : <IconEye className="h-4 w-4" />}
+                                </button>
+                            </div>
                             <p className="text-xs text-zinc-500">{t("passwordHint")}</p>
-                        </div>
-
-                        <div className="space-y-1">
-                            <label htmlFor="signup-confirm-password" className="text-sm font-medium text-zinc-400">{t("confirmPassword")}</label>
-                            <input
-                                id="signup-confirm-password"
-                                type="password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                                minLength={15}
-                                maxLength={128}
-                                autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
-                                placeholder="........"
-                            />
-                            {confirmPassword && !passwordsMatch && (
-                                <p className="text-xs text-amber-400">{t("passwordsDiffer")}</p>
-                            )}
                         </div>
 
                         {showBetaDisclaimer && (

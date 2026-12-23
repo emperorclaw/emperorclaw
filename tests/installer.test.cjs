@@ -28,6 +28,7 @@ if(args.includes('wget')) process.exit(process.env.TEST_READY_FAILURE==='1'?1:0)
 if(args.includes('node')) process.exit(process.env.TEST_SOCKET_FAILURE==='1'?1:0);
 process.exit(0);
 `);
+  script('uname', `console.log(process.env.TEST_UNAME||'Linux');`);
   // sudo resets PATH to the system one and would reach the runner's real Docker.
   script('sudo', `process.exit(1);`);
   script('curl', `
@@ -129,6 +130,14 @@ test('domain prompt answer on the terminal enables HTTPS', { skip: needsBash }, 
   assert.match(fs.readFileSync(path.join(f.installDir, '.env'), 'utf8'), /^APP_URL=https:\/\/claw.example.com$/m);
 });
 
+test('a Mac is not asked for a domain, and an SSH session is told how to reach the app', { skip: needsBash }, t => {
+  const f = fixture(t); const tty = path.join(f.dir, 'tty'); fs.writeFileSync(tty, 'claw.example.com\n');
+  const mac = f.run([], { EMPEROR_INSTALL_NONINTERACTIVE: '', EMPEROR_INSTALL_TTY: tty, TEST_UNAME: 'Darwin', SSH_CONNECTION: '' });
+  assert.equal(mac.status, 0, mac.stderr); assert.doesNotMatch(mac.stderr, /Domain for HTTPS/); assert.doesNotMatch(mac.stdout, /ssh -L/);
+  const remote = f.run([], { SSH_CONNECTION: '198.51.100.7 50000 203.0.113.9 22' });
+  assert.equal(remote.status, 0, remote.stderr); assert.match(remote.stdout, /ssh -L 3000:localhost:3000 \S+@203\.0\.113\.9/);
+});
+
 test('blank prompt answer, --no-prompt, and no terminal keep the local setup', { skip: needsBash }, t => {
   const f = fixture(t); const tty = path.join(f.dir, 'tty'); fs.writeFileSync(tty, '\n');
   assert.equal(f.run([], { EMPEROR_INSTALL_NONINTERACTIVE: '', EMPEROR_INSTALL_TTY: tty }).status, 0);
@@ -143,7 +152,7 @@ test('blank prompt answer, --no-prompt, and no terminal keep the local setup', {
 test('closing message matches the first-run setup wizard', () => {
   for (const file of ['install.sh', 'install.ps1']) {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
-    assert.match(text, /walks you through your company, your AI model key, and your first team/);
+    assert.match(text, /Ready! Open \S+\/signup to create your company and launch your team\./);
     assert.doesNotMatch(text, /Create your first Hermes agent/);
   }
   assert.match(fs.readFileSync(path.join(root, 'install.ps1'), 'utf8'), /\[switch\]\$NoPrompt/);

@@ -382,9 +382,9 @@ curl -fsSL https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/instal
 irm https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/install.ps1 | iex
 ```
 
-**2. Sign up.** Wait for **Ready!**, open `http://localhost:3000/signup` and create your admin account.
+**2. Create your company.** Your browser opens when the install is ready (or go to `http://localhost:3000`).
 
-**3. Follow Emperor setup.** Describe your company, paste a model key (OpenRouter recommended; it's checked before anything starts), pick a suggested team and launch. When your lead agent is online, open its chat and say hello.
+**3. Launch your team.** Say what you do in one sentence, paste a model key (OpenRouter has free models), and press **Launch**. Your agents come online one by one, and your lead starts on the company handbook.
 
 Then: create a project, add a task with a clear expected result, assign it, and watch it move.
 

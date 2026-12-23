@@ -3,22 +3,24 @@
 import Link from "next/link";
 import { createClientRequestId } from "@/lib/client-request-id";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
-    IconArrowLeft, IconArrowRight, IconBook2, IconBuilding, IconCheck, IconCircleCheck, IconCpu,
-    IconAdjustments, IconDatabase, IconDeviceDesktop, IconPlugConnected, IconExternalLink, IconKey, IconLoader2, IconMessage, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
+    IconArrowLeft, IconArrowRight, IconChevronRight, IconBook2, IconBuilding, IconCheck, IconCircleCheck, IconCpu,
+    IconDeviceDesktop, IconPlugConnected, IconExternalLink, IconKey, IconLoader2, IconMessage, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { HermesImageProgress } from "@/components/hermes-image-progress";
 import { SampleClientOffer } from "@/components/sample-client";
 import { DisabledReason } from "@/components/ui/disabled-reason";
 import { Input } from "@/components/ui/input";
-import { EMPTY_WORK_SETTINGS, loadWorkSettings, saveWorkSettings, SetupWorkStep, withLocalTimeZone, type WorkSettings } from "@/components/setup-work-step";
+import { EMPTY_WORK_SETTINGS, loadWorkSettings, saveWorkSettings, SetupWorkOptions, withLocalTimeZone, type WorkSettings } from "@/components/setup-work-step";
 import { agentRoleTemplates, getAgentTemplate } from "@/lib/agent-templates";
-import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, DEFAULT_AGENT_NAMES, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedPacks, suggestedTeams, teamPlanProblemKind, templateForBusinessType, type PlannedGroup } from "@/lib/onboarding-shared";
+import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedPacks, suggestedTeams, teamPlanProblemKind, templateForBusinessType, type PlannedGroup } from "@/lib/onboarding-shared";
 import { cn } from "@/lib/utils";
+import { CharacterAvatar } from "@/components/character/character-avatar";
+import { deriveAppearance } from "@/lib/character/model";
 import { CUSTOM_LLM_PROVIDER, normalizeLlmBaseUrl } from "@/lib/llm-endpoint";
 import { ConnectHostDialog } from "@/components/runtime-hosts/connect-host-dialog";
 import { Select } from "@/components/ui/select";
@@ -26,16 +28,17 @@ import { Select } from "@/components/ui/select";
 /**
  * First-run setup, modelled on an OS setup assistant: one focused screen per
  * decision, a step rail showing where you are, and nothing else on screen.
- * Company → starter packs (the lists the company keeps, suggested for its
- * kind) → AI model (a key is required: without it no agent can answer) →
- * team → how you work (optional) → launch, where the lead agent's first job is
- * documenting the company in the Knowledge base while you watch. Without a
- * way to start agents here, the model step offers connecting a computer. "How you work"
- * comes before launch so your name is saved before the org chart is built:
- * you sit at its top, above the lead agent, and agents escalate to you by name.
+ * Company (with the packs suggested for its kind) → AI model (a key is
+ * required: without it no agent can answer) → your team, shown as the
+ * characters that will work here → launch, where they wake up one by one and
+ * the lead agent's first job is documenting the company in the Knowledge base
+ * while you watch. Without a way to start agents here, the model step offers
+ * connecting a computer. Your name is asked with the team, before launch, so
+ * it is saved before the org chart is built: you sit at its top, above the
+ * lead agent, and agents escalate to you by name.
  */
 
-type Step = "welcome" | "company" | "packs" | "model" | "team" | "work" | "launch";
+type Step = "welcome" | "company" | "model" | "team" | "launch";
 type PackRow = { key: string; name: string; description: string; tagline?: string | null; installedVersion: number | null };
 type KeyState = { status: "idle" | "checking" | "ok" | "bad" | "unknown"; message: string };
 type Member = { templateId: string; name: string };
@@ -55,12 +58,34 @@ const PROVIDERS = [
 const STEPS: { id: Step; icon: typeof IconBuilding }[] = [
     { id: "welcome", icon: IconSparkles },
     { id: "company", icon: IconBuilding },
-    { id: "packs", icon: IconDatabase },
     { id: "model", icon: IconCpu },
     { id: "team", icon: IconUsersGroup },
-    { id: "work", icon: IconAdjustments },
     { id: "launch", icon: IconRocket },
 ];
+
+/** A key's prefix names its provider, so pasting one picks the right card. */
+const KEY_PREFIX_PROVIDERS = [["sk-or-", "openrouter"], ["sk-ant-", "anthropic"], ["sk-proj-", "openai"]] as const;
+
+/**
+ * One id per role, made before hiring. The agent is created with this id and
+ * its character is drawn from it, so the faces shown here are the ones that
+ * later work on Home. Ids are drawn until teammates have different colours.
+ */
+function reserveAgentIds(): Record<string, string> {
+    const used = new Set<number>();
+    return Object.fromEntries(agentRoleTemplates.map((role) => {
+        let id = createClientRequestId();
+        for (let tries = 0; tries < 40 && used.has(deriveAppearance(id).hue); tries++) id = createClientRequestId();
+        used.add(deriveAppearance(id).hue);
+        return [role.id, id];
+    }));
+}
+
+/** What a runtime that could not reach Docker reports. */
+const DOCKER_DOWN = /ECONNREFUSED|ENOENT|docker(d)? (daemon|is not|isn.t)|docker\.sock/i;
+
+/** The characters that greet you: the lead in the middle. */
+const WELCOME_ROLES = ["seo", "developer", "boss", "content", "support"] as const;
 
 const subscribeNothing = () => () => {};
 
@@ -73,7 +98,6 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const t = useTranslations("onboarding.wizard");
     const tBusiness = useTranslations("onboarding.businessTypes");
     const tTeams = useTranslations("agents.easySetup.teams");
-    const tTemplates = useTranslations("settings.modules.templates");
     const tSetup = useTranslations("agents.easySetup");
     const router = useRouter();
     // Rendered into <body>: page containers create stacking contexts that would
@@ -86,7 +110,13 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     // launch that was interrupted (reload), resumed on the launch step.
     const [hasAgents] = useState(hasAgentsNow && !profileComplete);
     const [resumingLaunch] = useState(hasAgentsNow && profileComplete);
-    const [step, setStep] = useState<Step>(resumingLaunch ? "launch" : "welcome");
+    const [step, setStepNow] = useState<Step>(resumingLaunch ? "launch" : "welcome");
+    // Screens slide in from the side you are heading to.
+    const [forward, setForward] = useState(true);
+    const setStep = (next: Step) => {
+        setForward(STEPS.findIndex((s) => s.id === next) >= STEPS.findIndex((s) => s.id === step));
+        setStepNow(next);
+    };
     const [hidden, setHidden] = useState(false);
     const [showSampleOffer] = useState(offerSampleClient);
     const [error, setError] = useState("");
@@ -107,7 +137,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const [packs, setPacks] = useState<PackRow[] | null>(null);
     const [pickedPacks, setPickedPacks] = useState<string[]>(() => suggestedPacks(initialBusinessType));
     const packsTouched = useRef(false);
-    const [showAllPacks, setShowAllPacks] = useState(false);
+    const [choosingPacks, setChoosingPacks] = useState(false);
     const [installingPacks, setInstallingPacks] = useState<string | null>(null);
     const [hostOpen, setHostOpen] = useState(false);
     const [savingProfile, setSavingProfile] = useState(false);
@@ -131,7 +161,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const teamTouched = useRef(false);
     const plan = useMemo(() => planTeam({ teams, includeBoss, extraRoles, removedRoles, names }), [teams, includeBoss, extraRoles, removedRoles, names]);
     const team: Member[] = plan.agents;
-    const hiringRequestIds = useRef(new Map<string, string>());
+    const [agentIds] = useState(reserveAgentIds);
     const groupRequestIds = useRef(new Map<string, string>());
     const [groupBusy, setGroupBusy] = useState(false);
     const [groupsMade, setGroupsMade] = useState<{ title: string; icon: string; ok: boolean; members: string[] }[]>([]);
@@ -196,15 +226,15 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         if (!packsTouched.current) setPickedPacks(suggestedPacks(type));
     };
 
-    // The pack list (names and what each adds) comes from the server once the step opens.
+    // The pack list (names and what each adds) comes from the server.
     useEffect(() => {
-        if (step !== "packs" || packs) return;
+        if (step !== "company" || hasAgents || packs) return;
         let cancelled = false;
         void fetch("/api/packs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { packs: [] })).then((data: { packs?: PackRow[] }) => {
             if (!cancelled) setPacks(data.packs ?? []);
         }).catch(() => { if (!cancelled) setPacks([]); });
         return () => { cancelled = true; };
-    }, [step, packs]);
+    }, [step, hasAgents, packs]);
 
     const togglePack = (key: string) => {
         packsTouched.current = true;
@@ -214,7 +244,6 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     // Install the picked packs one by one (each brings what it requires). A
     // failed pack never blocks setup: it can be installed later from Collections.
     const installPacks = async () => {
-        setError("");
         const todo = (packs ?? []).filter((p) => pickedPacks.includes(p.key) && p.installedVersion === null);
         const failed: string[] = [];
         for (const pack of todo) {
@@ -225,7 +254,6 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         setInstallingPacks(null);
         if (todo.length) setPacks(null);
         if (failed.length) setError(t("packs.failed", { names: failed.join(", ") }));
-        setStep("model");
     };
 
     const finish = useCallback(async (status: "completed" | "dismissed") => {
@@ -262,7 +290,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 router.refresh();
                 return;
             }
-            setStep("packs");
+            await installPacks();
+            setStep("model");
         } catch (e) {
             setError(e instanceof Error ? e.message : t("saveCompanyFailed"));
         } finally {
@@ -271,6 +300,17 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     };
 
     // ── Model ────────────────────────────────────────────────────────────────
+    const pickProvider = (id: string) => {
+        setProvider(id);
+        setModel(PROVIDERS.find((p) => p.id === id)?.defaultModel ?? "");
+        setKeyState({ status: "idle", message: "" });
+    };
+    const typeKey = (value: string) => {
+        setApiKey(value);
+        setKeyState({ status: "idle", message: "" });
+        const match = KEY_PREFIX_PROVIDERS.find(([prefix]) => value.trim().startsWith(prefix))?.[1];
+        if (match && match !== provider && !customEndpoint) pickProvider(match);
+    };
     const checkKey = async () => {
         if (keyState.status === "unknown") { setStep("team"); return; } // second click: continue anyway
         setKeyState({ status: "checking", message: "" });
@@ -313,9 +353,9 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const teamValid = !planProblem;
     const addable = agentRoleTemplates.filter((t) => !team.some((m) => m.templateId === t.id));
 
-    // ── How you work ─────────────────────────────────────────────────────────
+    // ── Your name and how you work ─────────────────────────────────────────────────────────
     useEffect(() => {
-        if (step !== "work" || workInitial) return;
+        if (step !== "team" || workInitial) return;
         let cancelled = false;
         // Setup is for owners and admins, so every setting here is theirs to change.
         void loadWorkSettings(true).then((loaded) => {
@@ -327,14 +367,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     }, [step, workInitial]);
 
     // ── Launch ───────────────────────────────────────────────────────────────
-    const launch = async (options: { saveWork?: boolean } = {}) => {
+    const launch = async () => {
         if (launching) return;
         setStep("launch");
         setLaunching(true);
         setError("");
         try {
             let onTop = false;
-            if (options.saveWork && workInitial) {
+            if (workInitial) {
                 const saved = await saveWorkSettings(workInitial, work);
                 onTop = saved.named;
                 setPlaceMeOnTop(onTop);
@@ -355,9 +395,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                     llmBaseUrl: customEndpoint ? baseUrl.trim() : undefined,
                     agents: requested.map((m) => {
                         const t = getAgentTemplate(m.templateId);
-                        if (!hiringRequestIds.current.has(m.templateId)) hiringRequestIds.current.set(m.templateId, createClientRequestId());
                         return {
-                            requestId: hiringRequestIds.current.get(m.templateId),
+                            requestId: agentIds[m.templateId],
                             name: m.name.trim(),
                             role: t?.title ?? m.templateId,
                             doctrineJson: t ? { "SOUL.md": t.soul, "AGENTS.md": t.agents, "BOOTSTRAP.md": t.bootstrap, "IDENTITY.md": t.identity } : {},
@@ -434,7 +473,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
 
     // Watch the new agents come online, and the documentation job.
     useEffect(() => {
-        if (step !== "launch" || !created) return;
+        if (step !== "launch" || (!created && !launching)) return;
         let cancelled = false;
         const poll = async () => {
             try {
@@ -449,9 +488,9 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
             if (!cancelled) setTick((t) => t + 1);
         };
         void poll();
-        const id = window.setInterval(poll, 4000);
+        const id = window.setInterval(poll, 2500);
         return () => { cancelled = true; window.clearInterval(id); };
-    }, [step, created, doc?.taskId]);
+    }, [step, created, launching, doc?.taskId]);
 
     const isOnline = (agentId: string | null) => {
         const row = roster.find((a) => a.id === agentId);
@@ -459,6 +498,11 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     };
     const lead = created?.find((r) => r.agentId) ?? null;
     const online = Boolean(lead && isOnline(lead.agentId));
+    // Before the hire answers, the team you chose; after it, what was really created.
+    const crew: (Created & { hired: boolean })[] = created
+        ? created.map((r) => ({ ...r, hired: true }))
+        : [...team].sort((a, b) => Number(b.templateId === "boss") - Number(a.templateId === "boss"))
+            .map((m) => ({ name: m.name, agentId: agentIds[m.templateId], success: true, message: "", templateId: m.templateId, hired: false }));
     const offlineTooLong = Boolean(launchedAt && Date.now() - launchedAt > STARTUP_GRACE_MS);
 
     useEffect(() => {
@@ -480,11 +524,24 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
             if (!response.ok || !data.success) throw new Error(data.error || data.message || t("restartFailed"));
             setCreated(previous => previous?.map(result => result.agentId === agentId ? { ...result, success: true, message: data.message } : result) ?? null);
             setLaunchedAt(Date.now());
+            return true;
         } catch (error) {
-            setError(error instanceof Error ? error.message : t("restartFailed"));
+            // The card below explains a runtime that did not start; keep its reason current.
+            const message = error instanceof Error ? error.message : t("restartFailed");
+            setCreated(previous => previous?.map(result => result.agentId === agentId ? { ...result, success: false, message } : result) ?? null);
+            return false;
         } finally {
             setRetrying(null);
         }
+    };
+
+    // Agents that were created but whose runtime did not start.
+    const stalled = (created ?? []).filter((r) => !r.success && !isOnline(r.agentId));
+    const stallReasons = [...new Set(stalled.map((r) => r.message).filter(Boolean))];
+    const nobodyStarted = Boolean(created?.length) && stalled.length === created?.length;
+    const retryStalled = async () => {
+        setError("");
+        for (const r of stalled) if (r.agentId && !(await retryRuntime(r.agentId))) return;
     };
 
     const openDirectChat = async () => {
@@ -514,8 +571,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const launchFailed = step === "launch" && !launching && !created && Boolean(error);
     const stepLabel = (id: Step) => (id === "model" && available === false ? "connect" : id);
     const packList = packs ?? [];
-    const suggested = suggestedPacks(businessType);
-    const visiblePacks = showAllPacks ? packList : packList.filter((p) => suggested.includes(p.key) || pickedPacks.includes(p.key) || p.installedVersion !== null);
+    const packsShown = packList.filter((p) => pickedPacks.includes(p.key) || p.installedVersion !== null);
 
     return createPortal(
         <div data-setup-wizard role="dialog" aria-modal="true" aria-labelledby="setup-title" className="fixed inset-0 z-[200] flex items-center justify-center bg-background/80 p-0 backdrop-blur-md sm:p-6">
@@ -525,7 +581,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">{t("railTitle")}</p>
                     <ol className="mt-8 space-y-1">
                         {stepsShown.map((s, i) => {
-                            const done = i < stepIndex;
+                            const done = i < stepIndex || (s.id === "launch" && online);
                             const current = s.id === step;
                             const Icon = s.icon;
                             return (
@@ -538,27 +594,35 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                             );
                         })}
                     </ol>
-                    <button type="button" onClick={() => void setUpLater()} className="mt-auto min-h-11 text-left text-xs text-muted-foreground underline-offset-2 hover:text-muted-foreground hover:underline">
-                        {t("setUpLater")}
-                    </button>
+                    {/* The runtime downloads while you answer, so say so before the launch needs it. */}
+                    <div className="mt-auto pb-2"><HermesImageProgress compact active={available === true && step !== "launch"} /></div>
+                    {step !== "launch" && (
+                        <button type="button" onClick={() => void setUpLater()} className="min-h-11 text-left text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                            {t("setUpLater")}
+                        </button>
+                    )}
                 </aside>
 
                 <main className="flex min-h-0 flex-1 flex-col">
                     {/* Mobile progress */}
                     <div className="flex items-center justify-between border-b border-border px-5 py-3 sm:hidden">
                         <span className="text-xs text-muted-foreground">{t("stepOf", { step: stepIndex + 1, total: stepsShown.length, label: t(`steps.${stepLabel(STEPS[stepIndex].id)}`) })}</span>
-                        <button type="button" onClick={() => void setUpLater()} className="text-xs text-muted-foreground underline">{t("later")}</button>
+                        {step !== "launch" && <button type="button" onClick={() => void setUpLater()} className="-my-3 min-h-11 text-xs text-muted-foreground underline">{t("later")}</button>}
                     </div>
-                    <div key={step} className="min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-12 sm:py-12">
+                    <div key={step} className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-12 sm:py-10", forward ? "ec-step-forward" : "ec-step-back")}>
                         {error && <p role="alert" className="mb-6 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-200"><IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
 
                         {step === "welcome" && (
-                            <section className="mx-auto flex max-w-xl flex-col items-center pt-6 text-center">
-                                <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-cyan-400/25 to-violet-500/20 ring-1 ring-border">
-                                    <IconSparkles className="h-10 w-10 text-cyan-800 dark:text-cyan-200" />
+                            <section className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center text-center">
+                                <div className="flex items-end justify-center -space-x-3" aria-hidden>
+                                    {WELCOME_ROLES.map((role, i) => (
+                                        <span key={role} className={cn("ec-crew rounded-[30%] ring-4 ring-background", i === 2 && "z-10")} style={{ "--ec-crew": Math.abs(i - 2) } as CSSProperties}>
+                                            <CharacterAvatar agentId={agentIds[role]} name="" decorative status="idle" size={i === 2 ? 96 : i % 2 ? 72 : 56} />
+                                        </span>
+                                    ))}
                                 </div>
                                 <h1 id="setup-title" className="mt-8 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{hasAgents ? t("welcome.titleProfileOnly") : t("welcome.title")}</h1>
-                                <p className="mt-4 text-base leading-7 text-muted-foreground">
+                                <p className="mt-4 text-balance text-base leading-7 text-muted-foreground">
                                     {hasAgents || profileComplete
                                         ? hasAgents ? t("welcome.introProfileOnly") : t("welcome.introProfileDone")
                                         : t("welcome.intro")}
@@ -567,7 +631,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 {!hasAgents && <ul className="mt-8 grid w-full gap-3 text-left text-sm sm:grid-cols-3">
                                     {[
                                         { icon: IconBuilding, title: t("welcome.companyTitle"), body: t("welcome.companyBody") },
-                                        { icon: IconDatabase, title: t("welcome.trackTitle"), body: t("welcome.trackBody") },
+                                        { icon: IconKey, title: t("welcome.modelTitle"), body: t("welcome.modelBody") },
                                         { icon: IconUsersGroup, title: t("welcome.teamsTitle"), body: t("welcome.teamsBody") },
                                     ].map(({ icon: Icon, title, body }) => (
                                         <li key={title} className="flex items-start gap-3 rounded-2xl border border-border bg-muted/30 p-4 sm:block">
@@ -579,31 +643,27 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         </li>
                                     ))}
                                 </ul>}
-                                {/* Owners/admins of a workspace with no customers yet (decided on the server). */}
-                                {showSampleOffer && <div className="mt-6 w-full"><SampleClientOffer /></div>}
                             </section>
                         )}
 
                         {step === "company" && (
-                            <section className="mx-auto max-w-2xl space-y-6">
+                            <section className="mx-auto max-w-2xl space-y-5">
                                 <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{t("company.title")}</h1>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("company.intro")}</p>
+                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{companyName.trim() && !editingName ? t("company.titleNamed", { company: companyName.trim() }) : t("company.title")}</h1>
+                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                        {t("company.intro")}
+                                        {!editingName && <> <button type="button" onClick={() => setEditingName(true)} className="text-cyan-700 underline-offset-2 hover:underline max-sm:min-h-11 dark:text-cyan-300">{t("company.changeName")}</button></>}
+                                    </p>
                                 </header>
-                                {editingName ? (
-                                    <label className="block space-y-2">
+                                {editingName && (
+                                    <label className="ec-appear block space-y-2">
                                         <span className="text-sm font-medium text-foreground">{t("company.nameLabel")}</span>
                                         <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder={t("company.namePlaceholder")} autoFocus />
                                     </label>
-                                ) : (
-                                    <p className="flex flex-wrap items-baseline gap-2 text-sm text-muted-foreground">
-                                        {t("company.company")} <span className="text-base font-medium text-foreground">{companyName}</span>
-                                        <button type="button" onClick={() => setEditingName(true)} className="min-h-11 text-xs text-cyan-700 underline-offset-2 hover:underline dark:text-cyan-300">{t("company.change")}</button>
-                                    </p>
                                 )}
                                 <label className="block space-y-2">
                                     <span className="text-sm font-medium text-foreground">{t("company.whatLabel")}</span>
-                                    <textarea value={whatYouDo} onChange={(e) => setWhatYouDo(e.target.value)} rows={3} autoFocus={!editingName} placeholder={t("company.whatPlaceholder")}
+                                    <textarea value={whatYouDo} onChange={(e) => setWhatYouDo(e.target.value)} rows={2} autoFocus={!editingName} placeholder={t("company.whatPlaceholder")}
                                         className="w-full resize-y rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/20" />
                                 </label>
                                 <fieldset className="space-y-2">
@@ -618,71 +678,51 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         ))}
                                     </div>
                                 </fieldset>
-                                {!hasAgents && businessType && (
-                                    <p className="-mt-3 text-xs text-muted-foreground">{t("company.modulesHint", { template: tTemplates(`${template}.label`) })}</p>
-                                )}
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <label className="block space-y-2">
-                                        <span className="text-sm font-medium text-foreground">{t("company.website")} <span className="font-normal text-muted-foreground">{t("optional")}</span></span>
-                                        <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t("company.websitePlaceholder")} type="url" />
-                                    </label>
-                                    <label className="block space-y-2">
-                                        <span className="text-sm font-medium text-foreground">{t("company.houseRules")} <span className="font-normal text-muted-foreground">{t("company.houseRulesHint")}</span></span>
-                                        <textarea value={houseRules} onChange={(e) => setHouseRules(e.target.value)} rows={2} placeholder={t("company.houseRulesPlaceholder")}
-                                            className="w-full resize-y rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/20" />
-                                    </label>
-                                </div>
-                                {!hasAgents && (
-                                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.05] p-4">
-                                        <input type="checkbox" checked={documentIt} onChange={(e) => setDocumentIt(e.target.checked)} className="mt-1 h-4 w-4 accent-cyan-400" />
-                                        <span>
-                                            <span className="flex items-center gap-2 text-sm font-medium text-foreground"><IconBook2 className="h-4 w-4 text-cyan-700 dark:text-cyan-300" />{t("company.documentIt")}</span>
-                                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t("company.documentItHint", { website: website ? "yes" : "no" })}</span>
-                                        </span>
-                                    </label>
-                                )}
-                            </section>
-                        )}
-
-                        {step === "packs" && (
-                            <section className="mx-auto max-w-2xl space-y-6">
-                                <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{t("packs.title")}</h1>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("packs.intro")}</p>
-                                </header>
-                                {packs === null ? (
-                                    <p className="flex items-center gap-2 text-sm text-muted-foreground"><IconLoader2 className="h-4 w-4 animate-spin" />{t("packs.loading")}</p>
-                                ) : packList.length === 0 ? (
-                                    <p className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">{t("packs.unavailable")}</p>
-                                ) : (
-                                    <>
-                                        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={t("packs.title")}>
-                                            {visiblePacks.map((pack) => {
-                                                const installed = pack.installedVersion !== null;
-                                                const on = installed || pickedPacks.includes(pack.key);
-                                                return (
-                                                    <button key={pack.key} type="button" aria-pressed={on} disabled={installed || Boolean(installingPacks)} onClick={() => togglePack(pack.key)}
-                                                        className={cn("flex items-start gap-3 rounded-2xl border p-3 text-left transition-colors disabled:cursor-default", on ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
-                                                        <IconDatabase className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />
-                                                        <span className="min-w-0 flex-1">
-                                                            <span className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
-                                                                {pack.name}
-                                                                {installed
-                                                                    ? <span className="text-xs font-normal text-emerald-700 dark:text-emerald-300">{t("packs.installed")}</span>
-                                                                    : <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded border", on ? "border-cyan-400 bg-cyan-400 text-primary-foreground" : "border-input")}>{on && <IconCheck className="h-3 w-3" />}</span>}
-                                                            </span>
-                                                            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{pack.tagline || pack.description}</span>
-                                                        </span>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                        {!showAllPacks && packList.length > visiblePacks.length && (
-                                            <button type="button" onClick={() => setShowAllPacks(true)} className="min-h-11 text-sm text-cyan-700 underline-offset-2 hover:underline dark:text-cyan-300">{t("packs.showAll", { count: packList.length })}</button>
+                                {!hasAgents && businessType && packList.length > 0 && (
+                                    <div className="ec-appear -mt-2 rounded-xl border border-border bg-muted/20 px-3 py-1.5">
+                                        <p className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
+                                            <span className="min-w-0 flex-1 leading-5">{t.rich("packs.ready", { names: packsShown.map((p) => p.name).join(" · ") || t("packs.none"), strong: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong> })}</span>
+                                            <button type="button" aria-expanded={choosingPacks} onClick={() => setChoosingPacks((v) => !v)} className="min-h-11 shrink-0 text-cyan-700 underline-offset-2 hover:underline sm:min-h-8 dark:text-cyan-300">{choosingPacks ? t("packs.doneChoosing") : t("packs.choose")}</button>
+                                        </p>
+                                        {choosingPacks && (
+                                            <div className="ec-appear mb-1.5 mt-2 flex flex-wrap gap-2" role="group" aria-label={t("packs.title")}>
+                                                {packList.map((pack) => {
+                                                    const installed = pack.installedVersion !== null;
+                                                    const on = installed || pickedPacks.includes(pack.key);
+                                                    return (
+                                                        <button key={pack.key} type="button" aria-pressed={on} disabled={installed || Boolean(installingPacks)} title={pack.tagline || pack.description} onClick={() => togglePack(pack.key)}
+                                                            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors sm:min-h-8", on ? "border-cyan-400/50 bg-cyan-400/10 text-foreground" : "border-border text-muted-foreground hover:border-input hover:text-foreground")}>
+                                                            {on && <IconCheck className="h-3 w-3 text-primary" aria-hidden />}{pack.name}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         )}
-                                        <p className="text-xs leading-5 text-muted-foreground">{t("packs.hint")}</p>
-                                    </>
+                                    </div>
                                 )}
+                                <label className="block space-y-2">
+                                    <span className="text-sm font-medium text-foreground">{t("company.website")} <span className="font-normal text-muted-foreground">{t("optional")}</span></span>
+                                    <Input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t("company.websitePlaceholder")} type="url" />
+                                </label>
+                                <details className="group">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><IconChevronRight className="h-4 w-4 group-open:rotate-90" aria-hidden />{t("company.more")}</summary>
+                                    <div className="mt-2 space-y-4">
+                                        <label className="block space-y-2">
+                                            <span className="text-sm font-medium text-foreground">{t("company.houseRules")} <span className="font-normal text-muted-foreground">{t("company.houseRulesHint")}</span></span>
+                                            <textarea value={houseRules} onChange={(e) => setHouseRules(e.target.value)} rows={2} placeholder={t("company.houseRulesPlaceholder")}
+                                                className="w-full resize-y rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-cyan-300/60 focus:ring-2 focus:ring-cyan-300/20" />
+                                        </label>
+                                        {!hasAgents && (
+                                            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.05] p-4">
+                                                <input type="checkbox" checked={documentIt} onChange={(e) => setDocumentIt(e.target.checked)} className="mt-1 h-4 w-4 accent-cyan-400" />
+                                                <span>
+                                                    <span className="flex items-center gap-2 text-sm font-medium text-foreground"><IconBook2 className="h-4 w-4 text-cyan-700 dark:text-cyan-300" />{t("company.documentIt")}</span>
+                                                    <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t("company.documentItHint", { website: website ? "yes" : "no" })}</span>
+                                                </span>
+                                            </label>
+                                        )}
+                                    </div>
+                                </details>
                             </section>
                         )}
 
@@ -721,7 +761,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                             {PROVIDERS.map((p) => (
                                                 <button key={p.id} type="button" aria-pressed={provider === p.id}
-                                                    onClick={() => { setProvider(p.id); setModel(p.defaultModel); setKeyState({ status: "idle", message: "" }); }}
+                                                    onClick={() => pickProvider(p.id)}
                                                     className={cn("flex flex-col items-start justify-start rounded-2xl border p-4 text-left transition-colors", provider === p.id ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
                                                     <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm font-medium text-foreground">{providerLabel(p)}{p.id === "openrouter" && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{t("model.recommended")}</span>}</span>
                                                     <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(`model.providerHints.${p.copy}`)}</span>
@@ -748,7 +788,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                                 <span className="flex items-center gap-2"><IconKey className="h-4 w-4 text-cyan-700 dark:text-cyan-300" />{customEndpoint ? <>{t("model.apiKey")} <span className="font-normal text-muted-foreground">{t("optional")}</span></> : t("model.providerApiKey", { provider: providerLabel(providerInfo) })}</span>
                                                 {providerInfo.keyUrl && <a href={providerInfo.keyUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-normal text-cyan-700 dark:text-cyan-300 hover:underline">{t("model.getKey")} <IconExternalLink className="h-3 w-3" /></a>}
                                             </span>
-                                            <Input type="password" autoComplete="off" value={apiKey} onChange={(e) => { setApiKey(e.target.value); setKeyState({ status: "idle", message: "" }); }} placeholder={customEndpoint ? tSetup("keyOptionalPlaceholder") : provider === "openrouter" ? KEY_PREFIX_HINTS.openrouter : KEY_PREFIX_HINTS.other} aria-invalid={keyState.status === "bad"} />
+                                            <Input type="password" autoComplete="off" autoFocus value={apiKey} onChange={(e) => typeKey(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && modelReady && available && keyState.status !== "checking") void checkKey(); }} placeholder={customEndpoint ? tSetup("keyOptionalPlaceholder") : provider === "openrouter" ? KEY_PREFIX_HINTS.openrouter : KEY_PREFIX_HINTS.other} aria-invalid={keyState.status === "bad"} />
                                             {keyState.status === "ok" && <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><IconCircleCheck className="h-3.5 w-3.5" />{keyState.message}</p>}
                                             {keyState.status === "bad" && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{keyState.message}</p>}
                                             {keyState.status === "unknown" && <p className="text-xs text-amber-800 dark:text-amber-200">{keyState.message} {t("model.continueAgain")}</p>}
@@ -777,68 +817,62 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         {businessType && businessType !== "other" ? `${t("team.suggested")} ` : ""}{t("team.intro")}
                                     </p>
                                 </header>
-                                <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={t("team.templatesLabel")}>
-                                    {TEAM_TEMPLATES.map((teamTemplate) => {
-                                        const on = teams.includes(teamTemplate.id);
+                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t("team.yourAgents")}>
+                                    {team.map((m, i) => {
+                                        const role = getAgentTemplate(m.templateId);
                                         return (
-                                            <button key={teamTemplate.id} type="button" aria-pressed={on} onClick={() => toggleTeam(teamTemplate.id)}
-                                                className={cn("flex items-start gap-3 rounded-2xl border p-3 text-left transition-colors", on ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
-                                                <span className="text-xl leading-none" aria-hidden>{teamTemplate.icon}</span>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
-                                                        {tTeams(`${teamTemplate.id}.label`)}
-                                                        <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded border", on ? "border-cyan-400 bg-cyan-400 text-primary-foreground" : "border-input")}>{on && <IconCheck className="h-3 w-3" />}</span>
-                                                    </span>
-                                                    <span className="mt-0.5 block text-xs text-muted-foreground">{tTeams(`${teamTemplate.id}.hint`)}</span>
-                                                    <span className="mt-1 block text-xs text-muted-foreground">{teamTemplate.roles.map((r) => getAgentTemplate(r)?.title ?? r).join(" · ")}</span>
-                                                </span>
-                                            </button>
+                                            <CrewCard key={m.templateId} index={i} agentId={agentIds[m.templateId]} role={role?.title ?? m.templateId} status="idle"
+                                                action={(
+                                                    <button type="button" onClick={() => removeRole(m.templateId)} aria-label={t("team.remove", { name: m.name || role?.title || m.templateId })} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground opacity-60 transition-opacity hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-hover/crew:opacity-100">
+                                                        <IconX className="h-3.5 w-3.5" />
+                                                    </button>
+                                                )}>
+                                                <Input value={names[m.templateId] ?? m.name} onChange={(e) => renameMember(m.templateId, e.target.value)} aria-label={t("team.nameLabel", { role: role?.title ?? m.templateId })} maxLength={40}
+                                                    className="h-9 border-transparent bg-transparent px-1 text-center text-sm font-medium shadow-none hover:border-border focus-visible:border-input dark:bg-transparent" />
+                                            </CrewCard>
                                         );
                                     })}
-                                </div>
+                                </ul>
 
                                 <div>
-                                    <div className="mb-2 flex items-center justify-between">
-                                        <h2 className="text-sm font-medium text-foreground">{t("team.yourAgents")} <span className="font-normal text-muted-foreground">({team.length})</span></h2>
+                                    <div className="mb-2 flex items-center justify-between gap-3">
+                                        <h2 className="text-sm font-medium text-foreground">{t("team.templatesLabel")}</h2>
                                         <Select aria-label={t("team.addSpecialist")} value="" onChange={(e) => addRole(e.target.value)}
-                                            className="h-11 rounded-lg border border-border bg-background px-2 text-xs text-muted-foreground outline-none focus:border-cyan-300/60">
+                                            className="h-9 max-sm:h-11 rounded-lg border border-border bg-background px-2 text-xs text-muted-foreground outline-none focus:border-cyan-300/60">
                                             <option value="">{t("team.addAgent")}</option>
                                             {addable.map((role) => <option key={role.id} value={role.id}>{role.title}</option>)}
                                         </Select>
                                     </div>
-                                    <ul className="space-y-2">
-                                        {team.map((m) => {
-                                            const role = getAgentTemplate(m.templateId);
-                                            const inGroups = plan.groups.filter((g) => g.roles.includes(m.templateId)).map((g) => g.title);
+                                    <div className="flex flex-wrap gap-2" role="group" aria-label={t("team.templatesLabel")}>
+                                        {TEAM_TEMPLATES.map((teamTemplate) => {
+                                            const on = teams.includes(teamTemplate.id);
                                             return (
-                                                <li key={m.templateId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-muted/20 p-2.5 sm:flex">
-                                                    <span className="text-lg" aria-hidden>{role?.emoji ?? "🤖"}</span>
-                                                    <Input value={names[m.templateId] ?? m.name} onChange={(e) => renameMember(m.templateId, e.target.value)} aria-label={t("team.nameLabel", { role: role?.title ?? m.templateId })} maxLength={40} className="col-span-3 h-11 w-full min-w-0 text-sm sm:w-32" />
-                                                    <div className="col-start-2 row-start-1 min-w-0 flex-1">
-                                                        <p className="truncate text-xs text-muted-foreground">{role?.title ?? m.templateId}{m.templateId === "boss" && <span className="ml-1.5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-xs font-semibold text-violet-700 dark:text-violet-200">{t("team.lead")}</span>}</p>
-                                                        <p className="truncate text-xs text-muted-foreground">{inGroups.length ? inGroups.join(" · ") : m.templateId === "boss" ? t("team.leadsEveryTeam") : t("team.noGroup")}</p>
-                                                    </div>
-                                                    <button type="button" onClick={() => removeRole(m.templateId)} aria-label={t("team.remove", { name: m.name || role?.title || m.templateId })} className="col-start-3 row-start-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground">
-                                                        <IconX className="h-4 w-4" />
-                                                    </button>
-                                                </li>
+                                                <button key={teamTemplate.id} type="button" aria-pressed={on} title={tTeams(`${teamTemplate.id}.hint`)} onClick={() => toggleTeam(teamTemplate.id)}
+                                                    className={cn("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors", on ? "border-cyan-400/50 bg-cyan-400/10 text-foreground" : "border-border text-muted-foreground hover:border-input hover:text-foreground")}>
+                                                    <span aria-hidden>{teamTemplate.icon}</span>{tTeams(`${teamTemplate.id}.label`)}
+                                                    {on && <IconCheck className="h-3.5 w-3.5 text-primary" aria-hidden />}
+                                                </button>
                                             );
                                         })}
-                                    </ul>
+                                    </div>
                                 </div>
 
-                                {plan.groups.length > 0 && (
-                                    <div>
-                                        <h2 className="mb-2 text-sm font-medium text-foreground">{t("team.groupChats")}</h2>
-                                        <ul className="flex flex-wrap gap-2">
-                                            {plan.groups.map((g) => (
-                                                <li key={g.teamId} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-                                                    <span aria-hidden>{g.icon}</span> {g.title} <span className="text-muted-foreground">· {t("team.groupMembers", { names: g.roles.map((r) => (names[r] ?? DEFAULT_AGENT_NAMES[r] ?? r).trim()).join(", ") })}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
+                                {work.profile && (
+                                    <label className="ec-appear block space-y-2">
+                                        <span className="text-sm font-medium text-foreground">{t("team.yourName")} <span className="font-normal text-muted-foreground">{t("optional")}</span></span>
+                                        <Input value={work.profile.displayName} maxLength={80} autoComplete="name" placeholder={t("team.yourNamePlaceholder")} onChange={(e) => setWork({ ...work, profile: { ...work.profile!, displayName: e.target.value } })} />
+                                        <span className="block text-xs leading-5 text-muted-foreground">{t("team.yourNameHint")}</span>
+                                    </label>
                                 )}
+
+                                <details className="group">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><IconChevronRight className="h-4 w-4 group-open:rotate-90" aria-hidden />{t("work.title")}</summary>
+                                    <div className="mt-2 space-y-4">
+                                        <SetupWorkOptions value={work} onChange={setWork} loading={!workInitial} />
+                                        {/* Owners/admins of a company with no clients yet (decided on the server). */}
+                                        {showSampleOffer && <SampleClientOffer />}
+                                    </div>
+                                </details>
 
                                 {planProblem && team.length > 0 && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{planProblem}</p>}
                                 {!planProblem && team.length > COMFORTABLE_AGENT_COUNT && (
@@ -850,15 +884,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                             </section>
                         )}
 
-                        {step === "work" && <SetupWorkStep value={work} onChange={setWork} loading={!workInitial} />}
 
                         {step === "launch" && (
                             <section className="mx-auto max-w-2xl space-y-6">
                                 <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{launchFailed ? t("launch.failedTitle") : online ? t("launch.ready") : t("launch.starting")}</h1>
-                                    {!launchFailed && (
+                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{launchFailed || nobodyStarted ? t("launch.failedTitle") : online ? t("launch.ready") : t("launch.starting")}</h1>
+                                    {!launchFailed && !nobodyStarted && (
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                            {launching ? t("launch.creating") : online ? t("launch.readyHint") : t("launch.startingHint")}
+                                            {online ? t("launch.readyHint") : t("launch.startingHint")}
                                         </p>
                                     )}
                                 </header>
@@ -873,38 +906,51 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                     </div>
                                 )}
                                 {/* The first hire waits on the one-time runtime download; show it when one is running. */}
-                                <HermesImageProgress
-                                    active={launching}
-                                    fallback={launching && <p className="flex items-center gap-2 text-sm text-muted-foreground"><IconLoader2 className="h-4 w-4 animate-spin" />{t("launch.creatingCount", { count: team.length })}</p>}
-                                />
-                                {created && (
-                                    <ul className="space-y-2">
-                                        {created.map((r) => {
+                                <HermesImageProgress active={launching} />
+                                {/* Everyone is here from the first second and wakes up as their runtime checks in. */}
+                                {!launchFailed && (
+                                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">
+                                        {crew.map((r, i) => {
                                             const role = getAgentTemplate(r.templateId);
                                             const up = isOnline(r.agentId);
+                                            const failed = r.hired && !r.success && !up;
+                                            const known = roster.some((a) => a.id === r.agentId);
                                             return (
-                                                <li key={r.name} className="flex items-center gap-3 rounded-2xl border border-border bg-muted/20 p-3">
-                                                    <span className="text-xl" aria-hidden>{role?.emoji ?? "🤖"}</span>
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-medium text-foreground">{r.name}</p>
-                                                        <p className="text-xs text-muted-foreground">{!r.success && !up ? r.message : up ? t("launch.createdOnline", { name: r.name }) : t("launch.createdStarting", { name: r.name })}</p>
+                                                <CrewCard key={r.templateId || r.agentId || r.name} index={i} agentId={r.agentId ?? agentIds[r.templateId]} role={role?.title ?? r.templateId} status={up ? "idle" : "offline"} awake={up} name={r.name}>
+                                                    <div className="mt-1 flex min-h-8 items-center justify-center">
+                                                        {up ? <span className="ec-appear inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><IconCircleCheck className="h-3.5 w-3.5" aria-hidden />{t("launch.online")}</span>
+                                                            : failed ? <span className="text-xs text-rose-700 dark:text-rose-300">{t("launch.failed")}</span>
+                                                                : r.hired && r.agentId && offlineTooLong ? <Button size="sm" variant="outline" onClick={() => void retryRuntime(r.agentId!)} disabled={retrying === r.agentId}>{retrying === r.agentId ? tSetup("restarting") : t("launch.retry")}</Button>
+                                                                    : r.hired || known || i === 0 ? <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><IconLoader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{t("launch.startingLabel")}</span>
+                                                                        : <span className="text-xs text-muted-foreground">{t("launch.next")}</span>}
                                                     </div>
-                                                    {!r.success && !r.agentId ? <span className="rounded-full bg-rose-500/15 px-2.5 py-1 text-xs text-rose-700 dark:text-rose-200">{t("launch.failed")}</span>
-                                                        : up ? <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-700 dark:text-emerald-300"><IconCircleCheck className="h-3.5 w-3.5" />{t("launch.online")}</span>
-                                                            : (!r.success || offlineTooLong) && r.agentId ? <Button size="sm" variant="outline" onClick={() => void retryRuntime(r.agentId!)} disabled={retrying === r.agentId}>{retrying === r.agentId ? tSetup("restarting") : t("launch.retry")}</Button>
-                                                                : <IconLoader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label={t("launch.startingLabel")} />}
-                                                </li>
+                                                </CrewCard>
                                             );
                                         })}
                                     </ul>
                                 )}
-                                {groupsMade.length > 0 && (
+                                {/* One cause usually stops everyone: say it once, with one way to try again. */}
+                                {stalled.length > 0 && (
+                                    <div role="alert" className="ec-appear space-y-3 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] p-4">
+                                        <p className="text-sm leading-6 text-foreground">{stalled.every((r) => DOCKER_DOWN.test(r.message)) ? t("launch.dockerDown") : t("launch.someFailed", { names: stalled.map((r) => r.name).join(", ") })}</p>
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            {stalled.some((r) => r.agentId) && <Button size="sm" onClick={() => void retryStalled()} disabled={retrying !== null || launching}>{retrying && <IconLoader2 className="h-4 w-4 animate-spin" aria-hidden />}{retrying ? tSetup("restarting") : t("launch.tryAgain")}</Button>}
+                                            {stallReasons.length > 0 && (
+                                                <details className="group min-w-0 flex-1 basis-60">
+                                                    <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><IconChevronRight className="h-3.5 w-3.5 group-open:rotate-90" aria-hidden />{t("launch.details")}</summary>
+                                                    <ul className="mt-1 space-y-1 break-words text-xs leading-5 text-muted-foreground">{stallReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                                                </details>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                                {groupsMade.length > 0 && !nobodyStarted && (
                                     <ul className="space-y-1.5" aria-label={t("launch.groupsCreated")}>
                                         {groupsMade.map((g) => (
                                             <li key={g.title} className="flex items-center gap-2 text-xs text-muted-foreground">
                                                 {g.ok ? <IconCircleCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" /> : <IconAlertTriangle className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />}
                                                 <span aria-hidden>{g.icon}</span>
-                                                <span className="text-foreground">{g.title}</span>
+                                                <span className="shrink-0 text-foreground">{g.title}</span>
                                                 <span className="truncate">{g.ok ? t("launch.groupWith", { names: g.members.join(", ") }) : t("launch.groupNotReady")}</span>
                                             </li>
                                         ))}
@@ -912,14 +958,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 )}
                                 {created?.some(result => !result.agentId) && <Button variant="outline" onClick={() => void launch()} disabled={launching}>{tSetup("retryProvisioning")}</Button>}
                                 {created && groupsMade.some(group => !group.ok) && <Button variant="outline" onClick={() => void createGroups(plan.groups, created, placeMeOnTop)} disabled={groupBusy || launching || created.some(result => !result.agentId)}>{groupBusy ? t("launch.creatingChats") : t("launch.retryChats")}</Button>}
-                                {lead && documentIt && (
+                                {lead && documentIt && !nobodyStarted && (
                                     <div aria-live="polite" className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.05] p-5">
                                         <div className="flex items-start gap-3">
                                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-400/15">
                                                 {doc?.state === "done" ? <IconCircleCheck className="h-5 w-5 text-emerald-700 dark:text-emerald-300" /> : <IconBook2 className="h-5 w-5 text-cyan-800 dark:text-cyan-200" />}
                                             </span>
                                             <div className="min-w-0">
-                                                <p className="text-sm font-medium text-foreground">{companyName.trim() ? t("launch.documenting", { name: lead.name, company: companyName.trim() }) : t("launch.documentingYours", { name: lead.name })}</p>
+                                                <p className="text-sm font-medium text-foreground">{doc?.state === "done" ? t("launch.documented", { name: lead.name }) : companyName.trim() ? t("launch.documenting", { name: lead.name, company: companyName.trim() }) : t("launch.documentingYours", { name: lead.name })}</p>
                                                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{docLabel}</p>
                                                 {doc && (
                                                     <div className="mt-3 flex flex-wrap gap-3 text-xs">
@@ -932,9 +978,6 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         </div>
                                     </div>
                                 )}
-                                {online && (
-                                    <p className="text-xs leading-5 text-muted-foreground">{t("launch.privateChatHint")}</p>
-                                )}
                             </section>
                         )}
                     </div>
@@ -942,21 +985,16 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                     {/* Footer actions */}
                     <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-4 sm:px-12">
                         <div>
-                            {stepIndex > 0 && (step !== "launch" || (!created && !launching)) && (
+                            {stepIndex > 0 && !savingProfile && (step !== "launch" || (!created && !launching)) && (
                                 <Button variant="ghost" onClick={() => { setError(""); setStep(STEPS[stepIndex - 1].id); }}><IconArrowLeft className="h-4 w-4" />{t("back")}</Button>
                             )}
                         </div>
                         <div className="flex items-center gap-3">
                             {/* A company that already has a profile goes straight to the model. */}
-                            {step === "welcome" && <Button onClick={() => setStep(profileComplete && !hasAgents ? "packs" : "company")}>{t("getStarted")}<IconArrowRight className="h-4 w-4" /></Button>}
+                            {step === "welcome" && <Button onClick={() => setStep(profileComplete && !hasAgents ? "model" : "company")}>{t("getStarted")}<IconArrowRight className="h-4 w-4" /></Button>}
                             {step === "company" && (
                                 <Button onClick={() => void saveCompany()} disabled={!companyValid || savingProfile}>
-                                    {savingProfile && <IconLoader2 className="h-4 w-4 animate-spin" />}{hasAgents ? t("saveAndFinish") : t("continue")}{!savingProfile && !hasAgents && <IconArrowRight className="h-4 w-4" />}
-                                </Button>
-                            )}
-                            {step === "packs" && (
-                                <Button onClick={() => void installPacks()} disabled={packs === null || Boolean(installingPacks)}>
-                                    {installingPacks ? <><IconLoader2 className="h-4 w-4 animate-spin" />{t("packs.installing", { name: installingPacks })}</> : <>{pickedPacks.some((k) => packList.some((p) => p.key === k && p.installedVersion === null)) ? t("packs.install", { count: pickedPacks.filter((k) => packList.some((p) => p.key === k && p.installedVersion === null)).length }) : t("continue")}<IconArrowRight className="h-4 w-4" /></>}
+                                    {savingProfile && <IconLoader2 className="h-4 w-4 animate-spin" />}{installingPacks ? t("packs.installing", { name: installingPacks }) : hasAgents ? t("saveAndFinish") : t("continue")}{!savingProfile && !hasAgents && <IconArrowRight className="h-4 w-4" />}
                                 </Button>
                             )}
                             {step === "model" && (available === false
@@ -966,20 +1004,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         {keyState.status === "checking" ? <><IconLoader2 className="h-4 w-4 animate-spin" />{t("checkingKey")}</> : <>{keyState.status === "unknown" ? t("continueAnyway") : t("continue")}<IconArrowRight className="h-4 w-4" /></>}
                                     </Button>
                                 ))}
-                            {step === "team" && <Button onClick={() => { setError(""); setStep("work"); }} disabled={!teamValid}>{t("continue")}<IconArrowRight className="h-4 w-4" /></Button>}
-                            {step === "work" && (
-                                <>
-                                    <Button variant="ghost" onClick={() => void launch()} disabled={!teamValid}>{t("work.skip")}</Button>
-                                    <Button onClick={() => void launch({ saveWork: true })} disabled={!teamValid || !workInitial}>{t("createAgents", { count: team.length })}<IconRocket className="h-4 w-4" /></Button>
-                                </>
-                            )}
+                            {step === "team" && <Button onClick={() => void launch()} disabled={!teamValid || !workInitial}>{t("createAgents", { count: team.length })}<IconRocket className="h-4 w-4" /></Button>}
                             {step === "launch" && (
                                 <>
                                     <Button variant="ghost" onClick={() => void goToDashboard()} disabled={launching}>{t("goToDashboard")}</Button>
                                     {!launchFailed && <DisabledReason reason={online ? null : lead ? t("leadOffline", { name: lead.name }) : t("yourLeadOffline")}>
                                         <Button onClick={() => void openDirectChat()} disabled={!online}>
                                             {!online && created?.some((r) => r.success) && <IconLoader2 className="h-4 w-4 animate-spin" />}
-                                            <IconMessage className="h-4 w-4" />{lead ? t("openDirectChatWith", { name: lead.name }) : t("openDirectChat")}
+                                            <IconMessage className="h-4 w-4" />{lead ? <><span className="sm:hidden">{t("openDirectChat")}</span><span className="max-sm:hidden">{t("openDirectChatWith", { name: lead.name })}</span></> : t("openDirectChat")}
                                         </Button>
                                     </DisabledReason>}
                                 </>
@@ -990,4 +1022,21 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
             </div>
         </div>
     , document.body);
+}
+
+/** One teammate: its character, what it is called and what it does. */
+function CrewCard({ agentId, role, index, status, awake = false, name, action, children }: { name?: string; agentId: string; role: string; index: number; status: "idle" | "offline"; awake?: boolean; action?: ReactNode; children: ReactNode }) {
+    return (
+        <li className="ec-crew group/crew relative flex min-w-0 flex-col items-center rounded-2xl border border-border bg-muted/20 px-2 pb-2 pt-4" style={{ "--ec-crew": index } as CSSProperties}>
+            {action}
+            {/* Keyed by state, so waking up plays its spring once. */}
+            <span key={awake ? "awake" : "asleep"} className={cn("inline-flex transition-opacity", status === "offline" && "opacity-60", awake && "ec-wake")}>
+                <CharacterAvatar agentId={agentId} name="" decorative status={status} size={64} />
+            </span>
+            {/* A name you can type sits above the role; a fixed one leaves the slot below for the state. */}
+            {name ? <span className="mt-2 w-full truncate text-center text-sm font-medium text-foreground">{name}</span> : <span className="mt-2 w-full min-w-0">{children}</span>}
+            <span className="w-full truncate text-center text-xs text-muted-foreground">{role}</span>
+            {name && <span className="w-full min-w-0">{children}</span>}
+        </li>
+    );
 }
