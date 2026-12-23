@@ -13,7 +13,7 @@ type Webhook = { urlHint: string; format: string; kinds: string[]; enabled: bool
 const WEBHOOK_URL_EXAMPLE = "https://hooks.slack.com/services/…";
 
 /** Webhook kinds with a label under settings.notifications.webhookKinds (anything else shows as is). */
-const WEBHOOK_KINDS = { mention: "mention", decision: "decision", approval: "approval", task_assigned: "taskAssigned", agent_failed: "agentFailed", agent_down: "agentDown", incident: "incident" } as const;
+const WEBHOOK_KINDS = { mention: "mention", decision: "decision", approval: "approval", task_assigned: "taskAssigned", agent_failed: "agentFailed", agent_down: "agentDown", incident: "incident", stall: "stall", loop_paused: "loopPaused", doctrine: "doctrine", view_transferred: "viewTransferred", agent_transferred: "agentTransferred" } as const;
 
 
 /**

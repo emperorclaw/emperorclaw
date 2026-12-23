@@ -62,7 +62,7 @@ export default async function OpsStoragePage() {
 
     return (
         <div className="space-y-8 pb-12">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <OpsCard
                     title={t("databaseSize")}
                     value={formatBytes(totalDbBytes)}

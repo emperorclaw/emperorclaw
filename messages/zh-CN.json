@@ -197,7 +197,7 @@
       "labelUnread": "通知，{count} 条未读",
       "markAllRead": "全部标为已读",
       "settings": "通知设置",
-      "emptyTitle": "目前没有需要你处理的事项",
+      "emptyTitle": "没有新通知",
       "emptyDescription": "提及、决策、审批和失败会显示在这里。",
       "unread": "未读"
     },
@@ -926,7 +926,12 @@
         "taskAssigned": "已分配任务",
         "agentFailed": "智能体故障",
         "agentDown": "智能体宕机",
-        "incident": "严重事件"
+        "incident": "严重事件",
+        "stall": "停滞的任务",
+        "loopPaused": "已暂停的对话",
+        "doctrine": "操作手册更新",
+        "viewTransferred": "视图移交",
+        "agentTransferred": "智能体移交"
       },
       "prefsLoadFailed": "无法加载通知偏好设置。",
       "prefsSaveFailed": "无法保存通知偏好设置。你之前的设置保持不变。",
@@ -4261,8 +4266,6 @@
     "sendDirectFailed": "发送直接消息失败",
     "duplicate": "该提示词已处于活动或排队状态，不会重复发送。",
     "title": "直接对话",
-    "thread": "话题",
-    "provisioning": "配置中",
     "loading": "正在加载直接对话…",
     "emptyTitle": "还没有直接消息。",
     "emptyBody": "在此发送指令，已连接的智能体会在这条私密话题中回复。",
@@ -5021,7 +5024,7 @@
       "steps": {
         "dashboard": {
           "title": "首页：正在发生什么",
-          "body": "哪些智能体在工作、哪些事项在推进、哪些卡住了。左侧菜单可前往其他所有页面。"
+          "body": "哪些智能体在工作、哪些在推进、哪些卡住了。其他内容都可从菜单进入。"
         },
         "inbox": {
           "title": "收件箱：需要你处理的事",
@@ -5054,7 +5057,7 @@
   "ops": {
     "eyebrow": "管理",
     "title": "平台运维",
-    "description": "为用户、工作区、运行时和平台错误提供启动可见性。",
+    "description": "此安装中的用户、公司、运行时、错误和存储。",
     "nav": {
       "overview": "概览",
       "users": "用户",
@@ -5065,7 +5068,7 @@
     },
     "noData": "暂无数据。",
     "never": "从不",
-    "noEvents": "尚未记录任何运维事件。",
+    "noEvents": "尚无错误或事件。",
     "noUsers": "未找到用户。",
     "verified": "已验证",
     "pending": "待处理",
@@ -5100,15 +5103,15 @@
       "users": "用户",
       "usersDetail": "{verified} 已验证（{rate}%）",
       "companies": "公司",
-      "companiesDetail": "平台上的活跃工作区",
+      "companiesDetail": "活跃公司",
       "agents": "智能体",
-      "agentsDetail": "已注册的持久 worker 身份",
+      "agentsDetail": "所有公司的智能体",
       "activeRuntimes": "活跃运行时",
-      "activeRuntimesDetail": "报告活跃状态的运行时节点",
+      "activeRuntimesDetail": "报告为活跃的运行时",
       "errors": "错误（24 小时）",
-      "errorsDetail": "过去 24 小时内按错误级别记录的运维事件。",
+      "errorsDetail": "过去 24 小时内的错误",
       "signups": "最近注册",
-      "signupsDetail": "平台上最新创建的账户",
+      "signupsDetail": "最新账户",
       "recentErrors": "最近平台错误",
       "recentErrorsDescription": "最新捕获的服务器和认证/邮件发送故障。",
       "openErrors": "打开完整错误流",
@@ -5118,31 +5121,31 @@
     },
     "users": {
       "title": "用户",
-      "description": "平台级账户列表，含验证状态与最近动态。"
+      "description": "每个账户、是否已验证，以及上次会话。"
     },
     "companies": {
       "title": "公司",
-      "description": "工作区清单，含所有者、成员、智能体和活跃运行时。",
+      "description": "每家公司及其创建者、成员、智能体和活跃运行时。",
       "empty": "未找到公司。"
     },
     "errors": {
-      "title": "运维错误与事件",
-      "description": "捕获的平台事件，用于调试启动问题、认证故障、邮件发送故障以及服务器/运行时问题。",
+      "title": "错误与事件",
+      "description": "登录、邮件、服务器和运行时问题，按时间倒序。",
       "stack": "堆栈",
       "companyId": "公司：{id}",
       "userId": "用户：{id}"
     },
     "runtimes": {
       "title": "运行时",
-      "description": "运行时节点、心跳新鲜度、最近会话量以及最新配置故障。",
+      "description": "每个运行时的最后在线时间、近期会话和最近一次配置错误。",
       "empty": "未找到运行时。",
       "noHostname": "无主机名"
     },
     "storage": {
       "databaseSize": "数据库大小",
-      "databaseSizeDetail": "当前数据库的磁盘占用大小（pg_database_size）",
+      "databaseSizeDetail": "磁盘占用空间",
       "tablesSized": "已统计表数",
-      "tablesSizedDetail": "按总关系大小排序的前 {count} 张表",
+      "tablesSizedDetail": "最大的 {count} 张表",
       "largestTable": "最大的表",
       "noTables": "未找到表",
       "noTablesPeriod": "未找到表。",
@@ -5150,8 +5153,8 @@
       "rowsDeletedAt": "删除行 {when}",
       "noRetention": "尚未记录保留运行",
       "noRetentionPeriod": "尚未记录保留运行。",
-      "topTables": "按大小排名的表",
-      "topTablesDescription": "总关系大小（表 + 索引 + TOAST）以及计划器估算的行数。",
+      "topTables": "最大的表",
+      "topTablesDescription": "含索引的总大小，以及估算行数。",
       "recentRuns": "最近保留运行",
       "recentRunsDescription": "最近几次清理：运行时间、耗时以及每个步骤删除的内容。",
       "columns": {

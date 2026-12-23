@@ -41,7 +41,7 @@ export const config = {
     //   /api/health          — unauthenticated liveness/readiness probe
     //   /api/version         — public version info (update banner)
     //   /docs/*              — documentation pages
-    //   /login, /signup      — auth pages
+    //   /login, /signup, /forgot-password, /reset-password — auth pages
     //   /setup, /install.*   — setup scripts
     //   /downloads/*         — public downloads
     //   /firmware/*          — Throne Display firmware images (public, no secrets; the
@@ -50,5 +50,5 @@ export const config = {
     //   /api/runtime-hosts/pair — a runtime host trades a one-time pairing code for its
     //                          host token (code auth, rate limited; see the route)
     //   /_next/*, favicon    — Next.js internals
-    matcher: ["/((?!$|api/auth|api/mobile/v1/|api/mcp|api/oauth/register|api/oauth/token|\\.well-known|api/webhook|api/skills|api/docs|api/updates|api/health|api/version|api/avatars/|api/runtime-hosts/pair$|docs|_next/static|_next/image|favicon.ico|login|signup|setup|install\\.sh|install\\.ps1|downloads|firmware/|emperor-claw-os|crown\\.png|mcp$).*)"],
+    matcher: ["/((?!$|api/auth|api/mobile/v1/|api/mcp|api/oauth/register|api/oauth/token|\\.well-known|api/webhook|api/skills|api/docs|api/updates|api/health|api/version|api/avatars/|api/runtime-hosts/pair$|docs|_next/static|_next/image|favicon.ico|login|signup|forgot-password|reset-password|setup|install\\.sh|install\\.ps1|downloads|firmware/|emperor-claw-os|crown\\.png|mcp$).*)"],
 };

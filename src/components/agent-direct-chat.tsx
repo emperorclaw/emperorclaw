@@ -1287,7 +1287,7 @@ export function AgentDirectChat({
                 <div className="flex items-center justify-between gap-4 p-5 border-b border-zinc-800 bg-zinc-900/40">
                     <div>
                         <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+                            <div className="w-8 h-8 shrink-0 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
                                 <IconRobot className="w-4 h-4 text-emerald-400" />
                             </div>
                             <div>
@@ -1304,16 +1304,12 @@ export function AgentDirectChat({
                                 type="button"
                                 onClick={() => setConfirmStop("all")}
                                 disabled={isSending}
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-red-500/25 px-3 text-xs font-medium text-red-200 transition-colors hover:border-red-400/50 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                                className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-red-500/25 px-3 text-xs font-medium text-red-200 transition-colors hover:border-red-400/50 hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                             >
                                 <IconPlayerStop aria-hidden className="h-4 w-4" />
                                 {tChats("stopAll")}
                             </button>
                         )}
-                        <div className="text-right">
-                            <div className="text-[10px] uppercase tracking-wider font-semibold text-zinc-500">{t("thread")}</div>
-                            <div className="text-xs font-mono text-zinc-400">{thread?.id || t("provisioning")}</div>
-                        </div>
                     </div>
                 </div>
             )}

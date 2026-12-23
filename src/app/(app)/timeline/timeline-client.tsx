@@ -168,7 +168,7 @@ function useTimelineFormat() {
     const format = useFormatter();
     return useMemo(() => ({
         range: (ms: number) => format.dateTime(new Date(ms), { month: "short", day: "numeric" }),
-        clock: (ms: number) => format.dateTime(new Date(ms), { hour: "numeric", minute: "2-digit", hour12: false }),
+        clock: (ms: number) => format.dateTime(new Date(ms), { hour: "numeric", minute: "2-digit", hourCycle: "h23" }),
     }), [format]);
 }
 
@@ -1323,9 +1323,9 @@ function TimeSpentPanel({ summary }: { summary: TimeSpent }) {
                         ) : (
                             <ol className="space-y-1.5">
                                 {summary.tasks.map((task) => (
-                                    <li key={task.taskId} className="flex min-w-0 items-baseline gap-2 text-sm">
-                                        <Link href={task.href} className="min-w-0 truncate font-medium text-zinc-100 hover:text-cyan-200 hover:underline">{task.title}</Link>
-                                        <span className="shrink-0 truncate text-xs tabular-nums text-zinc-500">· {timeSpentMeta(task)}</span>
+                                    <li key={task.taskId} className="min-w-0 text-sm">
+                                        <Link href={task.href} className="block truncate font-medium text-zinc-100 hover:text-cyan-200 hover:underline">{task.title}</Link>
+                                        <span className="block truncate text-xs tabular-nums text-zinc-500">{timeSpentMeta(task)}</span>
                                     </li>
                                 ))}
                             </ol>
@@ -1358,18 +1358,20 @@ function TimeSpentProjectRow({ project }: { project: TimeSpentProject }) {
             <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
                 className="flex w-full min-w-0 items-baseline gap-2 rounded-lg py-1 text-left text-sm hover:bg-zinc-900/50">
                 <IconChevronRight className={cn("h-4 w-4 shrink-0 self-center text-zinc-600 transition-transform", open && "rotate-90")} />
-                <span className="min-w-0 truncate font-medium text-zinc-100">
-                    {project.name}
-                    {project.customerName && <span className="font-normal text-zinc-500"> · {project.customerName}</span>}
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-zinc-100">
+                        {project.name}
+                        {project.customerName && <span className="font-normal text-zinc-500"> · {project.customerName}</span>}
+                    </span>
+                    <span className="block truncate text-xs tabular-nums text-zinc-500">{timeSpentMeta(project)}</span>
                 </span>
-                <span className="shrink-0 truncate text-xs tabular-nums text-zinc-500">· {timeSpentMeta(project)}</span>
             </button>
             <Collapse open={open} snappy>
                 <ul className="mb-1 ml-6 space-y-1 border-l border-zinc-800 pl-3">
                     {project.tasks.map((task) => (
-                        <li key={task.taskId} className="flex min-w-0 items-baseline gap-2 text-sm">
-                            <Link href={task.href} className="min-w-0 truncate text-zinc-200 hover:text-cyan-200 hover:underline">{task.title}</Link>
-                            <span className="shrink-0 truncate text-xs tabular-nums text-zinc-500">· {timeSpentMeta(task)}</span>
+                        <li key={task.taskId} className="min-w-0 text-sm">
+                            <Link href={task.href} className="block truncate text-zinc-200 hover:text-cyan-200 hover:underline">{task.title}</Link>
+                            <span className="block truncate text-xs tabular-nums text-zinc-500">{timeSpentMeta(task)}</span>
                         </li>
                     ))}
                 </ul>

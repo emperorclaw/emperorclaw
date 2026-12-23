@@ -839,6 +839,15 @@
           "description": "Your own typed lists (deals, contacts, invoices…) with tables, boards and packs like CRM."
         }
       }
+    },
+    "notifications": {
+      "webhookKinds": {
+        "stall": "Stalled tasks",
+        "loopPaused": "Paused conversations",
+        "doctrine": "Playbook updates",
+        "viewTransferred": "View handovers",
+        "agentTransferred": "Agent handovers"
+      }
     }
   },
   "updatePanel": {

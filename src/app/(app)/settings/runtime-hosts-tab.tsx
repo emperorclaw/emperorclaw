@@ -354,7 +354,7 @@ export function RuntimeHostsTab() {
         <section className="grid gap-4">
             <article className="emperor-panel rounded-2xl p-4 sm:p-6">
                 <div className="flex flex-wrap items-center gap-3">
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-full sm:basis-0">
                         <h2 className="text-base font-semibold text-foreground">{t("title")}</h2>
                         <p className="text-xs text-muted-foreground">{t("intro")}</p>
                     </div>

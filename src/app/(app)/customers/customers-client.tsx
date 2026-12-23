@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { IconBuilding, IconDeviceFloppy, IconPlus, IconSearch } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -126,10 +126,10 @@ export default function CustomersClient({ initialData: customerData }: { initial
                         </DialogTrigger>
                         <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-200 sm:max-w-[500px]">
                             <DialogHeader>
-                                <DialogTitle className="mb-2 text-xl font-medium tracking-tight">{t("createTitle")}</DialogTitle>
+                                <DialogTitle>{t("createTitle")}</DialogTitle>
+                                <DialogDescription>{t("createIntro")}</DialogDescription>
                             </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <p className="text-sm text-zinc-400">{t("createIntro")}</p>
+                            <div className="grid gap-4">
                                 <input
                                     value={newClientName}
                                     onChange={(event) => setNewClientName(event.target.value)}
@@ -153,7 +153,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                 }
             />
 
-            <div className="grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
                 <SummaryCard label={t("summary.customers")} value={customerData.length} hint={t("summary.customersHint")} />
                 <SummaryCard label={t("summary.projects")} value={totals.projects} hint={t("summary.projectsHint")} accent="cyan" />
                 <SummaryCard label={t("summary.tasks")} value={totals.tasks} hint={t("summary.tasksHint")} accent="emerald" />

@@ -88,7 +88,7 @@ export function ModelSearchSelect({
             : placeholder;
 
     return (
-        <div ref={ref} className="relative">
+        <div ref={ref} className={cn("relative", compact && "min-w-0 max-w-full")}>
             <button
                 type="button"
                 onClick={() => setOpen((current) => !current)}
@@ -97,7 +97,7 @@ export function ModelSearchSelect({
                 aria-haspopup="listbox"
                 className={cn(
                     "flex w-full items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900 text-left text-xs outline-none transition-colors focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-50",
-                    compact ? "min-h-8 min-w-[150px] px-2" : "min-h-10 px-3",
+                    compact ? "min-h-8 min-w-0 max-w-full px-2" : "min-h-10 px-3",
                     currentUnavailable && "border-amber-500/30",
                 )}
             >

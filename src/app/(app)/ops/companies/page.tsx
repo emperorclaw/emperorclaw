@@ -14,24 +14,24 @@ export default async function OpsCompaniesPage() {
         creatorEmail: sql<string | null>`(
             select email
             from users
-            where users.id = ${companies.createdByUserId}
+            where users.id = companies.created_by_user_id
             limit 1
         )`,
         memberCount: sql<number>`(
-            select count(*)
+            select count(*)::int
             from company_members
-            where company_members.company_id = ${companies.id}
+            where company_members.company_id = companies.id
         )`,
         agentCount: sql<number>`(
-            select count(*)
+            select count(*)::int
             from agents
-            where agents.company_id = ${companies.id}
+            where agents.company_id = companies.id
               and agents.deleted_at is null
         )`,
         runtimeCount: sql<number>`(
-            select count(*)
+            select count(*)::int
             from runtime_nodes
-            where runtime_nodes.company_id = ${companies.id}
+            where runtime_nodes.company_id = companies.id
               and runtime_nodes.deleted_at is null
               and runtime_nodes.status = 'active'
         )`,

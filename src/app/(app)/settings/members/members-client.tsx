@@ -291,7 +291,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                             value={inviteEmail}
                             onChange={(e) => setInviteEmail(e.target.value)}
                             placeholder={t("invitePlaceholder")}
-                            className="min-h-11 flex-1 min-w-[200px]"
+                            className="min-h-11 min-w-0 flex-1 basis-full sm:basis-0"
                             required
                         />
                         <Select

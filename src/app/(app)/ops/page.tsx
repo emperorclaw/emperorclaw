@@ -42,7 +42,7 @@ export default async function OpsOverviewPage() {
 
     return (
         <div className="space-y-8 pb-12">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
                 <OpsCard title={t("overview.users")} value={String(totalUsers)} detail={t("overview.usersDetail", { verified: verifiedUsers, rate: verificationRate })} />
                 <OpsCard title={t("overview.companies")} value={String(totalCompanies)} detail={t("overview.companiesDetail")} />
                 <OpsCard title={t("overview.agents")} value={String(totalAgents)} detail={t("overview.agentsDetail")} />

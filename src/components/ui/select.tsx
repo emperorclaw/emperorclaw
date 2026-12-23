@@ -5,6 +5,7 @@ import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 import { Select as SelectPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { ExitGhost } from "@/components/ui/exit-ghost"
 
 /**
  * A drop-in replacement for the native `<select>`: same `value` / `onChange`
@@ -203,6 +204,7 @@ function Select({
             contentClassName
           )}
         >
+          <ExitGhost pinned />
           <SelectPrimitive.Viewport className="fade-y scroll-my-1 overscroll-contain p-1">
             {entries.map((entry, index) =>
               entry.kind === "option" ? (

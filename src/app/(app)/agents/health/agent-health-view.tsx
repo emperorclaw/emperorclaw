@@ -29,11 +29,17 @@ export function formatDuration(ms: number | null): string {
 }
 
 /** "5m ago" (or "never"), in the person's language. */
-function useAgo() {
+function useAgo(asOf: string) {
     const t = useTranslations("agents.health");
+    // Starts at the data's own time so the server and the browser print the same text, then ticks.
+    const [now, setNow] = useState(() => new Date(asOf).getTime());
+    useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), 10_000);
+        return () => clearInterval(id);
+    }, []);
     return (iso: string | null): string => {
         if (!iso) return t("never");
-        return t("ago", { duration: formatDuration(Date.now() - new Date(iso).getTime()) });
+        return t("ago", { duration: formatDuration(Math.max(0, Math.max(now, new Date(asOf).getTime()) - new Date(iso).getTime())) });
     };
 }
 
@@ -57,9 +63,9 @@ function Metric({ label, value, warn }: { label: string; value: string | number;
     );
 }
 
-function AgentCard({ agent }: { agent: AgentHealth }) {
+function AgentCard({ agent, asOf }: { agent: AgentHealth; asOf: string }) {
     const t = useTranslations("agents.health");
-    const ago = useAgo();
+    const ago = useAgo(asOf);
     const renderCopy = useCopy();
     const status = STATUS[agent.status];
     return (
@@ -110,8 +116,8 @@ function AgentCard({ agent }: { agent: AgentHealth }) {
  */
 export function AgentHealthView({ initial }: { initial: CompanyHealth }) {
     const tr = useTranslations("agents.health");
-    const ago = useAgo();
     const [health, setHealth] = useState(initial);
+    const ago = useAgo(health.generatedAt);
     const [refreshing, setRefreshing] = useState(false);
 
     const refresh = useCallback(async () => {
@@ -174,7 +180,7 @@ export function AgentHealthView({ initial }: { initial: CompanyHealth }) {
             )}
 
             <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {health.agents.map((agent) => <AgentCard key={agent.id} agent={agent} />)}
+                {health.agents.map((agent) => <AgentCard asOf={health.generatedAt} key={agent.id} agent={agent} />)}
                 {health.agents.length === 0 && <div className="col-span-full py-16 text-center text-sm text-zinc-500">{tr("empty")}</div>}
             </section>
         </div>

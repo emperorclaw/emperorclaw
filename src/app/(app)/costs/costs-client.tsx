@@ -37,7 +37,7 @@ function rangeParams(range: RangeView): URLSearchParams {
 export function CostsTabs({ active, range }: { active: CostTab; range: RangeView }) {
     const t = useTranslations("costs");
     return (
-        <nav aria-label={t("views")} className="flex flex-wrap gap-1 border-b border-border">
+        <nav aria-label={t("views")} className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] [&>*]:shrink-0">
             {COST_TABS.map((tab) => {
                 const params = rangeParams(range);
                 params.set("tab", tab);
@@ -247,7 +247,7 @@ function RangePicker({ tab, range, filter }: { tab: CostTab; range: RangeView; f
     };
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap rounded-lg border border-border bg-card p-0.5" role="group" aria-label={t("dateRange")}>
+            <div className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-card p-0.5 [scrollbar-width:none] [&>*]:shrink-0" role="group" aria-label={t("dateRange")}>
                 {RANGE_PRESETS.filter((preset) => preset !== "custom").map((preset) => (
                     <Link key={preset} href={base(preset)} aria-current={range.preset === preset ? "true" : undefined}
                         className={cn("rounded-md px-2.5 py-1 text-xs", range.preset === preset ? "bg-muted font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>

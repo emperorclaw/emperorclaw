@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconAlertTriangle, IconArrowRight, IconPlugConnected, IconCircleCheck, IconCopy, IconKey, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -106,24 +106,25 @@ const OPENCLAW_COMMANDS = [
     "EMPEROR_CLAW_API_TOKEN=your_token_here openclaw emperor status",
 ];
 
-const mcpOrigin = () => (typeof window !== "undefined" ? window.location.origin : "https://your-emperorclaw-host");
-const mcpUrl = () => `${mcpOrigin()}/mcp`;
+const noSubscribe = () => () => {};
+/** This installation's address; the server prints a placeholder until the browser takes over. */
+const useMcpUrl = () => `${useSyncExternalStore(noSubscribe, () => window.location.origin, () => "https://your-emperorclaw-host")}/mcp`;
 const authHeader = (token: string) => `Authorization: Bearer <${token}>`;
 /** Client setup snippets, never translated (only the token placeholder is). */
-const claudeCodeCommand = (token: string) => `claude mcp add --transport http emperorclaw ${mcpUrl()} --header "Authorization: Bearer <${token}>"`;
+const claudeCodeCommand = (url: string, token: string) => `claude mcp add --transport http emperorclaw ${url} --header "Authorization: Bearer <${token}>"`;
 const CODEX_TOKEN_ENV = "EMPEROR_CLAW_TOKEN";
-const codexConfig = () => `[mcp_servers.emperorclaw]
-url = "${mcpUrl()}"
+const codexConfig = (url: string) => `[mcp_servers.emperorclaw]
+url = "${url}"
 bearer_token_env_var = "${CODEX_TOKEN_ENV}"`;
-const codexCommand = () => `codex mcp add emperorclaw --url ${mcpUrl()} --bearer-token-env-var ${CODEX_TOKEN_ENV}`;
+const codexCommand = (url: string) => `codex mcp add emperorclaw --url ${url} --bearer-token-env-var ${CODEX_TOKEN_ENV}`;
 // Claude Desktop's config file only launches local (stdio) servers: mcp-remote
 // bridges to the remote endpoint. The header value goes through env because
 // Claude Desktop on Windows does not escape spaces in args.
-const claudeDesktopConfig = (token: string) => `{
+const claudeDesktopConfig = (url: string, token: string) => `{
   "mcpServers": {
     "emperorclaw": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "${mcpUrl()}", "--header", "Authorization:\${EMPEROR_AUTH}"${mcpUrl().startsWith("http://") ? ', "--allow-http"' : ""}],
+      "args": ["-y", "mcp-remote", "${url}", "--header", "Authorization:\${EMPEROR_AUTH}"${url.startsWith("http://") ? ', "--allow-http"' : ""}],
       "env": {
         "EMPEROR_AUTH": "Bearer <${token}>"
       }
@@ -150,6 +151,7 @@ export default function SettingsClient({
     modules?: ModuleState;
 }) {
     const tSettings = useTranslations("settings");
+    const mcpUrl = useMcpUrl();
     const t = useTranslations("settings");
     const tc = useTranslations("common");
     const format = useFormatter();
@@ -579,24 +581,24 @@ export default function SettingsClient({
                         </p>
                         <div className="mt-4 space-y-2 rounded-xl border border-border bg-background p-4">
                             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">URL</p>
-                            <code className="block whitespace-pre-wrap font-mono text-sm text-foreground">{mcpUrl()}</code>
+                            <code className="block whitespace-pre-wrap font-mono text-sm text-foreground">{mcpUrl}</code>
                             <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t("tokens.header")}</p>
                             <code className="block whitespace-pre-wrap font-mono text-sm text-foreground">{authHeader(t("tokens.yourToken"))}</code>
                         </div>
                         <details className="mt-3 rounded-2xl border border-border bg-muted/30 p-4">
                             <summary className="cursor-pointer text-sm font-semibold text-foreground">{t("tokens.claudeCode")}</summary>
-                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{claudeCodeCommand(t("tokens.yourToken"))}</pre>
+                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{claudeCodeCommand(mcpUrl, t("tokens.yourToken"))}</pre>
                             <p className="mt-3 text-xs leading-5 text-muted-foreground">
                                 {t("tokens.claudeCodeHint")}
                             </p>
                         </details>
                         <details className="mt-3 rounded-2xl border border-border bg-muted/30 p-4">
                             <summary className="cursor-pointer text-sm font-semibold text-foreground">{t("tokens.codex")}</summary>
-                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{codexConfig()}</pre>
+                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{codexConfig(mcpUrl)}</pre>
                             <p className="mt-3 text-xs leading-5 text-muted-foreground">
                                 {t("tokens.codexHint")}
                             </p>
-                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{codexCommand()}</pre>
+                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{codexCommand(mcpUrl)}</pre>
                         </details>
                         <details className="mt-3 rounded-2xl border border-border bg-muted/30 p-4">
                             <summary className="cursor-pointer text-sm font-semibold text-foreground">{t("tokens.claudeWeb")}</summary>
@@ -612,7 +614,7 @@ export default function SettingsClient({
                         </details>
                         <details className="mt-3 rounded-2xl border border-border bg-muted/30 p-4">
                             <summary className="cursor-pointer text-sm font-semibold text-foreground">{t("tokens.claudeDesktop")}</summary>
-                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{claudeDesktopConfig(t("tokens.yourToken"))}</pre>
+                            <pre className="mt-3 overflow-x-auto rounded-xl border border-border bg-background p-4 font-mono text-xs leading-6 text-foreground">{claudeDesktopConfig(mcpUrl, t("tokens.yourToken"))}</pre>
                             <p className="mt-3 text-xs leading-5 text-muted-foreground">
                                 {t("tokens.claudeDesktopHint")}
                             </p>

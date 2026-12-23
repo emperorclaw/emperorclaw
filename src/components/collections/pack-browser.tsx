@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconArrowRight, IconCheck, IconPackage, IconSearch, IconShieldCheck } from "@tabler/icons-react";
+import { IconArrowRight, IconCheck, IconPackage, IconSearch, IconShieldCheck, IconChevronLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -97,6 +97,9 @@ export function PackBrowser({ packs, isAdmin, open, onOpenChange, initialPack, i
     const [query, setQuery] = useState(initialQuery ?? "");
     const [area, setArea] = useState<string>("all");
     const [selected, setSelected] = useState<string | null>(initialPack ?? null);
+    // Phones show the list or one pack, never both.
+    const [reading, setReading] = useState(Boolean(initialPack));
+    const tc = useTranslations("common");
 
     const filtered = useMemo(() => {
         const hits = searchPacks(packs, query);
@@ -120,25 +123,25 @@ export function PackBrowser({ packs, isAdmin, open, onOpenChange, initialPack, i
                     <DialogDescription className="text-xs">{t("description")}</DialogDescription>
                     <label className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
                         <IconSearch className="size-4 text-muted-foreground" aria-hidden />
-                        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")}
+                        <input autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setReading(false); }} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")}
                             className="h-9 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
                     </label>
-                    <div className="mt-3 flex flex-wrap gap-1.5" role="tablist">
+                    <div className="mt-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none] md:flex-wrap [&>*]:shrink-0" role="tablist">
                         {chips.map((c) => (
-                            <button key={c.key} type="button" role="tab" aria-selected={area === c.key} onClick={() => setArea(c.key)}
-                                className={cn("rounded-full border px-2.5 py-1 text-xs", area === c.key ? "border-cyan-500/60 bg-cyan-500/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
+                            <button key={c.key} type="button" role="tab" aria-selected={area === c.key} onClick={() => { setArea(c.key); setReading(false); }}
+                                className={cn("min-h-9 rounded-full border px-3 py-1 text-xs md:min-h-7", area === c.key ? "border-cyan-500/60 bg-cyan-500/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground")}>
                                 {c.label} <span className="tabular-nums opacity-60">{c.count}</span>
                             </button>
                         ))}
                     </div>
                 </div>
                 <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                    <ul className="min-h-0 overflow-y-auto border-border p-2 md:border-r" aria-label={t("browserTitle")}>
+                    <ul className={cn("min-h-0 overflow-y-auto border-border p-2 md:block md:border-r", reading && current && "hidden")} aria-label={t("browserTitle")}>
                         {filtered.length === 0 && <li className="p-4 text-sm text-muted-foreground">{t("noResults", { q: query })}</li>}
                         {filtered.map((p) => (
                             <li key={p.key}>
-                                <button type="button" onClick={() => setSelected(p.key)} aria-current={current?.key === p.key}
-                                    className={cn("flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left", current?.key === p.key ? "bg-muted" : "hover:bg-muted/50")}>
+                                <button type="button" onClick={() => { setSelected(p.key); setReading(true); }} aria-current={current?.key === p.key}
+                                    className={cn("flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left", current?.key === p.key ? "md:bg-muted" : "hover:bg-muted/50")}>
                                     <IconPackage className="mt-0.5 size-4 shrink-0 text-cyan-400" aria-hidden />
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{p.name}</span><StateBadge state={packState(p)} /></span>
@@ -151,7 +154,9 @@ export function PackBrowser({ packs, isAdmin, open, onOpenChange, initialPack, i
                     <div className="hidden min-h-0 overflow-y-auto p-5 md:block">
                         {current ? <PackDetail pack={current} isAdmin={isAdmin} /> : <p className="text-sm text-muted-foreground">{t("selectHint")}</p>}
                     </div>
-                    {current && <div className="border-t border-border p-4 md:hidden"><PackDetail pack={current} isAdmin={isAdmin} /></div>}
+                    {reading && current && <div className="ec-appear min-h-0 overflow-y-auto p-4 md:hidden">
+                        <button type="button" onClick={() => setReading(false)} className="-ml-1 mb-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary"><IconChevronLeft className="size-4" aria-hidden />{tc("back")}</button>
+                        <PackDetail pack={current} isAdmin={isAdmin} /></div>}
                 </div>
             </DialogContent>
         </Dialog>

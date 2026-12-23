@@ -129,7 +129,7 @@ export function AccountSecurity() {
                     <label className="block text-sm font-medium">{t("currentPassword")}<input autoFocus type="password" autoComplete="current-password" required value={revokePassword} onChange={(e) => setRevokePassword(e.target.value)} className={input} /></label>
                     {mfaEnabled && <label className="block text-sm font-medium">{t("mfaCode")}<input autoComplete="one-time-code" required value={revokeCode} onChange={(e) => setRevokeCode(e.target.value)} className={input} /></label>}
                     {revokeError && <p role="alert" className="text-sm text-destructive">{revokeError}</p>}
-                    <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} className={quiet} onClick={() => { setTarget(null); setRevokePassword(""); setRevokeCode(""); }}>{t("cancel")}</button><button disabled={busy} className={button}>{busy ? t("working") : t("confirmRevoke")}</button></div>
+                    <div className="flex flex-wrap justify-end gap-3"><button type="button" disabled={busy} className={quiet} onClick={() => { setTarget(null); setRevokePassword(""); setRevokeCode(""); }}>{t("cancel")}</button><button disabled={busy} className={button}>{busy ? t("working") : t("confirmRevoke")}</button></div>
                 </form>
             </DialogContent>
         </Dialog>

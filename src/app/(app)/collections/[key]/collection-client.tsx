@@ -309,7 +309,8 @@ function ImportDialog({ collection, onClose }: { collection: PageCollection; onC
                     <DialogTitle>{t("title", { name: collection.pluralName })}</DialogTitle>
                     <DialogDescription>{t("description")}</DialogDescription>
                 </DialogHeader>
-                <input type="file" accept=".csv,text/csv" aria-label={t("file")} className="text-sm"
+                <input type="file" accept=".csv,text/csv" aria-label={t("file")}
+                    className="w-full cursor-pointer rounded-xl border border-border bg-muted/40 p-2 text-sm text-muted-foreground outline-none file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary file:px-3 file:text-sm file:font-semibold file:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;

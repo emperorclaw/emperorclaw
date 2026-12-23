@@ -20,19 +20,19 @@ export default async function OpsRuntimesPage() {
         companyName: sql<string | null>`(
             select name
             from companies
-            where companies.id = ${runtimeNodes.companyId}
+            where companies.id = runtime_nodes.company_id
             limit 1
         )`,
         recentSessionCount: sql<number>`(
-            select count(*)
+            select count(*)::int
             from agent_sessions
-            where agent_sessions.runtime_node_id = ${runtimeNodes.id}
+            where agent_sessions.runtime_node_id = runtime_nodes.id
               and agent_sessions.started_at >= now() - interval '7 days'
         )`,
         lastProvisionError: sql<string | null>`(
             select agent_sessions.last_provision_error
             from agent_sessions
-            where agent_sessions.runtime_node_id = ${runtimeNodes.id}
+            where agent_sessions.runtime_node_id = runtime_nodes.id
               and agent_sessions.last_provision_error is not null
             order by agent_sessions.created_at desc
             limit 1

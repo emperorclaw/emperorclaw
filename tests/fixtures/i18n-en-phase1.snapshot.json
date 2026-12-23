@@ -180,7 +180,7 @@
       "labelUnread": "Notifications, {count} unread",
       "markAllRead": "Mark all read",
       "settings": "Notification settings",
-      "emptyTitle": "Nothing needs you right now",
+      "emptyTitle": "No new notifications",
       "emptyDescription": "Mentions, decisions, approvals and failures show up here.",
       "unread": "Unread"
     },

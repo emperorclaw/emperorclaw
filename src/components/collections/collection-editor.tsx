@@ -153,9 +153,11 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
                                     <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                                         <input type="checkbox" className="size-3.5" checked={Boolean(f.required)} onChange={(e) => update(i, { required: e.target.checked })} />{t("required")}
                                     </label>
+                                    <span className="ml-auto flex shrink-0 items-center">
                                     <Button type="button" variant="ghost" size="icon-xs" aria-label={t("moveUp")} disabled={i === 0} onClick={() => move(i, -1)}><IconArrowUp /></Button>
                                     <Button type="button" variant="ghost" size="icon-xs" aria-label={t("moveDown")} disabled={i === fields.length - 1} onClick={() => move(i, 1)}><IconArrowDown /></Button>
                                     <Button type="button" variant="ghost" size="icon-xs" aria-label={t("removeField")} disabled={fields.length === 1} onClick={() => setFields((list) => list.filter((_, j) => j !== i))}><IconTrash /></Button>
+                                    </span>
                                 </div>
                                 {OPTION_TYPES.includes(f.type) && (
                                     <div className="space-y-1.5">

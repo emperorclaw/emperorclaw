@@ -13,14 +13,14 @@ export default async function OpsUsersPage() {
         createdAt: users.createdAt,
         emailVerifiedAt: users.emailVerifiedAt,
         companyCount: sql<number>`(
-            select count(distinct company_id)
+            select count(distinct company_id)::int
             from company_members
-            where company_members.user_id = ${users.id}
+            where company_members.user_id = users.id
         )`,
         lastSessionAt: sql<Date | null>`(
             select max(created_at)
             from sessions
-            where sessions.user_id = ${users.id}
+            where sessions.user_id = users.id
         )`,
     }).from(users).where(isNull(users.deletedAt)).orderBy(desc(users.createdAt));
     const [t, format] = await Promise.all([getTranslations("ops"), getOpsFormat()]);

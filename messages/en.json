@@ -197,7 +197,7 @@
       "labelUnread": "Notifications, {count} unread",
       "markAllRead": "Mark all read",
       "settings": "Notification settings",
-      "emptyTitle": "Nothing needs you right now",
+      "emptyTitle": "No new notifications",
       "emptyDescription": "Mentions, decisions, approvals and failures show up here.",
       "unread": "Unread"
     },
@@ -926,7 +926,12 @@
         "taskAssigned": "Assigned tasks",
         "agentFailed": "Agent failures",
         "agentDown": "Agents down",
-        "incident": "Serious incidents"
+        "incident": "Serious incidents",
+        "stall": "Stalled tasks",
+        "loopPaused": "Paused conversations",
+        "doctrine": "Playbook updates",
+        "viewTransferred": "View handovers",
+        "agentTransferred": "Agent handovers"
       },
       "prefsLoadFailed": "Could not load notification preferences.",
       "prefsSaveFailed": "Could not save notification preferences. Your previous choices are unchanged.",
@@ -4261,8 +4266,6 @@
     "sendDirectFailed": "Failed to send direct message",
     "duplicate": "That exact prompt is already active or queued. It was not sent twice.",
     "title": "Direct chat",
-    "thread": "Thread",
-    "provisioning": "provisioning",
     "loading": "Loading direct thread...",
     "emptyTitle": "No direct messages yet.",
     "emptyBody": "Send an instruction here and the connected agent should answer inside this private thread.",
@@ -5021,7 +5024,7 @@
       "steps": {
         "dashboard": {
           "title": "Home: what's happening now",
-          "body": "Which agents are working, what's moving and what's stuck. The menu on the left takes you everywhere else."
+          "body": "Which agents are working, what's moving and what's stuck. The menu takes you everywhere else."
         },
         "inbox": {
           "title": "Inbox: what needs you",
@@ -5053,8 +5056,8 @@
   },
   "ops": {
     "eyebrow": "Admin",
-    "title": "Platform Ops",
-    "description": "Launch visibility for users, workspaces, runtimes, and platform errors.",
+    "title": "Operations",
+    "description": "Users, companies, runtimes, errors and storage across this installation.",
     "nav": {
       "overview": "Overview",
       "users": "Users",
@@ -5065,7 +5068,7 @@
     },
     "noData": "No data.",
     "never": "Never",
-    "noEvents": "No ops events recorded yet.",
+    "noEvents": "No errors or events yet.",
     "noUsers": "No users found.",
     "verified": "Verified",
     "pending": "Pending",
@@ -5100,15 +5103,15 @@
       "users": "Users",
       "usersDetail": "{verified} verified ({rate}%)",
       "companies": "Companies",
-      "companiesDetail": "Active workspaces on the platform",
+      "companiesDetail": "Active companies",
       "agents": "Agents",
-      "agentsDetail": "Registered durable worker identities",
+      "agentsDetail": "Agents across all companies",
       "activeRuntimes": "Active Runtimes",
-      "activeRuntimesDetail": "Runtime nodes reporting active status",
+      "activeRuntimesDetail": "Runtimes reporting as active",
       "errors": "Errors (24h)",
-      "errorsDetail": "Ops events recorded at error level in the last 24 hours",
+      "errorsDetail": "Errors in the last 24 hours",
       "signups": "Recent Signups",
-      "signupsDetail": "Newest accounts created on the platform",
+      "signupsDetail": "Newest accounts",
       "recentErrors": "Recent Platform Errors",
       "recentErrorsDescription": "Newest captured server and auth/mailer failures.",
       "openErrors": "Open full error feed",
@@ -5118,31 +5121,31 @@
     },
     "users": {
       "title": "Users",
-      "description": "Platform-wide account list with verification and recent activity."
+      "description": "Every account, whether it is verified, and its last session."
     },
     "companies": {
       "title": "Companies",
-      "description": "Workspace inventory with owners, members, agents, and active runtimes.",
+      "description": "Every company with its creator, members, agents and active runtimes.",
       "empty": "No companies found."
     },
     "errors": {
-      "title": "Ops Errors And Events",
-      "description": "Captured platform events for debugging launch issues, auth failures, mailer failures, and server/runtime problems.",
+      "title": "Errors and events",
+      "description": "Sign-in, email, server and runtime problems, newest first.",
       "stack": "stack",
       "companyId": "company: {id}",
       "userId": "user: {id}"
     },
     "runtimes": {
       "title": "Runtimes",
-      "description": "Runtime nodes, heartbeat freshness, recent session volume, and latest provisioning failures.",
+      "description": "When each runtime was last seen, its recent sessions and its last setup error.",
       "empty": "No runtimes found.",
       "noHostname": "no hostname"
     },
     "storage": {
       "databaseSize": "Database size",
-      "databaseSizeDetail": "On-disk size of the current database (pg_database_size)",
+      "databaseSizeDetail": "Space used on disk",
       "tablesSized": "Tables sized",
-      "tablesSizedDetail": "Largest {count} tables by total relation size",
+      "tablesSizedDetail": "The {count} largest tables",
       "largestTable": "Largest table",
       "noTables": "No tables found",
       "noTablesPeriod": "No tables found.",
@@ -5150,8 +5153,8 @@
       "rowsDeletedAt": "Rows deleted {when}",
       "noRetention": "No retention run recorded yet",
       "noRetentionPeriod": "No retention run recorded yet.",
-      "topTables": "Top Tables by Size",
-      "topTablesDescription": "Total relation size (table + indexes + TOAST) with the planner's estimated row count.",
+      "topTables": "Largest tables",
+      "topTablesDescription": "Total size including indexes, with an estimated row count.",
       "recentRuns": "Recent Retention Runs",
       "recentRunsDescription": "The last few cleanup passes: when they ran, how long they took, and what each step deleted.",
       "columns": {

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { ExitGhost } from "@/components/ui/exit-ghost"
 
 function Dialog({
   ...props
@@ -44,7 +45,9 @@ function DialogOverlay({
         className
       )}
       {...props}
-    />
+    >
+      <ExitGhost />
+    </DialogPrimitive.Overlay>
   )
 }
 
@@ -67,12 +70,13 @@ function DialogContent({
         className={cn(
           // Materializes on the spring (globals.css); `translate` centers it, so the
           // animated `transform` scale never fights the centering.
-          "ec-materialize ec-materialize-lg fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-(--shadow-pop) outline-none sm:max-w-lg",
+          "ec-materialize ec-materialize-lg fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto overscroll-contain translate-x-[-50%] translate-y-[-50%] gap-4 rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-(--shadow-pop) outline-none sm:max-w-lg",
           className
         )}
         {...props}
       >
         {children}
+        <ExitGhost />
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
@@ -91,7 +95,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-2 px-5 text-center sm:pl-0 sm:text-left", className)}
       {...props}
     />
   )

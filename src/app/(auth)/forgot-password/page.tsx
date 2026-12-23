@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
     return (
         <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden">
             <AuthBackground />
-            <div className="relative z-10 w-full max-w-md ec-appear mx-4">
+            <div className="relative z-10 w-full max-w-md ec-appear px-4">
                 <div className="flex flex-col items-center mb-8">
                     <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 mb-4 shadow-[0_0_30px_rgba(6,182,212,0.2)]">
                         <IconMail className="w-6 h-6 text-cyan-400" />

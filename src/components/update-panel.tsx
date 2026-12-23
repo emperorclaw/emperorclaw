@@ -83,7 +83,7 @@ export function UpdatePanel() {
     const isDocker = version?.mode === "docker";
 
     return (
-        <div className="rounded-xl border border-border bg-card p-5 force-dark">
+        <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between mb-3">
                 <div>
                     <h3 className="text-sm font-semibold text-foreground">{t("title")}</h3>
@@ -104,7 +104,7 @@ export function UpdatePanel() {
                         size="sm"
                         onClick={checkVersion}
                         disabled={checking || updating}
-                        className="h-7 text-xs border-zinc-700 text-zinc-400 hover:text-zinc-200"
+                        className="min-h-9 text-xs"
                     >
                         <IconRefresh className={`h-3 w-3 ${checking ? "animate-spin" : ""}`} />
                         {t("check")}
@@ -114,7 +114,7 @@ export function UpdatePanel() {
                             size="sm"
                             onClick={() => setConfirming(true)}
                             disabled={updating}
-                            className="h-7 text-xs bg-emerald-600 hover:bg-emerald-500 text-white"
+                            className="min-h-9 text-xs"
                         >
                             {updating ? (
                                 <IconLoader2 className="h-3 w-3 animate-spin" />

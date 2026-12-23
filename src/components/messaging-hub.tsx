@@ -580,7 +580,7 @@ export function MessagingHub({
                                     <span className="text-[11px] text-zinc-500">{t("everyone")}</span>
                                 </div>
                                 {unread(teamUnreadCount) > 0 && (
-                                    <span className="min-w-5 shrink-0 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
+                                    <span className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">
                                         {unread(teamUnreadCount)}
                                     </span>
                                 )}
@@ -631,7 +631,7 @@ export function MessagingHub({
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className={cn("truncate text-sm font-semibold tracking-tight", selected ? "text-cyan-100" : "text-zinc-300")}>{group.title}</span>
-                                            <PopPresence show={unread(group.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">{unread(group.unreadCount)}</PopPresence>
+                                            <PopPresence show={unread(group.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(group.unreadCount)}</PopPresence>
                                         </div>
                                         <span className="block truncate text-[11px] text-zinc-500">
                                             {group.lastMessageText || t("groupRow", { count: agentCount, time: formatRelativeMessageTime(group.lastMessageAt) })}
@@ -696,7 +696,7 @@ export function MessagingHub({
                                             </span>
                                         </div>
                                         <div className="flex flex-col items-end gap-1 shrink-0">
-                                            <PopPresence show={agentUnread(thread) > 0} className="min-w-5 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
+                                            <PopPresence show={agentUnread(thread) > 0} className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">
                                                 {agentUnread(thread)}
                                             </PopPresence>
                                             {thread.lastMessageAt && (
@@ -744,7 +744,7 @@ export function MessagingHub({
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className={cn("truncate text-sm font-semibold tracking-tight", selected ? "text-cyan-100" : "text-zinc-300")}>{secondaryThreadLabel(thread)}</span>
-                                            <PopPresence show={unread(thread.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">{unread(thread.unreadCount)}</PopPresence>
+                                            <PopPresence show={unread(thread.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(thread.unreadCount)}</PopPresence>
                                         </div>
                                         <span className="block truncate text-[11px] text-zinc-500">
                                             {thread.lastMessageText || formatRelativeMessageTime(thread.lastMessageAt)}
@@ -844,7 +844,7 @@ export function MessagingHub({
                                         <div className="text-[10px] text-zinc-500">{t("everyone")}</div>
                                     </div>
                                     {unread(teamUnreadCount) > 0 && (
-                                        <span className="min-w-5 shrink-0 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
+                                        <span className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">
                                             {unread(teamUnreadCount)}
                                         </span>
                                     )}
@@ -870,7 +870,7 @@ export function MessagingHub({
                                                     <div className="text-[10px] text-zinc-500">{t("agentCount", { count: group.members.filter((m) => m.kind === "agent").length })}</div>
                                                 </div>
                                                 {unread(group.unreadCount) > 0 && (
-                                                    <span className="min-w-5 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">{unread(group.unreadCount)}</span>
+                                                    <span className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(group.unreadCount)}</span>
                                                 )}
                                                 {selectedGroupId === group.id && <IconCheck className="h-4 w-4 text-cyan-400" />}
                                             </DropdownMenuItem>
@@ -899,7 +899,7 @@ export function MessagingHub({
                                             <div className="truncate text-[10px] text-zinc-500">{thread.agentRole || t("operator")}</div>
                                         </div>
                                         {unread(thread.unreadCount) > 0 && (
-                                            <span className="min-w-5 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
+                                            <span className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">
                                                 {unread(thread.unreadCount)}
                                             </span>
                                         )}

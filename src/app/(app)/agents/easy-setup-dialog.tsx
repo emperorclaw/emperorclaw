@@ -420,7 +420,7 @@ export function EasySetupDialog({
                     <div className="rounded-lg border border-amber-500/20 px-3 py-2 text-sm text-amber-800 dark:text-amber-200" role="status">
                         {available === null ? t("checking") : <>
                             <p>{availabilityReason}</p>
-                            <div className="mt-2 flex gap-3">
+                            <div className="mt-1 flex items-center gap-4">
                                 <button type="button" onClick={() => void checkAvailability()} className="min-h-11 underline">{tc("retry")}</button>
                                 <a href="/docs/v1.1/installation" target="_blank" rel="noreferrer" className="underline">{t("dockerGuide")}</a>
                             </div>
@@ -692,7 +692,7 @@ export function EasySetupDialog({
                 )}
 
                 </div>
-                <DialogFooter className="shrink-0 border-t border-border pt-3 flex items-center gap-2">
+                <DialogFooter className="shrink-0 border-t border-border pt-3 flex gap-2 sm:items-center">
                     {step === "provider-key" && (
                         <Button type="button" variant="outline" onClick={() => setStep("count-and-roles")} className="border-border text-foreground hover:bg-muted">{tc("back")}</Button>
                     )}
