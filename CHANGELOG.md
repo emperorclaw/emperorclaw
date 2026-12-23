@@ -11,6 +11,23 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.23] - 2026-12-23
+
+### Changed
+- First-run setup is five short screens instead of seven, and six clicks to launch instead of nine: welcome, your company, AI model, your team, launch. Ready-made lists are picked from your kind of company and added on the way (change them on the same screen), and private chats, the daily review and notifications moved to an optional section.
+- Your team is now the star of setup. You meet the agents as characters, rename them on their cards, and on launch they all appear at once and wake up one by one as they come online. The same characters then work on Home.
+- Creating a company asks for the password once, with a button to show it.
+- Pasting a model key picks its provider, and Enter checks it and continues.
+- The agent download shows its progress from the first screen.
+- The installer no longer asks a Mac or a Windows desktop for a domain, and over SSH it prints the exact command to reach the app from your own computer.
+- The tour starts on Home only, in the corner, and no longer covers the first chat with your lead agent.
+
+### Fixed
+- When Docker stops answering during launch, setup says so once in plain words, with one "Try again" for the whole team, instead of repeating a technical error per agent under "starting".
+- On phones, the button that opens your lead agent's chat no longer runs off the screen.
+- The name you give in setup shows in the sidebar straight away.
+- Chat previews no longer show Markdown marks such as `**`.
+
 ## [0.43.22] - 2026-12-23
 
 ### Changed
