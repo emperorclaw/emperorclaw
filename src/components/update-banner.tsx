@@ -16,6 +16,16 @@ interface UpdateInfo {
     downloadUrl: string;
 }
 
+/** This version was dismissed within the last 7 days. */
+function isDismissed(version: string): boolean {
+    try {
+        const stored = JSON.parse(localStorage.getItem(DISMISS_KEY) ?? "null");
+        return stored?.version === version && Date.now() - stored.ts < 7 * 24 * 60 * 60 * 1000;
+    } catch {
+        return false;
+    }
+}
+
 export function UpdateBanner() {
     const t = useTranslations("shell.updateBanner");
     // Shown only after a client-side check, so the browser's own zone is safe (the same day as before).
@@ -24,25 +34,6 @@ export function UpdateBanner() {
     const [dismissed, setDismissed] = useState(true);
 
     useEffect(() => {
-        // Check if user previously dismissed this version
-        const stored = localStorage.getItem(DISMISS_KEY);
-        if (stored) {
-            try {
-                const data = JSON.parse(stored);
-                // Only respect dismissals from the last 7 days
-                if (Date.now() - data.ts < 7 * 24 * 60 * 60 * 1000) {
-                    setDismissed(true);
-                    // Still check in background for the Settings page
-                } else {
-                    setDismissed(false);
-                }
-            } catch {
-                setDismissed(false);
-            }
-        } else {
-            setDismissed(false);
-        }
-
         let cancelled = false;
         const check = async () => {
             try {
@@ -50,18 +41,8 @@ export function UpdateBanner() {
                 if (!res.ok || cancelled) return;
                 const data = await res.json();
                 if (!cancelled && data.isUpdateAvailable) {
+                    setDismissed(isDismissed(data.latestVersion));
                     setUpdate(data);
-                    // Re-check dismissal against this specific version
-                    const stored = localStorage.getItem(DISMISS_KEY);
-                    if (stored) {
-                        try {
-                            const parsed = JSON.parse(stored);
-                            if (parsed.version === data.latestVersion) {
-                                return; // Still dismissed for this version
-                            }
-                        } catch { /* ignore */ }
-                    }
-                    setDismissed(false);
                 }
             } catch { /* non-critical */ }
         };

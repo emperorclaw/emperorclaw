@@ -41,7 +41,7 @@ export function OpsSection({
                     {description ? <p className="text-sm text-zinc-500">{description}</p> : null}
                 </div>
                 {actionHref && actionLabel ? (
-                    <Link href={actionHref} className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors">
+                    <Link href={actionHref} className="text-sm text-primary hover:text-primary/80 transition-colors">
                         {actionLabel}
                     </Link>
                 ) : null}

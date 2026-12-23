@@ -585,7 +585,6 @@ export function AgentTeamChat({
         <div className="relative flex h-full flex-col">
             <div className="flex min-h-12 items-center justify-between gap-2 border-b border-zinc-800/80 px-3 py-2 sm:px-4">
                 <div className="flex min-w-0 items-center gap-2 sm:space-x-3">
-                    <h2 className="hidden text-sm font-medium text-zinc-300 lg:block">{groupId ? t("groupChat") : t("agentTeamChat")}</h2>
                     {unreadCount > 0 && (
                         <span className="rounded-full border border-rose-500/30 bg-rose-500/20 px-2 py-0.5 text-[10px] text-rose-300">
                             {t("newCount", { count: unreadCount })}
@@ -599,7 +598,7 @@ export function AgentTeamChat({
                         </span>
                     )}
                     <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-500" />
-                    <span className="hidden text-xs font-medium uppercase tracking-tight text-zinc-500 xs:inline sm:inline">{t("liveFeed")}</span>
+                    <span className="hidden text-xs font-medium text-zinc-500 xs:inline sm:inline">{t("liveFeed")}</span>
                 </div>
             </div>
 
@@ -615,7 +614,7 @@ export function AgentTeamChat({
 
             <div ref={scrollRef} onScroll={handleScroll} style={{ overflowAnchor: "none" }} className={cn(experience && "ec-chat-transcript", "fade-y flex-1 overflow-y-auto px-3 py-3 sm:px-4")}>
                 {displayMessages.length === 0 ? (
-                    <div className="flex h-full items-center justify-center px-6 text-center text-sm italic text-zinc-600">{groupId ? t("emptyGroup") : t("emptyTeam")}</div>
+                    <div className="flex h-full items-center justify-center px-6 text-balance text-center text-sm leading-6 text-zinc-500">{groupId ? t("emptyGroup") : t("emptyTeam")}</div>
                 ) : (
                     <div>
                         {hasOlderMessages && (

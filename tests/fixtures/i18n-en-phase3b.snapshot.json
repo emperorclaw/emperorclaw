@@ -1228,7 +1228,8 @@
       "mine": "My uploads",
       "privateFolder": "Private uploads",
       "privateFile": "Private file"
-    }
+    },
+    "advancedFilters": "Advanced filters"
   },
   "teamChat": {
     "attachFilesHint": "Attach files or paste images (Ctrl+V)"

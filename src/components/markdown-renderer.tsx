@@ -300,7 +300,7 @@ function MarkdownRendererImpl({ content, className = "", depth = 0, density = 'd
       if (!fence) return <CodeBlock language="" code={hastText(node as HastNode | undefined)} />;
       return <RichFence language={fence.language} code={fence.code} depth={depth} allowWidgets={allowWidgets} density={density} allowImages={allowImages} isLinkAllowed={isLinkAllowed} />;
     },
-    code: styled('code', 'bg-zinc-800 px-1.5 py-0.5 rounded text-sm font-mono text-indigo-300'),
+    code: styled('code', 'bg-zinc-800 px-1.5 py-0.5 rounded text-sm font-mono text-primary'),
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     blockquote: ({ node, children, ...props }) => {
       const type = (props as Record<string, unknown>)['data-callout'] as CalloutType | undefined;
@@ -318,7 +318,7 @@ function MarkdownRendererImpl({ content, className = "", depth = 0, density = 'd
           </div>
         );
       }
-      return <blockquote className="border-l-4 border-indigo-500/50 pl-4 italic mb-4 text-zinc-400 bg-indigo-500/5 py-1" {...props}>{children}</blockquote>;
+      return <blockquote className="border-l-4 border-primary/50 pl-4 italic mb-4 text-zinc-400 bg-primary/5 py-1" {...props}>{children}</blockquote>;
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     table: ({ node, ...props }) => (
@@ -334,7 +334,7 @@ function MarkdownRendererImpl({ content, className = "", depth = 0, density = 'd
       if (isLinkAllowed && !isLinkAllowed(typeof href === 'string' ? href : '')) return <span>{children}</span>;
       const ref = parseEntityUrl(href);
       if (ref) return <EntityChip entityRef={ref} label={hastText(node as HastNode | undefined)} />;
-      return <a className={compact ? "text-cyan-300 underline decoration-cyan-300/40 underline-offset-2 hover:text-cyan-200 hover:decoration-cyan-200" : "text-indigo-400 hover:text-indigo-300 underline"} target="_blank" rel="noopener noreferrer" href={href} {...props}>{children}</a>;
+      return <a className={compact ? "text-cyan-300 underline decoration-cyan-300/40 underline-offset-2 hover:text-cyan-200 hover:decoration-cyan-200" : "text-primary hover:text-primary/80 underline"} target="_blank" rel="noopener noreferrer" href={href} {...props}>{children}</a>;
     },
     hr: styled('hr', 'border-zinc-800 my-8'),
     // Agents sometimes link a file that only exists on their own machine

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -131,6 +131,12 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
         setFolded(readCollapsedSections(localStorage.getItem(NAV_SECTIONS_STORAGE_KEY)));
         if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setModKey("⌘");
     }, []);
+
+    // On a short window the current page's link can sit below the fold: bring it into view.
+    const navRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+    }, [pathname, collapsed, folded]);
 
     function toggleCollapsed() {
         setCollapsed((current) => {
@@ -301,7 +307,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
             </div>
 
             <LayoutGroup id="sidebar-nav">
-            <motion.nav layoutScroll aria-label={t("mainNavigation")} onPointerLeave={() => setGlideId(null)} className="fade-y flex-1 overflow-y-auto overflow-x-visible px-1.5 py-2 sm:px-3">
+            <motion.nav ref={navRef} layoutScroll aria-label={t("mainNavigation")} onPointerLeave={() => setGlideId(null)} className="fade-y flex-1 scroll-py-8 overflow-y-auto overflow-x-visible px-1.5 py-2 sm:px-3">
                 {sections.map((section) => {
                     const sectionFolded = !collapsed && section.collapsible ? isFolded(section.id, section.defaultCollapsed) : false;
                     const listId = `nav-section-${section.id}`;

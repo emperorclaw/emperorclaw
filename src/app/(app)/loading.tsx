@@ -25,7 +25,7 @@ export default function Loading() {
                 </div>
 
                 <div className="mt-10 flex items-center space-x-3 text-sm text-zinc-400">
-                    <div className="h-2.5 w-2.5 rounded-full bg-indigo-400 animate-pulse" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
                     <span>{t("loadingWorkspace")}</span>
                 </div>
             </div>

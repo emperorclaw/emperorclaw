@@ -14,7 +14,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { IconArrowDown, IconChevronDown, IconChevronRight, IconFile, IconFilePlus, IconFileZip, IconFileCode, IconPhoto, IconFileTypeJs, IconFileSpreadsheet, IconFileText, IconFolder, IconFolderOpen, IconFolderPlus, IconLoader2, IconLock, IconArrowsMaximize, IconDots, IconPencil, IconPlus, IconQuestionMark, IconRefresh, IconDeviceFloppy, IconSearch, IconSettings, IconTrash, IconUpload } from "@tabler/icons-react";
+import { IconAdjustmentsHorizontal, IconArrowDown, IconChevronDown, IconChevronRight, IconFile, IconFilePlus, IconFileZip, IconFileCode, IconPhoto, IconFileTypeJs, IconFileSpreadsheet, IconFileText, IconFolder, IconFolderOpen, IconFolderPlus, IconLoader2, IconLock, IconArrowsMaximize, IconDots, IconPencil, IconPlus, IconQuestionMark, IconRefresh, IconDeviceFloppy, IconSearch, IconSettings, IconTrash, IconUpload } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "next-intl";
 import { Select } from "@/components/ui/select";
@@ -1578,7 +1578,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
 
     return (
         <div className="mx-auto flex h-full max-w-[1800px] flex-col gap-6">
-            <div className="space-y-2">
+            <div className="space-y-6">
                 <PageHeader
                     eyebrow={tSections("work")}
                     title={t("eyebrow")}
@@ -1593,7 +1593,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                 <IconFilePlus className="size-4" />
                                 {t("newFile")}
                             </Button>
-                            <Button onClick={beginUpload} className="cursor-pointer bg-zinc-100 text-zinc-950 hover:bg-zinc-200">
+                            <Button onClick={beginUpload}>
                                 <IconUpload className="size-4" />
                                 {t("upload")}
                             </Button>
@@ -1610,7 +1610,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                             className="border-zinc-800 bg-zinc-900 pl-9 text-zinc-100"
                         />
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
                         <Select
                             value={customerFilter}
                             onChange={(event) => {
@@ -1652,6 +1652,32 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                 <option key={project.id} value={project.id}>{project.name}</option>
                             ))}
                         </Select>
+                        {/* Task and type stay one click away, in a small panel like the one in Tasks. */}
+                        <details className="relative">
+                            <summary className={cn("inline-flex h-9 w-full cursor-pointer select-none list-none items-center gap-1.5 rounded-md border px-3 text-sm sm:w-auto [&::-webkit-details-marker]:hidden", taskFilter || kindFilter ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-200" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-zinc-100")}>
+                                <IconAdjustmentsHorizontal className="size-4" aria-hidden="true" />{t("advancedFilters")}
+                            </summary>
+                            <div className="absolute left-0 top-11 z-30 flex w-[min(20rem,80vw)] sm:left-auto sm:right-0 flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-xl">
+                                <Select
+                                    value={taskFilter}
+                                    onChange={(event) => setTaskFilter(event.target.value)}
+                                    className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200"
+                                >
+                                    <option value="">{t("allTasks")}</option>
+                                    {tasks.filter((task) => !projectFilter || task.projectId === projectFilter).map((task) => (
+                                        <option key={task.id} value={task.id}>{task.type}</option>
+                                    ))}
+                                </Select>
+                                <Select
+                                    value={kindFilter}
+                                    onChange={(event) => setKindFilter(event.target.value)}
+                                    className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200"
+                                >
+                                    <option value="">{t("allFileTypes")}</option>
+                                    {ARTIFACT_KINDS.map((kind) => <option key={kind} value={kind}>{t(`kinds.${kind}`)}</option>)}
+                                </Select>
+                            </div>
+                        </details>
                         {hasActiveFilters && (
                             <Button
                                 variant="outline"
@@ -1662,38 +1688,13 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                             </Button>
                         )}
                     </div>
-                    <details className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 px-3 py-2">
-                        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                            {t("advancedFilters")}
-                        </summary>
-                        <div className="mt-3 flex flex-wrap gap-3 border-t border-zinc-800/80 pt-3">
-                            <Select
-                                value={taskFilter}
-                                onChange={(event) => setTaskFilter(event.target.value)}
-                                className="h-9 rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200"
-                            >
-                                <option value="">{t("allTasks")}</option>
-                                {tasks.filter((task) => !projectFilter || task.projectId === projectFilter).map((task) => (
-                                    <option key={task.id} value={task.id}>{task.type}</option>
-                                ))}
-                            </Select>
-                            <Select
-                                value={kindFilter}
-                                onChange={(event) => setKindFilter(event.target.value)}
-                                className="h-9 rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200"
-                            >
-                                <option value="">{t("allFileTypes")}</option>
-                                {ARTIFACT_KINDS.map((kind) => <option key={kind} value={kind}>{t(`kinds.${kind}`)}</option>)}
-                            </Select>
-                        </div>
-                    </details>
                 </div>
             </div>
 
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-                <Card className="min-h-0 border-zinc-800/80 bg-zinc-950/70 py-0">
-                    <CardHeader className="border-b border-zinc-800/80 py-4">
-                        <CardTitle className="text-sm font-semibold uppercase tracking-[0.18em] text-zinc-400">{t("folders")}</CardTitle>
+                <Card className="min-h-0 gap-0 border-zinc-800/80 bg-zinc-950/70 py-0">
+                    <CardHeader className="border-b border-zinc-800/80 px-5 py-4 [.border-b]:pb-4">
+                        <CardTitle className="text-sm font-semibold">{t("folders")}</CardTitle>
                     </CardHeader>
                     <CardContent className="min-h-0 px-0">
                         {/* Phones stack the tree above the files: cap it so the files stay in reach. */}
@@ -1728,11 +1729,11 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                     </CardContent>
                 </Card>
 
-                <Card className="min-h-0 border-zinc-800/80 bg-zinc-950/70 py-0">
-                    <CardHeader className="border-b border-zinc-800/80 py-4">
+                <Card className="min-h-0 gap-0 border-zinc-800/80 bg-zinc-950/70 py-0">
+                    <CardHeader className="border-b border-zinc-800/80 px-5 py-4 [.border-b]:pb-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-2">
-                                <div className="flex flex-wrap items-center gap-1 text-sm text-zinc-400">
+                                {breadcrumbItems.length > 1 && <div className="flex flex-wrap items-center gap-1 text-sm text-zinc-400">
                                     {breadcrumbItems.map((item, index) => (
                                         <div key={item.id} className="flex items-center gap-1">
                                             <button
@@ -1745,9 +1746,9 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                             {index < breadcrumbItems.length - 1 && <IconChevronRight className="size-3 text-zinc-600" />}
                                         </div>
                                     ))}
-                                </div>
+                                </div>}
                                 <CardTitle className="text-xl text-zinc-100">
-                                    {isSearchMode ? t("searchResults") : currentContents?.folder.name || t("root")}
+                                    {isSearchMode ? t("searchResults") : !currentContents || currentContents.folder.id === ROOT_ID ? t("root") : currentContents.folder.name}
                                 </CardTitle>
                             </div>
                             <div className="flex items-center gap-2">

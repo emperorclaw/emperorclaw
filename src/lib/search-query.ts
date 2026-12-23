@@ -132,7 +132,7 @@ export function parseSearchParams(params: URLSearchParams): ParsedSearchParams {
     return { q, types: parseSearchTypes(params.get("type")), limit, offset: decodeSearchCursor(params.get("cursor")) };
 }
 
-const SNIPPET_MAX = 320;
+export const SNIPPET_MAX = 320;
 const TITLE_MAX = 160;
 
 /** Drop HTML tags/comments and control characters (but not the headline markers). */
@@ -143,6 +143,10 @@ function stripMarkup(value: string): string {
         .replace(/<\/?[a-zA-Z][^<>]*>/g, " ")
         // Markdown links read as their text; table rules (|---|---|) as nothing.
         .replace(/\[([^[\]]*)\]\([^()\s]*\)/g, "$1")
+        // Markdown marks read as noise in a one-line snippet: headings, code ticks, list bullets.
+        .replace(/(^|\s)#{1,6}\s+/g, "$1")
+        .replace(/`+/g, "")
+        .replace(/\n\s*[-*]\s+/g, " · ")
         .replace(/\|?(\s*:?-{3,}:?\s*\|)+/g, " ")
         .replace(/[\u0000\u0001\u0004-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
         .replace(/\s+/g, " ");

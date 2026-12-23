@@ -7,6 +7,7 @@ import {
     parseCollectionInput,
     parseFieldValue,
     planSchemaChange,
+    recordSummaryText,
     relationTargets,
     stageOption,
     validateRecordData,
@@ -236,4 +237,19 @@ test("computed fields: inputs must exist, have the right type, and not be comput
     assert.equal(bad({ op: "sum", fields: ["nn", "nn"] }, "date").ok, false);
     assert.equal(bad({ op: "multiply", fields: ["nn", "nn"] }, "number").ok, false);
     assert.equal(bad({ op: "date_plus_days", date: "dd", days: "nn" }).ok, true);
+});
+
+test("recordSummaryText reads as labels and values, without title, ids, hidden or empty fields", () => {
+    const fields: FieldDef[] = [
+        { key: "name", label: "Name", type: "text" },
+        { key: "stage", label: "Stage", type: "stage", options: [{ value: "in_review", label: "In review" }] },
+        { key: "value", label: "Value", type: "currency", currency: "EUR" },
+        { key: "customer", label: "Client", type: "customer" },
+        { key: "secret", label: "Secret", type: "text", hidden: true },
+        { key: "notes", label: "Notes", type: "longtext" },
+        { key: "call", label: "Next call", type: "datetime" },
+    ];
+    const data = { name: "Acme", stage: "in_review", value: { amount: 4500, currency: "EUR" }, customer: ID, secret: "x", notes: "", call: "2026-12-23T10:30:00.000Z" };
+    assert.equal(recordSummaryText({ fields, titleField: "name" }, data), "Stage: In review · Value: 4500 EUR · Next call: 2026-12-23 10:30");
+    assert.equal(recordSummaryText({ fields, titleField: "name" }, { name: "Acme" }), "");
 });

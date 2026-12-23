@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { IconArrowLeft, IconArrowRight, IconDatabase, IconInbox, IconRobot, IconFolder, IconLayoutDashboard, IconMessage, IconX } from "@tabler/icons-react";
 
@@ -30,13 +30,10 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
     const t = useTranslations("onboarding.interactiveTour");
     const steps = useMemo(() => TOUR_STEPS.filter((s) => pathEnabled(s.href, modules)), [modules]);
     const router = useRouter();
-    const pathname = usePathname();
     const [step, setStep] = useState(0);
     const [open, setOpen] = useState(false);
-    const [ready, setReady] = useState(false);
 
     useEffect(() => {
-        setReady(true);
         const done = window.localStorage.getItem(TOUR_DONE_KEY);
         if (done === "done") return;
         // Never over first-run setup: wait until the setup assistant has closed.
@@ -62,7 +59,7 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
         [close, router, steps],
     );
 
-    if (!ready || !open) return null;
+    if (!open) return null;
 
     const s = steps[step];
     if (!s) return null;

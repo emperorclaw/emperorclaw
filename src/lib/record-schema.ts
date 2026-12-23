@@ -656,6 +656,26 @@ export function displayValue(field: FieldDef, value: unknown, names?: { person?:
     }
 }
 
+/**
+ * A record as one readable line, "Stage: Proposal · Value: 4500 EUR", for
+ * search results. Leaves out the title (shown above it), hidden and empty
+ * fields, and links to people, clients, projects and records: those are ids,
+ * and naming them would need its own access check.
+ */
+export function recordSummaryText(collection: { fields: FieldDef[]; titleField: string }, data: RecordData): string {
+    const parts: string[] = [];
+    for (const field of collection.fields) {
+        if (field.hidden || field.key === collection.titleField) continue;
+        if (field.type === "person" || field.type === "record" || field.type === "customer" || field.type === "project") continue;
+        const value = data[field.key];
+        const text = field.type === "datetime" && typeof value === "string"
+            ? value.slice(0, 16).replace("T", " ")
+            : displayValue(field, value).trim();
+        if (text) parts.push(`${field.label}: ${text}`);
+    }
+    return parts.join(" · ");
+}
+
 /** A short field list for agents: key, type, options, required, description. */
 export function describeFields(fields: FieldDef[]): string {
     return fields.filter((f) => !f.hidden).map((f) => {

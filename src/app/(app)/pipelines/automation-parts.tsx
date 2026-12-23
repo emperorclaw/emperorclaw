@@ -465,7 +465,7 @@ export function EmptyAutomationsState() {
     }
   };
   return (
-    <div className="mx-auto w-full max-w-2xl rounded-3xl border border-dashed border-zinc-700 bg-zinc-950/50 p-6 sm:p-10">
+    <div className="w-full rounded-2xl [&>*]:max-w-2xl border border-dashed border-zinc-700 bg-zinc-950/50 p-6 sm:p-10">
       <IconArrowsSplit className="h-10 w-10 text-zinc-500" />
       <h2 className="mt-4 text-xl font-semibold text-zinc-100">{t("empty.title")}</h2>
       <p className="mt-2 text-sm leading-6 text-zinc-400">{t("empty.what")}</p>

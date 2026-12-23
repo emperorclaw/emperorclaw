@@ -281,7 +281,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
             {canInvite && (
                 <div className="emperor-panel rounded-2xl border border-border bg-card p-6">
                     <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <IconMail className="w-5 h-5 text-indigo-400" />
+                        <IconMail className="w-5 h-5 text-primary" />
                         {t("inviteTitle")}
                     </h3>
                     <form onSubmit={handleInvite} className="flex gap-3 flex-wrap">
@@ -298,7 +298,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                             aria-label={t("invitationRole")}
                             value={inviteRole}
                             onChange={(e) => setInviteRole(e.target.value)}
-                            className="min-h-11 bg-muted/30 border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                            className="min-h-11 bg-muted/30 border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                         >
                             {/* Only owners grant admin, by invite or role change. */}
                             {ROLE_OPTIONS.filter((r) => r !== "admin" || canChangeRoles).map((r) => (
@@ -318,7 +318,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
             {/* ── Members List ─────────────────────────────────────────── */}
             <div className="emperor-panel rounded-2xl border border-border bg-card p-6">
                 <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                    <IconUsers className="w-5 h-5 text-indigo-400" />
+                    <IconUsers className="w-5 h-5 text-primary" />
                     {t("teamMembers", { count: members.length })}
                 </h3>
 
@@ -398,7 +398,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
             {canInvite && invitations.length > 0 && (
                 <div className="emperor-panel rounded-2xl border border-border bg-card p-6">
                     <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <IconClock className="w-5 h-5 text-indigo-400" />
+                        <IconClock className="w-5 h-5 text-primary" />
                         {t("pendingInvitations", { count: invitations.length })}
                     </h3>
                     <div className="overflow-x-auto">
@@ -474,7 +474,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                             value={newRole}
                             onChange={(e) => setNewRole(e.target.value)}
                             aria-label={t("workspaceRole")}
-                            className="min-h-11 w-full bg-muted/30 border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/50 mb-4"
+                            className="min-h-11 w-full bg-muted/30 border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 mb-4"
                         >
                             {ROLE_OPTIONS.map((r) => (
                                 <option key={r} value={r} className="bg-muted">

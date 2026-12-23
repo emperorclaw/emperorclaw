@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { IconArrowUpCircle, IconExternalLink } from "@tabler/icons-react";
@@ -55,49 +55,48 @@ export function VersionBanner() {
         url: string;
     } | null>(null);
 
-    const checkForUpdate = useCallback(async () => {
-        try {
-            // 1. Get current version from our API
-            const res = await fetch("/api/version");
-            if (!res.ok) return;
-            const current: VersionInfo = await res.json();
-            if (!current.version) return;
-
-            // 2. Check GitHub for the latest release (client-side, no token needed)
-            const ghRes = await fetch(
-                `https://api.github.com/repos/${current.repo}/releases/latest`,
-                { headers: { Accept: "application/vnd.github+json" } },
-            );
-            if (!ghRes.ok) return;
-            const latest: GitHubRelease = await ghRes.json();
-            if (!latest.tag_name) return;
-
-            // Normalize: strip leading 'v' if present
-            const latestVer = latest.tag_name.replace(/^v/, "");
-            const currentVer = current.version;
-
-            // Only a newer release is an update: a build ahead of the last
-            // published release (pre-release, local build) must not be told
-            // to "update" to an older version.
-            if (isNewerVersion(latestVer, currentVer)) {
-                setBanner({
-                    current: currentVer,
-                    latest: latestVer,
-                    url: latest.html_url,
-                });
-            }
-        } catch {
-            // Silently ignore — version check is best-effort
-        }
-    }, []);
-
     useEffect(() => {
+        const checkForUpdate = async () => {
+            try {
+                // 1. Get current version from our API
+                const res = await fetch("/api/version");
+                if (!res.ok) return;
+                const current: VersionInfo = await res.json();
+                if (!current.version) return;
+
+                // 2. Check GitHub for the latest release (client-side, no token needed)
+                const ghRes = await fetch(
+                    `https://api.github.com/repos/${current.repo}/releases/latest`,
+                    { headers: { Accept: "application/vnd.github+json" } },
+                );
+                if (!ghRes.ok) return;
+                const latest: GitHubRelease = await ghRes.json();
+                if (!latest.tag_name) return;
+
+                // Normalize: strip leading 'v' if present
+                const latestVer = latest.tag_name.replace(/^v/, "");
+                const currentVer = current.version;
+
+                // Only a newer release is an update: a build ahead of the last
+                // published release (pre-release, local build) must not be told
+                // to "update" to an older version.
+                if (isNewerVersion(latestVer, currentVer)) {
+                    setBanner({
+                        current: currentVer,
+                        latest: latestVer,
+                        url: latest.html_url,
+                    });
+                }
+            } catch {
+                // Silently ignore — version check is best-effort
+            }
+        };
         const lastCheck = getLatestCheck();
         if (Date.now() - lastCheck > CHECK_INTERVAL_MS) {
             setLatestCheck(Date.now());
-            checkForUpdate();
+            void checkForUpdate();
         }
-    }, [checkForUpdate]);
+    }, []);
 
     useEffect(() => {
         if (!banner) return;

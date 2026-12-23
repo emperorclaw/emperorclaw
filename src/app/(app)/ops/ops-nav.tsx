@@ -27,7 +27,7 @@ export function OpsNav() {
                         href={link.href}
                         className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
                             isActive
-                                ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                                ? "border-primary/40 bg-primary/10 text-primary"
                                 : "border-zinc-800 bg-zinc-900/50 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
                         }`}
                     >

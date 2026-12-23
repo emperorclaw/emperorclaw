@@ -21,7 +21,7 @@ const CodeBlock = ({ children, className }: { children: any; className?: string 
 
   return (
     <div className="relative group my-8">
-      <div className="absolute -inset-2 bg-gradient-to-r from-indigo-500/10 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-3xl" />
+      <div className="absolute -inset-2 bg-gradient-to-r from-primary/10 to-transparent blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-3xl" />
       <pre className="relative bg-muted border border-border rounded-2xl p-6 overflow-x-auto shadow-2xl font-mono text-sm leading-relaxed scrollbar-thin">
         <div className="flex items-center justify-between mb-4 border-b border-border pb-2">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">{language}</span>
@@ -77,7 +77,7 @@ function stripMarker(node: ReactNode): ReactNode {
 }
 
 const CALLOUTS = {
-  NOTE: { label: 'Note', icon: IconInfoCircle, border: 'border-indigo-500/50', bg: 'bg-indigo-500/5', text: 'text-indigo-600 dark:text-indigo-300' },
+  NOTE: { label: 'Note', icon: IconInfoCircle, border: 'border-primary/50', bg: 'bg-primary/5', text: 'text-primary' },
   TIP: { label: 'Tip', icon: IconBulb, border: 'border-emerald-500/50', bg: 'bg-emerald-500/5', text: 'text-emerald-600 dark:text-emerald-300' },
   IMPORTANT: { label: 'Important', icon: IconAlertOctagon, border: 'border-violet-500/50', bg: 'bg-violet-500/5', text: 'text-violet-600 dark:text-violet-300' },
   WARNING: { label: 'Warning', icon: IconAlertTriangle, border: 'border-amber-500/50', bg: 'bg-amber-500/5', text: 'text-amber-600 dark:text-amber-300' },

@@ -68,7 +68,7 @@ function VerifyEmailContent() {
     if (status === "loading") {
         return (
             <div className="text-center space-y-4">
-                <IconLoader2 className="mx-auto h-8 w-8 animate-spin text-indigo-400" />
+                <IconLoader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
                 <h1 className="text-2xl font-semibold text-zinc-100 tracking-tight">{t("verifyingTitle")}</h1>
                 <p className="text-sm text-zinc-500">{messageText}</p>
             </div>
@@ -89,7 +89,7 @@ function VerifyEmailContent() {
                         {t("betaBody")}
                     </p>
                 </div>
-                <Link href="/login" className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-3 font-medium text-white transition-colors hover:bg-indigo-500">
+                <Link href="/login" className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                     {t("logIn")}
                 </Link>
             </div>
@@ -107,7 +107,7 @@ function VerifyEmailContent() {
                 <Link href={`/signup/check-email?email=${encodeURIComponent(email)}`} className="inline-flex items-center justify-center rounded-lg border border-zinc-700 px-5 py-3 font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-900">
                     {t("resendActivation")}
                 </Link>
-                <Link href="/signup" className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-3 font-medium text-white transition-colors hover:bg-indigo-500">
+                <Link href="/signup" className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90">
                     {t("createAgain")}
                 </Link>
             </div>
@@ -119,7 +119,7 @@ function VerifyLoading() {
     const t = useTranslations("auth.verify");
     return (
         <div className="text-center space-y-4">
-            <IconMailCheck className="mx-auto h-8 w-8 text-indigo-400" />
+            <IconMailCheck className="mx-auto h-8 w-8 text-primary" />
             <p className="text-sm text-zinc-500">{t("loading")}</p>
         </div>
     );
@@ -132,8 +132,8 @@ export default function SignupVerifyPage() {
 
             <div className="relative z-10 w-full max-w-xl px-6 py-10">
                 <div className="flex justify-center mb-8">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.2)]">
-                        <CustomLogo className="w-12 h-12 text-indigo-400" />
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 backdrop-blur-md shadow-[0_0_30px_rgba(56,178,240,0.2)]">
+                        <CustomLogo className="w-12 h-12 text-primary" />
                     </div>
                 </div>
 

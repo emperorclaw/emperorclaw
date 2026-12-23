@@ -577,7 +577,7 @@ export function MessagingHub({
                                     )}>
                                         {t("teamChannel")}
                                     </span>
-                                    <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">{t("everyone")}</span>
+                                    <span className="text-[11px] text-zinc-500">{t("everyone")}</span>
                                 </div>
                                 {unread(teamUnreadCount) > 0 && (
                                     <span className="min-w-5 shrink-0 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
@@ -699,9 +699,11 @@ export function MessagingHub({
                                             <PopPresence show={agentUnread(thread) > 0} className="min-w-5 rounded-full bg-cyan-400 px-1.5 py-0.5 text-center text-[10px] font-bold text-cyan-950">
                                                 {agentUnread(thread)}
                                             </PopPresence>
-                                            <span className="text-[10px] text-zinc-600">
-                                                {formatRelativeMessageTime(thread.lastMessageAt)}
-                                            </span>
+                                            {thread.lastMessageAt && (
+                                                <span className="text-[10px] text-zinc-600">
+                                                    {formatRelativeMessageTime(thread.lastMessageAt)}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                     <div className="mt-2 text-xs leading-relaxed text-zinc-500 truncate">

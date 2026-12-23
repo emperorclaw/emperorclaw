@@ -201,7 +201,7 @@ function SignupForm() {
             <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden">
                 <AuthBackground />
                 <div className="relative z-10 w-full max-w-xl px-6 py-10 text-center">
-                    <IconLoader2 className="w-8 h-8 animate-spin text-indigo-400 mx-auto" />
+                    <IconLoader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
                     <p className="text-zinc-400 mt-4">{t("loading")}</p>
                 </div>
             </div>
@@ -219,8 +219,8 @@ function SignupForm() {
                 <AuthBackground />
                 <div className="relative z-10 w-full max-w-xl px-6 py-10">
                     <div className="flex justify-center mb-8">
-                        <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.2)]">
-                            <CustomLogo className="w-12 h-12 text-indigo-400" />
+                        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 backdrop-blur-md shadow-[0_0_30px_rgba(56,178,240,0.2)]">
+                            <CustomLogo className="w-12 h-12 text-primary" />
                         </div>
                     </div>
                     <div className="bg-zinc-900/60 backdrop-blur-2xl border border-zinc-800/80 p-8 rounded-3xl shadow-[0_8px_40px_rgba(0,0,0,0.4)] text-center">
@@ -231,7 +231,7 @@ function SignupForm() {
                         </p>
                         <Link
                             href="/login"
-                            className="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 px-6 rounded-lg transition-colors"
+                            className="inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 px-6 rounded-lg transition-colors"
                         >
                             {t("goToLogin")}
                         </Link>
@@ -266,8 +266,8 @@ function SignupForm() {
 
             <div className="relative z-10 w-full max-w-xl px-6 py-10">
                 <div className="flex justify-center mb-8">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.2)]">
-                        <CustomLogo className="w-12 h-12 text-indigo-400" />
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 backdrop-blur-md shadow-[0_0_30px_rgba(56,178,240,0.2)]">
+                        <CustomLogo className="w-12 h-12 text-primary" />
                     </div>
                 </div>
 
@@ -278,11 +278,11 @@ function SignupForm() {
                     </div>
 
                     {showInviteBanner && (
-                        <div className="mb-4 rounded-xl border border-indigo-500/20 bg-indigo-500/8 p-4 text-sm text-zinc-300">
+                        <div className="mb-4 rounded-xl border border-primary/20 bg-primary/8 p-4 text-sm text-zinc-300">
                             <div className="flex items-start gap-3">
-                                <IconCircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
+                                <IconCircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                                 <div>
-                                    <p className="font-medium text-indigo-200">
+                                    <p className="font-medium text-primary">
                                         {t("invitedTo", { company: inviteInfo?.companyName ?? "" })}
                                     </p>
                                     <p className="text-zinc-400 mt-1">
@@ -312,7 +312,7 @@ function SignupForm() {
                                     minLength={2}
                                     maxLength={120}
                                     autoComplete="organization"
-                                    className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                                    className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
                                     placeholder={t("companyPlaceholder")}
                                 />
                             </div>
@@ -330,7 +330,7 @@ function SignupForm() {
                                 autoComplete="email"
                                 inputMode="email"
                                 readOnly={!!showInviteBanner}
-                                className={`w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all ${showInviteBanner ? "opacity-60 cursor-not-allowed" : ""}`}
+                                className={`w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all ${showInviteBanner ? "opacity-60 cursor-not-allowed" : ""}`}
                                 placeholder={t("emailPlaceholder")}
                             />
                         </div>
@@ -346,7 +346,7 @@ function SignupForm() {
                                 minLength={15}
                                 maxLength={128}
                                 autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
                                 placeholder="........"
                             />
                             <p className="text-xs text-zinc-500">{t("passwordHint")}</p>
@@ -363,7 +363,7 @@ function SignupForm() {
                                 minLength={15}
                                 maxLength={128}
                                 autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
+                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
                                 placeholder="........"
                             />
                             {confirmPassword && !passwordsMatch && (
@@ -380,7 +380,7 @@ function SignupForm() {
                                             type="checkbox"
                                             checked={acceptBetaDisclaimer}
                                             onChange={(e) => setAcceptBetaDisclaimer(e.target.checked)}
-                                            className="mt-1 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-950 text-indigo-500 focus:ring-indigo-500/50"
+                                            className="mt-1 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-950 text-primary focus:ring-primary/50"
                                             required
                                         />
                                         <span>{t("betaAccept")}</span>
@@ -418,7 +418,7 @@ function SignupForm() {
                         <button
                             type="submit"
                             disabled={loading || Boolean(validateClientInput())}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-lg flex items-center justify-center transition-colors disabled:opacity-50 mt-6"
+                            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 rounded-lg flex items-center justify-center transition-colors disabled:opacity-50 mt-6"
                         >
                             {loading ? <IconLoader2 className="w-5 h-5 animate-spin" /> : regMode === "bootstrap" ? t("submitBootstrap") : regMode === "invited" ? t("submitInvited") : t("submitOpen")}
                         </button>
@@ -426,7 +426,7 @@ function SignupForm() {
 
                     <div className="mt-6 text-center text-sm text-zinc-500">
                         {t("haveAccount")}{" "}
-                        <Link href="/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+                        <Link href="/login" className="text-primary hover:text-primary/80 font-medium transition-colors">
                             {t("logIn")}
                         </Link>
                     </div>
@@ -442,7 +442,7 @@ function SignupLoading() {
         <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden">
             <AuthBackground />
             <div className="relative z-10 w-full max-w-xl px-6 py-10 text-center">
-                <IconLoader2 className="w-8 h-8 animate-spin text-indigo-400 mx-auto" />
+                <IconLoader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
                 <p className="text-zinc-400 mt-4">{t("loading")}</p>
             </div>
         </div>

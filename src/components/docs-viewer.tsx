@@ -82,23 +82,23 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
       href={`/docs/${currentVersion}/${page.slug}`}
       className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 group ${
         currentPage.slug === page.slug
-          ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium border border-indigo-500/20 shadow-[0_0_15px_rgba(99,102,241,0.1)]'
+          ? 'bg-primary/10 text-primary font-medium border border-primary/20 shadow-[0_0_15px_rgba(56,178,240,0.1)]'
           : 'text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent'
       }`}
     >
-      <IconFileText className={`w-4 h-4 ${currentPage.slug === page.slug ? 'text-indigo-400' : 'text-muted-foreground group-hover:text-foreground'}`} />
+      <IconFileText className={`w-4 h-4 ${currentPage.slug === page.slug ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'}`} />
       {page.title}
     </Link>
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-indigo-500/30">
+    <div className="min-h-screen bg-background text-foreground selection:bg-primary/30">
       <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-3 group">
-              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 group-hover:border-indigo-500/40 transition-colors">
-                <CustomLogo className="w-[30px] h-[30px] text-indigo-400" />
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center border border-primary/20 group-hover:border-primary/40 transition-colors">
+                <CustomLogo className="w-[30px] h-[30px] text-primary" />
               </div>
               <span className="font-semibold text-lg tracking-tight hidden sm:block">EmperorClaw</span>
             </Link>
@@ -134,12 +134,12 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
             <div className="sticky top-24 space-y-8">
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-semibold text-primary uppercase tracking-wider mb-2">
                     {t('version')}
                   </label>
                   <div className="relative group">
                     <Select
-                      className="w-full px-3 py-2 border border-border rounded-xl bg-muted/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all"
+                      className="w-full px-3 py-2 border border-border rounded-xl bg-muted/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
                       value={currentVersion}
                       onChange={(e) => handleVersionChange(e.target.value)}
                     >
@@ -151,13 +151,13 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
                 </div>
 
                 <div className="relative group">
-                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-indigo-400 transition-colors">
+                  <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
                     <IconMenu2 className="w-4 h-4" />
                   </div>
                   <input
                     type="text"
                     placeholder={t('searchPlaceholder')}
-                    className="w-full bg-muted/50 border border-border rounded-xl py-2 pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all placeholder:text-muted-foreground"
+                    className="w-full bg-muted/50 border border-border rounded-xl py-2 pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted-foreground"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -197,7 +197,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
 
           <main className="flex-1 min-w-0">
             <div className="mb-8 flex items-center gap-2 text-xs text-muted-foreground font-medium uppercase tracking-wider">
-              <Link href="/docs" className="hover:text-indigo-400 transition-colors">{t('documentation')}</Link>
+              <Link href="/docs" className="hover:text-primary transition-colors">{t('documentation')}</Link>
               <IconChevronRight className="w-3 h-3" />
               <span>{selectedVersion.label}</span>
               <IconChevronRight className="w-3 h-3" />
@@ -205,11 +205,11 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
             </div>
 
             <div className="bg-zinc-900/40 border border-zinc-800/60 rounded-3xl p-6 md:p-10 shadow-xl backdrop-blur-sm relative overflow-hidden group">
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-indigo-500/10 transition-colors duration-1000" />
+              <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/5 blur-[100px] rounded-full pointer-events-none group-hover:bg-primary/10 transition-colors duration-1000" />
               
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-24">
-                  <div className="w-10 h-10 border-2 border-indigo-500/10 border-t-indigo-500 rounded-full animate-spin mb-6"></div>
+                  <div className="w-10 h-10 border-2 border-primary/10 border-t-primary rounded-full animate-spin mb-6"></div>
                   <p className="text-zinc-400 animate-pulse font-medium tracking-wide">{t('syncing')}</p>
                 </div>
               ) : (
@@ -221,7 +221,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
 
             <footer className="mt-12 pt-8 border-t border-zinc-800/50 flex flex-col md:flex-row justify-between items-center gap-4 text-zinc-500 text-sm">
               <p>
-                {t.rich('needHelp', { link: (chunks) => <a href="https://discord.com/invite/clawd" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors" target="_blank">{chunks}</a> })}
+                {t.rich('needHelp', { link: (chunks) => <a href="https://discord.com/invite/clawd" className="text-primary hover:text-primary/80 font-medium transition-colors" target="_blank">{chunks}</a> })}
               </p>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">

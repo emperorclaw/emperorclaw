@@ -98,3 +98,8 @@ test("snippetParts: splits into text nodes, ignoring bad ranges", () => {
     ]);
     assert.deepEqual(snippetParts("abc", [[1, 9], [0, 1]]), [{ text: "a", match: true }, { text: "bc", match: false }]);
 });
+
+test("snippets drop Markdown marks but keep ordinary dashes and hashes", () => {
+    assert.equal(parseHeadline("## Done\n- Ship `the fix`\n- Tell Ana").snippet, "Done · Ship the fix · Tell Ana");
+    assert.equal(plainText("Website - phase 2 for issue #42"), "Website - phase 2 for issue #42");
+});

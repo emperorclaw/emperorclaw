@@ -93,7 +93,7 @@ function CheckEmailContent() {
                     type="button"
                     onClick={handleResend}
                     disabled={isResending}
-                    className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-lg flex items-center justify-center transition-colors disabled:opacity-50"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 rounded-lg flex items-center justify-center transition-colors disabled:opacity-50"
                 >
                     {isResending ? <IconLoader2 className="h-5 w-5 animate-spin" /> : <><IconRefresh className="mr-2 h-4 w-4" />{t("resend")}</>}
                 </button>
@@ -115,7 +115,7 @@ function CheckEmailLoading() {
     const t = useTranslations("auth.checkEmail");
     return (
         <div className="bg-zinc-900/60 backdrop-blur-2xl border border-zinc-800/80 p-8 rounded-3xl shadow-[0_8px_40px_rgba(0,0,0,0.4)] text-center text-zinc-400">
-            <IconMail className="mx-auto mb-4 h-8 w-8 text-indigo-400" />
+            <IconMail className="mx-auto mb-4 h-8 w-8 text-primary" />
             {t("loading")}
         </div>
     );
@@ -128,8 +128,8 @@ export default function SignupCheckEmailPage() {
 
             <div className="relative z-10 w-full max-w-xl px-6 py-10">
                 <div className="flex justify-center mb-8">
-                    <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 backdrop-blur-md shadow-[0_0_30px_rgba(99,102,241,0.2)]">
-                        <CustomLogo className="w-12 h-12 text-indigo-400" />
+                    <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 backdrop-blur-md shadow-[0_0_30px_rgba(56,178,240,0.2)]">
+                        <CustomLogo className="w-12 h-12 text-primary" />
                     </div>
                 </div>
 

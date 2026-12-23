@@ -56,7 +56,7 @@ export function HermesImageProgress({ active, fallback = null, className }: { ac
     const [state, setState] = useState<PullState | null>(null);
 
     useEffect(() => {
-        if (!active) { setState(null); return; }
+        if (!active) return;
         let cancelled = false;
         const poll = async () => {
             try {
@@ -69,7 +69,8 @@ export function HermesImageProgress({ active, fallback = null, className }: { ac
         };
         void poll();
         const timer = setInterval(() => void poll(), POLL_MS);
-        return () => { cancelled = true; clearInterval(timer); };
+        // Forget the last progress, so a later download does not start from it.
+        return () => { cancelled = true; clearInterval(timer); setState(null); };
     }, [active]);
 
     if (!active || state?.status !== "pulling") return <>{fallback}</>;

@@ -387,12 +387,12 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
                         </button>
                     ))}
                 </div>
-                <div className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-1.5">
-                    <IconCalendar className="h-4 w-4 text-zinc-500" />
-                    <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label={t("fromDate")} className="bg-transparent text-xs text-zinc-200 outline-none" />
+                <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-1.5">
+                    <IconCalendar className="h-4 w-4 shrink-0 text-zinc-500 max-sm:hidden" />
+                    <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} aria-label={t("fromDate")} className="min-w-0 bg-transparent text-xs text-zinc-200 outline-none max-sm:flex-1" />
                     <span className="text-zinc-600">–</span>
-                    <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label={t("toDate")} className="bg-transparent text-xs text-zinc-200 outline-none" />
-                    <button type="button" onClick={applyCustom} disabled={!customFrom} className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-100 disabled:opacity-50">{t("apply")}</button>
+                    <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} aria-label={t("toDate")} className="min-w-0 bg-transparent text-xs text-zinc-200 outline-none max-sm:flex-1" />
+                    <button type="button" onClick={applyCustom} disabled={!customFrom} className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-100 disabled:opacity-50 max-sm:w-full max-sm:py-2">{t("apply")}</button>
                 </div>
                 <span className="hidden text-xs text-zinc-500 xl:inline">{formatTime.range(range.fromMs)} – {formatTime.range(range.toMs)}</span>
 
@@ -421,7 +421,7 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
                     {t("showEvents")}
                 </button>
 
-                <div className="ml-auto flex items-center gap-1.5">
+                <div className="flex min-w-0 flex-1 basis-full items-center gap-1.5 2xl:basis-auto">
                     <div className="hidden flex-wrap items-center gap-1.5 lg:flex">
                         <SearchableSelect value={filters.agentId} onChange={(v) => setFilters((f) => ({ ...f, agentId: v }))}
                             options={[{ value: "", label: t("allAgents") }, ...agents]} placeholder={t("allAgents")} className="min-w-[150px]" />
@@ -431,7 +431,7 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
                             options={[{ value: "", label: t("allCustomers") }, ...customers]} placeholder={t("allCustomers")} className="min-w-[150px]" />
                         {hasFilter && <button type="button" onClick={clearFilters} className="rounded-lg px-2 py-1.5 text-xs text-zinc-400 hover:text-zinc-200">{t("clear")}</button>}
                     </div>
-                    <div className="flex items-center gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-1">
+                    <div className="ml-auto flex shrink-0 items-center gap-0.5 rounded-xl border border-zinc-800 bg-zinc-950/40 p-1">
                         <button type="button" onClick={() => setZoom((z) => Math.max(0, z - 1))} disabled={zoom === 0} aria-label={t("zoomOut")} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-40"><IconMinus className="h-4 w-4" /></button>
                         <button type="button" onClick={() => setZoom(DEFAULT_ZOOM)} aria-label={t("resetZoom")} className="rounded-lg px-2 py-1.5 text-[11px] font-medium text-zinc-400 hover:text-zinc-200">{t("reset")}</button>
                         <button type="button" onClick={() => setZoom((z) => Math.min(ZOOM_LEVELS.length - 1, z + 1))} disabled={zoom === ZOOM_LEVELS.length - 1} aria-label={t("zoomIn")} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-40"><IconPlus className="h-4 w-4" /></button>

@@ -205,6 +205,10 @@ maybe("global search finds records the person may see", async () => {
     const all = await searchCompany({ companyId: w.companyId, userId: w.owner.userId, isAdmin: true, scope: null }, { q: "zephyr", types: ["record"], limit: 10 });
     assert.equal(all.results.length, 2);
     assert.match(all.results[0].href, /^\/collections\/deal\?record=/);
+    for (const result of all.results) {
+        assert.match(result.snippet, /Stage: Lead/, "values read like the record page");
+        assert.doesNotMatch(result.snippet, /[{}"]|customer|[0-9a-f]{8}-/, "no raw JSON or ids");
+    }
     const scope = await loadMemberScope(w.restricted.userId, w.companyId);
     const mine = await searchCompany({ companyId: w.companyId, userId: w.restricted.userId, isAdmin: false, scope }, { q: "zephyr", types: ["record"], limit: 10 });
     assert.deepEqual(mine.results.map((r) => r.title), ["Zephyr platform migration"]);

@@ -22,8 +22,8 @@
  * Unknown thread types are never searched (fail closed).
  */
 
-import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
-import { collections } from "@/db/schema";
+import { and, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import { collections, records } from "@/db/schema";
 import { hiddenCollectionIds } from "@/lib/collection-access";
 import { db } from "@/db";
 import { directThreadLink } from "@/lib/direct-chat-mode";
@@ -31,9 +31,10 @@ import { AGENT_PAIR_DESCRIPTION } from "@/lib/groups";
 import type { MemberScope } from "@/lib/member-scope";
 import { agentsNotUsableBy } from "@/lib/agent-access-server";
 import { humanArtifactCondition } from "@/lib/artifact-visibility-server";
+import { recordSummaryText, type FieldDef, type RecordData } from "@/lib/record-schema";
 import {
     buildTsQuery, encodeSearchCursor, HEADLINE_START, HEADLINE_STOP, parseHeadline, plainText, SEARCH_MAX_OFFSET,
-    SEARCH_TYPES, type SearchResponse, type SearchResult, type SearchType,
+    SEARCH_TYPES, SNIPPET_MAX, type SearchResponse, type SearchResult, type SearchType,
 } from "@/lib/search-query";
 
 export type SearchViewer = {
@@ -57,6 +58,8 @@ const CONFIG = sql.raw(`'emperor_search'::regconfig`);
 /** Characters of a body handed to ts_headline (it re-parses the text per row). */
 const HEADLINE_SOURCE_CHARS = 20_000;
 const HEADLINE_OPTIONS = `StartSel=${HEADLINE_START}, StopSel=${HEADLINE_STOP}, MaxWords=28, MinWords=12, ShortWord=2, MaxFragments=2, FragmentDelimiter=" … "`;
+/** The whole text with its matches marked (MaxFragments would override HighlightAll). */
+const WHOLE_HEADLINE_OPTIONS = `StartSel=${HEADLINE_START}, StopSel=${HEADLINE_STOP}, HighlightAll=true`;
 
 /** A uuid[] literal of the valid ids (an empty list matches nothing under ANY). */
 function uuidArray(ids: readonly string[] | undefined): SQL {
@@ -230,7 +233,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
         {
             type: "record",
             sql: sql`(SELECT 'record'::text AS type, r.id::text AS id, coalesce(nullif(r.title, ''), 'Untitled') AS title,
-                    r.data_json::text AS body,
+                    ''::text AS body, -- filled by recordHeadlines
                     col.name AS context, col.key AS a1, NULL::text AS a2, NULL::text AS a3,
                     r.updated_at AS updated_at, ${score(sql`r.search_vector`, sql`r.updated_at`)} AS score
                 FROM records r
@@ -289,6 +292,30 @@ function toIso(value: Date | string | null): string {
 }
 
 /**
+ * Headlines for the record hits of a page, from their readable values rather
+ * than the stored JSON. Only ids the search already allowed are passed in. A
+ * short record is shown whole; a long one as the fragments around the match.
+ */
+async function recordHeadlines(companyId: string, ids: string[], tsQuery: string): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.select({ id: records.id, data: records.dataJson, fields: collections.fieldsJson, titleField: collections.titleField })
+        .from(records).innerJoin(collections, eq(collections.id, records.collectionId))
+        .where(and(eq(records.companyId, companyId), inArray(records.id, ids)));
+    const bodies = rows.map((row) => ({
+        id: row.id,
+        body: recordSummaryText({ fields: row.fields as FieldDef[], titleField: row.titleField }, row.data as RecordData)
+            .replaceAll(HEADLINE_START, "").replaceAll(HEADLINE_STOP, "").slice(0, HEADLINE_SOURCE_CHARS),
+    })).filter((row) => row.body);
+    if (bodies.length === 0) return new Map();
+    const result = await db.execute(sql`
+        SELECT b.id, ts_headline(${CONFIG}, b.body, to_tsquery(${CONFIG}, ${tsQuery}),
+            CASE WHEN length(b.body) <= ${SNIPPET_MAX} THEN ${WHOLE_HEADLINE_OPTIONS} ELSE ${HEADLINE_OPTIONS} END) AS headline
+        FROM jsonb_to_recordset(${JSON.stringify(bodies)}::jsonb) AS b(id text, body text)
+    `);
+    return new Map((result.rows as { id: string; headline: string }[]).map((row) => [row.id, row.headline]));
+}
+
+/**
  * Ranked results for one page. `nextCursor` is set when another page exists.
  * A query with nothing searchable (too short, only punctuation) returns no
  * results rather than an error.
@@ -323,8 +350,9 @@ export async function searchCompany(viewer: SearchViewer, options: SearchOptions
     `);
     const rows = result.rows as unknown as Row[];
     const pageRows = rows.slice(0, limit);
+    const recordText = await recordHeadlines(viewer.companyId, pageRows.filter((row) => row.type === "record").map((row) => row.id), tsQuery);
     const results: SearchResult[] = pageRows.map((row) => {
-        const { snippet, highlights } = parseHeadline(row.headline);
+        const { snippet, highlights } = parseHeadline(row.type === "record" ? recordText.get(row.id) : row.headline);
         return {
             type: row.type,
             id: row.id,
