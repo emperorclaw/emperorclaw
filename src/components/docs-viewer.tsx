@@ -80,7 +80,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
   const SidebarLink = ({ page }: { page: typeof selectedVersion.pages[0] }) => (
     <Link
       href={`/docs/${currentVersion}/${page.slug}`}
-      className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-all duration-200 group ${
+      className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors group ${
         currentPage.slug === page.slug
           ? 'bg-primary/10 text-primary font-medium border border-primary/20 shadow-[0_0_15px_rgba(56,178,240,0.1)]'
           : 'text-muted-foreground hover:text-foreground hover:bg-accent border border-transparent'
@@ -139,7 +139,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
                   </label>
                   <div className="relative group">
                     <Select
-                      className="w-full px-3 py-2 border border-border rounded-xl bg-muted/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                      className="w-full px-3 py-2 border border-border rounded-xl bg-muted/50 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors"
                       value={currentVersion}
                       onChange={(e) => handleVersionChange(e.target.value)}
                     >
@@ -157,7 +157,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
                   <input
                     type="text"
                     placeholder={t('searchPlaceholder')}
-                    className="w-full bg-muted/50 border border-border rounded-xl py-2 pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted-foreground"
+                    className="w-full bg-muted/50 border border-border rounded-xl py-2 pl-9 pr-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors placeholder:text-muted-foreground"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />

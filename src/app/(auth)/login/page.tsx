@@ -111,7 +111,7 @@ export default function LoginPage() {
     };
 
     const inputClass = (name: "email" | "password") =>
-        `relative rounded-xl border transition-all duration-500 bg-white/[0.03] ${
+        `relative rounded-xl border transition-[border-color,box-shadow] duration-200 bg-white/[0.03] ${
             focused === name
                 ? "border-cyan-400/50 shadow-[0_0_25px_rgba(6,182,212,0.08),0_0_0_1px_rgba(6,182,212,0.1)]"
                 : "border-white/[0.08] hover:border-white/[0.14]"
@@ -126,8 +126,8 @@ export default function LoginPage() {
                 {/* Emblem */}
                 <FadeUp delay={stagger.emblem} className="flex justify-center mb-8">
                     <div className="relative">
-                        <div className="absolute inset-[-24px] rounded-full bg-cyan-500/8 blur-2xl animate-[pulse_4s_ease-in-out_infinite]" />
-                        <div className="absolute inset-[-48px] rounded-full bg-gradient-to-br from-cyan-500/4 to-amber-500/3 blur-3xl animate-[pulse_7s_ease-in-out_infinite_1s]" />
+                        <div className="absolute inset-[-24px] rounded-full bg-cyan-500/8 blur-2xl" />
+                        <div className="absolute inset-[-48px] rounded-full bg-gradient-to-br from-cyan-500/4 to-amber-500/3 blur-3xl" />
                         <div className="absolute inset-[-8px] rounded-full border border-cyan-500/15" style={{ animation: "spin 25s linear infinite" }} />
                         <div className="absolute inset-[-20px] rounded-full border border-cyan-500/8" style={{ animation: "spin 35s linear infinite reverse" }} />
                         <div className="relative w-[108px] h-[108px] rounded-2xl bg-gradient-to-br from-cyan-500/8 via-cyan-500/3 to-transparent flex items-center justify-center border border-cyan-400/15 backdrop-blur-2xl shadow-[0_0_80px_rgba(6,182,212,0.12),inset_0_1px_0_rgba(255,255,255,0.04)]">
@@ -209,15 +209,8 @@ export default function LoginPage() {
                                 <FadeUp delay={stagger.button}>
                                     <button
                                         type="submit" disabled={loading}
-                                        className="relative w-full group overflow-hidden rounded-xl mt-3 text-white font-medium py-3.5 text-sm flex items-center justify-center gap-2 transition-all duration-500 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-                                        style={{
-                                            background: "linear-gradient(135deg, #0891b2 0%, #06b6d4 30%, #22d3ee 50%, #06b6d4 70%, #0891b2 100%)",
-                                            backgroundSize: "200% 200%",
-                                            animation: "shimmer 4s ease infinite",
-                                            boxShadow: "0 4px 24px rgba(6,182,212,0.25), 0 0 0 0.5px rgba(255,255,255,0.1) inset",
-                                        }}
+                                        className="relative w-full group rounded-xl mt-3 bg-primary text-primary-foreground font-semibold py-3.5 text-sm flex items-center justify-center gap-2 transition duration-150 hover:bg-primary/90 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                                         {loading ? <IconLoader2 className="w-5 h-5 animate-spin" /> : (
                                             <>
                                                 <span className="tracking-wide">{t("submit")}</span>

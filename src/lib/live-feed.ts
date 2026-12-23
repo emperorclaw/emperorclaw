@@ -930,8 +930,8 @@ export async function buildLiveFeed(companyId: string, options: {
         getCachedHealth(companyId, now),
         companyPromise,
         db.select({
-            inProgress: sql<number>`count(*) filter (where ${tasks.state} = ${TASK_STATES.inProgress})`,
-            overdue: sql<number>`count(*) filter (where ${inArray(tasks.state, [...SLA_TRACKED_TASK_STATES])} and ${lt(tasks.slaDueAt, now)})`,
+            inProgress: sql<number>`(count(*) filter (where ${tasks.state} = ${TASK_STATES.inProgress}))::int`,
+            overdue: sql<number>`(count(*) filter (where ${inArray(tasks.state, [...SLA_TRACKED_TASK_STATES])} and ${lt(tasks.slaDueAt, now)}))::int`,
         }).from(tasks).where(and(eq(tasks.companyId, companyId), isNull(tasks.deletedAt))),
         // Each agent's most relevant in-progress task (and, for `act`, in-review
         // task): highest priority, then most recently touched.

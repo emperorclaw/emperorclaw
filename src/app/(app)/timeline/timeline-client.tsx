@@ -764,8 +764,8 @@ function GanttChart({ data, fromMs, toMs, zoom, rowsMode, projectRows, actorById
                                     {data.now >= fromMs && data.now <= toMs && (
                                         <g>
                                             <line x1={nowX} x2={nowX} y1={0} y2={contentHeight} stroke="rgba(34,211,238,0.55)" strokeDasharray="3 3" strokeWidth={1} />
-                                            <rect x={nowX - 16} y={0} width={32} height={14} rx={7} fill="rgba(34,211,238,0.9)" />
-                                            <text x={nowX} y={10} textAnchor="middle" fontSize={9} fill="#04252b" fontWeight={600}>{t("now")}</text>
+                                            <rect x={Math.min(Math.max(nowX, 16), chartWidth - 16) - 16} y={0} width={32} height={14} rx={7} fill="rgba(34,211,238,0.9)" />
+                                            <text x={Math.min(Math.max(nowX, 16), chartWidth - 16)} y={10} textAnchor="middle" fontSize={9} fill="#04252b" fontWeight={600}>{t("now")}</text>
                                         </g>
                                     )}
                                     {visibleEdges.map((edge) => (

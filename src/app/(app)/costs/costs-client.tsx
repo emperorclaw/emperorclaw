@@ -250,12 +250,12 @@ function RangePicker({ tab, range, filter }: { tab: CostTab; range: RangeView; f
             <div className="inline-flex flex-wrap rounded-lg border border-border bg-card p-0.5" role="group" aria-label={t("dateRange")}>
                 {RANGE_PRESETS.filter((preset) => preset !== "custom").map((preset) => (
                     <Link key={preset} href={base(preset)} aria-current={range.preset === preset ? "true" : undefined}
-                        className={cn("rounded-md px-2.5 py-1 text-xs", range.preset === preset ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                        className={cn("rounded-md px-2.5 py-1 text-xs", range.preset === preset ? "bg-muted font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                         {t(`ranges.${preset}`)}
                     </Link>
                 ))}
                 <button type="button" onClick={() => setCustom((open) => !open)} aria-expanded={custom}
-                    className={cn("rounded-md px-2.5 py-1 text-xs", range.preset === "custom" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+                    className={cn("rounded-md px-2.5 py-1 text-xs", range.preset === "custom" ? "bg-muted font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                     {t("ranges.custom")}
                 </button>
             </div>

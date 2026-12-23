@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useApiError } from "@/lib/i18n/use-api-error";
 import {
-    IconArchive, IconArrowBackUp, IconChevronLeft, IconHistory, IconLock, IconPencil, IconPin, IconPinnedOff, IconRefresh, IconRobot, IconTrash, IconUserShare,
+    IconArchive, IconArrowBackUp, IconChevronLeft, IconDots, IconHistory, IconLock, IconPencil, IconPin, IconPinnedOff, IconRefresh, IconRobot, IconTrash, IconUserShare,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,7 +142,7 @@ export function ViewDetailClient({ view, canEdit, canManage, canChangeVisibility
                 </Link>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 max-w-3xl space-y-1.5">
-                        <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">{scopeText(view)}</p>
+                        <p className="text-xs font-medium text-muted-foreground">{scopeText(view)}</p>
                         <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.title}</h1>
                         {view.description && <p className="whitespace-pre-line text-sm leading-6 text-muted-foreground">{view.description}</p>}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -183,18 +184,14 @@ export function ViewDetailClient({ view, canEdit, canManage, canChangeVisibility
                         {canEdit && !view.archived && (
                             <Button size="sm" variant="outline" onClick={() => setEditing(true)}><IconPencil aria-hidden />{tc("edit")}</Button>
                         )}
-                        <Button size="sm" variant="outline" onClick={() => setHistoryOpen(true)}><IconHistory aria-hidden />{t("history")}</Button>
-                        {canEdit && (view.archived ? (
+                        {canEdit && view.archived && (
                             <Button size="sm" variant="outline" disabled={busy === "archive"} onClick={() => patch({ archived: false }, t("restored"), "archive")}>
                                 <IconArrowBackUp aria-hidden />{t("restore")}
                             </Button>
-                        ) : (
-                            <Button size="sm" variant="ghost" disabled={busy === "archive"}
-                                onClick={() => setConfirmArchive(true)}>
-                                <IconArchive aria-hidden />{t("archive")}
-                            </Button>
-                        ))}
-                        {canManage && <ManageButtons view={view} transferTo={transferTo} />}
+                        )}
+                        <ManageMenu view={view} transferTo={transferTo} canManage={canManage}
+                            onHistory={() => setHistoryOpen(true)}
+                            onArchive={canEdit && !view.archived ? () => setConfirmArchive(true) : undefined} />
                         <ConfirmDialog open={confirmArchive} title={t("archiveTitle")} description={t("archiveConfirm", { title: view.title })}
                             confirmLabel={t("archive")}
                             onConfirm={async () => {
@@ -240,7 +237,7 @@ export function ViewMetadataClient({ view, transferTo }: { view: ViewDetail; tra
                 <IconChevronLeft className="h-4 w-4" aria-hidden />{t("back")}
             </Link>
             <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-400">{scopeText(view)}</p>
+                <p className="text-xs font-medium text-muted-foreground">{scopeText(view)}</p>
                 <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.title}</h1>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <VisibilityBadge view={view} />
@@ -368,7 +365,8 @@ function MaintainerDialog({ view, onClose }: { view: ViewDetail; onClose: () => 
 }
 
 /** Transfer ownership and delete: owners/admins (with or without access to the content) and the view's owner. */
-function ManageButtons({ view, transferTo, afterDelete = "/views" }: { view: ViewDetail; transferTo: Named[]; afterDelete?: string }) {
+/** Transfer and delete, with their dialogs: shared by the toolbar menu and the admin card. */
+function useManageView(view: ViewDetail, transferTo: Named[], afterDelete = "/views") {
     const t = useTranslations("views.detail");
     const apiError = useApiError();
     const tc = useTranslations("common");
@@ -389,13 +387,49 @@ function ManageButtons({ view, transferTo, afterDelete = "/views" }: { view: Vie
             setDeleting(false);
         }
     };
-    return (
+    const dialogs = (
         <>
-            <Button size="sm" variant="outline" onClick={() => setTransferOpen(true)}><IconUserShare aria-hidden />{t("transfer")}</Button>
-            <Button size="sm" variant="ghost" disabled={deleting} onClick={() => setConfirmDelete(true)} className="text-destructive hover:text-destructive"><IconTrash aria-hidden />{tc("delete")}</Button>
             <ConfirmDialog open={confirmDelete} title={t("deleteTitle")} description={t("deleteConfirm", { title: view.title })}
                 confirmLabel={tc("delete")} destructive onConfirm={() => void remove()} onCancel={() => setConfirmDelete(false)} />
             {transferOpen && <TransferDialog view={view} people={transferTo} onClose={() => setTransferOpen(false)} />}
+        </>
+    );
+    return { deleting, dialogs, askTransfer: () => setTransferOpen(true), askDelete: () => setConfirmDelete(true) };
+}
+
+/** The quieter actions on a view, behind one "More" button. */
+function ManageMenu({ view, transferTo, canManage, onHistory, onArchive }: { view: ViewDetail; transferTo: Named[]; canManage: boolean; onHistory: () => void; onArchive?: () => void }) {
+    const t = useTranslations("views.detail");
+    const tc = useTranslations("common");
+    const manage = useManageView(view, transferTo);
+    return (
+        <>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button size="icon-sm" variant="outline" aria-label={t("more")} title={t("more")} disabled={manage.deleting}><IconDots aria-hidden /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onSelect={onHistory}><IconHistory aria-hidden />{t("history")}</DropdownMenuItem>
+                    {canManage && <DropdownMenuItem onSelect={manage.askTransfer}><IconUserShare aria-hidden />{t("transfer")}</DropdownMenuItem>}
+                    {(onArchive || canManage) && <DropdownMenuSeparator />}
+                    {onArchive && <DropdownMenuItem onSelect={onArchive}><IconArchive aria-hidden />{t("archive")}</DropdownMenuItem>}
+                    {canManage && <DropdownMenuItem variant="destructive" onSelect={manage.askDelete}><IconTrash aria-hidden />{tc("delete")}</DropdownMenuItem>}
+                </DropdownMenuContent>
+            </DropdownMenu>
+            {manage.dialogs}
+        </>
+    );
+}
+
+function ManageButtons({ view, transferTo, afterDelete = "/views" }: { view: ViewDetail; transferTo: Named[]; afterDelete?: string }) {
+    const t = useTranslations("views.detail");
+    const tc = useTranslations("common");
+    const manage = useManageView(view, transferTo, afterDelete);
+    return (
+        <>
+            <Button size="sm" variant="outline" onClick={manage.askTransfer}><IconUserShare aria-hidden />{t("transfer")}</Button>
+            <Button size="sm" variant="ghost" disabled={manage.deleting} onClick={manage.askDelete} className="text-destructive hover:text-destructive"><IconTrash aria-hidden />{tc("delete")}</Button>
+            {manage.dialogs}
         </>
     );
 }

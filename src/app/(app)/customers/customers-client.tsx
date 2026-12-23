@@ -144,7 +144,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                                 />
                             </div>
                             <div className="flex justify-end border-t border-zinc-900 pt-2">
-                                <button title={!newClientName.trim() ? t("nameFirst") : undefined} onClick={() => void handleCreateCustomer()} disabled={!newClientName.trim() || sending} className="flex cursor-pointer items-center rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-sm font-medium text-cyan-100 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-cyan-400/15">
+                                <button title={!newClientName.trim() ? t("nameFirst") : undefined} onClick={() => void handleCreateCustomer()} disabled={!newClientName.trim() || sending} className="flex cursor-pointer items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
                                     {sending ? t("creating") : t("createTitle")}
                                 </button>
                             </div>
@@ -166,7 +166,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                     icon={IconBuilding}
                     title={t("emptyTitle")}
                     description={t("emptyDescription")}
-                    action={<button type="button" onClick={() => setIsAddClientOpen(true)} className="cursor-pointer rounded-full border border-cyan-400/40 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-400/15">{t("add")}</button>}
+                    action={<button type="button" onClick={() => setIsAddClientOpen(true)} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("add")}</button>}
                 />
             ) : (
                 <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -231,7 +231,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                                             <li key={`${item.kind}-${index}`}>
                                                 <Link href={item.href} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.04]">
                                                     <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", ATTENTION_STYLE[item.kind] ?? ATTENTION_STYLE.review)}>{attentionLabel(item.kind)}</span>
-                                                    <span className="truncate">{item.label}</span>
+                                                    <span className="line-clamp-2 min-w-0">{item.label}</span>
                                                 </Link>
                                             </li>
                                         ))}
@@ -241,7 +241,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                             {selectedCustomer.projects?.length > 0 && (
                                 <section className="mt-4" aria-label={t("projects")}>
                                     <h3 className="mb-2 text-sm font-medium text-zinc-300">{t("projects")}</h3>
-                                    <div className="grid gap-2 sm:grid-cols-2">
+                                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2">
                                         {selectedCustomer.projects.map((project: { id: string; goal: string; status: string; openTasks: number }) => (
                                             <ProjectContextMenu key={project.id} project={{ id: project.id, name: splitProjectTitle(project.goal).name }}>
                                             <Link href={`/projects?project=${project.id}`} className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 hover:border-cyan-400/30">

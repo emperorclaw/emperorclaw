@@ -159,7 +159,7 @@
       "csvRefreshed": "CSV grid refreshed"
     },
     "badges": {
-      "folders": "{count} folders",
+      "folders": "{count, plural, one {# folder} other {# folders}}",
       "tracked": "{count, plural, one {# file} other {# files}}",
       "needsMetadata": "{count} needs metadata"
     },
@@ -732,7 +732,7 @@
     "loading": "Loading costs",
     "eyebrow": "Admin",
     "title": "Costs",
-    "budgetsDescription": "Click limit or model to edit inline. Toggle ✓ to disable models. Estimated usage: 80% warning; 100% blocks subsequent Codex/Hermes turns. Running turns can exceed the limit.",
+    "budgetsDescription": "Set a monthly limit for each agent. You get a warning at 80% of estimated spend, and new Codex and Hermes work stops at 100%. Work already running can go slightly over.",
     "description": "What agent runs cost, by client, project, model and agent. Reported costs come from the runtime; estimated ones are priced from your model pricing table."
   },
   "customers": {
@@ -742,12 +742,12 @@
     "notesFailed": "Failed to save notes.",
     "eyebrow": "Business",
     "title": "Clients",
-    "description": "Find a client, inspect its portfolio health, and maintain the client description agents should follow.",
+    "description": "Every client, their projects, and what your agents should know about them.",
     "add": "Add client",
     "createTitle": "Create client",
-    "createIntro": "Create a durable client record and attach initial portfolio context.",
+    "createIntro": "Add the client's name and anything your agents should know.",
     "namePlaceholder": "Client name",
-    "notesPlaceholder": "ICP details, project context, operational notes...",
+    "notesPlaceholder": "Who they are, what they need, how they like to work…",
     "nameFirst": "Enter the client's name first",
     "creating": "Creating...",
     "summary": {
@@ -2067,7 +2067,7 @@
     "resume": "Resume",
     "readBy": "Read by {name}",
     "readByCount": "Read by {count} agents",
-    "queued": "Agent offline — message queued",
+    "queued": "Will send when online",
     "waiting": "Waiting for agent...",
     "areWorking": "are working",
     "isWorking": "is working",

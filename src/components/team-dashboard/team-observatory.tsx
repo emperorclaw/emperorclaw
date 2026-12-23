@@ -106,7 +106,8 @@ export function TeamObservatory({ agents, teams, communications, thoughts, liveE
     const leaderGhost = Boolean(leaderKey && team && !team.memberKeys.includes(leaderKey));
     const ordered = useMemo(() => orderDesks(agents, actionKeys, leader), [agents, actionKeys, leader]);
     const { shown, hidden } = useMemo(() => visibleDesks(ordered, ghosts, MAX_DESKS), [ordered, ghosts]);
-    const columns = frameWidth ? deskColumns(frameWidth) : 6;
+    // A small team keeps the middle of the room: never more columns than desks.
+    const columns = Math.min(frameWidth ? deskColumns(frameWidth) : 6, Math.max(1, shown.length + (hidden > 0 ? 1 : 0)));
     const floorKeys = useMemo(() => new Set(shown.map((a) => a.member.key)), [shown]);
     const idleRoutines = useMemo(() => assignIdleRoutines(shown.filter((a) => a.behavior.kind === "available").map((a) => a.member.key)), [shown]);
     const talking = useMemo(() => new Set(visibleCommunications(communications, floorKeys, now, fresh, team?.id ?? null).flatMap((m) => [m.actorKey, m.targetKey ?? ""])), [communications, floorKeys, now, fresh, team]);
@@ -241,7 +242,7 @@ export function TeamObservatory({ agents, teams, communications, thoughts, liveE
             <div className="observatory-stars pointer-events-none absolute inset-0" aria-hidden="true" />
             <div className="living-floor-glow pointer-events-none absolute inset-x-0 bottom-0 top-24" aria-hidden="true" />
             <div className="relative flex justify-center"><Throne pending={pendingActions} onOpen={onOpenInbox} still={still} leader={leader} leaderAgent={leaderAgent} actionKeys={actionKeys} ghost={leaderGhost} selected={Boolean(leaderKey && selectedKey === leaderKey)} onSelectLeader={onSelect} /></div>
-            <ol ref={floorRef} aria-label={t("agentsList")} className="mt-2 grid gap-x-2 gap-y-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            <ol ref={floorRef} aria-label={t("agentsList")} className="mt-2 grid justify-center gap-x-2 gap-y-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 11rem))` }}>
                 {shown.map((agent, index) => {
                     const m = agent.member;
                     const bucket = urgencyBucket(agent, actionKeys);

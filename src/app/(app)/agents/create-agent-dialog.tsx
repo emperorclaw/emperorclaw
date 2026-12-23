@@ -516,7 +516,7 @@ export function CreateAgentDialog({
 
                 <DialogFooter className="shrink-0 border-t border-zinc-800 pt-3 flex items-center gap-2">
                     {step === "progress" && (
-                        <Button type="button" onClick={closeAfterProgress} className="ml-auto bg-cyan-600 hover:bg-cyan-500 text-white">{tc("close")}</Button>
+                        <Button type="button" onClick={closeAfterProgress} className="ml-auto">{tc("close")}</Button>
                     )}
                     {step !== "role" && step !== "progress" && (
                         <Button type="button" variant="outline" onClick={() => setStep(step === "provider" ? "role" : "provider")}
@@ -531,7 +531,7 @@ export function CreateAgentDialog({
                         </Button>
                     )}
                     {step === "name" && (
-                        <Button type="button" onClick={handleCreate} disabled={isSaving || !name.trim() || (onHost && !chosenHost)} className="bg-cyan-600 hover:bg-cyan-500 text-white">
+                        <Button type="button" onClick={handleCreate} disabled={isSaving || !name.trim() || (onHost && !chosenHost)}>
                             {isSaving ? t("creating") : onHost ? t("hireAndSetUp") : t("hire")}
                         </Button>
                     )}

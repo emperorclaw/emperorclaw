@@ -841,7 +841,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                         <button type="button" onClick={openCreateProject} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 text-sm font-medium text-zinc-100 transition-colors hover:border-zinc-600 hover:bg-zinc-800">
                             <IconPlus className="h-4 w-4" aria-hidden="true" />{t("newProject")}
                         </button>
-                        <button type="button" onClick={() => openCreateTask()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-cyan-400/15 px-3 text-sm font-semibold text-cyan-50 ring-1 ring-inset ring-cyan-400/30 transition-colors hover:bg-cyan-400/25">
+                        <button type="button" onClick={() => openCreateTask()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
                             <IconPlus className="h-4 w-4" aria-hidden="true" />{t("newTask")}
                         </button>
                     </>
@@ -974,7 +974,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                         icon={IconLayoutColumns}
                         title={t("emptyTitle")}
                         description={canEdit ? t("emptyDescription") : t("emptyViewOnly")}
-                        action={canEdit && <button type="button" onClick={() => openCreateTask()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-400/15 px-4 text-sm font-semibold text-cyan-50 ring-1 ring-inset ring-cyan-400/30 hover:bg-cyan-400/25"><IconPlus className="h-4 w-4" aria-hidden="true" />{t("createTask")}</button>}
+                        action={canEdit && <button type="button" onClick={() => openCreateTask()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"><IconPlus className="h-4 w-4" aria-hidden="true" />{t("createTask")}</button>}
                     />
                 ) : (
                     <EmptyState
@@ -989,7 +989,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                 <>
                     {/* Desktop board */}
                     <div className={cn("min-h-0 flex-1", viewMode === "board" ? "hidden md:flex" : "hidden")}>
-                        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingTaskId(null)}>
+                        <DndContext id="task-board" sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setDraggingTaskId(null)}>
                             <div className="flex min-h-[28rem] w-full gap-3 overflow-x-auto pb-2">
                                 {lanes.map((lane) => <BoardLane key={lane.key} lane={lane} handlers={handlers} dragging={Boolean(draggingTask)} />)}
                             </div>

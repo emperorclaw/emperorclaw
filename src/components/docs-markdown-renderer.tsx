@@ -28,7 +28,7 @@ const CodeBlock = ({ children, className }: { children: any; className?: string 
           <div className="flex items-center gap-3">
             <button
               onClick={onCopy}
-              className="p-1.5 rounded-lg bg-accent border border-border text-muted-foreground hover:text-foreground hover:border-ring transition-all active:scale-95"
+              className="p-1.5 rounded-lg bg-accent border border-border text-muted-foreground hover:text-foreground hover:border-ring transition active:scale-[0.97]"
             >
               {copied ? <IconCheck className="w-3.5 h-3.5 text-emerald-400" /> : <IconCopy className="w-3.5 h-3.5" />}
             </button>

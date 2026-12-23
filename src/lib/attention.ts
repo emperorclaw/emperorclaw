@@ -413,10 +413,10 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
             id: `approval:${approval.id}`, kind: "approval",
             title: stageMove ? `Move ${stageMove.record} to ${stageMove.stage}`
                 : askFirst ? `Allow once: ${actionLabel(approval.actionType)}`
-                : approval.actionType === "task_done" ? `Approve ${excerpt(what, 52)}` : `Approve ${humanize(approval.actionType)}: ${excerpt(what, 40)}`,
+                : approval.actionType === "task_done" ? `Approve ${excerpt(what, 110)}` : `Approve ${humanize(approval.actionType)}: ${excerpt(what, 110)}`,
             titleCopy: stageMove ? entryTitle("moveRecord", stageMove)
                 : askFirst ? entryTitle("allowOnce", { action: copy(`agents.actions.catalog.${approval.actionType}`) })
-                : approval.actionType === "task_done" ? entryTitle("approve", { what: excerpt(what, 52) }) : entryTitle("approveAction", { action: humanize(approval.actionType), what: excerpt(what, 40) }),
+                : approval.actionType === "task_done" ? entryTitle("approve", { what: excerpt(what, 110) }) : entryTitle("approveAction", { action: humanize(approval.actionType), what: excerpt(what, 110) }),
             memberKey: key, memberName: memberName(key), at: approval.requestedAt.toISOString(),
             actionLabel: approval.actionType === "task_done" ? "Review work" : "Review request", actionCopy: entryAction(approval.actionType === "task_done" ? "reviewWork" : "reviewRequest"), href: "/approvals",
             approvalId: approval.id, taskId: first?.id ?? null, taskCount: linked.length,
@@ -432,8 +432,8 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
         const key = assigneeKey(t);
         coveredTasks.add(t.id);
         entries.push({
-            id: `approval:task:${t.id}`, kind: "approval", title: `Approve ${excerpt(taskTitle(t.inputJson, t.taskType), 52)}`,
-            titleCopy: entryTitle("approve", { what: excerpt(taskTitle(t.inputJson, t.taskType), 52) }),
+            id: `approval:task:${t.id}`, kind: "approval", title: `Approve ${excerpt(taskTitle(t.inputJson, t.taskType), 110)}`,
+            titleCopy: entryTitle("approve", { what: excerpt(taskTitle(t.inputJson, t.taskType), 110) }),
             memberKey: key, memberName: memberName(key), at: t.updatedAt.toISOString(), actionLabel: "Review work", actionCopy: entryAction("reviewWork"), href: "/approvals",
             taskId: t.id, taskCount: 1, ...context(t.projectId),
         });

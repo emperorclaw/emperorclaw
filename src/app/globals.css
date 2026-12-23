@@ -1225,6 +1225,37 @@
   }
 }
 
+/* One disclosure arrow everywhere: a small chevron that turns on the spring,
+   in place of the browser's solid triangle. A summary that draws its own icon
+   opts out with `list-none` (or is a flex row, which has no marker). */
+@layer components {
+  summary:not(.list-none, .flex, .inline-flex) {
+    list-style: none;
+  }
+
+  summary:not(.list-none, .flex, .inline-flex)::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:not(.list-none, .flex, .inline-flex)::before {
+    content: "";
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline: 0.15em 0.6em;
+    vertical-align: 0.12em;
+    border: solid currentColor;
+    border-width: 1.5px 1.5px 0 0;
+    opacity: 0.6;
+    rotate: 45deg;
+    transition: rotate var(--duration-spring-snappy) var(--ease-spring-snappy);
+  }
+
+  details[open] > summary:not(.list-none, .flex, .inline-flex)::before {
+    rotate: 135deg;
+  }
+}
+
 /* Summary chevrons that use `group-open:` rotate on the snappy spring. */
 details > summary svg {
   transition: rotate var(--duration-spring-snappy) var(--ease-spring-snappy), transform var(--duration-spring-snappy) var(--ease-spring-snappy);
@@ -1425,6 +1456,10 @@ details > summary svg {
 
   [data-slot="tabs"][data-direction] [data-slot="tabs-content"][data-state="active"] {
     animation: ec-scrim-in 160ms ease-out backwards;
+  }
+
+  summary::before {
+    transition: none !important;
   }
 
   .ec-appear {

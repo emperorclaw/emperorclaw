@@ -150,7 +150,7 @@ export function RunHistoryItem({ run, agentsMap, peopleMap, tasksMap, now }: {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className={cn("inline-flex items-center gap-1.5 font-medium", RUN_STATUS_TEXT[run.status] || "text-zinc-300")}>
           {skipped ? <IconPlayerSkipForward className="h-3.5 w-3.5" /> : <RunStatusDot status={run.status} />}
-          {runStatusText(t, run.status)}
+          <span className="inline-block first-letter:uppercase">{runStatusText(t, run.status)}</span>
         </span>
         <span className="text-xs text-zinc-500">{format.dateTime(new Date(run.startedAt), { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>

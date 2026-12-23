@@ -299,19 +299,19 @@ export const RunBlock = memo(function RunBlock({ run, timeZone, defaultOpen = fa
                     onClick={() => setOpen((value) => !value)}
                     aria-expanded={open}
                     aria-controls={panelId}
-                    className="flex w-full min-w-0 flex-col gap-1.5 px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400/60 sm:flex-row sm:items-center sm:gap-3"
+                    className="flex w-full min-w-0 flex-col gap-1.5 px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-400/60 xl:flex-row xl:items-center xl:gap-3"
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         <OutcomePill outcome={run.outcome} />
                         <span className="truncate text-sm font-medium text-zinc-100">{run.agentName ?? t("agent")}</span>
                         {run.private && <IconLock className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-label={t("privateChatLabel")} />}
                     </span>
-                    <span className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
+                    <span className="flex min-w-0 flex-1 items-center gap-2 xl:justify-end">
                         <span className="min-w-0 truncate text-xs tabular-nums text-zinc-400">
                             {stats.join(" · ")}
                             {model && <span className="hidden text-zinc-500 md:inline"> · {model.length > 32 ? `${model.slice(0, 31)}…` : model}</span>}
                         </span>
-                        <IconChevronDown className={cn("ml-auto h-4 w-4 shrink-0 text-zinc-500 transition-transform sm:ml-0", open && "rotate-180")} aria-hidden="true" />
+                        <IconChevronDown className={cn("ml-auto h-4 w-4 shrink-0 text-zinc-500 transition-transform xl:ml-0", open && "rotate-180")} aria-hidden="true" />
                     </span>
                 </button>
 

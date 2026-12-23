@@ -247,7 +247,7 @@
     "kpi": {
       "filterLabel": "Filter by status",
       "working": "Working now",
-      "waiting": "In review",
+      "waiting": "Waiting",
       "done": "Delivered in 24h",
       "attention": "Need you"
     },

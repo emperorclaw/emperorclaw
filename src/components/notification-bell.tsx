@@ -101,7 +101,7 @@ export function NotificationBell({ collapsed, variant = "sidebar" }: { collapsed
                     type="button"
                     aria-label={unread ? t("labelUnread", { count: unread }) : t("label")}
                     className={cn(
-                        "relative flex cursor-pointer items-center rounded-xl text-sm font-medium text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground",
+                        "relative flex cursor-pointer items-center rounded-xl text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
                         header ? "h-10 w-10 justify-center" : "w-full",
                         !header && (collapsed ? "justify-center px-2 py-2" : "gap-3 px-2.5 py-2"),
                     )}

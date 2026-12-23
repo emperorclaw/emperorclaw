@@ -132,15 +132,15 @@ function DeliveryInspectorImpl({ messageId, tone = "dark" }: { messageId: string
                 <button
                     type="button"
                     aria-label={t("show")}
+                    title={t("show")}
                     className={cn(
-                        "inline-flex items-center gap-1 rounded-md text-[10px] font-medium uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0",
+                        "relative inline-flex size-5 items-center justify-center rounded-md transition-colors after:absolute after:-inset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-0",
                         tone === "light"
                             ? "text-emerald-950/70 hover:text-emerald-950 focus-visible:ring-emerald-950/60"
                             : "text-zinc-600 hover:text-cyan-300 focus-visible:ring-cyan-400/60",
                     )}
                 >
-                    <IconRoute className="h-3 w-3" aria-hidden="true" />
-                    {t("title")}
+                    <IconRoute className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
             </PopoverTrigger>
             <PopoverContent aria-label={t("details")} align="start" className="w-[22rem] p-0">

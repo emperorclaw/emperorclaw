@@ -1781,7 +1781,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                         key={folder.id}
                                         icon={renderFolderIcon(folder)}
                                         title={folder.name}
-                                        subtitle={folder.path || t("root")}
+                                        subtitle={isSearchMode ? folder.path || t("root") : formatDate(folder.createdAt)}
                                         context={folder.kind === USER_UPLOADS_KIND ? t("uploads.privateFolder") : folder.projectId ? projects.find((project) => project.id === folder.projectId)?.name || t("scopedFolder") : t("folder")}
                                         sizeLabel={t("folder")}
                                         dateLabel={formatDate(folder.createdAt)}
@@ -1825,7 +1825,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                             </span>
                                         ) : renderArtifactIcon(artifact)}
                                         title={deriveDisplayName(artifact)}
-                                        subtitle={artifact.path || artifact.originalFilename || artifact.kind}
+                                        subtitle={isSearchMode ? artifact.path || artifact.originalFilename || artifact.kind : `${formatBytes(artifact.sizeBytes)} · ${formatDate(artifact.updatedAt || artifact.createdAt)}`}
                                         context={buildArtifactContextLabel(artifact)}
                                         sizeLabel={formatBytes(artifact.sizeBytes)}
                                         dateLabel={formatDate(artifact.updatedAt || artifact.createdAt)}

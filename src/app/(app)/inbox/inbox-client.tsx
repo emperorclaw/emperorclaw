@@ -6,7 +6,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import {
-    IconArchive, IconArchiveOff, IconArrowRight, IconBuildingStore, IconCheck, IconChecks, IconClock, IconFolder, IconInbox, IconMessage,
+    IconArchive, IconArchiveOff, IconArrowRight, IconBuildingStore, IconCheck, IconChecks, IconCircleMinus, IconClock, IconFolder, IconInbox, IconMessage,
     IconPlayerPlay, IconRefresh, IconRobot, IconSearch, IconUser, IconX,
 } from "@tabler/icons-react";
 import { FailureFixButton } from "@/components/failure-fix";
@@ -293,7 +293,7 @@ export function InboxClient({ entries, archived, otherApprovals = [], isOwnerOrA
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-                <label className="relative min-w-0 flex-1 sm:max-w-sm">
+                <label className="relative min-w-0 flex-1 basis-full sm:max-w-sm sm:basis-0">
                     <span className="sr-only">{t("searchLabel")}</span>
                     <IconSearch aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -512,7 +512,7 @@ function InboxRow({ ref, menu, entry, now, selected, unread, archivedView, onSel
                     <style.icon className="h-5 w-5" stroke={1.8} />
                 </span>
                 <div className="min-w-0 flex-1">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-start">
+                    <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                                 {unread && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-cyan-500" />}
@@ -552,7 +552,7 @@ function InboxRow({ ref, menu, entry, now, selected, unread, archivedView, onSel
                             </div>
                         </div>
                         {canAct && !rejecting && (
-                            <div className="flex shrink-0 flex-wrap items-center gap-1.5 md:justify-end">
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5 xl:justify-end">
                                 <RowActions entry={entry} busy={busy} disabled={anyBusy} agents={agents} onReject={() => setRejecting(true)}
                                     onDecide={onDecide} onResume={onResume} onRestart={onRestart} onReassign={onReassign} onMarkRead={onMarkRead} />
                                 {archiveButton}
@@ -626,7 +626,7 @@ function RowActions({ entry, busy, disabled, agents, onReject, onDecide, onResum
                         <span className="text-xs text-amber-800 dark:text-amber-100">{t("actions.staleQuestion", { days: confirmDays, name: entry.memberName ?? t("theAgentLower") })}</span>
                         <span className="flex flex-wrap gap-1.5">
                             <button type="button" disabled={disabled} onClick={() => onDecide(entry, "approved")} className={cn(BTN, APPROVE)}><IconCheck className="h-3.5 w-3.5" />{t("actions.approveAnyway")}</button>
-                            <button type="button" disabled={disabled} onClick={() => onDecide(entry, "dismissed")} className={cn(BTN, NEUTRAL)}><IconArchive className="h-3.5 w-3.5" />{t("actions.dismiss")}</button>
+                            <button type="button" disabled={disabled} onClick={() => onDecide(entry, "dismissed")} className={cn(BTN, NEUTRAL)}><IconCircleMinus className="h-3.5 w-3.5" />{t("actions.dismiss")}</button>
                             <button type="button" onClick={() => setConfirmDays(null)} className={cn(BTN, NEUTRAL, "ring-0")}>{t("actions.cancel")}</button>
                         </span>
                     </span>
@@ -646,7 +646,7 @@ function RowActions({ entry, busy, disabled, agents, onReject, onDecide, onResum
                     <button type="button" disabled={disabled} onClick={onReject} className={cn(BTN, DANGER)} aria-keyshortcuts="r"><IconX className="h-3.5 w-3.5" />{t("actions.reject")}</button>
                     {entry.approvalId && (
                         <button type="button" disabled={disabled} onClick={() => onDecide(entry, "dismissed")} title={t("actions.dismissTitle")} aria-label={t("actions.dismissLabel")} className={cn(BTN, NEUTRAL, "px-2.5")}>
-                            <IconArchive className="h-3.5 w-3.5" /><span className="sr-only md:not-sr-only">{t("actions.dismiss")}</span>
+                            <IconCircleMinus className="h-3.5 w-3.5" /><span className="sr-only md:not-sr-only">{t("actions.dismiss")}</span>
                         </button>
                     )}
                 </>

@@ -21,12 +21,12 @@ export default async function OpsOverviewPage() {
         recentErrors,
         recentUsers,
     ] = await Promise.all([
-        db.select({ count: sql<number>`count(*)` }).from(users).where(isNull(users.deletedAt)),
-        db.select({ count: sql<number>`count(*)` }).from(users).where(and(isNull(users.deletedAt), sql`${users.emailVerifiedAt} is not null`)),
-        db.select({ count: sql<number>`count(*)` }).from(companies).where(isNull(companies.deletedAt)),
-        db.select({ count: sql<number>`count(*)` }).from(agents).where(isNull(agents.deletedAt)),
-        db.select({ count: sql<number>`count(*)` }).from(runtimeNodes).where(and(isNull(runtimeNodes.deletedAt), eq(runtimeNodes.status, "active"))),
-        db.select({ count: sql<number>`count(*)` }).from(opsEvents).where(and(eq(opsEvents.level, "error"), gte(opsEvents.createdAt, last24h))),
+        db.select({ count: sql<number>`count(*)::int` }).from(users).where(isNull(users.deletedAt)),
+        db.select({ count: sql<number>`count(*)::int` }).from(users).where(and(isNull(users.deletedAt), sql`${users.emailVerifiedAt} is not null`)),
+        db.select({ count: sql<number>`count(*)::int` }).from(companies).where(isNull(companies.deletedAt)),
+        db.select({ count: sql<number>`count(*)::int` }).from(agents).where(isNull(agents.deletedAt)),
+        db.select({ count: sql<number>`count(*)::int` }).from(runtimeNodes).where(and(isNull(runtimeNodes.deletedAt), eq(runtimeNodes.status, "active"))),
+        db.select({ count: sql<number>`count(*)::int` }).from(opsEvents).where(and(eq(opsEvents.level, "error"), gte(opsEvents.createdAt, last24h))),
         db.select().from(opsEvents).orderBy(desc(opsEvents.createdAt)).limit(10),
         db.select({
             id: users.id,

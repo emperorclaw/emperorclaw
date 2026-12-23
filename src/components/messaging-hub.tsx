@@ -555,7 +555,7 @@ export function MessagingHub({
                         <button
                             onClick={openTeamChannel}
                             className={cn(
-                                "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
+                                "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
                                 teamSelected
                                     ? "border border-cyan-400/30 bg-cyan-400/10"
                                     : "border border-transparent hover:bg-zinc-900/70"
@@ -618,7 +618,7 @@ export function MessagingHub({
                                     type="button"
                                     onClick={() => openGroup(group.id)}
                                     className={cn(
-                                        "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
+                                        "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
                                         selected ? "border border-cyan-400/30 bg-cyan-400/10" : "border border-transparent hover:bg-zinc-900/70"
                                     )}
                                 >
@@ -665,7 +665,7 @@ export function MessagingHub({
                                 type="button"
                                 onClick={() => openDirectThread(thread.agentId)}
                                 className={cn(
-                                    "group flex min-h-16 w-full items-start gap-3 rounded-xl p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
+                                    "group flex min-h-16 w-full items-start gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
                                     selectedAgentId === thread.agentId && !activeSecondaryThread
                                         ? "border border-cyan-400/30 bg-cyan-400/10"
                                         : "border border-transparent hover:bg-zinc-900/70"
@@ -730,7 +730,7 @@ export function MessagingHub({
                                     key={thread.threadId}
                                     onClick={() => openSecondaryState(thread)}
                                     className={cn(
-                                        "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
+                                        "group flex min-h-14 w-full items-center gap-3 rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70",
                                         selected ? "border border-cyan-400/30 bg-cyan-400/10" : "border border-transparent hover:bg-zinc-900/70"
                                     )}
                                 >

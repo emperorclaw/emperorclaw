@@ -122,7 +122,7 @@ export const LiveStatusRow = memo(function LiveStatusRow({ active, activityKey, 
 
     if (variant === "direct") {
         return (
-            <div className={active ? "flex justify-start mt-3 animate-in fade-in slide-in-from-left-2 duration-300" : "sr-only"}>
+            <div className={active ? "flex justify-start mt-3 ec-appear" : "sr-only"}>
                 {/* max-w matches the message bubbles so long activity truncates. */}
                 <div className={cn(active && "min-w-0 max-w-[88%] rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 sm:max-w-[80%]", evented && "w-full")}>
                     {firstLine}
@@ -133,7 +133,7 @@ export const LiveStatusRow = memo(function LiveStatusRow({ active, activityKey, 
     }
 
     return (
-        <div className={active ? "border-t border-zinc-800/60 px-4 py-2 animate-in fade-in slide-in-from-bottom-1 duration-200" : "sr-only"}>
+        <div className={active ? "border-t border-zinc-800/60 px-4 py-2 ec-appear" : "sr-only"}>
             {firstLine}
             {detailLine && <div className="mt-0.5 pl-[26px]">{detailLine}</div>}
         </div>

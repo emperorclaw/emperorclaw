@@ -717,17 +717,17 @@ export default function ResourcesClient({
                 <button onClick={() => selectAdjacentResource("previous")} className="cursor-pointer rounded p-2.5 transition-colors hover:bg-zinc-900 hover:text-zinc-300 lg:p-1" title={t("previousNote")} aria-label={t("previousNote")}><IconArrowLeft className="h-4 w-4" /></button>
                 <button onClick={() => selectAdjacentResource("next")} className="cursor-pointer rounded p-2.5 transition-colors hover:bg-zinc-900 hover:text-zinc-300 lg:p-1" title={t("nextNote")} aria-label={t("nextNote")}><IconArrowRight className="h-4 w-4" /></button>
               </div>
-              <div className="min-w-0 truncate text-xs text-zinc-500">
+              <div className="hidden min-w-0 truncate 2xl:block text-xs text-zinc-500">
                 <span>{t("title")}</span>
                 {selectedResource && <span className="text-muted-foreground/50"> / </span>}
                 {selectedResource && <span className="text-zinc-300">{draftTitle || t("untitled")}</span>}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 text-zinc-500">
-              <button onClick={() => void updatePublicationStatus(publicationStatus === "draft" ? "active" : "draft")} disabled={!selectedResource || isSaving} className={cn("inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0", publicationStatus === "draft" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15" : "border-amber-400/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/15")}>
-                <IconCheck className="h-3.5 w-3.5" /> {publicationStatus === "draft" ? t("publish") : t("moveToDraft")}
+              <button onClick={() => void updatePublicationStatus(publicationStatus === "draft" ? "active" : "draft")} disabled={!selectedResource || isSaving} className={cn("inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0", publicationStatus === "draft" ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15" : "border-transparent text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200")}>
+                {publicationStatus === "draft" && <IconCheck className="h-3.5 w-3.5" />} {publicationStatus === "draft" ? t("publish") : t("moveToDraft")}
               </button>
-              <button onClick={saveSelectedResource} disabled={!selectedResource || isSaving} className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md border border-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0">
+              <button onClick={saveSelectedResource} disabled={!selectedResource || isSaving} className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0">
                 <IconCheck className="h-3.5 w-3.5" /> {isSaving ? t("saving") : t("save")}
               </button>
               <button onClick={archiveSelectedResource} disabled={!selectedResource} className={cn("cursor-pointer rounded p-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 lg:p-1", isDeleteArmed ? "bg-red-500/10 text-red-300" : "text-zinc-500 hover:bg-red-500/10 hover:text-red-300")} title={isDeleteArmed ? t("confirmDelete") : t("deleteNote")} aria-label={isDeleteArmed ? t("confirmDelete") : t("deleteNote")}><IconTrash className="h-4 w-4" /></button>
@@ -1025,7 +1025,7 @@ export default function ResourcesClient({
           </div>
           <DialogFooter>
             <button onClick={() => setNewFolderOpen(false)} className="cursor-pointer rounded-md border border-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-900">{t("cancel")}</button>
-            <button onClick={createFolder} className="cursor-pointer rounded-md border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/15">{t("createFolder")}</button>
+            <button onClick={createFolder} className="cursor-pointer rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("createFolder")}</button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1048,7 +1048,7 @@ export default function ResourcesClient({
           />
           <DialogFooter>
             <button onClick={() => setRenameFolderTarget(null)} className="cursor-pointer rounded-md border border-zinc-800 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-900">{t("cancel")}</button>
-            <button onClick={() => void renameFolder()} className="cursor-pointer rounded-md border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-400/15">{t("save")}</button>
+            <button onClick={() => void renameFolder()} className="cursor-pointer rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("save")}</button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -145,12 +145,12 @@ export function BudgetClient({ initialAgents, initialPricing, initialWeeklyCost,
     };
 
     return (
-        <>
+        <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div className="emperor-panel rounded-2xl p-4 sm:p-5"><div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">{t("stats.monthlySpend")}</div><div className="text-xl font-bold text-zinc-100 sm:text-2xl">${(totalCostCents / 100).toFixed(2)}</div><div className="text-xs text-zinc-500 mt-1">{t("stats.kTokens", { count: (totalTokens / 1000).toFixed(0) })}</div></div>
                 <div className="emperor-panel rounded-2xl p-4 sm:p-5"><div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">{t("stats.budget")}</div><div className="text-xl font-bold text-zinc-100 sm:text-2xl">{totalBudgetCents > 0 ? `$${(totalBudgetCents / 100).toFixed(0)}` : t("stats.unlimited")}</div><div className="text-xs text-zinc-500 mt-1">{t("stats.capped", { count: capped })}</div></div>
                 <div className="emperor-panel rounded-2xl p-4 sm:p-5"><div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">{t("stats.weeklySpend")}</div><div className="text-xl font-bold text-zinc-100 sm:text-2xl">${(initialWeeklyCost / 100).toFixed(2)}</div><div className="text-xs text-zinc-500 mt-1">{t("stats.last7Days")}</div></div>
-                <div className="emperor-panel rounded-2xl p-4 sm:p-5"><div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">{t("stats.alerts")}</div><div className="text-xl font-bold text-rose-400 sm:text-2xl">{t("stats.paused", { count: paused })}</div><div className="text-xs text-zinc-500 mt-1">{t("stats.warning", { count: warned })}</div></div>
+                <div className="emperor-panel rounded-2xl p-4 sm:p-5"><div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">{t("stats.alerts")}</div><div className={cn("text-xl font-bold sm:text-2xl", paused > 0 ? "text-rose-400" : "text-zinc-100")}>{t("stats.paused", { count: paused })}</div><div className="text-xs text-zinc-500 mt-1">{t("stats.warning", { count: warned })}</div></div>
             </div>
 
             <div className="emperor-panel rounded-2xl overflow-hidden">
@@ -164,7 +164,7 @@ export function BudgetClient({ initialAgents, initialPricing, initialWeeklyCost,
                                 <td className="sticky left-0 bg-zinc-950 px-5 py-3"><Link href={`/agents?agent=${a.id}`} className="text-zinc-200 hover:text-cyan-300 font-medium">{a.name}</Link><div className="text-xs text-zinc-500">{a.role}</div></td>
                                 <td className="px-5 py-3"><ModelCell agent={a} options={models} updateAgent={updateAgent} canEdit={canEdit} /></td>
                                 <td className="px-5 py-3 text-right font-mono text-xs text-zinc-400">{tokens > 0 ? `${(tokens / 1000).toFixed(1)}K` : "—"}</td>
-                                <td className="px-5 py-3 text-right"><span className="flex items-center justify-end gap-2">{b > 0 && <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden"><div className={cn("h-full rounded-full", a.budgetStatus === "paused" ? "bg-rose-500" : a.budgetStatus === "warning" ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} /></div>}<span className="text-zinc-200 font-mono text-xs">${(c / 100).toFixed(4)}</span></span></td>
+                                <td className="px-5 py-3 text-right"><span className="flex items-center justify-end gap-2">{b > 0 && <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden"><div className={cn("h-full rounded-full", a.budgetStatus === "paused" ? "bg-rose-500" : a.budgetStatus === "warning" ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} /></div>}<span className="text-zinc-200 font-mono text-xs">${(c / 100).toFixed(2)}</span></span></td>
                                 <td className="px-5 py-3 text-right"><BudgetCell agentId={a.id} value={b} updateAgent={updateAgent} canEdit={canEdit} /></td>
                                 <td className="px-5 py-3 text-right">{b <= 0 ? <span className="text-zinc-500 text-xs">—</span> : a.budgetStatus === "paused" ? !canEdit ? <span className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded">⏸ {t("pausedBadge")}</span> : <button onClick={() => void reactivateAgent(a)} className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded hover:bg-rose-500/20 cursor-pointer" title={t("exhaustedTitle")}>⏸ {t("pausedBadge")}</button> : a.budgetStatus === "warning" ? !canEdit ? <span className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded">⚠ {Math.round(pct)}%</span> : <button onClick={() => void reactivateAgent(a)} className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded hover:bg-amber-500/20 cursor-pointer" title={t("nearingTitle")}>⚠ {Math.round(pct)}%</button> : <span className="text-emerald-400 text-xs font-medium bg-emerald-500/10 px-2 py-0.5 rounded">{Math.round(pct)}%</span>}</td>
                             </tr>);
@@ -172,7 +172,6 @@ export function BudgetClient({ initialAgents, initialPricing, initialWeeklyCost,
                     </tbody></table></div>
                 {agents.length === 0 && <div className="p-8 text-center text-sm text-zinc-500">{t("noAgents")}</div>}
             </div>
-
-        </>
+        </div>
     );
 }

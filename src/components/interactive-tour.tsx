@@ -69,11 +69,11 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
 
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center pointer-events-none">
-            <div className="pointer-events-auto mb-6 mx-4 w-full max-w-lg animate-in slide-in-from-bottom-4 fade-in duration-300 force-dark">
+            <div className="pointer-events-auto mb-6 mx-4 w-full max-w-lg ec-appear force-dark">
                 <div className="relative rounded-2xl border border-cyan-400/20 bg-card shadow-2xl shadow-black/60 backdrop-blur-xl">
                     {/* Progress */}
                     <div className="absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl bg-muted">
-                        <div className="h-full rounded-t-2xl bg-cyan-400/60 transition-all duration-300" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+                        <div className="h-full origin-left rounded-t-2xl bg-primary transition-transform duration-(--duration-spring-snappy) ease-(--ease-spring-snappy)" style={{ transform: `scaleX(${(step + 1) / steps.length})` }} />
                     </div>
 
                     <div className="flex items-start gap-4 px-5 pt-5 pb-3">
@@ -100,7 +100,7 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
                                 </button>
                             )}
                             <button onClick={close} className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">{t("skip")}</button>
-                            <button onClick={() => last ? close() : goTo(step + 1)} className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-cyan-400/10 border border-cyan-400/25 px-4 py-2 text-sm font-semibold text-cyan-100 hover:bg-cyan-400/15">
+                            <button onClick={() => last ? close() : goTo(step + 1)} className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
                                 {last ? t("done") : t("next")}
                                 {!last && <IconArrowRight className="h-3.5 w-3.5" />}
                             </button>

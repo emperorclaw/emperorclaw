@@ -546,7 +546,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
             {/* Tabs */}
             <Tabs key={initialTab} defaultValue={initialTab} className="p-4 sm:p-5">
                 {/* Seven tabs outgrow a phone: the strip scrolls sideways instead of overflowing the panel. */}
-                <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">
+                <div className="[scrollbar-width:none] -mx-1 max-w-full overflow-x-auto px-1 pb-1 [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]">
                     <TabsList className="w-max bg-zinc-900 border border-zinc-800">
                         <TabsTrigger value="overview">{t("tabs.overview")}</TabsTrigger>
                         <TabsTrigger value="config">{t("tabs.config")}</TabsTrigger>

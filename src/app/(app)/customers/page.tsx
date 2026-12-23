@@ -54,12 +54,17 @@ export default async function CustomersPage() {
             const input = task.inputJson && typeof task.inputJson === "object" ? task.inputJson as Record<string, unknown> : {};
             return typeof input.title === "string" && input.title.trim() ? input.title.trim() : task.taskType;
         };
+        // Older incident text names its task by raw id; people read titles.
+        const incidentLabel = (incident: { summary: string; taskId: string | null }) => {
+            const task = incident.taskId ? allTasks.find((row) => row.id === incident.taskId) : null;
+            return task ? incident.summary.replace(`Task ${task.id}`, `“${titleOf(task)}”`) : incident.summary;
+        };
         const taskLink = (task: { id: string; projectId: string }) => `/projects?project=${task.projectId}&task=${task.id}`;
         // What "needs attention" means, item by item, each with where to fix it.
         const attention = [
             ...pendingApprovals.map((approval) => ({ kind: "approval", label: (approvalViews.get(approval.id)?.mayReadDetails && approval.rationale) || t("approvalRequested"), href: "/approvals" })),
             ...blockedTasks.map((task) => ({ kind: "blocked", label: titleOf(task), href: taskLink(task) })),
-            ...customerIncidents.map((incident) => ({ kind: "incident", label: incident.summary, href: "/projects?attention=1" })),
+            ...customerIncidents.map((incident) => ({ kind: "incident", label: incidentLabel(incident), href: "/projects?attention=1" })),
             ...reviewTasks.map((task) => ({ kind: "review", label: titleOf(task), href: taskLink(task) })),
         ].slice(0, 12);
         const projectList = customerProjects.map((project) => ({

@@ -141,14 +141,14 @@ export async function GET(req: NextRequest) {
             projectRows.length
                 ? db.select({
                     projectId: tasks.projectId,
-                    done: sql<number>`count(*) filter (where ${tasks.state} = 'done')`,
-                    open: sql<number>`count(*) filter (where ${tasks.state} <> 'done')`,
+                    done: sql<number>`(count(*) filter (where ${tasks.state} = 'done'))::int`,
+                    open: sql<number>`(count(*) filter (where ${tasks.state} <> 'done'))::int`,
                 }).from(tasks)
                     .where(and(eq(tasks.companyId, companyId), inArray(tasks.projectId, projectRows.map((p) => p.id)), isNull(tasks.deletedAt)))
                     .groupBy(tasks.projectId)
                 : Promise.resolve([]),
             agentRows.length
-                ? db.select({ agentId: tasks.assignedAgentId, open: sql<number>`count(*)` }).from(tasks)
+                ? db.select({ agentId: tasks.assignedAgentId, open: sql<number>`count(*)::int` }).from(tasks)
                     .where(and(
                         eq(tasks.companyId, companyId),
                         inArray(tasks.assignedAgentId, agentRows.map((a) => a.id)),

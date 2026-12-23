@@ -72,7 +72,7 @@ export function ThemeToggle({ collapsed = false, mini = false }: { collapsed?: b
       type="button"
       onClick={() => switchTheme(isDark ? "light" : "dark", setTheme)}
       aria-label={isDark ? t("switchToLight") : t("switchToDark")}
-      className="flex w-full cursor-pointer items-center rounded-xl text-sm font-medium text-zinc-400 transition-all duration-200 hover:bg-zinc-800/60 dark:hover:bg-white/[0.045] hover:text-zinc-100"
+      className="flex w-full cursor-pointer items-center rounded-xl text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-800/60 dark:hover:bg-white/[0.045] hover:text-zinc-100"
       style={collapsed ? { justifyContent: "center", padding: "0.625rem 0.5rem" } : { gap: "0.75rem", padding: "0.625rem 0.75rem" }}
     >
       {isDark ? <IconSun className="h-4 w-4" /> : <IconMoon className="h-4 w-4" />}

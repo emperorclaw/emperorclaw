@@ -312,7 +312,7 @@ function SignupForm() {
                                     minLength={2}
                                     maxLength={120}
                                     autoComplete="organization"
-                                    className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                    className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
                                     placeholder={t("companyPlaceholder")}
                                 />
                             </div>
@@ -330,7 +330,7 @@ function SignupForm() {
                                 autoComplete="email"
                                 inputMode="email"
                                 readOnly={!!showInviteBanner}
-                                className={`w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all ${showInviteBanner ? "opacity-60 cursor-not-allowed" : ""}`}
+                                className={`w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors ${showInviteBanner ? "opacity-60 cursor-not-allowed" : ""}`}
                                 placeholder={t("emailPlaceholder")}
                             />
                         </div>
@@ -346,7 +346,7 @@ function SignupForm() {
                                 minLength={15}
                                 maxLength={128}
                                 autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
                                 placeholder="........"
                             />
                             <p className="text-xs text-zinc-500">{t("passwordHint")}</p>
@@ -363,7 +363,7 @@ function SignupForm() {
                                 minLength={15}
                                 maxLength={128}
                                 autoComplete="new-password"
-                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                className="w-full bg-zinc-950/50 border border-zinc-800 rounded-lg p-3 text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-colors"
                                 placeholder="........"
                             />
                             {confirmPassword && !passwordsMatch && (

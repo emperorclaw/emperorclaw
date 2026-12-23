@@ -292,7 +292,7 @@ function TableBody({ data }: { data: TablePanelData }) {
     const yesNo = { yes: t("yes"), no: t("no") };
     const alignOf = (column: TablePanelData["columns"][number]): keyof typeof ALIGN => column.align
         ?? (column.format && ["number", "integer", "percent", "currency"].includes(column.format) ? "right" : "left");
-    if (data.rows.length === 0) return <p className="text-sm text-muted-foreground">{t("noRows")}</p>;
+    if (data.rows.length === 0) return <p className="grid min-h-24 place-items-center text-center text-sm text-muted-foreground">{t("noRows")}</p>;
     return (
         <table className="w-full min-w-max border-collapse text-sm">
             <thead className="sticky top-0 bg-card">

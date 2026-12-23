@@ -389,7 +389,7 @@
         "overview": "Overview",
         "config": "Configuration",
         "secrets": "Secrets",
-        "prompt": "Instructions & memory",
+        "prompt": "Instructions",
         "access": "Access & actions",
         "chat": "Chat",
         "runs": "Runs"
@@ -768,7 +768,8 @@
       "maintainerAgentsFailed": "Couldn't load the agents",
       "noAgentsCoverScope": "No agent's scope covers this view.",
       "narrowKeepsMaintainer": "{name} maintains it and keeps access, so it can still refresh it.",
-      "narrowNoMaintainer": "No agent maintains this view, so no agent will be able to refresh it after this."
+      "narrowNoMaintainer": "No agent maintains this view, so no agent will be able to refresh it after this.",
+      "more": "More actions"
     },
     "panel": {
       "expandLabel": "Expand {title}",

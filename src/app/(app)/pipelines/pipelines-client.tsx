@@ -621,7 +621,7 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
               </label>
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
                 {["all", "active", "draft", "paused", "retired"].map((item) => (
-                  <button key={item} type="button" onClick={() => setStatus(item)} className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${status === item ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200" : "border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"}`}>
+                  <button key={item} type="button" onClick={() => setStatus(item)} className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium first-letter:uppercase transition-colors ${status === item ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200" : "border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"}`}>
                     {item === "all" ? t("all") : statusLabel(t, item)}
                   </button>
                 ))}
@@ -652,7 +652,7 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
                           {pipeline.lastRunAt ? (
                             <>
                               <RunStatusDot status={pipeline.lastRunStatus || ""} />
-                              {t("lastRunAt", { status: runStatusText(t, pipeline.lastRunStatus || ""), time: format.relativeTime(new Date(pipeline.lastRunAt), now) })}
+                              <span className="inline-block first-letter:uppercase">{t("lastRunAt", { status: runStatusText(t, pipeline.lastRunStatus || ""), time: format.relativeTime(new Date(pipeline.lastRunAt), now) })}</span>
                             </>
                           ) : t("lastRunNever")}
                         </span>

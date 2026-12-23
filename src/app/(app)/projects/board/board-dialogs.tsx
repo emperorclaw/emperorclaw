@@ -14,7 +14,7 @@ const DEFAULT_PROJECT_NAME = "General";
 const DESCRIPTION_TEMPLATE = "## Goal\n\n## Context\n\n## Done when\n- [ ] ";
 
 const field = "w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-100 outline-none transition-colors focus:border-cyan-400 disabled:opacity-60";
-const labelClass = "grid gap-1.5 text-sm text-zinc-400";
+const labelClass = "grid content-start gap-1.5 text-sm text-zinc-400";
 
 function CheckboxRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
     return (
@@ -30,10 +30,10 @@ function DialogActions({ onCancel, onSubmit, disabled, busy, label, reason }: { 
     const tc = useTranslations("common");
     const why = disabled && !busy ? reason : null;
     return (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-            {why && <span className="mr-auto text-xs text-muted-foreground">{why}</span>}
+        <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 rounded-b-2xl bg-popover/85 px-6 py-4 backdrop-blur-xl backdrop-saturate-150">
+            {why && <span className="w-full text-xs text-muted-foreground sm:mr-auto sm:w-auto">{why}</span>}
             <button type="button" onClick={onCancel} className="min-h-10 rounded-lg border border-zinc-800 px-4 text-sm text-zinc-300 hover:bg-zinc-900">{tc("cancel")}</button>
-            <button type="button" onClick={onSubmit} disabled={disabled} title={why ?? undefined} className="min-h-10 rounded-lg bg-cyan-400/15 px-4 text-sm font-semibold text-cyan-50 hover:bg-cyan-400/25 disabled:cursor-not-allowed disabled:opacity-50">{busy ? tc("saving") : label}</button>
+            <button type="button" onClick={onSubmit} disabled={disabled} title={why ?? undefined} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">{busy ? tc("saving") : label}</button>
         </div>
     );
 }
@@ -55,7 +55,7 @@ export function ProjectFormDialog({ mode, form, setForm, customers, agents, busy
     const tooLong = length > PROJECT_NAME_MAX;
     return (
         <Dialog open={Boolean(mode)} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100 sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{mode === "edit" ? t("editTitle") : t("newTitle")}</DialogTitle>
                     <DialogDescription className="text-zinc-500">{t("description")}</DialogDescription>
@@ -129,12 +129,16 @@ export function TaskFormDialog({ mode, form, setForm, projects, defaultProject =
     const titleLength = String(form.title || "").trim().length;
     return (
         <Dialog open={Boolean(mode)} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100 sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{mode === "edit" ? t("editTitle") : t("newTitle")}</DialogTitle>
                     <DialogDescription className="text-zinc-500">{t("description")}</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4">
+                    <label className={labelClass}>
+                        <span className="flex items-center justify-between"><span>{t("title")}</span><span className={cn("text-xs tabular-nums", titleLength > 80 ? "text-amber-300" : "text-zinc-500")}>{titleLength}/80</span></span>
+                        <input autoFocus value={form.title} onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))} placeholder={t("titlePlaceholder")} className={cn(field, "h-10")} />
+                    </label>
                     <div className="grid gap-3 sm:grid-cols-2">
                         {defaultProject ? (
                             <div className={labelClass}>
@@ -163,10 +167,6 @@ export function TaskFormDialog({ mode, form, setForm, projects, defaultProject =
                             </Select>
                         </label>
                     </div>
-                    <label className={labelClass}>
-                        <span className="flex items-center justify-between"><span>{t("title")}</span><span className={cn("text-xs tabular-nums", titleLength > 80 ? "text-amber-300" : "text-zinc-500")}>{titleLength}/80</span></span>
-                        <input value={form.title} onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))} placeholder={t("titlePlaceholder")} className={cn(field, "h-10")} />
-                    </label>
                     <label className={labelClass}>
                         <span>{t("descriptionLabel")} <span className="text-xs text-zinc-500">{t("markdownWorks")}</span></span>
                         <textarea value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} rows={6} placeholder={DESCRIPTION_TEMPLATE} className={cn(field, "py-2.5 font-mono text-[13px] leading-relaxed")} />

@@ -53,8 +53,18 @@ function filesOnPage(): QuickLookFile[] {
 }
 
 export function QuickLookProvider({ children }: { children: React.ReactNode }) {
-    const [state, setState] = useState<{ files: QuickLookFile[]; index: number } | null>(null);
+    const [state, setState] = useState<{ files: QuickLookFile[]; index: number; closing?: boolean } | null>(null);
+    const closeTimer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+    // Leave the way it came: the closing state plays the exit, then unmounts.
+    // Opening another file meanwhile cancels the exit.
+    const close = useCallback(() => {
+        setState((s) => (s ? { ...s, closing: true } : s));
+        window.clearTimeout(closeTimer.current);
+        closeTimer.current = window.setTimeout(() => setState(null), 160);
+    }, []);
     const open = useCallback((file: QuickLookFile, siblings?: QuickLookFile[]) => {
+        window.clearTimeout(closeTimer.current);
         const files = siblings?.length ? siblings : [file];
         const index = Math.max(0, files.findIndex((f) => f.id === file.id));
         setState({ files: index >= 0 && files[index]?.id === file.id ? files : [file, ...files], index });
@@ -86,7 +96,8 @@ export function QuickLookProvider({ children }: { children: React.ReactNode }) {
                     files={state.files}
                     index={state.index}
                     onIndex={(index) => setState((s) => (s ? { ...s, index } : s))}
-                    onClose={() => setState(null)}
+                    closing={Boolean(state.closing)}
+                    onClose={close}
                 />
             )}
         </QuickLookContext.Provider>
@@ -106,7 +117,7 @@ type Body =
     | { state: "bytes"; kind: "xlsx" | "docx"; bytes: ArrayBuffer }
     | { state: "text"; kind: "markdown" | "json" | "csv" | "text"; text: string };
 
-function QuickLookOverlay({ files, index, onIndex, onClose }: { files: QuickLookFile[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+function QuickLookOverlay({ files, index, closing, onIndex, onClose }: { files: QuickLookFile[]; index: number; closing: boolean; onIndex: (i: number) => void; onClose: () => void }) {
     const t = useTranslations("quickLook");
     const file = files[index];
     const [detail, setDetail] = useState<Detail>(() => toDetail(file));
@@ -202,12 +213,13 @@ function QuickLookOverlay({ files, index, onIndex, onClose }: { files: QuickLook
             role="dialog"
             aria-modal="true"
             aria-label={detail.name}
-            className="fixed inset-0 z-[200] flex flex-col bg-black/75 backdrop-blur-2xl animate-in fade-in duration-200"
+            data-state={closing ? "closed" : "open"}
+            className="ec-scrim force-dark fixed inset-0 z-[200] flex flex-col bg-black/85 text-foreground backdrop-blur-2xl data-[state=closed]:pointer-events-none"
             onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
         >
             <header className="flex shrink-0 items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
                 <button ref={closeRef} type="button" onClick={onClose} aria-label={t("close")}
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-zinc-200 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-zinc-200 transition active:scale-[0.97] hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
                     <IconX className="size-4" />
                 </button>
                 <div className="min-w-0 flex-1 text-center">
@@ -218,11 +230,11 @@ function QuickLookOverlay({ files, index, onIndex, onClose }: { files: QuickLook
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                     <Link href={`/artifacts?artifact=${file.id}`} onClick={onClose} title={t("showInFiles")} aria-label={t("showInFiles")}
-                        className="grid size-8 place-items-center rounded-full bg-white/10 text-zinc-200 transition hover:bg-white/20">
+                        className="grid size-8 place-items-center rounded-full bg-white/10 text-zinc-200 transition active:scale-[0.97] hover:bg-white/20">
                         <IconFolderOpen className="size-4" />
                     </Link>
                     <a href={downloadHref} download title={t("download")} aria-label={t("download")}
-                        className="grid size-8 place-items-center rounded-full bg-white/10 text-zinc-200 transition hover:bg-white/20">
+                        className="grid size-8 place-items-center rounded-full bg-white/10 text-zinc-200 transition active:scale-[0.97] hover:bg-white/20">
                         <IconDownload className="size-4" />
                     </a>
                 </div>
@@ -236,7 +248,7 @@ function QuickLookOverlay({ files, index, onIndex, onClose }: { files: QuickLook
                         <NavButton side="right" label={t("next")} onClick={() => go(1)} />
                     </>
                 )}
-                <div key={file.id} className="flex h-full w-full max-w-6xl items-center justify-center animate-in fade-in zoom-in-[0.98] duration-200">
+                <div key={file.id} data-state={closing ? "closed" : "open"} className="ec-materialize ec-materialize-lg flex h-full w-full max-w-6xl items-center justify-center">
                     <PreviewBody body={body} detail={detail} downloadHref={downloadHref} />
                 </div>
             </div>
@@ -249,7 +261,7 @@ function NavButton({ side, label, onClick }: { side: "left" | "right"; label: st
     const Icon = side === "left" ? IconChevronLeft : IconChevronRight;
     return (
         <button type="button" onClick={onClick} aria-label={label}
-            className={cn("absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-zinc-100 backdrop-blur transition hover:bg-white/20 sm:grid",
+            className={cn("absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-zinc-100 backdrop-blur transition active:scale-[0.97] hover:bg-white/20 sm:grid",
                 side === "left" ? "left-3" : "right-3")}>
             <Icon className="size-5" />
         </button>

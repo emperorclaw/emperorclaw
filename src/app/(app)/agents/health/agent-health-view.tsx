@@ -51,7 +51,7 @@ function Spark({ values }: { values: number[] }) {
 function Metric({ label, value, warn }: { label: string; value: string | number; warn?: boolean }) {
     return (
         <div className="min-w-0">
-            <div className="truncate text-[10px] uppercase tracking-wider text-zinc-500">{label}</div>
+            <div className="truncate text-[11px] text-zinc-500">{label}</div>
             <div className={cn("text-sm font-semibold tabular-nums", warn ? "text-amber-300" : "text-zinc-100")}>{value}</div>
         </div>
     );
@@ -147,7 +147,7 @@ export function AgentHealthView({ initial }: { initial: CompanyHealth }) {
             </div>
 
             <StatsBlock items={[
-                { label: tr("stats.online"), value: `${t.online}/${t.agents}`, tone: down ? "negative" : "neutral", hint: down ? tr("stats.down", { count: down }) : undefined, progress: t.agents ? Math.round((t.online / t.agents) * 100) : 0 },
+                { label: tr("stats.online"), value: `${t.online}/${t.agents}`, tone: down ? "negative" : "positive", hint: down ? tr("stats.down", { count: down }) : undefined, progress: t.agents ? Math.round((t.online / t.agents) * 100) : 0 },
                 { label: tr("stats.unanswered"), value: String(t.unanswered), tone: t.unanswered ? "negative" : "positive", hint: t.unanswered ? tr("stats.waitingOver10") : tr("stats.nothingWaiting") },
                 { label: tr("stats.failedMessages"), value: String(t.failed), tone: t.failed ? "negative" : "positive", hint: tr("stats.lastDays", { days: health.windowDays }) },
                 { label: tr("stats.medianReply"), value: formatDuration(t.medianResponseMs), tone: "neutral", hint: tr("stats.medianReplyHint") },

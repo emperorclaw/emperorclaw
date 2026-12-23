@@ -87,7 +87,7 @@ function ResetPasswordForm() {
                 <p className="text-zinc-400 text-sm">
                     {t("successBody")}
                 </p>
-                <Link href="/login" className="w-full mt-6 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 flex items-center justify-center">
+                <Link href="/login" className="w-full mt-6 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-white font-semibold py-3 px-4 rounded-xl transition duration-150 active:scale-[0.97] flex items-center justify-center">
                     {t("proceed")} <IconArrowRight className="w-4 h-4 ml-2" />
                 </Link>
             </div>
@@ -114,7 +114,7 @@ function ResetPasswordForm() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-zinc-900/50 border border-zinc-800 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 text-white placeholder-zinc-500 transition-all outline-none"
+                        className="w-full pl-10 pr-4 py-3 bg-zinc-900/50 border border-zinc-800 rounded-xl focus:ring-2 focus:ring-primary/50 focus:border-primary/60 text-white placeholder-zinc-500 transition-colors outline-none"
                         placeholder="••••••••"
                     />
                 </div>
@@ -131,7 +131,7 @@ function ResetPasswordForm() {
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-zinc-900/50 border border-zinc-800 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 text-white placeholder-zinc-500 transition-all outline-none"
+                        className="w-full pl-10 pr-4 py-3 bg-zinc-900/50 border border-zinc-800 rounded-xl focus:ring-2 focus:ring-primary/50 focus:border-primary/60 text-white placeholder-zinc-500 transition-colors outline-none"
                         placeholder="••••••••"
                     />
                 </div>
@@ -146,7 +146,7 @@ function ResetPasswordForm() {
             <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full mt-2 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-3 px-4 rounded-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)]"
+                className="w-full mt-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 px-4 rounded-xl transition duration-150 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {isLoading ? t("updating") : t("submit")}
             </button>
@@ -164,7 +164,7 @@ export default function ResetPasswordPage() {
     return (
         <div className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden">
             <AuthBackground />
-            <div className="relative z-10 w-full max-w-md animate-in fade-in zoom-in-95 duration-500 mx-4">
+            <div className="relative z-10 w-full max-w-md ec-appear mx-4">
                 <div className="flex flex-col items-center mb-8">
                     <div className="w-12 h-12 rounded-xl bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30 mb-4 shadow-[0_0_30px_rgba(6,182,212,0.2)]">
                         <IconKey className="w-6 h-6 text-cyan-400" />

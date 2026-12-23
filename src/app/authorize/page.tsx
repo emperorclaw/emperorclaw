@@ -88,7 +88,7 @@ export default async function AuthorizePage({
                                 type="submit"
                                 name="decision"
                                 value="approve"
-                                className="w-full rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cyan-500"
+                                className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97]"
                             >
                                 {t("approve")}
                             </button>

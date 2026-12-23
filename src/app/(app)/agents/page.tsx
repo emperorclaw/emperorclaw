@@ -35,7 +35,7 @@ export default async function AgentsPage() {
     const owners = await ownerNames(allAgents.filter((agent) => agent.access !== "everyone").map((agent) => agent.ownerUserId));
     const tasksCompletedByAgent = await db.select({
         agentId: tasks.assignedAgentId,
-        count: sql<number>`count(*)`,
+        count: sql<number>`count(*)::int`,
     }).from(tasks).where(and(eq(tasks.companyId, companyId), eq(tasks.state, "done"), isNull(tasks.deletedAt))).groupBy(tasks.assignedAgentId);
 
     const completedMap = tasksCompletedByAgent.reduce((acc, curr) => {
@@ -49,8 +49,8 @@ export default async function AgentsPage() {
     
     const failuresByAgent = await db.select({
         agentId: tasks.assignedAgentId,
-        deadCount: sql<number>`count(*) filter (where ${tasks.state} = 'dead_letter')`,
-        failedCount: sql<number>`count(*) filter (where ${tasks.state} = 'failed')`,
+        deadCount: sql<number>`(count(*) filter (where ${tasks.state} = 'dead_letter'))::int`,
+        failedCount: sql<number>`(count(*) filter (where ${tasks.state} = 'failed'))::int`,
     }).from(tasks).where(and(...failureConditions)).groupBy(tasks.assignedAgentId);
 
     const failureMap = failuresByAgent.reduce((acc, curr) => {
