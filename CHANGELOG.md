@@ -11,6 +11,17 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.20] - 2026-12-23
+
+### Changed
+- Messages, Files, Timeline, Automations and People got the same design pass as the rest of the app, on desktop and phone.
+- Signup, documentation and links use the brand blue in both themes.
+- The sidebar scrolls to the current page on short windows.
+
+### Fixed
+- Search results for records show readable fields instead of raw JSON, and note snippets no longer show Markdown marks.
+- The Timeline date range no longer runs off a phone screen.
+
 ## [0.43.19] - 2026-12-23
 
 ### Changed
