@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.24] - 2026-12-23
+
 Found by going through every page of a company with months of real work in it.
 
 ### Changed
