@@ -104,7 +104,6 @@ test("Pipelines page is a documentation workspace with React Flow visual map", (
     "No steps registered",
     "copyPipelineMarkdown",
     "ReactFlow",
-    "MiniMap",
     "Controls",
     "Background",
     "ELK",

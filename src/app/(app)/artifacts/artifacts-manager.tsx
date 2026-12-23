@@ -151,6 +151,8 @@ type FolderContentsResponse = {
     ancestors: Array<Pick<FolderSummary, "id" | "name" | "path">>;
     folders: FolderSummary[];
     artifacts: ArtifactSummary[];
+    /** Every file in the folder; `artifacts` holds the newest ones loaded so far. */
+    artifactTotal?: number;
     discoveredEntries: DiscoveredStorageEntry[];
     discoveryEnabled: boolean;
 };
@@ -326,6 +328,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
     const router = useRouter();
     const [currentFolderId, setCurrentFolderId] = useState(ROOT_ID);
     const [selectedEntry, setSelectedEntry] = useState<SelectedEntry>(null);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [folderCache, setFolderCache] = useState<Record<string, FolderContentsResponse>>({});
     const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({ [ROOT_ID]: true });
     const [searchValue, setSearchValue] = useState("");
@@ -407,6 +410,8 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
 
     const visibleFolders = isSearchMode ? [] : currentContents?.folders ?? [];
     const visibleArtifacts = isSearchMode ? globalArtifacts : currentContents?.artifacts ?? [];
+    const fileCount = isSearchMode ? visibleArtifacts.length : Math.max(currentContents?.artifactTotal ?? 0, visibleArtifacts.length);
+    const filesLeft = fileCount - visibleArtifacts.length;
     const visibleDiscoveredEntries = isSearchMode ? [] : currentContents?.discoveredEntries ?? [];
     const selectedArtifactUpdatedAt = artifactDetail?.updatedAt;
     const selectedFolder = selectedEntry?.type === "folder"
@@ -462,6 +467,9 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
             if (folderId !== ROOT_ID) {
                 params.set("folderId", folderId);
             }
+            // A refresh keeps the files already opened with "Show more".
+            const shown = folderCache[folderId]?.artifacts.length ?? 0;
+            if (shown > 100) params.set("limit", String(Math.min(shown, 500)));
             const response = await fetch(`/api/ui/folders/contents?${params.toString()}`, {
                 cache: "no-store",
             });
@@ -481,6 +489,29 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
             if (!options?.silent) {
                 setLoadingFolderId((current) => current === folderId ? null : current);
             }
+        }
+    }
+
+    async function loadMoreFiles() {
+        const folderId = currentFolderId;
+        const shown = folderCache[folderId]?.artifacts.length ?? 0;
+        setIsLoadingMore(true);
+        try {
+            const params = new URLSearchParams({ offset: String(shown) });
+            if (folderId !== ROOT_ID) params.set("folderId", folderId);
+            const response = await fetch(`/api/ui/folders/contents?${params.toString()}`, { cache: "no-store" });
+            if (!response.ok) throw new Error(await readError(response, t("errors.fetchFolder")));
+            const page = await response.json() as FolderContentsResponse;
+            setFolderCache((current) => {
+                const before = current[folderId];
+                if (!before) return current;
+                const known = new Set(before.artifacts.map((artifact) => artifact.id));
+                return { ...current, [folderId]: { ...before, artifactTotal: page.artifactTotal, artifacts: [...before.artifacts, ...page.artifacts.filter((artifact) => !known.has(artifact.id))] } };
+            });
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t("errors.fetchFolder"));
+        } finally {
+            setIsLoadingMore(false);
         }
     }
 
@@ -538,7 +569,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
     }
 
     async function fetchSearchResults() {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({ limit: "500" });
         if (deferredSearch.trim()) params.set("search", deferredSearch.trim());
         if (projectFilter) params.set("projectId", projectFilter);
         if (taskFilter) params.set("taskId", taskFilter);
@@ -1756,7 +1787,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                     {t("badges.folders", { count: visibleFolders.length })}
                                 </Badge>
                                 <Badge variant="outline" className="border-zinc-700 text-zinc-300">
-                                    {t("badges.tracked", { count: visibleArtifacts.length })}
+                                    {t("badges.tracked", { count: fileCount })}
                                 </Badge>
                                 {visibleDiscoveredEntries.length > 0 && (
                                     <Badge variant="outline" className="border-amber-500/40 text-amber-200">
@@ -1890,6 +1921,12 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                         )}
                                     />
                                 ))}
+                                {filesLeft > 0 && (
+                                    <button type="button" onClick={() => void loadMoreFiles()} disabled={isLoadingMore} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-zinc-400 transition-colors hover:bg-zinc-900/70 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 disabled:opacity-60">
+                                        {isLoadingMore && <IconLoader2 className="size-4 animate-spin" />}
+                                        {t("showMoreFiles", { count: Math.min(filesLeft, 100) })}
+                                    </button>
+                                )}
                                 {loadingFolderId === currentFolderId && !isSearchMode && (
                                     <div className="flex items-center gap-2 px-4 py-6 text-sm text-zinc-400">
                                         <IconLoader2 className="size-4 animate-spin" />

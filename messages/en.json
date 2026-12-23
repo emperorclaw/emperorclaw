@@ -3717,6 +3717,7 @@
     "externalFolder": "External folder",
     "missingMetadata": "Missing metadata",
     "loadingFolder": "Loading folder contents...",
+    "showMoreFiles": "Show {count} more",
     "searching": "Searching storage...",
     "empty": {
       "searchTitle": "No files match these filters",

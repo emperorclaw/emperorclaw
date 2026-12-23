@@ -3717,6 +3717,7 @@
     "externalFolder": "外部文件夹",
     "missingMetadata": "缺少元数据",
     "loadingFolder": "正在加载文件夹内容……",
+    "showMoreFiles": "再显示 {count} 个",
     "searching": "正在搜索存储……",
     "empty": {
       "searchTitle": "没有符合这些筛选条件的文件",

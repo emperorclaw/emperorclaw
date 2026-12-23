@@ -11,6 +11,11 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Fixed
+- Files shows how many files a folder really holds, with a button for more. Before, only the newest 100 were listed and the rest could not be reached by browsing.
+- The automation map runs from top to bottom and opens on the first steps at a readable size, and it follows the light theme instead of staying black.
+- The update panel shows what changed in a release. The notes of recent releases were published empty.
+
 ## [0.43.24] - 2026-12-23
 
 Found by going through every page of a company with months of real work in it.

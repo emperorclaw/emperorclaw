@@ -473,3 +473,26 @@ maybe("voice messages are private chat uploads in the sender's folder, playable 
     assert.ok(!(await uiList(w.colleague)).has(teamId));
     actAs(null);
 });
+
+maybe("a folder with more than one page of files says how many it holds, and every file can be reached", async () => {
+    const { companyId, admin, colleague } = await world();
+    const db = await getDb();
+    const { artifacts } = await getSchema();
+    // One shared timestamp: ties must not repeat or skip a file between pages.
+    const createdAt = new Date("2026-01-01T00:00:00Z");
+    await db.insert(artifacts).values(Array.from({ length: 230 }, (_, i) => ({
+        companyId, kind: "note", contentType: "text/plain", sha256: `s${i}`, sizeBytes: 1, createdByType: "agent",
+        title: `File ${i}`, visibility: i < 225 ? "company" : "private", createdAt, updatedAt: createdAt,
+    })));
+    const { GET } = await import("@/app/api/ui/folders/contents/route");
+    const page = async (offset: number) => (await call(GET as never, `/api/ui/folders/contents?offset=${offset}`)).json as unknown as { artifacts: { id: string }[]; artifactTotal: number };
+    actAs(admin);
+    const pages = [await page(0), await page(100), await page(200)];
+    assert.deepEqual(pages.map((p) => p.artifacts.length), [100, 100, 30]);
+    assert.deepEqual(pages.map((p) => p.artifactTotal), [230, 230, 230]);
+    assert.equal(new Set(pages.flatMap((p) => p.artifacts.map((a) => a.id))).size, 230);
+    // The count is what this person may see, never more.
+    actAs(colleague);
+    const seen = [await page(0), await page(100), await page(200)];
+    assert.equal(seen[0].artifactTotal, seen.reduce((sum, p) => sum + p.artifacts.length, 0));
+});

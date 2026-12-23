@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { artifactFolders, artifacts, projects, customers, tasks } from "@/db/schema";
-import { and, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
 import { requireCompanyFromSession } from "@/lib/company-session";
 import { memberMaySeeRecord, memberRecordCondition } from "@/lib/member-scope";
 import { findActiveFolder } from "@/lib/artifact-folders";
@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
         const { searchParams } = new URL(req.url);
         const folderId = searchParams.get("folderId");
         const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "100", 10), 1), 500);
+        const offset = Math.max(parseInt(searchParams.get("offset") || "0", 10) || 0, 0);
         const search = searchParams.get("search");
 
         const folder = folderId
@@ -144,8 +145,13 @@ export async function GET(req: NextRequest) {
             .leftJoin(customers, eq(customers.id, artifacts.customerId))
             .leftJoin(tasks, eq(tasks.id, artifacts.taskId))
             .where(and(...artifactConditions))
-            .orderBy(desc(artifacts.createdAt))
-            .limit(limit);
+            // The id settles ties, so pages never skip or repeat a file.
+            .orderBy(desc(artifacts.createdAt), desc(artifacts.id))
+            .limit(limit)
+            .offset(offset);
+        const [{ total: artifactTotal }] = await db.select({ total: count() }).from(artifacts)
+            .leftJoin(projects, eq(projects.id, artifacts.projectId))
+            .where(and(...artifactConditions));
 
         const reconciled = isStorageDiscoveryEnabled()
             ? await reconcileTrackedLocalArtifacts(companyId, artifactRows.map((artifact) => ({
@@ -178,6 +184,7 @@ export async function GET(req: NextRequest) {
             ancestors,
             folders,
             artifacts: reconciledArtifactRows,
+            artifactTotal,
             discoveredEntries,
             discoveryEnabled: isStorageDiscoveryEnabled(),
         });

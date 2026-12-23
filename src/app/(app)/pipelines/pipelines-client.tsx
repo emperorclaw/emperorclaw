@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useTheme } from "next-themes";
 import {
   Background,
   BaseEdge,
   Controls,
   getBezierPath,
   Handle,
-  MiniMap,
   Position,
   ReactFlow,
+  type ReactFlowInstance,
   type Edge,
   type EdgeProps,
   type Node,
@@ -202,7 +203,7 @@ function PipelineDocNode({ data }: NodeProps<Node<PipelineNodeData>>) {
   const Icon = toneIcons[data.tone];
   return (
     <div className="min-w-[230px] max-w-[280px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 shadow-2xl shadow-black/30 backdrop-blur">
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-zinc-950 !bg-current" style={{ color: toneHex[data.tone] }} />
+      <Handle type="target" position={Position.Top} className="!h-2 !w-2 !border-zinc-950 !bg-current" style={{ color: toneHex[data.tone] }} />
       <div className={`h-1 w-full ${toneBarStyles[data.tone]}`} />
       <div className="p-4">
         <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] ${toneTextStyles[data.tone]}`}>
@@ -212,10 +213,12 @@ function PipelineDocNode({ data }: NodeProps<Node<PipelineNodeData>>) {
         <div className="mt-1.5 text-sm font-semibold leading-tight text-zinc-100">{data.label}</div>
         {data.body ? <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-zinc-400">{data.body}</p> : null}
       </div>
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-zinc-950 !bg-current" style={{ color: toneHex[data.tone] }} />
+      <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !border-zinc-950 !bg-current" style={{ color: toneHex[data.tone] }} />
     </div>
   );
 }
+
+const noSubscription = () => () => {};
 
 const nodeTypes = { pipelineDoc: PipelineDocNode };
 
@@ -335,9 +338,9 @@ function useElkLayout(initialNodes: Node<PipelineNodeData>[], initialEdges: Edge
       id: "root",
       layoutOptions: {
         "elk.algorithm": "layered",
-        "elk.direction": "RIGHT",
+        "elk.direction": "DOWN",
         "elk.spacing.nodeNode": "48",
-        "elk.layered.spacing.nodeNodeBetweenLayers": "96",
+        "elk.layered.spacing.nodeNodeBetweenLayers": "44",
       },
       children: initialNodes.map((node) => ({ id: node.id, width: 280, height: 132 })),
       edges: initialEdges.map((edge) => ({ id: edge.id, sources: [edge.source], targets: [edge.target] })),
@@ -362,6 +365,19 @@ function PipelineFlowMap({ pipeline, runs, agentsMap }: { pipeline: PipelineRow;
   const graph = useMemo(() => buildPipelineGraph(pipeline, runs, t), [pipeline, runs, t]);
   const { nodes, edges } = useElkLayout(graph.nodes, graph.edges);
   const [expanded, setExpanded] = useState(false);
+  const { resolvedTheme } = useTheme();
+  // The theme is only known in the browser, so the first render matches the server's.
+  const mounted = useSyncExternalStore(noSubscription, () => true, () => false);
+  const [flow, setFlow] = useState<ReactFlowInstance<Node<PipelineNodeData>, Edge> | null>(null);
+
+  // Fit again once the steps are laid out: the first steps at a readable size, or all of them when expanded.
+  useEffect(() => {
+    if (!flow) return;
+    const timer = window.setTimeout(() => {
+      void flow.fitView(expanded ? { padding: 0.12, maxZoom: 1 } : { nodes: nodes.slice(0, 4).map(({ id }) => ({ id })), padding: 0.1, minZoom: 0.5, maxZoom: 1 });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [flow, nodes, expanded]);
 
   const steps = parseSteps(pipeline.stepsJson);
   const latestRun = runs.find((run) => run.pipelineId === pipeline.id);
@@ -385,8 +401,8 @@ function PipelineFlowMap({ pipeline, runs, agentsMap }: { pipeline: PipelineRow;
       <div
         className={
           expanded
-            ? "fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[radial-gradient(circle_at_25%_10%,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_75%_20%,rgba(168,85,247,0.12),transparent_32%),#050507] shadow-2xl shadow-black/60 force-dark"
-            : "relative flex h-[56vh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[radial-gradient(circle_at_25%_10%,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_75%_20%,rgba(168,85,247,0.12),transparent_32%),#050507] force-dark"
+            ? "fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-card shadow-2xl shadow-black/60"
+            : "relative flex h-[56vh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-card"
         }
       >
       <button
@@ -403,7 +419,9 @@ function PipelineFlowMap({ pipeline, runs, agentsMap }: { pipeline: PipelineRow;
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
-          colorMode="dark"
+          colorMode={mounted && resolvedTheme === "light" ? "light" : "dark"}
+          style={{ "--xy-background-color": "transparent" } as React.CSSProperties}
+          onInit={setFlow}
           fitView
           minZoom={0.15}
           maxZoom={1.75}
@@ -413,7 +431,6 @@ function PipelineFlowMap({ pipeline, runs, agentsMap }: { pipeline: PipelineRow;
           proOptions={{ hideAttribution: true }}
         >
           <Background color="rgba(148,163,184,0.18)" gap={28} />
-          <MiniMap pannable zoomable className="!border !border-border !bg-card" nodeColor={(node) => toneHex[(node.data as PipelineNodeData).tone]} />
           <Controls className="!border !border-border !bg-card !text-foreground" />
         </ReactFlow>
       </div>
