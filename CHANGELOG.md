@@ -11,6 +11,25 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.21] - 2026-12-23
+
+### Changed
+- Home: a small team sits in the middle of the room, names stay whole, and the count of waiting agents says "Waiting".
+- New task: starts in the title, and Create stays in view while the form scrolls.
+- Views: Refresh, Pin and Edit stay in the toolbar; History, Transfer, Archive and Delete move to a More menu.
+- Inbox: titles show in full, actions sit below the text on smaller screens, search gets its own row on phones, and Dismiss has its own icon.
+- One main-button colour across Tasks, Clients, Knowledge base, agent setup, the tour and the sign-in pages.
+- Every disclosure uses the same small arrow, which turns as the section opens.
+- File preview, sign-in pages, the tour and live status use the app's own motion; the preview now fades out when closed.
+- Plainer words in Agents, Clients, Costs and team chat.
+
+### Fixed
+- Agent failure badge joined two counts as text ("01") instead of adding them.
+- Client incidents name the task instead of its id.
+- File preview text was unreadable in light mode.
+- Tasks page no longer logs a hydration mismatch.
+- Clipped or crowded text in Timeline, task runs, agent health, Budgets and client projects.
+
 ## [0.43.20] - 2026-12-23
 
 ### Changed
