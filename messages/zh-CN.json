@@ -5840,7 +5840,7 @@
     "liveFeed": "实时动态",
     "jumpToLatest": "{count, plural, other {# 条新消息}} · 跳到最新",
     "emptyGroup": "还没有消息。@提及成员以获得回复。",
-    "emptyTeam": "还没有消息。",
+    "emptyTeam": "还没有消息。公司里的每个人都能看到此聊天；@提及某个智能体即可获得其回复。",
     "loading": "加载中…",
     "loadOlder": "加载更早的消息",
     "member": "成员",

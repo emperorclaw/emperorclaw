@@ -2064,7 +2064,7 @@
     "liveFeed": "Live feed",
     "jumpToLatest": "{count, plural, one {# new message} other {# new messages}} · Jump to latest",
     "emptyGroup": "No messages yet. @mention a member to get their reply.",
-    "emptyTeam": "No messages yet.",
+    "emptyTeam": "No messages yet. Everyone in the company sees this chat; @mention an agent to get its reply.",
     "loading": "Loading...",
     "loadOlder": "Load older messages",
     "member": "Member",
