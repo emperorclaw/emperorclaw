@@ -11,6 +11,20 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.19] - 2026-12-23
+
+### Changed
+- Whole-app design pass: calmer Home header with the pause control beside the title, plainer KPI labels, wrapping agent names, and a "Connecting…" live pill instead of a false offline on load.
+- The clients section is now called Business; page headers wrap their actions beside the title.
+- Tasks: "More filters" is a button in the control row.
+- Clients: neutral summary tiles that tint only when something needs action, theme-aware colours, no internal ID chip.
+- Knowledge base fills the screen, opens its only folder, and the editor toolbar wraps and follows the dark theme.
+- Agents: roomier detail panel and cleaner configuration labels. Settings shows its section list from tablet width.
+- Setup: teams that already have agents get a profile-only welcome.
+
+### Fixed
+- Signing out no longer logs a client session fetch error.
+
 ## [0.43.18] — 2026-12-23
 
 ### Changed
