@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.25] - 2026-12-23
+
 ### Fixed
 - Files shows how many files a folder really holds, with a button for more. Before, only the newest 100 were listed and the rest could not be reached by browsing.
 - The automation map runs from top to bottom and opens on the first steps at a readable size, and it follows the light theme instead of staying black.
