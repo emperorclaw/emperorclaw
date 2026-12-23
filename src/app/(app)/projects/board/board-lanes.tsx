@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useDroppable } from "@dnd-kit/core";
 import {
@@ -80,6 +80,32 @@ export type CardHandlers = {
     onArchive: (task: any) => void;
 };
 
+/** Finished work piles up: a lane opens with this many tasks and shows the rest on request. */
+const LANE_PAGE = 25;
+
+/** The first tasks of a lane, plus a way to see more. The open task always stays in the list. */
+function useLanePage(views: TaskView[]) {
+    const [limit, setLimit] = useState(LANE_PAGE);
+    // A few extra tasks are shown rather than hidden behind a button.
+    const hidden = views.length > limit + 5 ? views.length - limit : 0;
+    return { shown: hidden ? views.slice(0, limit) : views, hidden, showMore: () => setLimit((value) => value + LANE_PAGE * 2) };
+}
+
+function ShowMore({ hidden, onClick, className }: { hidden: number; onClick: () => void; className?: string }) {
+    const t = useTranslations("tasks.lanes");
+    return (
+        <button type="button" onClick={onClick} className={cn("flex min-h-10 w-full items-center justify-center rounded-lg text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-900/70 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60", className)}>
+            {t("showMore", { count: Math.min(hidden, LANE_PAGE * 2) })}
+        </button>
+    );
+}
+
+/** A list-view lane's task rows, a page at a time. */
+function LaneRows({ views, children }: { views: TaskView[]; children: (view: TaskView) => ReactNode }) {
+    const { shown, hidden, showMore } = useLanePage(views);
+    return <>{shown.map(children)}{hidden > 0 && <li><ShowMore hidden={hidden} onClick={showMore} className="rounded-none" /></li>}</>;
+}
+
 export function laneCount(lane: Lane) {
     return lane.count ?? lane.views.length + (lane.definitions?.length ?? 0);
 }
@@ -116,6 +142,7 @@ export function BoardLane({ lane, handlers, dragging }: { lane: Lane; handlers: 
     const t = useTranslations("tasks.lanes");
     const { setNodeRef, isOver } = useDroppable({ id: lane.dropId ?? `__lane-${lane.key}`, disabled: !lane.dropId || !handlers.canEdit });
     const count = laneCount(lane);
+    const { shown, hidden, showMore } = useLanePage(lane.views);
     const rail = Boolean(lane.collapseWhenEmpty) && count === 0;
     const canDrop = dragging && Boolean(lane.dropId) && handlers.canEdit;
 
@@ -167,7 +194,7 @@ export function BoardLane({ lane, handlers, dragging }: { lane: Lane; handlers: 
                                 <RecurringCard definition={definition} projectName={projectName} ownerName={ownerName} />
                             </MotionItem>
                         )),
-                        ...lane.views.map((view) => (
+                        ...shown.map((view) => (
                             <MotionItem key={view.task.id}>
                             <TaskCard
                                 view={view}
@@ -182,6 +209,7 @@ export function BoardLane({ lane, handlers, dragging }: { lane: Lane; handlers: 
                         )),
                     ]}
                 </MotionList>
+                {hidden > 0 && <ShowMore hidden={hidden} onClick={showMore} />}
             </div>
         </section>
     );
@@ -260,7 +288,7 @@ export function LaneList({ lanes, handlers, selection }: { lanes: Lane[]; handle
                                 {lane.definitions?.map(({ definition, projectName, ownerName }) => (
                                     <li key={definition.id} className="p-1.5"><RecurringCard definition={definition} projectName={projectName} ownerName={ownerName} /></li>
                                 ))}
-                                {lane.views.map((view) => (
+                                <LaneRows views={lane.views}>{(view) => (
                                     <TaskRow
                                         key={view.task.id}
                                         view={view}
@@ -272,7 +300,7 @@ export function LaneList({ lanes, handlers, selection }: { lanes: Lane[]; handle
                                         onArchive={view.task.state === "done" ? () => handlers.onArchive(view.task) : undefined}
                                         selection={selection ? { checked: selection.ids.has(view.task.id), onToggle: () => selection.toggle(view.task.id) } : undefined}
                                     />
-                                ))}
+                                )}</LaneRows>
                             </ul>
                         )}
                     </section>

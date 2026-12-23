@@ -717,6 +717,7 @@
         "allowOnce": "Allow once: {action}",
         "approve": "Approve {what}",
         "approveAction": "Approve {action}: {what}",
+        "stoppedTask": "A task that kept failing was stopped",
         "messageFailed": "Message failed: “{text}”",
         "awaitingResponse": "Awaiting agent response: “{text}”",
         "paused": "Agents were going back and forth without progress",
@@ -2116,6 +2117,7 @@
       "recurringEmpty": "No recurring work.",
       "actionsFor": "Actions for {lane}",
       "archiveAll": "Archive all {count}",
+      "showMore": "Show {count} more",
       "emptyLane": "{lane}, empty",
       "dropTo": "Drop to {lane}",
       "taskState": "Task state",
@@ -4150,7 +4152,7 @@
       "tasks": "Tasks",
       "tasksHint": "Open and closed work",
       "blocked": "Blocked",
-      "blockedHint": "Tasks waiting on dependencies",
+      "blockedHint": "Tasks that can't move on",
       "approvals": "Approvals",
       "approvalsHint": "Pending human decisions"
     },
@@ -4188,6 +4190,8 @@
     "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
     "descriptionHint": "Brief description and notes about this client. For reusable rules and SOPs, use the Knowledge base instead.",
     "approvalRequested": "Approval requested",
+    "stoppedTask": "A task failed too many times and was stopped",
+    "stoppedTaskNamed": "“{title}” failed too many times and was stopped",
     "records": {
       "title": "Records",
       "count": "{count, plural, one {# record} other {# records}}",
@@ -5121,6 +5125,7 @@
       "title": "Errors and events",
       "description": "Sign-in, email, server and runtime problems, newest first.",
       "stack": "stack",
+      "details": "details",
       "companyId": "company: {id}",
       "userId": "user: {id}"
     },
@@ -5273,7 +5278,8 @@
       "failed": "failed",
       "partial": "partial",
       "running": "running",
-      "skipped": "skipped"
+      "skipped": "skipped",
+      "unfinished": "no result reported"
     },
     "trigger": {
       "scheduleAt": "Schedule: {cron}",
@@ -5342,6 +5348,7 @@
     "noStepsHint": "No steps registered. Ask the agent to register its steps, decisions, outputs and evidence through the automations API.",
     "noStepDescription": "No description registered.",
     "recentRuns": "Recent runs",
+    "showMoreRuns": "Show {count} more",
     "noRunsReported": "No runs reported yet.",
     "sourcesUsed": "Sources used: {count}",
     "evidenceProduced": "Evidence produced: {tasks} tasks / {artifacts} artifacts",
@@ -5433,7 +5440,8 @@
     "duration": {
       "seconds": "{count}s",
       "minutes": "{count} min",
-      "hours": "{hours} h {minutes} min"
+      "hours": "{hours} h {minutes} min",
+      "days": "{days} d {hours} h"
     },
     "empty": {
       "title": "No automations yet",

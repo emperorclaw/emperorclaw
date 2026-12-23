@@ -40,6 +40,7 @@ import { taskHref } from "@/lib/task-story";
 import { cn } from "@/lib/utils";
 import { absoluteUrl, useCopyToClipboard } from "@/components/entity-context-menu";
 import { PRIORITY_CHOICES, useBoardLabels, useShortDateTime } from "./board-labels";
+import { agentAvatarSrc } from "@/lib/avatar";
 
 /** Everything a card or list row shows, computed once per task by the board. */
 export type TaskView = {
@@ -49,7 +50,7 @@ export type TaskView = {
     context: string;
     /** Full customer and project text for the tooltip. */
     contextTitle: string;
-    owner: { name: string; kind: "agent" | "human" } | null;
+    owner: { name: string; kind: "agent" | "human"; id?: string; avatarUrl?: string | null } | null;
     priority: PriorityLevel | null;
     age: string;
     ageTitle: string;
@@ -81,6 +82,13 @@ export function OwnerAvatar({ owner, size = "sm" }: { owner: TaskView["owner"]; 
     const dims = size === "md" ? "h-6 w-6 text-[10px]" : "h-[18px] w-[18px] text-[9px]";
     if (!owner) {
         return <span className={cn("inline-flex shrink-0 items-center justify-center rounded-full border border-dashed border-zinc-700", dims)} aria-hidden="true" />;
+    }
+    if (owner.kind === "agent" && owner.id) {
+        // An image, not an inline drawing: the board and the phone list both exist in the page, and a hidden
+        // drawing's gradients would blank the visible one with the same ids.
+        const px = size === "md" ? 28 : 20;
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={agentAvatarSrc({ id: owner.id, avatarUrl: owner.avatarUrl })} alt="" width={px} height={px} loading="lazy" className="shrink-0 rounded-[30%] bg-slate-900 object-cover ring-1 ring-white/10" style={{ width: px, height: px }} />;
     }
     return (
         <span

@@ -16,6 +16,7 @@ import { MotionProvider } from "@/components/motion-provider";
 import { QuickLookProvider } from "@/components/files/quick-look";
 import { localeNeedsSync } from "@/i18n/request";
 import { appVersion } from "@/lib/app-version";
+import { ScrollReset } from "@/components/scroll-reset";
 
 export default async function AppLayout({
     children,
@@ -48,6 +49,7 @@ export default async function AppLayout({
             <QuickLookProvider>
             <div className="emperor-app-shell flex h-dvh flex-col overflow-hidden md:flex-row">
                 <AutoRefresh intervalMs={15000} />
+                <ScrollReset />
                 <InteractiveTour modules={modules} />
                 <AppSidebar isPlatformAdmin={isPlatformAdmin} isCompanyAdmin={isCompanyAdmin} canAct={canAct} appVersion={appVersion()} modules={modules} />
                 <CommandPalette access={{ isCompanyAdmin, isPlatformAdmin, modules }} canAct={canAct} />

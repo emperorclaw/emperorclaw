@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useEmperorEntity } from "./use-emperor-entities";
 import { copy } from "@/lib/coded-copy";
 import { useCopy } from "@/lib/i18n/use-copy";
+import { shortRole } from "@/lib/short-role";
 
 const KIND_ICON = { task: IconChecklist, project: IconFolder, agent: IconRobot, knowledge: IconBook, artifact: IconFile } as const;
 
@@ -162,7 +163,7 @@ export function EntityCard({ entityRef, label }: { entityRef: EntityRef; label: 
                     <div className="mt-0.5 truncate text-xs text-zinc-500">
                         {value.kind === "task" && (value.project || t("task"))}
                         {value.kind === "project" && (value.lead ? t("lead", { name: value.lead }) : t("project"))}
-                        {value.kind === "agent" && (value.role || t("agent"))}
+                        {value.kind === "agent" && (shortRole(value.role) || t("agent"))}
                     </div>
                 </div>
                 <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", TONE_BADGE[tone])}>

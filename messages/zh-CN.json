@@ -717,6 +717,7 @@
         "allowOnce": "允许一次：{action}",
         "approve": "批准 {what}",
         "approveAction": "批准 {action}：{what}",
+        "stoppedTask": "一个反复失败的任务已停止",
         "messageFailed": "消息发送失败：“{text}”",
         "awaitingResponse": "等待智能体响应：“{text}”",
         "paused": "智能体反复来回却没有进展",
@@ -2116,6 +2117,7 @@
       "recurringEmpty": "没有循环任务。",
       "actionsFor": "{lane} 的操作",
       "archiveAll": "全部归档 {count}",
+      "showMore": "再显示 {count} 项",
       "emptyLane": "{lane}，空",
       "dropTo": "拖放到 {lane}",
       "taskState": "任务状态",
@@ -4150,7 +4152,7 @@
       "tasks": "任务",
       "tasksHint": "未完成和已关闭的工作",
       "blocked": "已阻塞",
-      "blockedHint": "等待依赖项的任务",
+      "blockedHint": "无法继续的任务",
       "approvals": "审批",
       "approvalsHint": "等待人工决策"
     },
@@ -4188,6 +4190,8 @@
     "descriptionPlaceholder": "# 目标受众\n描述团队应针对谁进行优化……",
     "descriptionHint": "关于此客户的简要描述和备注。如需可复用的规则和标准操作流程，请改用知识库。",
     "approvalRequested": "已请求审批",
+    "stoppedTask": "有任务失败次数过多，已停止",
+    "stoppedTaskNamed": "“{title}”失败次数过多，已停止",
     "records": {
       "title": "记录",
       "count": "{count} 条记录",
@@ -5121,6 +5125,7 @@
       "title": "错误与事件",
       "description": "登录、邮件、服务器和运行时问题，按时间倒序。",
       "stack": "堆栈",
+      "details": "详情",
       "companyId": "公司：{id}",
       "userId": "用户：{id}"
     },
@@ -5273,7 +5278,8 @@
       "failed": "失败",
       "partial": "部分成功",
       "running": "运行中",
-      "skipped": "已跳过"
+      "skipped": "已跳过",
+      "unfinished": "未报告结果"
     },
     "trigger": {
       "scheduleAt": "调度：{cron}",
@@ -5342,6 +5348,7 @@
     "noStepsHint": "尚未注册步骤。请让智能体通过自动化 API 注册步骤、决策、输出和证据。",
     "noStepDescription": "尚未注册描述。",
     "recentRuns": "最近运行",
+    "showMoreRuns": "再显示 {count} 次",
     "noRunsReported": "尚未上报运行。",
     "sourcesUsed": "已使用的来源：{count}",
     "evidenceProduced": "产生的证据：{tasks} 个任务 / {artifacts} 个文件",
@@ -5433,7 +5440,8 @@
     "duration": {
       "seconds": "{count} 秒",
       "minutes": "{count} 分钟",
-      "hours": "{hours} 小时 {minutes} 分钟"
+      "hours": "{hours} 小时 {minutes} 分钟",
+      "days": "{days} 天 {hours} 小时"
     },
     "empty": {
       "title": "还没有自动化",

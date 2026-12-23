@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
+import { providerName } from "@/lib/provider-name";
 
 /** Providers offered when adding a price (brand names: never translated). */
 const PRICING_PROVIDERS = [["openai", "OpenAI"], ["anthropic", "Anthropic"], ["google", "Google"], ["deepseek", "DeepSeek"], ["grok", "Grok"], ["openrouter", "OpenRouter"], ["copilot", "GitHub Copilot"]] as const;
@@ -62,7 +63,7 @@ function PricingRow({ p, onSaved, canEdit }: { p: PricingRow; onSaved: () => voi
     };
     if (!canEdit) return (
         <tr className={cn("text-xs", !p.active && "opacity-40")}>
-            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground capitalize">{p.provider}</td>
+            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground">{providerName(p.provider)}</td>
             <td className="px-5 py-1.5 text-foreground font-mono">{p.model}</td>
             <td className="px-5 py-1.5 text-right text-muted-foreground font-mono">${(p.inputPricePer1k / 100).toFixed(2)}</td>
             <td className="px-5 py-1.5 text-right text-muted-foreground font-mono">${(p.outputPricePer1k / 100).toFixed(2)}</td>
@@ -71,7 +72,7 @@ function PricingRow({ p, onSaved, canEdit }: { p: PricingRow; onSaved: () => voi
     );
     if (!editing) return (
         <tr className={cn("text-xs group hover:bg-accent/50", !p.active && "opacity-40")}>
-            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground capitalize">{p.provider}</td>
+            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground">{providerName(p.provider)}</td>
             <td className="px-5 py-1.5 text-foreground font-mono">{p.model}</td>
             <td className="px-5 py-1.5 text-right text-muted-foreground font-mono"><button onClick={() => setEditing(true)} className="hover:text-primary">${(p.inputPricePer1k / 100).toFixed(2)}</button></td>
             <td className="px-5 py-1.5 text-right text-muted-foreground font-mono"><button onClick={() => setEditing(true)} className="hover:text-primary">${(p.outputPricePer1k / 100).toFixed(2)}</button></td>
@@ -80,7 +81,7 @@ function PricingRow({ p, onSaved, canEdit }: { p: PricingRow; onSaved: () => voi
     );
     return (
         <tr className="text-xs bg-primary/5">
-            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground capitalize">{p.provider}</td>
+            <td className="sticky left-0 bg-zinc-950 px-5 py-1.5 text-muted-foreground">{providerName(p.provider)}</td>
             <td className="px-5 py-1.5 text-foreground font-mono">{p.model}</td>
             <td className="px-5 py-1.5 text-right"><input type="number" step="0.01" min="0" autoFocus className="w-16 bg-muted border border-border rounded px-1 py-0.5 text-[10px] text-foreground text-right outline-none focus:border-primary" value={inP} onChange={e => setInP(e.target.value)} onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }} /></td>
             <td className="px-5 py-1.5 text-right"><span className="inline-flex items-center gap-1"><input type="number" step="0.01" min="0" className="w-16 bg-muted border border-border rounded px-1 py-0.5 text-[10px] text-foreground text-right outline-none focus:border-primary" value={outP} onChange={e => setOutP(e.target.value)} onKeyDown={e => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }} /><button onClick={save} disabled={saving} className="text-[10px] px-1 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white">✓</button><button onClick={() => setEditing(false)} className="text-[10px] px-1 py-0.5 rounded bg-muted hover:bg-accent text-foreground">✕</button></span></td>

@@ -549,7 +549,7 @@ export function describeAuditEntry(entry: AuditEntryInput, names: Readonly<Recor
         ?? (entry.actorType === "agent" ? "An agent" : entry.actorType === "human" ? "Someone" : "System");
     const verb = VERBS[entry.action] ?? fallbackVerb(entry.action);
     const sentenceNamesTarget = entry.targetType === "company" || entry.targetType === "organization";
-    const label = sentenceNamesTarget ? null : pickLabel(meta, after, before);
+    const label = sentenceNamesTarget ? null : pickLabel(meta, after, before) ?? (entry.targetType === "runtime_host" && entry.targetId ? names[entry.targetId] ?? null : null);
     const noun = sentenceNamesTarget ? "" : TARGET_NOUNS[entry.targetType] ?? entry.targetType.replace(/_/g, " ");
     const untitled = !sentenceNamesTarget && label === null;
     const unnamedActor = entry.actorType === "agent" ? "agent" : entry.actorType === "human" ? "human" : "system";

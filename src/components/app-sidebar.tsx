@@ -348,7 +348,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                                 </div>
                                 <div className={cn("min-w-0 flex-1 flex-col transition-opacity duration-200", collapsed ? "hidden" : "hidden md:flex")}>
                                     <span className="truncate text-sm font-medium text-foreground">{userName}</span>
-                                    <span className="truncate text-[11px] text-muted-foreground">{userEmail}</span>
+                                    {userEmail !== userName && <span className="truncate text-[11px] text-muted-foreground">{userEmail}</span>}
                                 </div>
                             </button>
                         </DropdownMenuTrigger>

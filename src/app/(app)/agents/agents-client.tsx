@@ -18,6 +18,7 @@ import { MotionItem, MotionList, Presence, Swap } from "@/components/ui/motion";
 import { AgentContextMenu } from "@/components/entity-context-menu";
 import { cn } from "@/lib/utils";
 import type { AgentNow } from "@/lib/agent-activity";
+import { shortRole } from "@/lib/short-role";
 
 type AgentDirectoryItem = {
     id: string;
@@ -192,16 +193,19 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                                     <AgentAvatar agent={agent} size="sm" />
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center gap-2 font-medium text-zinc-100">
-                                            <span className="line-clamp-2 min-w-0 break-words">{agent.name}</span>
+                                            <span className="min-w-0 truncate" title={agent.name}>{agent.name}</span>
                                             {(agent.deadLetterCount > 0 || agent.failedCount > 0) && (
                                                 <span className="shrink-0 rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300" title={t("problemCounts", { deadLettered: agent.deadLetterCount, failed: agent.failedCount })}>
                                                     {agent.deadLetterCount + agent.failedCount}
                                                 </span>
                                             )}
+                                        </span>
+                                        <AgentSubtitle agent={agent} now={activity[agent.id]} />
+                                        {/* The badges get their own line, so a long name never competes with them. */}
+                                        <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
                                             <BridgeBadge runtime={activity[agent.id]?.runtime} compact />
                                             {agent.access && <AgentLockBadge access={agent.access} ownerName={agent.ownerName ?? null} />}
                                         </span>
-                                        <AgentSubtitle agent={agent} now={activity[agent.id]} />
                                     </span>
                                     <LiveStatusDot agent={agent} now={activity[agent.id]} />
                                 </button>
@@ -260,7 +264,7 @@ function AgentSubtitle({ agent, now }: { agent: AgentDirectoryItem; now: AgentNo
             </span>
         );
     }
-    return <span className="block truncate text-xs text-zinc-500">{agent.role}{agent.tasksCompleted > 0 ? ` · ${t("doneCount", { count: agent.tasksCompleted })}` : ""}</span>;
+    return <span className="block truncate text-xs text-zinc-500">{shortRole(agent.role)}{agent.tasksCompleted > 0 ? ` · ${t("doneCount", { count: agent.tasksCompleted })}` : ""}</span>;
 }
 
 /** Elapsed time of an open run, ticking every second from its own clock. */

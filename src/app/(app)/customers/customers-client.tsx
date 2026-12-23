@@ -264,7 +264,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
                                     </button>
                                 </div>
                                 <textarea
-                                    className="h-[280px] sm:h-[420px] w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4 font-mono text-sm leading-6 text-zinc-100 outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60"
+                                    className="field-sizing-content min-h-40 max-h-[60vh] w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4 text-sm leading-6 text-zinc-100 outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60"
                                     placeholder={t("descriptionPlaceholder")}
                                     value={localNotes[selectedCustomer.id] ?? selectedCustomer.notes ?? ""}
                                     onChange={(event) => setLocalNotes((prev) => ({ ...prev, [selectedCustomer.id]: event.target.value }))}

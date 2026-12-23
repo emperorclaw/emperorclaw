@@ -146,6 +146,7 @@ function stripMarkup(value: string): string {
         // Markdown marks read as noise in a one-line snippet: headings, code ticks, list bullets.
         .replace(/(^|\s)#{1,6}\s+/g, "$1")
         .replace(/`+/g, "")
+        .replace(/\*\*+|(^|\s)__(?=\S)|(?<=\S)__(?=\s|$)/g, "$1")
         .replace(/\n\s*[-*]\s+/g, " · ")
         .replace(/\|?(\s*:?-{3,}:?\s*\|)+/g, " ")
         .replace(/[\u0000\u0001\u0004-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")

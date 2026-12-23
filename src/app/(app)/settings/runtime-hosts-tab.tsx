@@ -12,6 +12,7 @@ import { RestartAgentButton } from "@/components/runtime-hosts/restart-agent-but
 import { DeleteAgentDialog } from "@/app/(app)/agents/delete-agent-dialog";
 import { cn } from "@/lib/utils";
 import type { SerializedHost } from "@/lib/runtime-hosts/serialize";
+import { plainErrorLine } from "@/lib/plain-error";
 
 type Host = Omit<SerializedHost, "lastSeenAt" | "createdAt" | "revokedAt"> & { lastSeenAt: string | null; createdAt: string; revokedAt: string | null };
 
@@ -191,7 +192,7 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
                                             <p className="truncate text-sm font-medium text-foreground">{agent.name}</p>
                                             <p className="truncate text-xs text-muted-foreground">
                                                 {t("agentLine", { profile: agent.runtimeProfile ?? "?", topology: topologyLabel(topology), bridge: p?.bridge ?? "?", gateway: p?.gateway ?? "?" })}
-                                                {p?.lastError ? ` · ${p.lastError}` : ""}
+                                                {p?.lastError ? ` · ${plainErrorLine(p.lastError)}` : ""}
                                             </p>
                                         </div>
                                         <RestartAgentButton hostId={host.id} agentId={agent.id} agentName={agent.name} topology={topology}

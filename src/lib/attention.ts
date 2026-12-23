@@ -35,7 +35,7 @@ import { stallLabel, stallLabelCopy } from "@/lib/stall-signal";
 import { copy, type CodedCopy } from "@/lib/coded-copy";
 import { taskHref as taskPageHref } from "@/lib/task-story";
 import { describeFailure, fixAudience, type FailureView } from "@/lib/failure-cause";
-import { applyAttentionScope, attentionCounts, latestFailedRuns, plainText, workingNowAgentIds, sortAttention, type AttentionCounts, type AttentionScope } from "@/lib/attention-rules";
+import { applyAttentionScope, attentionCounts, latestFailedRuns, plainText, workingNowAgentIds, isQuietTask, sortAttention, type AttentionCounts, type AttentionScope } from "@/lib/attention-rules";
 import { splitArchived, withInboxState } from "@/lib/inbox-state-rules";
 
 export * from "@/lib/attention-rules";
@@ -196,7 +196,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
             .where(and(eq(companyMembers.companyId, companyId), isNull(users.deletedAt))),
         db.select({ id: projects.id, goal: projects.goal, customerId: projects.customerId }).from(projects).where(eq(projects.companyId, companyId)),
         db.select({ id: customers.id, name: customers.name }).from(customers).where(eq(customers.companyId, companyId)),
-        db.select({ id: tasks.id, assignedAgentId: tasks.assignedAgentId }).from(tasks)
+        db.select({ id: tasks.id, assignedAgentId: tasks.assignedAgentId, updatedAt: tasks.updatedAt }).from(tasks)
             .where(and(eq(tasks.companyId, companyId), eq(tasks.state, TASK_STATES.inProgress), isNull(tasks.deletedAt), isNotNull(tasks.assignedAgentId))),
         preload.decisions ?? listPendingDecisions(companyId),
         db.select({ id: incidents.id, summary: incidents.summary, projectId: incidents.projectId, taskId: incidents.taskId, reasonCode: incidents.reasonCode, createdAt: incidents.createdAt, taskState: tasks.state, taskDeletedAt: tasks.deletedAt, taskType: tasks.taskType, inputJson: tasks.inputJson, assignedAgentId: tasks.assignedAgentId, assignedMemberId: tasks.assignedMemberId })
@@ -331,10 +331,10 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
         });
         if (stale) continue;
         if (i.taskId) coveredTasks.add(i.taskId);
-        const title = i.inputJson || i.taskType ? taskTitle(i.inputJson, i.taskType ?? "task") : excerpt(i.summary);
+        const title = i.inputJson || i.taskType ? taskTitle(i.inputJson, i.taskType ?? "task") : i.reasonCode === "max_retries_exceeded" ? "A task that kept failing was stopped" : excerpt(i.summary);
         const key = assigneeKey({ assignedAgentId: i.assignedAgentId ?? null, assignedMemberId: i.assignedMemberId ?? null });
         const base = {
-            id: `incident:${i.id}`, title, memberKey: key, memberName: memberName(key), at: i.createdAt.toISOString(),
+            id: `incident:${i.id}`, title, ...(!i.inputJson && !i.taskType && i.reasonCode === "max_retries_exceeded" ? { titleCopy: copy("inbox.entries.titles.stoppedTask") } : {}), memberKey: key, memberName: memberName(key), at: i.createdAt.toISOString(),
             actionLabel: "Open task", actionCopy: entryAction("openTask"), href: taskHref(i.projectId, i.taskId), taskId: i.taskId, ...context(i.projectId),
         };
         if (cls === "problem") {
@@ -581,7 +581,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
         typing: typingAgents,
         connected: new Set([...health.agents.filter((a) => a.online).map((a) => a.id), ...agentsWithOpenRun]),
         down: new Set(health.agents.filter((a) => a.status === "down").map((a) => a.id)),
-        inProgress: inProgress.flatMap((t) => t.assignedAgentId ? [{ agentId: t.assignedAgentId, taskId: t.id }] : []),
+        inProgress: inProgress.flatMap((t) => t.assignedAgentId && !isQuietTask(t, agentsWithOpenRun.has(t.assignedAgentId), now) ? [{ agentId: t.assignedAgentId, taskId: t.id }] : []),
         entries,
     }).filter((id) => agentRows.some((a) => a.id === id) && (!scopedAgents || scopedAgents.has(id)));
     return {

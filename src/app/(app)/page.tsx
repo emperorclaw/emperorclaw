@@ -37,6 +37,8 @@ import {
     type SceneCommunication, type ActivityEvent, type CollaborationEvent, type CostSummary, type DashboardData, type DashboardMember, type DashboardTask, type FeedEvent, type PairThreadActivity, type ThroughputSummary,
 } from "@/lib/team-scene";
 import { splitProjectTitle } from "@/lib/project-title";
+import { isShownMessage } from "@/lib/no-reply-sql";
+import { isQuietTask, plainText } from "@/lib/attention-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -238,7 +240,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             db.select({ threadId: threadParticipants.threadId, participantId: threadParticipants.participantId })
                 .from(threadParticipants).where(and(eq(threadParticipants.companyId, companyId), inArray(threadParticipants.threadId, pairThreadIds), eq(threadParticipants.participantType, "agent"))),
             db.select({ id: threadMessages.id, threadId: threadMessages.threadId, senderId: threadMessages.senderId, text: sql<string>`LEFT(${threadMessages.text}, 4096)`, createdAt: threadMessages.createdAt })
-                .from(threadMessages).where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, pairThreadIds), eq(threadMessages.senderType, "agent"), gte(threadMessages.createdAt, dayAgo)))
+                .from(threadMessages).where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, pairThreadIds), eq(threadMessages.senderType, "agent"), isShownMessage, gte(threadMessages.createdAt, dayAgo)))
                 .orderBy(desc(threadMessages.createdAt)).limit(20),
         ])
         : await Promise.resolve([[], []] as const);
@@ -257,7 +259,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const workFor = (key: string): Pick<DashboardMember, "working" | "waiting" | "next" | "doneToday"> => {
         const own = openTasks.filter((t) => assigneeKey(t) === key);
         return {
-            working: own.filter((t) => t.state === TASK_STATES.inProgress).map(toTask),
+            working: own.filter((t) => t.state === TASK_STATES.inProgress).map((t) => ({ ...toTask(t), quiet: Boolean(t.assignedAgentId) && isQuietTask(t, agentsWithOpenRun.has(t.assignedAgentId!), now) })),
             waiting: own.filter((t) => t.state === TASK_STATES.review).map(toTask),
             next: own.filter((t) => t.state === TASK_STATES.inbox).slice(0, 3).map(toTask),
             doneToday: doneTodayFor(key),
@@ -320,7 +322,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         pairActivity.push({
             id: m.id, threadId: m.threadId, actorKey: senderKey, actorName: senderName,
             targetKey, targetName: targetKey ? nameByKey.get(targetKey) ?? null : null,
-            text: excerpt(m.text, 64), at: m.createdAt.toISOString(),
+            text: excerpt(plainText(m.text), 64), at: m.createdAt.toISOString(),
         });
     }
     const communications: SceneCommunication[] = [

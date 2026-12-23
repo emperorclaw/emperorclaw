@@ -11,6 +11,26 @@ ships in the release notes.
 
 ## [Unreleased]
 
+Found by going through every page of a company with months of real work in it.
+
+### Changed
+- An agent's role shows as its short title in lists, badges, the org chart and chats. The full job description is on the agent's page, with "Show more".
+- The task board and list show the latest 25 tasks of a column, with a button for more, and tasks show the agent's own face.
+- On Home, "What's moving" and "Work in motion" sit under the live view instead of leaving an empty gap beside a long "Needs you" list.
+- Automations: the map keeps its size beside a long list of runs, and the latest four runs show first.
+
+### Fixed
+- "Working now" no longer counts an agent whose task has not moved for hours and that has nothing running.
+- Agents' "[no-reply]" markers no longer appear in chats, previews, unread counts or the activity feed, and the feed no longer repeats the same line.
+- Pages open at the top instead of a few pixels down with the title cut.
+- Long notifications and search results stop at two lines, and search results no longer show `**`.
+- In the agents list, badges no longer cover the name or the status dot.
+- Clients count blocked tasks as open and blocked, and a task that kept failing is described in words instead of by its id.
+- An automation run that never reported back says so instead of "running" for weeks.
+- Runtime hosts show a short reason instead of a web server's HTML error page, and the audit log names the host.
+- Operations counts only runtimes heard from in the last 15 minutes. Update notes are formatted, and error details open on request.
+- Very large token counts read in billions, and model providers are spelled their own way.
+
 ## [0.43.23] - 2026-12-23
 
 ### Changed

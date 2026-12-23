@@ -20,6 +20,7 @@ import { directThreadLink, isPrivateDirectThread } from "@/lib/direct-chat-mode"
 import { decryptSecretPayload } from "@/lib/secrets";
 import { taskHref } from "@/lib/task-story";
 import { richMessagePreview } from "@/lib/rich-preview";
+import { isNoReply } from "@/lib/no-reply";
 
 /**
  * Notifications: what a person needs to know without watching the app.
@@ -279,7 +280,7 @@ export async function notifyAgentMessage(companyId: string, message: typeof thre
         if (message.senderType !== "agent") return;
         const text = message.text || "";
         const hasChoices = /^\s*(`{3,}|~{3,})\s*choices\b/im.test(text);
-        const quiet = !text.trim() || /^\s*\[no-reply\]\s*$/i.test(text);
+        const quiet = !text.trim() || isNoReply(text);
         if (quiet) return;
 
         const [thread] = await db.select({ id: messageThreads.id, type: messageThreads.type, title: messageThreads.title, ownerUserId: messageThreads.ownerUserId, isPrivate: messageThreads.isPrivate })

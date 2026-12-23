@@ -156,7 +156,7 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, heade
                 </div>
             </header>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_21.5rem] xl:grid-rows-[auto_1fr]">
                 <div className="min-w-0 space-y-4">
                     <KpiRow counts={counts} active={kpi} onToggle={toggleKpi} />
                     <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
@@ -240,11 +240,17 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, heade
                     </section>
                 </div>
 
-                <aside aria-label={t("decisionsAside")} className="grid min-w-0 grid-cols-1 content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+                <aside aria-label={t("decisionsAside")} className="grid min-w-0 grid-cols-1 content-start gap-4 md:grid-cols-2 xl:row-span-2 xl:grid-cols-1">
                     <div ref={inboxRef} tabIndex={-1} className="scroll-mt-4 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"><NeedsAttention entries={actions} now={now} onFocusMember={focusMember} canAct={canAct} agents={agents.map((a) => a.member)} /></div>
 
                     {watchlist.length > 0 && <NeedsAttention entries={watchlist} watchlist now={now} onFocusMember={focusMember} canAct={canAct} agents={agents.map((a) => a.member)} />}
                 </aside>
+
+                {/* On a wide screen this fills the space under the live view, beside a long "Needs you" list. */}
+                <div className="min-w-0 space-y-4 self-start">
+                    <MovementFeed feed={data.feed} now={now} isOwnerOrAdmin={isOwnerOrAdmin} />
+                    {kpi !== "attention" && <WorkBoard columns={columns} assignees={assignees} canAct={canAct} />}
+                </div>
             </div>
 
             <Dialog open={agentPanel !== null && !!selected && selectedAgent?.member.key === selected} onOpenChange={(open) => { if (!open) setAgentPanel(null); }}>
@@ -255,8 +261,6 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, heade
                 </DialogContent>
             </Dialog>
 
-            <MovementFeed feed={data.feed} now={now} isOwnerOrAdmin={isOwnerOrAdmin} />
-            {kpi !== "attention" && <WorkBoard columns={columns} assignees={assignees} canAct={canAct} />}
         </div>
         </LiveLinkProvider>
     );

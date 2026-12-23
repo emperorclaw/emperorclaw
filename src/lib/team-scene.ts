@@ -31,6 +31,8 @@ export interface DashboardTask {
     dueAt: string | null;
     /** When work on the task started (first claim / in-progress), if recorded. */
     startedAt?: string | null;
+    /** In progress, but its agent has no open run and it has not moved for hours (isQuietTask): held, not worked on. */
+    quiet?: boolean;
 }
 
 export interface DashboardMember {
@@ -442,8 +444,8 @@ export function sceneStatus(member: DashboardMember, attention?: AttentionEntry 
     // connected (heartbeat or open run); an offline agent merely holds it.
     const connected = member.kind !== "agent" || member.runtimeOnline !== false;
     // A problem in one task does not stop unrelated work assigned to this agent.
-    const unaffectedWork = member.working.some((task) =>
-        attention?.kind !== "incident" || (Boolean(attention.taskId) && task.id !== attention.taskId));
+    const unaffectedWork = member.working.some((task) => !task.quiet && (
+        attention?.kind !== "incident" || (Boolean(attention.taskId) && task.id !== attention.taskId)));
     if (connected && unaffectedWork) return "working";
     if (attention && isBlockingAttention(attention.kind)) return "blocked";
     if (!connected && member.working.length > 0) return "offline";
@@ -1378,7 +1380,14 @@ export function buildFeed(activity: ActivityEvent[], pairs: PairThreadActivity[]
             text: p.text, href: `/messages?group=${p.threadId}`, at: p.at,
         });
     }
-    return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+    // One line per piece of news: the same agent repeating the same step on the same thing shows once, the latest.
+    const seen = new Set<string>();
+    return items.sort((a, b) => b.at.localeCompare(a.at)).filter((item) => {
+        const key = `${item.kind}|${item.actorKey}|${item.targetKey}|${item.text}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    }).slice(0, limit);
 }
 
 /* ── View derivation ────────────────────────────────────────────────── */

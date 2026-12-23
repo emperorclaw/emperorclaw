@@ -40,6 +40,7 @@ import { refreshNavBadges } from "@/components/use-nav-badges";
 import { toast } from "sonner";
 import { readLastChat, rememberableSelection, rememberLastChat, resolveDirectSelection, type DirectSelection } from "@/lib/chat-selection";
 import { hasChatDraft } from "@/lib/chat-draft";
+import { shortRole } from "@/lib/short-role";
 
 type Agent = {
     id: string;
@@ -499,7 +500,7 @@ export function MessagingHub({
                     ? t("privateEarlier")
                     : t("workLogDescription")
             : activeAgent
-                ? activeAgent.role || t("directConversation")
+                ? shortRole(activeAgent.role) || t("directConversation")
                 : t("teamDescription");
     const teamSelected = selectedAgentId === null && selectedGroupId === null;
     const tMenu = useTranslations("contextMenu");
@@ -632,7 +633,10 @@ export function MessagingHub({
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className={cn("truncate text-sm font-semibold tracking-tight", selected ? "text-cyan-100" : "text-zinc-300")}>{group.title}</span>
-                                            <PopPresence show={unread(group.unreadCount) > 0} className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(group.unreadCount)}</PopPresence>
+                                            <span className="flex shrink-0 items-center gap-1.5">
+                                                <PopPresence show={unread(group.unreadCount) > 0} className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">{unread(group.unreadCount)}</PopPresence>
+                                                {group.lastMessageAt && <span className="text-[10px] tabular-nums text-zinc-600">{formatRelativeMessageTime(group.lastMessageAt)}</span>}
+                                            </span>
                                         </div>
                                         <span className="block truncate text-[11px] text-zinc-500">
                                             {(group.lastMessageText && plainText(group.lastMessageText).trim()) || t("groupRow", { count: agentCount, time: formatRelativeMessageTime(group.lastMessageAt) })}
@@ -693,10 +697,10 @@ export function MessagingHub({
                                                 {thread.agentName}
                                             </span>
                                             <span className="block text-[10px] font-medium text-zinc-500 truncate">
-                                                {thread.agentRole || t("operator")}
+                                                {shortRole(thread.agentRole) || t("operator")}
                                             </span>
                                         </div>
-                                        <div className="flex flex-col items-end gap-1 shrink-0">
+                                        <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                                             <PopPresence show={agentUnread(thread) > 0} className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">
                                                 {agentUnread(thread)}
                                             </PopPresence>
@@ -897,7 +901,7 @@ export function MessagingHub({
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <div className="truncate text-sm font-medium">{thread.agentName}</div>
-                                            <div className="truncate text-[10px] text-zinc-500">{thread.agentRole || t("operator")}</div>
+                                            <div className="truncate text-[10px] text-zinc-500">{shortRole(thread.agentRole) || t("operator")}</div>
                                         </div>
                                         {unread(thread.unreadCount) > 0 && (
                                             <span className="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-bold text-primary-foreground">

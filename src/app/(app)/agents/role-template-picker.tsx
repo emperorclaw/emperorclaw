@@ -38,7 +38,7 @@ function RoleCard({
                 <span className="block text-sm font-medium text-foreground group-hover:text-primary transition-colors">
                     {render(copy(`agents.roles.templates.${template.id}.title`), template.title)}
                 </span>
-                <span className="block text-xs leading-tight text-muted-foreground mt-0.5 line-clamp-2">
+                <span className="text-xs leading-tight text-muted-foreground mt-0.5 line-clamp-2">
                     {render(copy(`agents.roles.templates.${template.id}.description`), template.description)}
                 </span>
             </div>

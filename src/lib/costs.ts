@@ -397,6 +397,7 @@ export function formatUsd(cents: number): string {
 }
 
 export function formatTokens(tokens: number): string {
+    if (tokens >= 999_500_000) return `${(tokens / 1_000_000_000).toFixed(tokens >= 10_000_000_000 ? 0 : 1)}B`;
     if (tokens >= 1_000_000) return `${(tokens / 1_000_000).toFixed(tokens >= 10_000_000 ? 0 : 1)}M`;
     if (tokens >= 1_000) return `${(tokens / 1_000).toFixed(tokens >= 10_000 ? 0 : 1)}K`;
     return String(tokens);

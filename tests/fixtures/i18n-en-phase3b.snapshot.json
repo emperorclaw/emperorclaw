@@ -50,7 +50,8 @@
         "runTimedOut": "{name}'s last run timed out",
         "runLost": "{name}'s last run was lost",
         "stalledAgent": "{name} is running with no progress",
-        "moveRecord": "Move {record} to {stage}"
+        "moveRecord": "Move {record} to {stage}",
+        "stoppedTask": "A task that kept failing was stopped"
       },
       "reasons": {
         "causeWithDetail": "{cause}: {detail}",
@@ -120,6 +121,9 @@
         "anAgent": "an agent",
         "aPerson": "a person"
       }
+    },
+    "lanes": {
+      "showMore": "Show {count} more"
     }
   },
   "timeline": {
@@ -855,7 +859,8 @@
   },
   "pipelines": {
     "runStatuses": {
-      "skipped": "skipped"
+      "skipped": "skipped",
+      "unfinished": "no result reported"
     },
     "lastRunAt": "{status} · {time}",
     "lastRunNever": "Never run",
@@ -944,7 +949,8 @@
     "duration": {
       "seconds": "{count}s",
       "minutes": "{count} min",
-      "hours": "{hours} h {minutes} min"
+      "hours": "{hours} h {minutes} min",
+      "days": "{days} d {hours} h"
     },
     "empty": {
       "title": "No automations yet",
@@ -1023,7 +1029,8 @@
         "steps": "steps",
         "context": "Context pack"
       }
-    }
+    },
+    "showMoreRuns": "Show {count} more"
   },
   "onboarding": {
     "wizard": {
@@ -1671,7 +1678,9 @@
       "title": "Records",
       "count": "{count, plural, one {# record} other {# records}}",
       "untitled": "Untitled"
-    }
+    },
+    "stoppedTask": "A task failed too many times and was stopped",
+    "stoppedTaskNamed": "“{title}” failed too many times and was stopped"
   },
   "home": {
     "dashboard": {
@@ -1709,5 +1718,10 @@
   "hermesImage": {
     "compact": "Getting the agent software",
     "compactPercent": "Getting the agent software: {percent}%"
+  },
+  "ops": {
+    "errors": {
+      "details": "details"
+    }
   }
 }

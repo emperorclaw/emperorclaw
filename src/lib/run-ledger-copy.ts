@@ -94,6 +94,10 @@ export function formatTokenCount(tokens: number | null | undefined): string {
         const k = tokens / 1_000;
         return `${k >= 100 ? Math.round(k) : trimTrailingZero(k.toFixed(1))}k`;
     }
+    if (tokens >= 999_500_000) {
+        const b = tokens / 1_000_000_000;
+        return `${b >= 100 ? Math.round(b) : trimTrailingZero(b.toFixed(1))}B`;
+    }
     const m = tokens / 1_000_000;
     return `${m >= 100 ? Math.round(m) : trimTrailingZero(m.toFixed(1))}M`;
 }

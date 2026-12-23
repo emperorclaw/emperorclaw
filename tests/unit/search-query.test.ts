@@ -103,3 +103,8 @@ test("snippets drop Markdown marks but keep ordinary dashes and hashes", () => {
     assert.equal(parseHeadline("## Done\n- Ship `the fix`\n- Tell Ana").snippet, "Done · Ship the fix · Tell Ana");
     assert.equal(plainText("Website - phase 2 for issue #42"), "Website - phase 2 for issue #42");
 });
+
+test("parseHeadline: bold marks are dropped, even half of a pair", () => {
+    assert.equal(parseHeadline(`Status** ready, **${S}checkout${E}** done, __soon__`).snippet, "Status ready, checkout done, soon");
+    assert.equal(parseHeadline("call __init__ or snake__case").snippet, "call init or snake__case");
+});

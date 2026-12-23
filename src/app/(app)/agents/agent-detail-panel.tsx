@@ -60,6 +60,8 @@ function hermesProfileName(agentName: string): string {
 }
 import { toast } from "sonner";
 import { useModuleEnabled } from "@/components/modules-provider";
+import { hasLongRole, shortRole } from "@/lib/short-role";
+import { RichText } from "@/components/rich-text";
 
 /** Product names; the custom endpoint is labelled by agents.detail.customEndpoint. */
 const LLM_PROVIDER_LABELS: Record<string, string> = {
@@ -413,8 +415,8 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                             <h2 className="min-w-0 break-words text-xl sm:text-2xl font-semibold text-zinc-100">{agent.name}</h2>
-                            <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                                {agent.role || t("operator")}
+                            <span className="min-w-0 max-w-full truncate rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-xs font-medium text-zinc-400">
+                                {shortRole(agent.role) || t("operator")}
                             </span>
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
@@ -499,6 +501,12 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                         host={data.runtimeHost ? { name: data.runtimeHost.name, canRemove: canAdmin } : null} />
                 </div>
             </div>
+            {/* The full job description, when the role says more than a title. */}
+            {hasLongRole(agent.role) && (
+                <div className="border-b border-zinc-800/80 px-4 py-3 sm:px-5">
+                    <RichText content={agent.role} collapsedHeight={64} className="max-w-3xl text-sm text-zinc-400" />
+                </div>
+            )}
 
             <Dialog open={confirmRecreate} onOpenChange={setConfirmRecreate}>
                 <DialogContent className="sm:max-w-md">

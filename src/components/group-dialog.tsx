@@ -9,6 +9,7 @@ import { agentAvatarSrc } from "@/lib/avatar";
 import { teamCoordinator } from "@/lib/team-coordination";
 import { GROUP_ICONS, GroupIcon } from "@/components/group-icon";
 import { Select } from "@/components/ui/select";
+import { shortRole } from "@/lib/short-role";
 
 export type GroupDialogAgent = { id: string; name: string; role: string | null; avatarUrl: string | null; status: string };
 export type GroupDialogHuman = { id: string; name: string };
@@ -248,7 +249,7 @@ export function GroupDialog({
                                         <img src={avatarFor(agent)} alt="" className="h-7 w-7 shrink-0 rounded-lg border border-zinc-800 object-cover" />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate text-sm text-zinc-100">{agent.name}</span>
-                                            <span className="block truncate text-[11px] text-zinc-500">{agent.role || t("agent")}</span>
+                                            <span className="block truncate text-[11px] text-zinc-500">{shortRole(agent.role) || t("agent")}</span>
                                         </span>
                                         <IconRobot className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
                                         <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md border", selected ? "border-cyan-400 bg-cyan-400 text-cyan-950" : "border-zinc-700")}>

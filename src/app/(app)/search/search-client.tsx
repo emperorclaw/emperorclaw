@@ -271,7 +271,7 @@ export function SearchClient({ initialQuery, initialType, initial }: { initialQu
                                                         </span>
                                                         {result.context && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{result.context}</span>}
                                                         {result.snippet && (
-                                                            <Snippet text={result.snippet} highlights={result.highlights} className="mt-1.5 line-clamp-2 block break-words text-sm leading-6 text-foreground/80" />
+                                                            <Snippet text={result.snippet} highlights={result.highlights} className="mt-1.5 line-clamp-2 break-words text-sm leading-6 text-foreground/80" />
                                                         )}
                                                     </span>
                                                 </Link>

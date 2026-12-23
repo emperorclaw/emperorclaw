@@ -1625,7 +1625,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                     setTaskFilter("");
                                 }
                             }}
-                            className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200 sm:w-auto"
+                            className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200 sm:w-52"
                         >
                             <option value="">{t("allCustomers")}</option>
                             {customers.map((customer) => (
@@ -1645,7 +1645,7 @@ export default function ArtifactsManager({ projects, tasks, customers, currentUs
                                     setTaskFilter("");
                                 }
                             }}
-                            className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200 sm:w-auto"
+                            className="h-9 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-zinc-200 sm:w-52"
                         >
                             <option value="">{t("allProjects")}</option>
                             {projects.map((project) => (

@@ -125,7 +125,8 @@ export const LivingDesk = forwardRef<HTMLLIElement, DeskProps>(function LivingDe
             {burst && !still && <span className="living-confetti pointer-events-none absolute left-1/2 top-9" aria-hidden="true">
                 {CONFETTI.map((c, i) => <i key={i} style={{ "--dx": c.dx, "--dy": c.dy, "--r": c.r, background: c.color } as CSSProperties} />)}
             </span>}
-            <span className="mt-0.5 flex w-full min-w-0 items-center justify-center gap-1.5">
+            {/* Clear of the gold ring, which reaches below the desk. */}
+            <span className="mt-2.5 flex w-full min-w-0 items-center justify-center gap-1.5">
                 {/* Two lines before an ellipsis, so names like "Deployment Automator" stay readable. */}
                 <span className="line-clamp-2 min-w-0 break-words text-[13px] font-semibold leading-[1.15rem] text-slate-900 dark:text-slate-50" title={m.name}>{m.name}</span>
                 {actions > 0 && <span className="absolute left-[calc(50%+24px)] top-1 grid h-[18px] min-w-[18px] place-items-center rounded-md bg-amber-500 dark:bg-amber-300 px-1 text-[11px] font-bold tabular-nums leading-none text-amber-950">{actions}</span>}

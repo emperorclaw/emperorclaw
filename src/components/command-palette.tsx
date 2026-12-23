@@ -14,6 +14,7 @@ import { pathEnabled } from "@/lib/modules";
 import type { PaletteData } from "@/lib/palette";
 import { snippetParts, type SearchResult, type SearchType } from "@/lib/search-query";
 import { cn } from "@/lib/utils";
+import { shortRole } from "@/lib/short-role";
 
 const OPEN_EVENT = "emperor:open-palette";
 const SHORTCUTS_EVENT = "emperor:open-shortcuts";
@@ -174,7 +175,7 @@ export function CommandPalette({ access, canAct }: { access: NavAccess; canAct: 
             { id: "page:/approvals", group: "pages" as const, label: t("actions.approvalHistory"), href: "/approvals", icon: IconArrowRight, keywords: "approval history decisions decided" },
         ].filter((option) => pathEnabled(option.href, access.modules));
         const records: Option[] = [
-            ...data.agents.map((a) => ({ id: `agent:${a.id}`, group: "agents" as const, label: a.name, hint: a.role, href: `/agents?agent=${a.id}`, icon: IconRobot })),
+            ...data.agents.map((a) => ({ id: `agent:${a.id}`, group: "agents" as const, label: a.name, hint: shortRole(a.role), href: `/agents?agent=${a.id}`, icon: IconRobot })),
             ...data.projects.map((p) => ({ id: `project:${p.id}`, group: "projects" as const, label: p.name, hint: p.customerName, href: `/projects?project=${p.id}`, icon: IconFolder })),
             ...(pathEnabled("/customers", access.modules) ? data.customers : []).map((c) => ({ id: `customer:${c.id}`, group: "customers" as const, label: c.name, href: "/customers", icon: IconBuildingStore })),
         ];

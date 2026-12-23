@@ -12,6 +12,7 @@ import { useTimeAgo } from "@/lib/i18n/format";
 import { useCopy } from "@/lib/i18n/use-copy";
 import { useSceneCopy } from "./use-scene-copy";
 import { AgentAvatar, STATUS_COLOR } from "./agent-character";
+import { shortRole } from "@/lib/short-role";
 
 const LINK = "flex min-h-11 items-center gap-3 rounded-xl border border-border bg-black/[0.03] dark:bg-white/[0.025] px-3 py-3 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
 
@@ -62,7 +63,7 @@ export function SelectedAgent({ agent, canAct, now, onMessage, teams = [], commu
                     <AgentAvatar id={member.id} kind={member.kind} name={member.name} avatarUrl={member.avatarUrl} avatarAppearance={member.avatarAppearance} status={status} size={64} />
                     <div className="min-w-0">
                         <h2 className="break-words text-xl font-semibold tracking-tight text-foreground">{member.name}</h2>
-                        <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{member.role || (member.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</p>
+                        <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{shortRole(member.role) || (member.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</p>
                         <p className="mt-2 flex items-center gap-2 text-xs font-medium text-foreground/80"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[status] }} />{scene.status(status)}</p>
                     </div>
                 </div>

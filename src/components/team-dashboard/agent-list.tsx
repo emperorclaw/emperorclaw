@@ -12,6 +12,7 @@ import { useSceneCopy } from "./use-scene-copy";
 import { cn } from "@/lib/utils";
 import { AgentAvatar, STATUS_COLOR } from "./agent-character";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { shortRole } from "@/lib/short-role";
 
 const URGENCY: Record<SceneStatus, number> = { blocked: 0, working: 1, waiting: 2, offline: 3, idle: 4 };
 
@@ -93,7 +94,7 @@ export function AgentList({ agents, selectedKey, isActive, onSelect, canAct, mem
                                         <AgentAvatar id={m.id} kind={m.kind} name={m.name} avatarUrl={m.avatarUrl} avatarAppearance={m.avatarAppearance} status={agent.status} size={30} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate font-semibold text-foreground" title={m.name}>{m.name}</span>
-                                            <span className="block truncate text-xs text-muted-foreground" title={m.role ?? ""}>{m.role || (m.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</span>
+                                            <span className="block truncate text-xs text-muted-foreground" title={m.role ?? ""}>{shortRole(m.role) || (m.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</span>
                                         </span>
                                     </button>
                                 </td>
@@ -141,7 +142,7 @@ export function AgentList({ agents, selectedKey, isActive, onSelect, canAct, mem
                                 <AgentAvatar id={m.id} kind={m.kind} name={m.name} avatarUrl={m.avatarUrl} avatarAppearance={m.avatarAppearance} status={agent.status} size={36} />
                                 <div className="min-w-0 flex-1">
                                     <div className="truncate font-semibold text-foreground">{m.name}</div>
-                                    <div className="truncate text-xs text-muted-foreground">{m.role || (m.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</div>
+                                    <div className="truncate text-xs text-muted-foreground">{shortRole(m.role) || (m.kind === "human" ? tCommon("teammate") : tCommon("agent"))}</div>
                                 </div>
                                 <span className="inline-flex max-w-[40%] items-center gap-1.5 text-xs font-medium text-foreground/80">
                                     <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[agent.status] }} /><span className="min-w-0 break-words">{scene.caption(agent.behavior.caption)}</span>
@@ -197,7 +198,7 @@ function ReassignMenu({ agent, pickable, busy, onReassign }: {
                     <DropdownMenuItem key={a.key} onSelect={() => onReassign(agent, { type: "agent", id: a.id })}>
                         <span className="flex min-w-0 items-center gap-2">
                             <span className="truncate">{a.name}</span>
-                            {a.role && <span className="truncate text-xs text-muted-foreground">{a.role}</span>}
+                            {a.role && <span className="truncate text-xs text-muted-foreground">{shortRole(a.role)}</span>}
                         </span>
                     </DropdownMenuItem>
                 ))}

@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function OpsOverviewPage() {
     const now = new Date();
     const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    // A runtime that was replaced keeps its row; only one heard from lately counts.
+    const seenRecently = new Date(now.getTime() - 15 * 60 * 1000);
 
     const [
         [{ count: totalUsers }],
@@ -25,7 +27,7 @@ export default async function OpsOverviewPage() {
         db.select({ count: sql<number>`count(*)::int` }).from(users).where(and(isNull(users.deletedAt), sql`${users.emailVerifiedAt} is not null`)),
         db.select({ count: sql<number>`count(*)::int` }).from(companies).where(isNull(companies.deletedAt)),
         db.select({ count: sql<number>`count(*)::int` }).from(agents).where(isNull(agents.deletedAt)),
-        db.select({ count: sql<number>`count(*)::int` }).from(runtimeNodes).where(and(isNull(runtimeNodes.deletedAt), eq(runtimeNodes.status, "active"))),
+        db.select({ count: sql<number>`count(*)::int` }).from(runtimeNodes).where(and(isNull(runtimeNodes.deletedAt), eq(runtimeNodes.status, "active"), gte(runtimeNodes.lastSeenAt, seenRecently))),
         db.select({ count: sql<number>`count(*)::int` }).from(opsEvents).where(and(eq(opsEvents.level, "error"), gte(opsEvents.createdAt, last24h))),
         db.select().from(opsEvents).orderBy(desc(opsEvents.createdAt)).limit(10),
         db.select({

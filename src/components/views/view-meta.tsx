@@ -148,7 +148,7 @@ export function ViewRow({ view, now, showScope = true, visibility }: { view: Vie
                     {t("metadataLine", { who: view.visibility === "shared" ? t("ownerAndShared") : t("ownerOnly"), ago: formatAgo(view.updatedAt, now) })}
                 </span>
             ) : (
-                <span className="flex min-w-0 flex-col gap-0.5 sm:w-64 sm:items-end">
+                <span className="flex min-w-0 flex-col gap-0.5 sm:w-64 sm:items-end xl:w-96">
                     {view.keyMetric ? (
                         <span className="flex min-w-0 max-w-full items-baseline gap-1.5 sm:justify-end">
                             <span className="truncate text-xs text-muted-foreground">{view.keyMetric.title}</span>

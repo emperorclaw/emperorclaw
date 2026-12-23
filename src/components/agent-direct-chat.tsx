@@ -48,6 +48,7 @@ import { refreshNavBadges } from "@/components/use-nav-badges";
 import { ChatLimitDialog, DirectChatBar, patchChat, useAgentChats, useArchiveReasonLabel, useChatErrorMessage, useChatLabel } from "@/components/direct-chat-switcher";
 import { newChatClientKey, queuedBusyState } from "@/lib/multi-chat";
 import { scheduleThreadDraft, flushThreadDraft, readPendingNewChatKey, readThreadDraft, writePendingNewChatKey, writeThreadDraft } from "@/lib/chat-selection";
+import { isNoReply } from "@/lib/no-reply";
 
 const composerIconButton = "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
@@ -341,7 +342,7 @@ export function AgentDirectChat({
         senderId: currentUserId, fromUserId: currentUserId, text: pendingInView.text, createdAt: pendingInView.createdAt,
         metadataJson: { pending: true }, deliveryState: "queued",
     } as DirectMessage] : messages;
-    const displayMessages = withResponsePreviews(optimisticMessages, previews, preview => ({
+    const displayMessages = withResponsePreviews(optimisticMessages.filter((message) => message.senderType === "human" || !isNoReply(message.text)), previews, preview => ({
         id: preview.responseId, senderType: "agent", text: preview.text, createdAt: preview.updatedAt,
         senderId: preview.agentId, metadataJson: { preview: true, previewRunStatus: preview.state === "capped" && preview.runStatus === "running" ? "capped" : preview.state === "sealed" ? "sealed" : preview.runStatus }, deliveryState: "resolved",
     } as DirectMessage));

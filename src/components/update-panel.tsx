@@ -5,6 +5,7 @@ import { IconRefresh, IconLoader2, IconCircleCheck, IconAlertTriangle } from "@t
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { RichText } from "@/components/rich-text";
 
 type VersionInfo = {
     current: string;
@@ -33,6 +34,9 @@ export function UpdatePanel() {
     const [steps, setSteps] = useState<UpdateStep[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [confirming, setConfirming] = useState(false);
+
+    // GitHub adds a bare compare link; on its own it tells people nothing.
+    const releaseNotes = (version?.changelog ?? "").replace(/^\s*\*\*Full Changelog\*\*:.*$/gim, "").trim();
 
     const checkVersion = async () => {
         setChecking(true);
@@ -127,9 +131,9 @@ export function UpdatePanel() {
             </div>
 
             {/* Changelog */}
-            {version?.changelog && (
-                <div className="mb-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2 max-h-32 overflow-y-auto">
-                    <pre className="text-[10px] text-zinc-400 font-mono whitespace-pre-wrap">{version.changelog}</pre>
+            {releaseNotes && (
+                <div className="mb-3 max-h-48 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+                    <RichText content={releaseNotes} collapsedHeight={400} className="text-xs text-zinc-400" />
                 </div>
             )}
 

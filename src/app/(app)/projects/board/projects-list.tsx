@@ -59,7 +59,7 @@ export function ProjectsList({ projects, tasks, customerName, leadName, onOpen }
                                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
                                             <div className="h-full rounded-full bg-emerald-400/70" style={{ width: `${pct}%` }} />
                                         </div>
-                                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{t("progressCount", { done: c.done, total })}</span>
+                                        <span className="w-20 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{t("progressCount", { done: c.done, total })}</span>
                                     </div>
                                 </td>
                             </tr>

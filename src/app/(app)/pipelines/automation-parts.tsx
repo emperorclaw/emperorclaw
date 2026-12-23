@@ -85,7 +85,13 @@ const RUN_STATUS_DOT: Record<string, string> = {
 
 const KNOWN_RUN_STATUSES = new Set(["succeeded", "failed", "partial", "running", "skipped"]);
 
+/** A run still "running" a day later never reported back: saying it runs would be wrong. */
+export function isUnfinishedRun(status: string, startedAt: string | Date | null | undefined, now: number) {
+  return status === "running" && startedAt != null && now - new Date(startedAt).getTime() > 24 * 3_600_000;
+}
+
 export function runStatusText(t: T, status: string) {
+  if (status === "unfinished") return t("runStatuses.unfinished");
   return KNOWN_RUN_STATUSES.has(status) ? t(`runStatuses.${status as "running"}`) : status;
 }
 
@@ -110,6 +116,7 @@ function formatDuration(t: T, ms: number) {
   const totalMinutes = Math.floor(ms / 60_000);
   if (totalMinutes < 1) return t("duration.seconds", { count: Math.max(1, Math.round(ms / 1000)) });
   if (totalMinutes < 60) return t("duration.minutes", { count: totalMinutes });
+  if (totalMinutes >= 48 * 60) return t("duration.days", { days: Math.floor(totalMinutes / 1440), hours: Math.floor((totalMinutes % 1440) / 60) });
   return t("duration.hours", { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 });
 }
 
@@ -143,24 +150,25 @@ export function RunHistoryItem({ run, agentsMap, peopleMap, tasksMap, now }: {
   const duration = pipelineRunDurationMs(run, new Date(now));
   const taskIds = runTaskIdsOf(run);
   const skipped = run.status === "skipped";
+  const status = !run.endedAt && isUnfinishedRun(run.status, run.startedAt, now) ? "unfinished" : run.status;
   const stats = (run.statsJson ?? {}) as { repeat?: unknown; lastAt?: unknown };
   const repeat = typeof stats.repeat === "number" && stats.repeat > 1 ? stats.repeat : null;
   return (
     <li className={cn("rounded-2xl border p-3 text-sm", skipped ? "border-dashed border-zinc-800 bg-transparent" : "border-zinc-800 bg-zinc-900/30")}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className={cn("inline-flex items-center gap-1.5 font-medium", RUN_STATUS_TEXT[run.status] || "text-zinc-300")}>
-          {skipped ? <IconPlayerSkipForward className="h-3.5 w-3.5" /> : <RunStatusDot status={run.status} />}
-          <span className="inline-block first-letter:uppercase">{runStatusText(t, run.status)}</span>
+        <span className={cn("inline-flex items-center gap-1.5 font-medium", RUN_STATUS_TEXT[status] || "text-zinc-300")}>
+          {skipped ? <IconPlayerSkipForward className="h-3.5 w-3.5" /> : <RunStatusDot status={status} />}
+          <span className="inline-block first-letter:uppercase">{runStatusText(t, status)}</span>
         </span>
         <span className="text-xs text-zinc-500">{format.dateTime(new Date(run.startedAt), { dateStyle: "medium", timeStyle: "short" })}</span>
       </div>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400">
         <span>{runOriginText(t, run, agentsMap, peopleMap)}</span>
-        {duration !== null && !skipped ? (
+        {duration !== null && !skipped && status !== "unfinished" ? (
           <span className="text-zinc-500">{run.endedAt ? t("history.took", { duration: formatDuration(t, duration) }) : t("history.runningFor", { duration: formatDuration(t, duration) })}</span>
         ) : null}
       </div>
-      {run.summary ? <p className={cn("mt-2 text-xs leading-5", run.status === "failed" ? "text-red-300/90" : "text-zinc-400")}>{run.summary}</p> : null}
+      {run.summary ? <p title={run.summary} className={cn("mt-2 line-clamp-4 break-words text-xs leading-5", run.status === "failed" ? "text-red-300/90" : "text-zinc-400")}>{run.summary}</p> : null}
       {repeat ? (
         <p className="mt-1 text-xs text-zinc-500">
           {t("history.repeated", { count: repeat, time: format.dateTime(new Date(typeof stats.lastAt === "string" ? stats.lastAt : run.endedAt ?? run.startedAt), { dateStyle: "medium", timeStyle: "short" }) })}

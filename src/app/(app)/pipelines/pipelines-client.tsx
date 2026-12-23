@@ -24,7 +24,7 @@ import { PageHeader } from "@/components/page-header";
 import { taskHref } from "@/lib/task-story";
 import {
   AgentChip, EmptyAutomationsState, HowItRuns, nextRunText, PauseResumeButton, RunHistoryItem, RunNowButton, RunNowDialog, RunStatusDot,
-  runStatusText, StatusToggle, type AgentOption, type AutomationRow, type AutomationRun,
+  runStatusText, isUnfinishedRun, StatusToggle, type AgentOption, type AutomationRow, type AutomationRun,
 } from "./automation-parts";
 import { EditAutomationDialog } from "./edit-automation-dialog";
 
@@ -386,7 +386,7 @@ function PipelineFlowMap({ pipeline, runs, agentsMap }: { pipeline: PipelineRow;
         className={
           expanded
             ? "fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[radial-gradient(circle_at_25%_10%,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_75%_20%,rgba(168,85,247,0.12),transparent_32%),#050507] shadow-2xl shadow-black/60 force-dark"
-            : "relative flex h-[70vh] min-h-[520px] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800/80 lg:h-auto lg:min-h-[max(520px,70vh)] bg-[radial-gradient(circle_at_25%_10%,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_75%_20%,rgba(168,85,247,0.12),transparent_32%),#050507] force-dark"
+            : "relative flex h-[56vh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-[radial-gradient(circle_at_25%_10%,rgba(34,211,238,0.14),transparent_30%),radial-gradient(circle_at_75%_20%,rgba(168,85,247,0.12),transparent_32%),#050507] force-dark"
         }
       >
       <button
@@ -488,6 +488,8 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
   const [editFor, setEditFor] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** The automation whose whole run list is open; the others show the latest few. */
+  const [allRunsFor, setAllRunsFor] = useState<string | null>(null);
 
   // A server refresh (an action here, or a run that started or closed
   // elsewhere) brings new rows: take them.
@@ -619,7 +621,7 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
                 <IconSearch className="h-4 w-4" />
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("searchPlaceholder")} className="w-full bg-transparent text-zinc-100 outline-none placeholder:text-zinc-600" />
               </label>
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              <div className="mt-3 flex flex-wrap gap-1.5 pb-1">
                 {["all", "active", "draft", "paused", "retired"].map((item) => (
                   <button key={item} type="button" onClick={() => setStatus(item)} className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium first-letter:uppercase transition-colors ${status === item ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200" : "border-zinc-800 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300"}`}>
                     {item === "all" ? t("all") : statusLabel(t, item)}
@@ -651,8 +653,8 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
                           <IconClock className="h-3 w-3 shrink-0" />
                           {pipeline.lastRunAt ? (
                             <>
-                              <RunStatusDot status={pipeline.lastRunStatus || ""} />
-                              <span className="inline-block first-letter:uppercase">{t("lastRunAt", { status: runStatusText(t, pipeline.lastRunStatus || ""), time: format.relativeTime(new Date(pipeline.lastRunAt), now) })}</span>
+                              <RunStatusDot status={isUnfinishedRun(pipeline.lastRunStatus || "", pipeline.lastRunAt, now) ? "unfinished" : pipeline.lastRunStatus || ""} />
+                              <span className="inline-block first-letter:uppercase">{t("lastRunAt", { status: runStatusText(t, isUnfinishedRun(pipeline.lastRunStatus || "", pipeline.lastRunAt, now) ? "unfinished" : pipeline.lastRunStatus || ""), time: format.relativeTime(new Date(pipeline.lastRunAt), now) })}</span>
                             </>
                           ) : t("lastRunNever")}
                         </span>
@@ -714,9 +716,16 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
                     <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100"><IconCircleCheck className="h-4 w-4" />{t("recentRuns")}</h3>
                     {selectedRuns.length === 0 ? <p className="text-sm text-zinc-500">{t("noRunsReported")}</p> : (
                       <ul className="space-y-2">
-                        {selectedRuns.slice(0, 10).map((run) => (
+                        {selectedRuns.slice(0, allRunsFor === selectedPipeline.id ? 50 : 4).map((run) => (
                           <RunHistoryItem key={run.id} run={run} agentsMap={agentsMap} peopleMap={peopleMap} tasksMap={tasksMap} now={now} />
                         ))}
+                        {selectedRuns.length > 4 && allRunsFor !== selectedPipeline.id && (
+                          <li>
+                            <button type="button" onClick={() => setAllRunsFor(selectedPipeline.id)} className="flex min-h-10 w-full items-center justify-center rounded-lg text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-900/70 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60">
+                              {t("showMoreRuns", { count: Math.min(selectedRuns.length, 50) - 4 })}
+                            </button>
+                          </li>
+                        )}
                       </ul>
                     )}
                   </section>
@@ -761,7 +770,7 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
             </aside>
 
             {selectedPipeline ? (
-              <main className="flex min-w-0 flex-col lg:[grid-area:map]">
+              <main className="flex min-w-0 flex-col self-start lg:sticky lg:top-0 lg:[grid-area:map]">
                 <PipelineFlowMap pipeline={selectedPipeline} runs={selectedRuns} agentsMap={agentsMap} />
               </main>
             ) : null}

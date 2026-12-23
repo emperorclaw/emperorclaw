@@ -9,6 +9,7 @@ import { memberAgentCondition, type MemberScope } from "@/lib/member-scope";
 import { agentsNotUsableBy, usableAgentCondition } from "@/lib/agent-access-server";
 import { memberMaySeeGroup } from "@/lib/group-route";
 import type { Role } from "@/lib/roles";
+import { isShownMessage } from "@/lib/no-reply-sql";
 
 /**
  * What the Messages page lists for one person, decided in one place so the
@@ -103,7 +104,7 @@ export async function loadMessagesListing(viewer: MessagesViewer): Promise<Messa
     const latestRows = userThreadIds.length > 0
         ? await db.selectDistinctOn([threadMessages.threadId], { threadId: threadMessages.threadId, text: threadMessages.text, createdAt: threadMessages.createdAt })
             .from(threadMessages)
-            .where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, userThreadIds)))
+            .where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, userThreadIds), isShownMessage))
             .orderBy(threadMessages.threadId, desc(threadMessages.createdAt))
         : [];
     const latestByThread = new Map(latestRows.map((row) => [row.threadId, { text: row.text, createdAt: row.createdAt }]));
@@ -193,6 +194,7 @@ export async function unreadCountsForUser(companyId: string, userId: string, thr
             eq(threadMessages.companyId, companyId),
             inArray(threadMessages.threadId, [...threadIds]),
             eq(threadMessages.senderType, "agent"),
+            isShownMessage,
             or(isNull(threadParticipants.lastReadAt), gt(threadMessages.createdAt, threadParticipants.lastReadAt)),
         ))
         .groupBy(threadMessages.threadId);

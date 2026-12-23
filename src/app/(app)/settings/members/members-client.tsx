@@ -338,9 +338,9 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
                             {members.map((member) => (
                                 <tr key={member.id} className="border-b border-border">
                                     <td className="py-3 text-foreground">
-                                        {member.displayName && <span className="font-medium">{member.displayName}</span>}
-                                        {member.displayName && <br />}
-                                        <span className={member.displayName ? "text-xs text-muted-foreground" : ""}>{member.email}</span>
+                                        {member.displayName && member.displayName !== member.email && <span className="font-medium">{member.displayName}</span>}
+                                        {member.displayName && member.displayName !== member.email && <br />}
+                                        <span className={member.displayName && member.displayName !== member.email ? "text-xs text-muted-foreground" : ""}>{member.email}</span>
                                         {member.roleTitle && <span className="block text-xs text-cyan-400/70 mt-0.5">{member.roleTitle}</span>}
                                         {member.customAccess && <span className="mt-0.5 block text-xs text-muted-foreground">{t("customAccess", { access: member.customAccess })}</span>}
                                     </td>

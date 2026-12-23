@@ -53,9 +53,12 @@ export default async function OpsErrorsPage() {
                                 {event.userId ? <div>{t("errors.userId", { id: event.userId })}</div> : null}
                             </div>
                             {event.metadataJson && Object.keys(event.metadataJson as Record<string, unknown>).length > 0 ? (
-                                <pre className="mt-2 max-w-sm whitespace-pre-wrap rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">
-                                    {JSON.stringify(event.metadataJson, null, 2)}
-                                </pre>
+                                <details className="mt-2">
+                                    <summary className="cursor-pointer text-xs text-zinc-500">{t("errors.details")}</summary>
+                                    <pre className="mt-2 max-w-sm whitespace-pre-wrap break-words rounded-lg bg-zinc-950 p-3 text-xs text-zinc-400">
+                                        {JSON.stringify(event.metadataJson, null, 2)}
+                                    </pre>
+                                </details>
                             ) : null}
                         </td>
                     </tr>

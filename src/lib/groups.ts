@@ -5,6 +5,7 @@ import { removeOrganizationBranch } from "@/lib/organization-tree";
 import { scheduleOrganizationNoteRefresh } from "@/lib/organization-note-schedule";
 import { resolveAgentId } from "@/lib/mcp";
 import { coordinationRole, isCoordinatorRole, teamCoordinator, type CoordinatorRef } from "@/lib/team-coordination";
+import { isShownMessage } from "@/lib/no-reply-sql";
 
 /**
  * Group chats: shared channels like the team channel, but only for their
@@ -590,7 +591,7 @@ export async function listGroupsForUser(companyId: string, userId: string): Prom
     const ids = groups.map((g) => g.id);
     const latest = await db.selectDistinctOn([threadMessages.threadId], { threadId: threadMessages.threadId, text: threadMessages.text, createdAt: threadMessages.createdAt })
         .from(threadMessages)
-        .where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, ids)))
+        .where(and(eq(threadMessages.companyId, companyId), inArray(threadMessages.threadId, ids), isShownMessage))
         .orderBy(threadMessages.threadId, desc(threadMessages.createdAt));
     const latestBy = new Map(latest.map((l) => [l.threadId, l]));
     const unread = await db.select({ threadId: threadMessages.threadId, value: count() }).from(threadMessages)
@@ -603,6 +604,7 @@ export async function listGroupsForUser(companyId: string, userId: string): Prom
             eq(threadMessages.companyId, companyId),
             inArray(threadMessages.threadId, ids),
             eq(threadMessages.senderType, "agent"),
+            isShownMessage,
             // Only members get an unread badge; a group you never opened stays quiet.
             sql`${threadParticipants.id} IS NOT NULL AND ${threadParticipants.role} <> ${READER_ROLE}`,
             sql`(${threadParticipants.lastReadAt} IS NULL OR ${threadMessages.createdAt} > ${threadParticipants.lastReadAt})`,

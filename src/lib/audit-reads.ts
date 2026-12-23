@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { agents, auditLog, companyMembers, customers, projects, users } from "@/db/schema";
+import { agents, auditLog, companyMembers, customers, projects, runtimeHosts, users } from "@/db/schema";
 import {
     AUDIT_TARGET_TYPES, auditTargetHref, describeAuditEntry, isAuditTargetType, redactAuditPayload,
     type AuditActorType, type AuditPayload, type AuditSentence,
@@ -92,7 +92,7 @@ function collectIds(value: unknown, into: Set<string>) {
 async function resolveNames(companyId: string, ids: Set<string>): Promise<Record<string, string>> {
     const list = [...ids];
     if (list.length === 0) return {};
-    const [agentRows, userRows, memberRows, projectRows, customerRows] = await Promise.all([
+    const [agentRows, userRows, memberRows, projectRows, customerRows, hostRows] = await Promise.all([
         db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), inArray(agents.id, list))),
         db.select({ id: users.id, displayName: users.displayName, email: users.email }).from(users)
             .innerJoin(companyMembers, and(eq(companyMembers.userId, users.id), eq(companyMembers.companyId, companyId)))
@@ -102,12 +102,13 @@ async function resolveNames(companyId: string, ids: Set<string>): Promise<Record
             .where(and(eq(companyMembers.companyId, companyId), inArray(companyMembers.id, list))),
         db.select({ id: projects.id, goal: projects.goal }).from(projects).where(and(eq(projects.companyId, companyId), inArray(projects.id, list))),
         db.select({ id: customers.id, name: customers.name }).from(customers).where(and(eq(customers.companyId, companyId), inArray(customers.id, list))),
+        db.select({ id: runtimeHosts.id, name: runtimeHosts.name }).from(runtimeHosts).where(and(eq(runtimeHosts.companyId, companyId), inArray(runtimeHosts.id, list))),
     ]);
     const names: Record<string, string> = {};
     for (const row of agentRows) names[row.id] = row.name;
     for (const row of [...userRows, ...memberRows]) names[row.id] = row.displayName || row.email;
     for (const row of projectRows) names[row.id] = splitProjectTitle(row.goal).name;
-    for (const row of customerRows) names[row.id] = row.name;
+    for (const row of [...customerRows, ...hostRows]) names[row.id] = row.name;
     return names;
 }
 
@@ -148,6 +149,7 @@ export async function listActivity(companyId: string, filter: ActivityFilter, cu
     const ids = new Set<string>();
     for (const row of pageRows) {
         if (row.actorId) ids.add(row.actorId);
+        if (row.targetType === "runtime_host" && row.targetId) ids.add(row.targetId);
         const payload = payloads.get(row.id)!;
         collectIds(payload.before, ids);
         collectIds(payload.after, ids);

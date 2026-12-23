@@ -755,7 +755,7 @@
       "tasks": "Tasks",
       "tasksHint": "Open and closed work",
       "blocked": "Blocked",
-      "blockedHint": "Tasks waiting on dependencies",
+      "blockedHint": "Tasks that can't move on",
       "approvals": "Approvals",
       "approvalsHint": "Pending human decisions"
     },

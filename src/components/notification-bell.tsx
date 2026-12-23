@@ -162,7 +162,7 @@ export function NotificationBell({ collapsed, variant = "sidebar" }: { collapsed
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className={cn("line-clamp-2 text-sm leading-snug", item.readAt ? "text-zinc-400" : "font-medium text-zinc-100")}>{item.title}</span>
-                                    {item.body && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-zinc-500">{richMessagePreview(item.body)}</span>}
+                                    {item.body && <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-zinc-500">{richMessagePreview(item.body)}</span>}
                                 </span>
                                 <span className="flex shrink-0 flex-col items-end gap-1.5">
                                     <span className="text-[10px] text-zinc-600">{ago(item.createdAt)}</span>

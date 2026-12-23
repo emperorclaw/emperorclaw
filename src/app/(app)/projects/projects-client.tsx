@@ -43,6 +43,7 @@ import { ProjectHeader } from "./board/project-header";
 import { ProjectNotesPanel } from "./board/project-notes-panel";
 import { TaskCard, type TaskView } from "./board/task-card";
 import { TaskDrawer } from "./board/task-drawer";
+import { shortRole } from "@/lib/short-role";
 
 type Props = {
     initialTasks: any[];
@@ -266,6 +267,11 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
         if (limited) return limited.name ? `🔒 ${limited.name}` : t("privateAgent");
         return t("unknownAgent");
     }, [agents, limitedAgents, t]);
+    /** What draws the agent's own face; empty for one this person may not see (initials instead). */
+    const agentFace = useCallback((id: string) => {
+        const agent = agents.find((item) => item.id === id);
+        return agent ? { id: agent.id as string, avatarUrl: agent.avatarUrl as string | null } : {};
+    }, [agents]);
     const memberName = useCallback((id?: string | null) => {
         const member = members.find((item) => item.id === id);
         return member?.displayName || member?.email || t("unknownPerson");
@@ -322,7 +328,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
         const customer = customerNameOf(task.projectId);
         const owner = task.assignedMemberId
             ? { name: memberName(task.assignedMemberId), kind: "human" as const }
-            : task.assignedAgentId ? { name: agentName(task.assignedAgentId), kind: "agent" as const } : null;
+            : task.assignedAgentId ? { name: agentName(task.assignedAgentId), kind: "agent" as const, ...agentFace(task.assignedAgentId) } : null;
         const fresh = task.state === "inbox" || task.state === "queued";
         const stamp = fresh ? task.createdAt : task.updatedAt ?? task.createdAt;
         const stampDate = stamp ? new Date(stamp) : null;
@@ -339,7 +345,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
             signals: cardSignals(task, { nowMs, waitingOnDependency: groups.waitingOnDependency.has(task.id), currentMemberId }),
             recurring: isRecurringTask(task),
         };
-    }, [projectLabel, customerNameOf, memberName, agentName, filteredToProject, filteredToCustomer, nowMs, groups, currentMemberId, age, format, t]);
+    }, [projectLabel, customerNameOf, memberName, agentName, agentFace, filteredToProject, filteredToCustomer, nowMs, groups, currentMemberId, age, format, t]);
 
     const views = useMemo(() => new Map(filteredTasks.map((task) => [task.id, viewFor(task)])), [filteredTasks, viewFor]);
     const toViews = useCallback((list: any[]) => list.map((task) => views.get(task.id) ?? viewFor(task)), [views, viewFor]);
@@ -794,7 +800,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
         { value: "agent", label: t("assignees.agents"), description: t("assignees.agentsDescription") },
         { value: "unassigned", label: t("assignees.unassigned"), description: t("assignees.unassignedDescription") },
         ...members.map((member) => ({ value: `human:${member.id}`, label: member.displayName || member.email, description: member.roleTitle || t("assignees.person") })),
-        ...agents.map((agent) => ({ value: `agent:${agent.id}`, label: agent.name, description: agent.role || t("assignees.agent") })),
+        ...agents.map((agent) => ({ value: `agent:${agent.id}`, label: agent.name, description: shortRole(agent.role) || t("assignees.agent") })),
     ];
     const assigneeLabel = assigneeOptions.find((option) => option.value === assigneeFilter)?.label;
     const filterParts = [

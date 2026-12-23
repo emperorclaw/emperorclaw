@@ -51,8 +51,8 @@ export function AgentLockBadge({ access, ownerName, peopleCount = 0, className }
     if (access === "everyone") return null;
     const text = summarize({ access, ownerName, peopleCount });
     return (
-        <span title={t("badgeTitle", { summary: text })} className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground", className)}>
-            <IconLock className="h-3 w-3" aria-hidden />{ownerName ?? t("limited")}
+        <span title={t("badgeTitle", { summary: text })} className={cn("inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground", className)}>
+            <IconLock className="h-3 w-3 shrink-0" aria-hidden /><span className="truncate">{ownerName ?? t("limited")}</span>
         </span>
     );
 }

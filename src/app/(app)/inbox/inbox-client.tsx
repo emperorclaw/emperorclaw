@@ -523,7 +523,7 @@ function InboxRow({ ref, menu, entry, now, selected, unread, archivedView, onSel
                             <Link data-entry-link href={entry.href} className={cn("mt-0.5 block break-words text-[15px] leading-snug text-foreground hover:text-primary focus-visible:rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400", unread ? "font-bold" : "font-medium")}>
                                 {render(entry.titleCopy, entry.title)}
                             </Link>
-                            {entry.reason && (
+                            {entry.reason && !(entry.kind === "task_blocked" && entry.reason === "Blocked") && (
                                 <p className={cn("mt-1 line-clamp-2 text-sm", group === "blocked" ? "text-rose-600/90 dark:text-rose-300/90" : "text-muted-foreground")}>{render(entry.reasonCopy, entry.reason)}</p>
                             )}
                             {entry.detail && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.detail}</p>}

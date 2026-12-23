@@ -6,6 +6,7 @@ import { UTC_SESSION_OPTIONS } from "@/db/pg-utc";
 import { SLA_TRACKED_TASK_STATES, TASK_STATES } from "./task-state";
 import { broadcastMcpEvent } from "./pubsub";
 import { notifyIncident } from "@/lib/notifications";
+import { taskTitle } from "@/lib/emperor-entities";
 
 let isWatchdogRunning = false;
 const WATCHDOG_INTERVAL_MS = 60000;
@@ -123,14 +124,14 @@ export async function runWatchdog() {
                     taskId: task.id,
                     severity: "high",
                     reasonCode: "max_retries_exceeded",
-                    summary: `Task ${task.id} exceeded max retries and was dead-lettered.`,
+                    summary: `Task ${task.id} failed too many times, so it was stopped.`,
                 }).returning();
 
                 await broadcastMcpEvent(task.companyId, {
                     type: "incident_updated",
                     incident,
                 });
-                await notifyIncident(task.companyId, incident);
+                await notifyIncident(task.companyId, { ...incident, summary: incident.summary.replace(`Task ${task.id}`, `“${taskTitle(task)}”`) });
             }
         }
 
@@ -167,7 +168,7 @@ export async function runWatchdog() {
                     type: "incident_updated",
                     incident,
                 });
-                await notifyIncident(task.companyId, incident);
+                await notifyIncident(task.companyId, { ...incident, summary: incident.summary.replace(`Task ${task.id}`, `“${taskTitle(task)}”`) });
             }
         }
 
@@ -205,7 +206,7 @@ export async function runWatchdog() {
                     type: "incident_updated",
                     incident,
                 });
-                await notifyIncident(task.companyId, incident);
+                await notifyIncident(task.companyId, { ...incident, summary: incident.summary.replace(`Task ${task.id}`, `“${taskTitle(task)}”`) });
             }
         }
 

@@ -146,11 +146,20 @@ export function inboxFilterCount(counts: Pick<AttentionCounts, "needsYou" | "dec
     return filter === "needs" ? counts.needsYou : counts[filter];
 }
 
+/** An in-progress task with no open run and no update for this long is held, not worked on (the stall sweep's window). */
+export const QUIET_TASK_MS = 4 * 3_600_000;
+
+/** Nobody is on this task right now: its agent has no open run and it has not moved for hours. */
+export function isQuietTask(task: { updatedAt: Date | string }, hasOpenRun: boolean, now: Date | number): boolean {
+    return !hasOpenRun && Number(now) - new Date(task.updatedAt).getTime() > QUIET_TASK_MS;
+}
+
 /**
  * "Working now", the one definition behind the Home badge and the dashboard's
  * "working now" card, mirroring the office scene's Working status: an agent
  * is typing, or its runtime is connected (heartbeat or a fresh open run) and
- * it holds an in-progress task that no open task problem is stopping. An agent
+ * it holds an in-progress task that no open task problem is stopping and that
+ * is not quiet (isQuietTask; the caller leaves those out). An agent
  * reported down is never working.
  */
 export function workingNowAgentIds(input: {

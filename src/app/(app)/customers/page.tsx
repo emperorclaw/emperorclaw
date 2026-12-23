@@ -44,6 +44,7 @@ export default async function CustomersPage() {
         // Only open work can be blocked; a finished task with stale dependencies is not.
         const blockedTasks = customerTasks.filter((task) => {
             if (["done", "failed", "dead_letter"].includes(task.state)) return false;
+            if (task.state === "blocked") return true;
             const blockedBy = Array.isArray(task.blockedByTaskIds) ? task.blockedByTaskIds : [];
             return blockedBy.some((blockedId: string) => allTasks.some((otherTask) => otherTask.id === blockedId && otherTask.state !== "done"));
         });
@@ -55,8 +56,9 @@ export default async function CustomersPage() {
             return typeof input.title === "string" && input.title.trim() ? input.title.trim() : task.taskType;
         };
         // Older incident text names its task by raw id; people read titles.
-        const incidentLabel = (incident: { summary: string; taskId: string | null }) => {
+        const incidentLabel = (incident: { summary: string; taskId: string | null; reasonCode: string }) => {
             const task = incident.taskId ? allTasks.find((row) => row.id === incident.taskId) : null;
+            if (incident.reasonCode === "max_retries_exceeded") return task ? t("stoppedTaskNamed", { title: titleOf(task) }) : t("stoppedTask");
             return task ? incident.summary.replace(`Task ${task.id}`, `“${titleOf(task)}”`) : incident.summary;
         };
         const taskLink = (task: { id: string; projectId: string }) => `/projects?project=${task.projectId}&task=${task.id}`;
@@ -66,12 +68,12 @@ export default async function CustomersPage() {
             ...blockedTasks.map((task) => ({ kind: "blocked", label: titleOf(task), href: taskLink(task) })),
             ...customerIncidents.map((incident) => ({ kind: "incident", label: incidentLabel(incident), href: "/projects?attention=1" })),
             ...reviewTasks.map((task) => ({ kind: "review", label: titleOf(task), href: taskLink(task) })),
-        ].slice(0, 12);
+        ].filter((item, index, all) => all.findIndex((other) => other.kind === item.kind && other.label === item.label && other.href === item.href) === index).slice(0, 12);
         const projectList = customerProjects.map((project) => ({
             id: project.id,
             goal: project.goal,
             status: project.status,
-            openTasks: customerTasks.filter((task) => task.projectId === project.id && ["inbox", "in_progress", "review"].includes(task.state)).length,
+            openTasks: customerTasks.filter((task) => task.projectId === project.id && ["inbox", "in_progress", "blocked", "review"].includes(task.state)).length,
         }));
 
         return {
