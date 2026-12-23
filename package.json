@@ -1,6 +1,6 @@
 {
   "name": "emperor-claw",
-  "version": "0.43.21",
+  "version": "0.43.22",
   "private": true,
   "engines": {
     "node": ">=20"

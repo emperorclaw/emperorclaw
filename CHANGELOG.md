@@ -11,6 +11,25 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.22] - 2026-12-23
+
+### Changed
+- Every window and list now closes with the same motion it opened with; some used to vanish at once.
+- The agent panel on Home and the update card follow the light theme.
+- Packs on phones: browse the list, open one pack, and go back.
+- Operations uses plain wording and shows two cards per row on phones.
+- Timeline names every task in full under "Where the time went".
+
+### Fixed
+- "Forgot password" and the reset link opened the sign-in page instead for anyone signed out.
+- Windows taller than the screen now scroll; on phones, "Create a file" hid its own button.
+- Operations showed 0 members, agents, companies and sessions, and never a last session.
+- Times just after midnight read "24:18" instead of "00:18" in some browsers.
+- Channel notifications offer every kind, including stalled tasks, paused conversations and handovers.
+- Agent configuration: the model picker no longer covers "Last seen".
+- Unread counts in Messages are readable in light mode.
+- Costs tabs, the invite form, Runtime hosts and the password reset pages fit phones.
+
 ## [0.43.21] - 2026-12-23
 
 ### Changed
