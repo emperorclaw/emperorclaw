@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 /** The product name: never translated. */
-const PRODUCT_NAME = "Emperor Claw";
+const PRODUCT_NAME = "EmperorClaw";
 
 export function CustomLogo({ className = "w-6 h-6" }: { className?: string }) {
     return (

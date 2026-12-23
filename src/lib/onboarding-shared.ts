@@ -152,3 +152,22 @@ export function teamPlanProblem(plan: TeamPlan): string | null {
     const kind = teamPlanProblemKind(plan);
     return kind ? TEAM_PLAN_PROBLEM_TEXT[kind] : null;
 }
+
+/** Starting modules for each kind of company (Settings → Modules can change them later). */
+export function templateForBusinessType(type: string): "agency" | "product" | "operations" {
+    return type === "software" || type === "ecommerce" ? "product" : "agency";
+}
+
+/** Packs offered first during setup, by kind of company. Requirements are installed with them. */
+export const SUGGESTED_PACKS: Record<string, readonly string[]> = {
+    software: ["crm", "support", "vendors"],
+    agency: ["crm", "delivery", "content", "invoices"],
+    ecommerce: ["support", "content", "vendors", "spend"],
+    services: ["crm", "delivery", "invoices", "time"],
+    finance: ["crm", "invoices", "spend", "vendors"],
+    other: ["crm", "invoices"],
+};
+
+export function suggestedPacks(type: string): string[] {
+    return [...(SUGGESTED_PACKS[type] ?? SUGGESTED_PACKS.other)];
+}

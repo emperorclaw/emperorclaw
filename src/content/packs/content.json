@@ -13,7 +13,7 @@
             "name": "Content piece",
             "pluralName": "Content pieces",
             "icon": "calendar-event",
-            "description": "One piece of content for one channel: its brief, draft, who approves it and when it goes out. A client's piece names the customer.",
+            "description": "One piece of content for one channel: its brief, draft, who approves it and when it goes out. A client's piece names the client.",
             "titleField": "name",
             "stageField": "status",
             "fields": [

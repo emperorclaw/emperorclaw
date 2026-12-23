@@ -4,10 +4,10 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getValidatedServerSession } from "@/lib/auth";
 
-type OnboardingStatus = "completed" | "dismissed";
+type OnboardingStatus = "completed" | "dismissed" | "resume";
 
 function isOnboardingStatus(value: unknown): value is OnboardingStatus {
-    return value === "completed" || value === "dismissed";
+    return value === "completed" || value === "dismissed" || value === "resume";
 }
 
 export async function PATCH(req: NextRequest) {
@@ -21,14 +21,17 @@ export async function PATCH(req: NextRequest) {
         const body = await req.json();
         const status = body.status;
         if (!isOnboardingStatus(status)) {
-            return NextResponse.json({ error: "status must be completed or dismissed" }, { status: 400 });
+            return NextResponse.json({ error: "status must be completed, dismissed or resume" }, { status: 400 });
         }
 
         const now = new Date();
+        // "resume" opens setup again after "Set up later" or an unfinished run.
         const update =
             status === "completed"
                 ? { onboardingCompletedAt: now }
-                : { onboardingDismissedAt: now };
+                : status === "dismissed"
+                    ? { onboardingDismissedAt: now }
+                    : { onboardingCompletedAt: null, onboardingDismissedAt: null };
 
         const [user] = await db
             .update(users)

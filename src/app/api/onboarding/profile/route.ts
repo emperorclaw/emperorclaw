@@ -152,6 +152,7 @@ export async function POST(req: NextRequest) {
             companyId: ctx.companyId,
             companyName,
             createdById: ctx.userId,
+            summary: whatYouDo,
         });
 
         await broadcastMcpEvent(ctx.companyId, {

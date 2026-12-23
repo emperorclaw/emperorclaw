@@ -8,7 +8,7 @@ import { checkLlmEndpointHost, pinnedGet, type LookupAll } from "@/lib/llm-endpo
 /**
  * First-run setup: what kind of company this is (to suggest a team), a check
  * that the model key actually works before agents are started with it, and
- * the lead agent's first job — documenting the company in Knowledge & Rules.
+ * the lead agent's first job — documenting the company in the Knowledge base.
  */
 
 export { BUSINESS_TYPES, TEAM_TEMPLATES, planTeam } from "@/lib/onboarding-shared";
@@ -28,6 +28,8 @@ export async function validateLlmKey(provider: string, apiKey: string, options: 
         openrouter: "https://openrouter.ai/api/v1/auth/key",
         deepseek: "https://api.deepseek.com/user/balance",
     };
+    if (provider === "anthropic") return checkKeyAt("https://api.anthropic.com/v1/models", { "x-api-key": key, "anthropic-version": "2023-06-01" });
+    if (provider === "openai") return checkKeyAt("https://api.openai.com/v1/models", { Authorization: `Bearer ${key}` });
     const url = endpoints[provider];
     if (!url) return { ok: null, error: "This provider's key can't be checked here; it will be tried when the agent starts." };
     try {
@@ -37,6 +39,18 @@ export async function validateLlmKey(provider: string, apiKey: string, options: 
         const data = await res.json().catch(() => null) as { data?: { label?: string; limit_remaining?: number | null; is_free_tier?: boolean } } | null;
         const label = data?.data?.label;
         return { ok: true, detail: label ? `Key "${label}" works.` : "Key works." };
+    } catch {
+        return { ok: null, error: "Couldn't reach the provider from this server to check the key. You can continue; the agent will use it directly." };
+    }
+}
+
+/** A provider whose model list answers 200 for a good key and 401/403 for a bad one. */
+async function checkKeyAt(url: string, headers: Record<string, string>): Promise<KeyCheck> {
+    try {
+        const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000), redirect: "error" });
+        if (res.status === 401 || res.status === 403) return { ok: false, error: "The provider rejected this key. Check that you copied all of it." };
+        if (!res.ok) return { ok: null, error: "The provider couldn't confirm this key right now; you can continue and the agent will retry." };
+        return { ok: true, detail: "Key works." };
     } catch {
         return { ok: null, error: "Couldn't reach the provider from this server to check the key. You can continue; the agent will use it directly." };
     }
@@ -124,13 +138,13 @@ function documentationPrompt(input: { companyName: string; taskId: string; websi
     return [
         `**Welcome to ${input.companyName}.** Your first job: document the company so every agent works from the same facts.`,
         "",
-        `Tracked as [Document ${input.companyName} in Knowledge & Rules](emperor://task/${input.taskId}).`,
+        `Tracked as [Document ${input.companyName} in the Knowledge base](emperor://task/${input.taskId}).`,
         "",
         "1. Read the company profile in your instructions (what we do, type of business, house rules).",
         input.website
             ? `2. Read the website (${input.website}) if your tools allow it: products or services, customers, pricing, tone.`
             : "2. There is no website on file; work from the profile.",
-        "3. Rewrite the starter notes in Knowledge & Rules with real content: **company-overview** (what we do, for whom, what makes us different) and **brand-voice** (how we write). Add **products-and-services** and **customers-and-market** notes under Company. Keep each short and factual; mark anything you inferred as an assumption.",
+        "3. Rewrite the starter notes in the Knowledge base with real content: **company-overview** (what we do, for whom, what makes us different) and **brand-voice** (how we write). Add **products-and-services** and **customers-and-market** notes under Company. Keep each short and factual; mark anything you inferred as an assumption.",
         "4. Ask the owner here, in this chat, for the three most important facts you could not find (one message, numbered questions).",
         "5. Reply here with a short summary listing the notes you created or updated, then set the task done.",
         "",
@@ -167,8 +181,8 @@ export async function startCompanyDocumentation(input: DocumentInput): Promise<{
         priority: 2,
         assignedAgentId: input.agentId,
         inputJson: {
-            title: `Document ${companyName} in Knowledge & Rules`,
-            goal: "Turn the company profile (and website, if any) into short, factual Knowledge & Rules notes every agent can rely on.",
+            title: `Document ${companyName} in the Knowledge base`,
+            goal: "Turn the company profile (and website, if any) into short, factual Knowledge base notes every agent can rely on.",
             acceptanceCriteria: [
                 "company-overview and brand-voice notes have real content instead of the starter placeholders",
                 "products-and-services and customers-and-market notes exist under Company",

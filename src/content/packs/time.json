@@ -22,7 +22,7 @@
                 { "key": "week_start", "label": "Week of", "type": "date", "required": true, "description": "The Monday of the week" },
                 { "key": "project", "label": "Project", "type": "project", "description": "The Emperor project worked on; empty for internal work" },
                 { "key": "customer", "label": "Client", "type": "customer", "description": "The client the hours are for, if billable" },
-                { "key": "billable", "label": "Billable", "type": "boolean", "description": "Yes when the hours are invoiced to the customer" },
+                { "key": "billable", "label": "Billable", "type": "boolean", "description": "Yes when the hours are invoiced to the client" },
                 { "key": "mon", "label": "Mon", "type": "number", "description": "Hours worked on Monday" },
                 { "key": "tue", "label": "Tue", "type": "number" },
                 { "key": "wed", "label": "Wed", "type": "number" },

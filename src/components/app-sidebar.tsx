@@ -216,7 +216,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
     return (
         <>
         <header className="ec-material relative z-30 flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2 md:hidden" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
-            <Link href="/" lang="en" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm font-semibold"><CustomLogo className="h-7 w-7 shrink-0" /><span className="truncate">Emperor Claw</span></Link>
+            <Link href="/" lang="en" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm font-semibold"><CustomLogo className="h-7 w-7 shrink-0" /><span className="truncate">EmperorClaw</span></Link>
             <div className="flex shrink-0 items-center gap-2">
                 <button type="button" onClick={openCommandPalette} aria-label={t("searchAndJump")} className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><IconSearch className="h-5 w-5" /></button>
                 <DropdownMenu>

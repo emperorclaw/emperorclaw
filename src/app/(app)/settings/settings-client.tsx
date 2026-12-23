@@ -57,7 +57,7 @@ function tokenScopeKey(scope: string): TokenScope {
  * Prompts a person pastes into their own LLM to set up a runtime. They stay
  * English on purpose: they instruct a model about English docs and files.
  */
-const HERMES_SETUP_PROMPT = `I need to connect a Hermes agent to Emperor Claw, an open-source AI workforce control plane.
+const HERMES_SETUP_PROMPT = `I need to connect a Hermes agent to EmperorClaw, a self-hosted AI workforce control plane.
 
 Repo & docs: https://github.com/emperorclaw/emperorclaw
 Bridge installer (Linux/Mac): https://emperorclaw.malecu.eu/install-bridge.sh
@@ -70,11 +70,11 @@ Please read the relevant docs and guide me step by step through:
 2. Setting up the Emperor Hermes bridge and plugin
 3. Creating the agent profile, SOUL, toolsets, and operating doctrine for this role: [ROLE]
 4. Creating a systemd service (or equivalent) to keep it running
-5. Connecting to my Emperor Claw instance (I'll give you the URL and token)
+5. Connecting to my EmperorClaw instance (I'll give you the URL and token)
 
 Ask me for any info you need along the way.`;
 
-const OPENCLAW_SETUP_PROMPT = `I need to configure an OpenClaw agent connected to Emperor Claw, an open-source AI workforce control plane.
+const OPENCLAW_SETUP_PROMPT = `I need to configure an OpenClaw agent connected to EmperorClaw, a self-hosted AI workforce control plane.
 
 Repo & docs: https://github.com/emperorclaw/emperorclaw
 OpenClaw agent docs: see docs/v1.1/openclaw-agents.md in the repo
@@ -94,7 +94,7 @@ Generate these files with content tailored to the role:
 
 Follow the Emperor doctrine: keep files short, put durable rules under "## Session Startup" and "## Red Lines", keep persona in SOUL.md, never mix volatile state with permanent doctrine.
 
-Also give me the plugin install command and bridge config needed to connect to my Emperor Claw instance (I'll give you the URL and token).
+Also give me the plugin install command and bridge config needed to connect to my EmperorClaw instance (I'll give you the URL and token).
 
 Walk me through step by step.`;
 

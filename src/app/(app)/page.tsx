@@ -18,6 +18,7 @@ import { requireRole } from "@/lib/roles";
 import { canAdmin, canWrite } from "@/lib/role-matrix";
 import { getScopedAgentIds, memberAgentCondition, memberVisibleProjectIds } from "@/lib/member-scope";
 import { SetupWizard } from "@/components/setup-wizard";
+import { ResumeSetupCard } from "@/components/resume-setup-card";
 import { BUSINESS_TYPES } from "@/lib/onboarding-shared";
 import { settleOnboardingForEstablishedTeam } from "@/lib/onboarding";
 import { sceneMessagePreview } from "@/lib/observatory";
@@ -415,6 +416,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             {!currentUser?.onboardingCompletedAt && !currentUser?.onboardingDismissedAt && setup && (
                 <SetupWizard initialCompanyName={setup.companyName} initialBusinessType={setup.businessType} profileComplete={setup.profileComplete} hasAgents={agentRows.length > 0} offerSampleClient={setup.offerSampleClient} />
             )}
+            {/* Setup finished early or put off, and still no agents: one clear way back in. */}
+            {isOwnerOrAdmin && agentRows.length === 0 && Boolean(currentUser?.onboardingCompletedAt || currentUser?.onboardingDismissedAt) && <ResumeSetupCard />}
             {/* Pause / Resume all: the banner for everyone when every agent is paused, the buttons for owners and admins. */}
             <PauseAllControl total={pauseState.total} paused={pauseState.paused} canManage={isOwnerOrAdmin} />
             <PinnedViewsStrip views={pinnedViews} />

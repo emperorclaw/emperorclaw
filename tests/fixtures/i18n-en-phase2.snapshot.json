@@ -1423,7 +1423,7 @@
       "restarting": "Restarting…",
       "retryRuntime": "Retry runtime",
       "emptyTitle": "No agents yet",
-      "emptyDescription": "Nobody is on the team, so no work will run. Use Add agent above: choose a role and connect your AI model, and EmperorClaw starts the agent for you.",
+      "emptyDescription": "Nobody is on the team yet, so no work will run. Choose Add agent to pick a role and connect your AI model.",
       "search": "Search agents",
       "filterAll": "all",
       "problemCounts": "{deadLettered} dead-lettered, {failed} failed",

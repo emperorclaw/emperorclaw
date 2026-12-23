@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconCheck, IconCopy } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { hostConnectCommand, originNeedsInsecure } from "@/lib/runtime-hosts/connect-command";
 import { LATEST_HERMES_BRIDGE_VERSION } from "@/lib/hermes-bridge-version";
@@ -19,7 +20,7 @@ function remaining(expiresAt: string, now: number): number {
  * the machine. The command downloads emperor-hermes for the current bridge
  * version, checks its sha256 and runs `emperor-hermes host connect`.
  */
-export function ConnectHostDialog({ open, onOpenChange, onConnected }: { open: boolean; onOpenChange: (open: boolean) => void; onConnected?: () => void }) {
+export function ConnectHostDialog({ open, onOpenChange, onConnected, elevated = false }: { open: boolean; onOpenChange: (open: boolean) => void; onConnected?: () => void; /** Above the first-run setup assistant (z-200). */ elevated?: boolean }) {
     const t = useTranslations("runtimeHosts.connect");
     const tc = useTranslations("common");
     const [pairing, setPairing] = useState<Pairing | null>(null);
@@ -101,7 +102,7 @@ export function ConnectHostDialog({ open, onOpenChange, onConnected }: { open: b
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent className={cn("sm:max-w-2xl", elevated && "z-[210]")} overlayClassName={elevated ? "z-[210]" : undefined}>
                 <DialogHeader>
                     <DialogTitle>{t("title")}</DialogTitle>
                     <DialogDescription>
@@ -132,6 +133,11 @@ export function ConnectHostDialog({ open, onOpenChange, onConnected }: { open: b
                             </div>
                         )}
                         {loading && !pairing && <div className="h-24 animate-pulse rounded-xl bg-muted/40" />}
+                        {/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(origin) && (
+                            <p role="alert" className="text-xs text-amber-800 dark:text-amber-200">
+                                {t("localhostWarning")}
+                            </p>
+                        )}
                         {originNeedsInsecure(origin) && (
                             <p role="alert" className="text-xs text-destructive">
                                 {t("insecureWarning")}

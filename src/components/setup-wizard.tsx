@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { createClientRequestId } from "@/lib/client-request-id";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
     IconArrowLeft, IconArrowRight, IconBook2, IconBuilding, IconCheck, IconCircleCheck, IconCpu,
-    IconAdjustments, IconExternalLink, IconKey, IconLoader2, IconMessage, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
+    IconAdjustments, IconDatabase, IconDeviceDesktop, IconPlugConnected, IconExternalLink, IconKey, IconLoader2, IconMessage, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { HermesImageProgress } from "@/components/hermes-image-progress";
@@ -16,23 +17,26 @@ import { DisabledReason } from "@/components/ui/disabled-reason";
 import { Input } from "@/components/ui/input";
 import { EMPTY_WORK_SETTINGS, loadWorkSettings, saveWorkSettings, SetupWorkStep, withLocalTimeZone, type WorkSettings } from "@/components/setup-work-step";
 import { agentRoleTemplates, getAgentTemplate } from "@/lib/agent-templates";
-import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, DEFAULT_AGENT_NAMES, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedTeams, teamPlanProblemKind, type PlannedGroup } from "@/lib/onboarding-shared";
+import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, DEFAULT_AGENT_NAMES, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedPacks, suggestedTeams, teamPlanProblemKind, templateForBusinessType, type PlannedGroup } from "@/lib/onboarding-shared";
 import { cn } from "@/lib/utils";
 import { CUSTOM_LLM_PROVIDER, normalizeLlmBaseUrl } from "@/lib/llm-endpoint";
-import { COMPANY_TEMPLATES, DEFAULT_COMPANY_TEMPLATE, type CompanyTemplateId } from "@/lib/modules";
+import { ConnectHostDialog } from "@/components/runtime-hosts/connect-host-dialog";
 import { Select } from "@/components/ui/select";
 
 /**
  * First-run setup, modelled on an OS setup assistant: one focused screen per
  * decision, a step rail showing where you are, and nothing else on screen.
- * Company → AI model (a key is required: without it no agent can answer) →
+ * Company → starter packs (the lists the company keeps, suggested for its
+ * kind) → AI model (a key is required: without it no agent can answer) →
  * team → how you work (optional) → launch, where the lead agent's first job is
- * documenting the company in Knowledge & Rules while you watch. "How you work"
+ * documenting the company in the Knowledge base while you watch. Without a
+ * way to start agents here, the model step offers connecting a computer. "How you work"
  * comes before launch so your name is saved before the org chart is built:
  * you sit at its top, above the lead agent, and agents escalate to you by name.
  */
 
-type Step = "welcome" | "company" | "model" | "team" | "work" | "launch";
+type Step = "welcome" | "company" | "packs" | "model" | "team" | "work" | "launch";
+type PackRow = { key: string; name: string; description: string; tagline?: string | null; installedVersion: number | null };
 type KeyState = { status: "idle" | "checking" | "ok" | "bad" | "unknown"; message: string };
 type Member = { templateId: string; name: string };
 type Created = { name: string; agentId: string | null; success: boolean; message: string; templateId: string; reused?: boolean };
@@ -42,6 +46,8 @@ type DocProgress = { taskId: string; state: string; agentId: string | null; task
 // Provider names are brands (never translated); the custom endpoint's label and the hints are messages.
 const PROVIDERS = [
     { id: "openrouter", copy: "openrouter", label: "OpenRouter", keyUrl: "https://openrouter.ai/keys", defaultModel: "nvidia/nemotron-3-ultra-550b-a55b:free" },
+    { id: "anthropic", copy: "anthropic", label: "Anthropic", keyUrl: "https://console.anthropic.com/settings/keys", defaultModel: "claude-sonnet-5-5" },
+    { id: "openai", copy: "openai", label: "OpenAI", keyUrl: "https://platform.openai.com/api-keys", defaultModel: "" },
     { id: "deepseek", copy: "deepseek", label: "DeepSeek", keyUrl: "https://platform.deepseek.com/api_keys", defaultModel: "" },
     { id: CUSTOM_LLM_PROVIDER, copy: "custom", label: null, keyUrl: "", defaultModel: "" },
 ] as const;
@@ -49,11 +55,14 @@ const PROVIDERS = [
 const STEPS: { id: Step; icon: typeof IconBuilding }[] = [
     { id: "welcome", icon: IconSparkles },
     { id: "company", icon: IconBuilding },
+    { id: "packs", icon: IconDatabase },
     { id: "model", icon: IconCpu },
     { id: "team", icon: IconUsersGroup },
     { id: "work", icon: IconAdjustments },
     { id: "launch", icon: IconRocket },
 ];
+
+const subscribeNothing = () => () => {};
 
 const STARTUP_GRACE_MS = 3 * 60 * 1000;
 /** Technical examples shown as placeholders: a URL and API key prefixes, never translated. */
@@ -67,6 +76,9 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const tTemplates = useTranslations("settings.modules.templates");
     const tSetup = useTranslations("agents.easySetup");
     const router = useRouter();
+    // Rendered into <body>: page containers create stacking contexts that would
+    // let the mobile tab bar and other fixed chrome show through the assistant.
+    const inBrowser = useSyncExternalStore(subscribeNothing, () => true, () => false);
     // The mode is fixed when the wizard opens. The launch saves agents before
     // their runtimes start, and the dashboard refreshes every few seconds: a
     // live `hasAgents` flipped a running launch into the profile-only flow.
@@ -88,8 +100,16 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const [website, setWebsite] = useState("");
     const [houseRules, setHouseRules] = useState("");
     const [documentIt, setDocumentIt] = useState(true);
-    // Which modules the company starts with (Settings → Modules); Agency = everything on.
-    const [template, setTemplate] = useState<CompanyTemplateId>(DEFAULT_COMPANY_TEMPLATE);
+    // Which modules the company starts with follows from its kind (Settings → Modules changes it).
+    const template = templateForBusinessType(businessType);
+
+    // Starter packs: suggested for the kind of company until the person picks.
+    const [packs, setPacks] = useState<PackRow[] | null>(null);
+    const [pickedPacks, setPickedPacks] = useState<string[]>(() => suggestedPacks(initialBusinessType));
+    const packsTouched = useRef(false);
+    const [showAllPacks, setShowAllPacks] = useState(false);
+    const [installingPacks, setInstallingPacks] = useState<string | null>(null);
+    const [hostOpen, setHostOpen] = useState(false);
     const [savingProfile, setSavingProfile] = useState(false);
 
     // Model
@@ -140,21 +160,17 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const modelReady = customEndpoint ? Boolean(baseUrlCheck?.ok) && Boolean(model.trim()) : Boolean(apiKey.trim());
     const stepIndex = STEPS.findIndex((s) => s.id === step);
 
-    useEffect(() => {
-        let cancelled = false;
-        void (async () => {
-            try {
-                const res = await fetch("/api/agents/easy-setup", { cache: "no-store" });
-                const data = await res.json();
-                if (cancelled) return;
-                setAvailable(Boolean(data.available));
-                setUnavailableReason(data.reason || "");
-            } catch {
-                if (!cancelled) { setAvailable(false); setUnavailableReason(t("availabilityCheckFailed")); }
-            }
-        })();
-        return () => { cancelled = true; };
-    }, []);
+    const checkAvailability = useCallback(async () => {
+        try {
+            const res = await fetch("/api/agents/easy-setup", { cache: "no-store" });
+            const data = await res.json();
+            setAvailable(Boolean(data.available));
+            setUnavailableReason(data.reason || "");
+        } catch {
+            setAvailable(false); setUnavailableReason(t("availabilityCheckFailed"));
+        }
+    }, [t]);
+    useEffect(() => { void checkAvailability(); }, [checkAvailability]);
 
     // Resuming a launch after a reload: the agents already exist, so watch them
     // come online (with Retry) and hand the lead its first job, as before.
@@ -173,11 +189,44 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         return () => { cancelled = true; };
     }, [resumingLaunch]);
 
-    // Suggest teams for the kind of company, until the operator edits them.
+    // Suggest teams and packs for the kind of company, until the operator edits them.
+    const pickBusinessType = (type: string) => {
+        setBusinessType(type);
+        if (!teamTouched.current) setTeams(suggestedTeams(type));
+        if (!packsTouched.current) setPickedPacks(suggestedPacks(type));
+    };
+
+    // The pack list (names and what each adds) comes from the server once the step opens.
     useEffect(() => {
-        if (teamTouched.current || !businessType) return;
-        setTeams(suggestedTeams(businessType));
-    }, [businessType]);
+        if (step !== "packs" || packs) return;
+        let cancelled = false;
+        void fetch("/api/packs", { cache: "no-store" }).then((r) => (r.ok ? r.json() : { packs: [] })).then((data: { packs?: PackRow[] }) => {
+            if (!cancelled) setPacks(data.packs ?? []);
+        }).catch(() => { if (!cancelled) setPacks([]); });
+        return () => { cancelled = true; };
+    }, [step, packs]);
+
+    const togglePack = (key: string) => {
+        packsTouched.current = true;
+        setPickedPacks((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+    };
+
+    // Install the picked packs one by one (each brings what it requires). A
+    // failed pack never blocks setup: it can be installed later from Collections.
+    const installPacks = async () => {
+        setError("");
+        const todo = (packs ?? []).filter((p) => pickedPacks.includes(p.key) && p.installedVersion === null);
+        const failed: string[] = [];
+        for (const pack of todo) {
+            setInstallingPacks(pack.name);
+            const res = await fetch(`/api/packs/${encodeURIComponent(pack.key)}`, { method: "POST" }).catch(() => null);
+            if (!res?.ok) failed.push(pack.name);
+        }
+        setInstallingPacks(null);
+        if (todo.length) setPacks(null);
+        if (failed.length) setError(t("packs.failed", { names: failed.join(", ") }));
+        setStep("model");
+    };
 
     const finish = useCallback(async (status: "completed" | "dismissed") => {
         await fetch("/api/onboarding", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }).catch(() => null);
@@ -213,7 +262,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 router.refresh();
                 return;
             }
-            setStep("model");
+            setStep("packs");
         } catch (e) {
             setError(e instanceof Error ? e.message : t("saveCompanyFailed"));
         } finally {
@@ -457,12 +506,17 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         return doc.notesTouched.length ? t("doc.writing", { notes: doc.notesTouched.slice(0, 4).join(", ") }) : t("doc.reading", { name: lead.name });
     }, [doc, lead, online, t]);
 
-    if (hidden) return null;
+    if (hidden || !inBrowser) return null;
 
     const stepsShown = hasAgents ? STEPS.filter((s) => s.id === "welcome" || s.id === "company") : STEPS;
+    // Without a way to start agents here, the model step is about connecting agents instead.
+    const stepLabel = (id: Step) => (id === "model" && available === false ? "connect" : id);
+    const packList = packs ?? [];
+    const suggested = suggestedPacks(businessType);
+    const visiblePacks = showAllPacks ? packList : packList.filter((p) => suggested.includes(p.key) || pickedPacks.includes(p.key) || p.installedVersion !== null);
 
-    return (
-        <div role="dialog" aria-modal="true" aria-labelledby="setup-title" className="fixed inset-0 z-[200] flex items-center justify-center bg-background/80 p-0 backdrop-blur-md sm:p-6">
+    return createPortal(
+        <div data-setup-wizard role="dialog" aria-modal="true" aria-labelledby="setup-title" className="fixed inset-0 z-[200] flex items-center justify-center bg-background/80 p-0 backdrop-blur-md sm:p-6">
             <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden border-border bg-background shadow-2xl sm:h-[min(760px,100%)] sm:flex-row sm:rounded-3xl sm:border">
                 {/* Step rail */}
                 <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-muted/20 p-6 sm:flex">
@@ -477,7 +531,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                     <span className={cn("flex h-7 w-7 items-center justify-center rounded-full ring-1", current ? "bg-cyan-400/20 text-cyan-800 dark:text-cyan-200 ring-cyan-400/40" : done ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-emerald-500/30" : "ring-border")}>
                                         {done ? <IconCheck className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                                     </span>
-                                    {t(`steps.${s.id}`)}
+                                    {t(`steps.${stepLabel(s.id)}`)}
                                 </li>
                             );
                         })}
@@ -490,10 +544,10 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 <main className="flex min-h-0 flex-1 flex-col">
                     {/* Mobile progress */}
                     <div className="flex items-center justify-between border-b border-border px-5 py-3 sm:hidden">
-                        <span className="text-xs text-muted-foreground">{t("stepOf", { step: stepIndex + 1, total: stepsShown.length, label: t(`steps.${STEPS[stepIndex].id}`) })}</span>
+                        <span className="text-xs text-muted-foreground">{t("stepOf", { step: stepIndex + 1, total: stepsShown.length, label: t(`steps.${stepLabel(STEPS[stepIndex].id)}`) })}</span>
                         <button type="button" onClick={() => void setUpLater()} className="text-xs text-muted-foreground underline">{t("later")}</button>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-12 sm:py-12">
+                    <div key={step} className="min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-12 sm:py-12">
                         {error && <p role="alert" className="mb-6 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-700 dark:text-rose-200"><IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{error}</p>}
 
                         {step === "welcome" && (
@@ -510,13 +564,15 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 <ul className="mt-8 grid w-full gap-3 text-left text-sm sm:grid-cols-3">
                                     {[
                                         { icon: IconBuilding, title: t("welcome.companyTitle"), body: t("welcome.companyBody") },
+                                        { icon: IconDatabase, title: t("welcome.trackTitle"), body: t("welcome.trackBody") },
                                         { icon: IconUsersGroup, title: t("welcome.teamsTitle"), body: t("welcome.teamsBody") },
-                                        { icon: IconBook2, title: t("welcome.documentedTitle"), body: t("welcome.documentedBody") },
                                     ].map(({ icon: Icon, title, body }) => (
-                                        <li key={title} className="rounded-2xl border border-border bg-muted/30 p-4">
-                                            <Icon className="h-5 w-5 text-cyan-700 dark:text-cyan-300" />
-                                            <p className="mt-3 font-medium text-foreground">{title}</p>
-                                            <p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p>
+                                        <li key={title} className="flex items-start gap-3 rounded-2xl border border-border bg-muted/30 p-4 sm:block">
+                                            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-cyan-700 dark:text-cyan-300 sm:mt-0" />
+                                            <div>
+                                                <p className="font-medium text-foreground sm:mt-3">{title}</p>
+                                                <p className="mt-1 text-xs leading-5 text-muted-foreground">{body}</p>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -551,7 +607,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                     <legend className="text-sm font-medium text-foreground">{t("company.kindLabel")}</legend>
                                     <div className="grid gap-2 sm:grid-cols-3">
                                         {BUSINESS_TYPES.map((type) => (
-                                            <button key={type.id} type="button" aria-pressed={businessType === type.id} onClick={() => setBusinessType(type.id)}
+                                            <button key={type.id} type="button" aria-pressed={businessType === type.id} onClick={() => pickBusinessType(type.id)}
                                                 className={cn("rounded-xl border p-3 text-left transition-colors", businessType === type.id ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
                                                 <span className="block text-sm font-medium text-foreground">{tBusiness(`${type.id}.label`)}</span>
                                                 <span className="mt-0.5 block text-xs text-muted-foreground">{tBusiness(`${type.id}.hint`)}</span>
@@ -559,20 +615,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         ))}
                                     </div>
                                 </fieldset>
-                                {!hasAgents && (
-                                    <fieldset className="space-y-2">
-                                        <legend className="text-sm font-medium text-foreground">{t("company.useLabel")}</legend>
-                                        <div className="grid gap-2 sm:grid-cols-3">
-                                            {COMPANY_TEMPLATES.map((option) => (
-                                                <button key={option.id} type="button" aria-pressed={template === option.id} onClick={() => setTemplate(option.id)}
-                                                    className={cn("rounded-xl border p-3 text-left transition-colors", template === option.id ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
-                                                    <span className="block text-sm font-medium text-foreground">{tTemplates(`${option.id}.label`)}</span>
-                                                    <span className="mt-0.5 block text-xs text-muted-foreground">{tTemplates(`${option.id}.description`)}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">{t("company.useHint")}</p>
-                                    </fieldset>
+                                {!hasAgents && businessType && (
+                                    <p className="-mt-3 text-xs text-muted-foreground">{t("company.modulesHint", { template: tTemplates(`${template}.label`) })}</p>
                                 )}
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <label className="block space-y-2">
@@ -597,25 +641,81 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                             </section>
                         )}
 
+                        {step === "packs" && (
+                            <section className="mx-auto max-w-2xl space-y-6">
+                                <header>
+                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{t("packs.title")}</h1>
+                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("packs.intro")}</p>
+                                </header>
+                                {packs === null ? (
+                                    <p className="flex items-center gap-2 text-sm text-muted-foreground"><IconLoader2 className="h-4 w-4 animate-spin" />{t("packs.loading")}</p>
+                                ) : packList.length === 0 ? (
+                                    <p className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">{t("packs.unavailable")}</p>
+                                ) : (
+                                    <>
+                                        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={t("packs.title")}>
+                                            {visiblePacks.map((pack) => {
+                                                const installed = pack.installedVersion !== null;
+                                                const on = installed || pickedPacks.includes(pack.key);
+                                                return (
+                                                    <button key={pack.key} type="button" aria-pressed={on} disabled={installed || Boolean(installingPacks)} onClick={() => togglePack(pack.key)}
+                                                        className={cn("flex items-start gap-3 rounded-2xl border p-3 text-left transition-colors disabled:cursor-default", on ? "border-cyan-400/50 bg-cyan-400/10" : "border-border bg-muted/20 hover:border-input")}>
+                                                        <IconDatabase className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
+                                                                {pack.name}
+                                                                {installed
+                                                                    ? <span className="text-xs font-normal text-emerald-700 dark:text-emerald-300">{t("packs.installed")}</span>
+                                                                    : <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded border", on ? "border-cyan-400 bg-cyan-400 text-primary-foreground" : "border-input")}>{on && <IconCheck className="h-3 w-3" />}</span>}
+                                                            </span>
+                                                            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{pack.tagline || pack.description}</span>
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        {!showAllPacks && packList.length > visiblePacks.length && (
+                                            <button type="button" onClick={() => setShowAllPacks(true)} className="min-h-11 text-sm text-cyan-700 underline-offset-2 hover:underline dark:text-cyan-300">{t("packs.showAll", { count: packList.length })}</button>
+                                        )}
+                                        <p className="text-xs leading-5 text-muted-foreground">{t("packs.hint")}</p>
+                                    </>
+                                )}
+                            </section>
+                        )}
+
                         {step === "model" && (
                             <section className="mx-auto max-w-2xl space-y-6">
                                 <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{t("model.title")}</h1>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("model.intro")}</p>
+                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{available === false ? t("model.titleConnect") : t("model.title")}</h1>
+                                    {available !== false && <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("model.intro")}</p>}
                                 </header>
                                 {available === false ? (
-                                    <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-5 text-sm text-amber-900 dark:text-amber-100">
-                                        <p className="font-medium">{t("model.unavailableTitle")}</p>
-                                        <p className="mt-1 text-amber-900 dark:text-amber-100/80">{unavailableReason}</p>
-                                        <p className="mt-3 text-amber-900 dark:text-amber-100/80">{t("model.unavailableHint")}</p>
-                                        <div className="mt-4 flex flex-wrap gap-3">
-                                            <Link href="/docs/v1.1/hermes-runtime" className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300 underline">{t("model.connectHermes")} <IconExternalLink className="h-3.5 w-3.5" /></Link>
-                                            <Link href="/docs/v1.1/installation" className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300 underline">{t("model.dockerGuide")} <IconExternalLink className="h-3.5 w-3.5" /></Link>
-                                        </div>
+                                    <div className="space-y-3">
+                                        <p className="text-sm leading-6 text-muted-foreground">{t("model.unavailableIntro")}</p>
+                                        <button type="button" onClick={() => setHostOpen(true)} className="flex w-full items-start gap-4 rounded-2xl border border-cyan-400/40 bg-cyan-400/[0.06] p-4 text-left transition-colors hover:border-cyan-400/70">
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-400/15"><IconDeviceDesktop className="h-5 w-5 text-cyan-800 dark:text-cyan-200" /></span>
+                                            <span>
+                                                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-foreground">{t("model.connectComputer")}<span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">{t("model.recommended")}</span></span>
+                                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t("model.connectComputerHint")}</span>
+                                            </span>
+                                        </button>
+                                        <Link href="/settings?tab=advanced" className="flex items-start gap-4 rounded-2xl border border-border bg-muted/20 p-4 transition-colors hover:border-input">
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/50"><IconPlugConnected className="h-5 w-5 text-muted-foreground" /></span>
+                                            <span>
+                                                <span className="block text-sm font-medium text-foreground">{t("model.connectExisting")}</span>
+                                                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t("model.connectExistingHint")}</span>
+                                            </span>
+                                        </Link>
+                                        <details className="text-xs text-muted-foreground">
+                                            <summary className="min-h-11 cursor-pointer py-3">{t("model.whyNoAgents")}</summary>
+                                            <p className="leading-5">{unavailableReason} {t("model.unavailableHint")}</p>
+                                            <Link href="/docs/v1.1/installation" className="mt-2 inline-flex items-center gap-1 text-cyan-700 underline dark:text-cyan-300">{t("model.dockerGuide")} <IconExternalLink className="h-3.5 w-3.5" /></Link>
+                                        </details>
+                                        <ConnectHostDialog elevated open={hostOpen} onOpenChange={setHostOpen} onConnected={() => void checkAvailability()} />
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="grid gap-3 sm:grid-cols-3">
+                                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                             {PROVIDERS.map((p) => (
                                                 <button key={p.id} type="button" aria-pressed={provider === p.id}
                                                     onClick={() => { setProvider(p.id); setModel(p.defaultModel); setKeyState({ status: "idle", message: "" }); }}
@@ -833,14 +933,19 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                         </div>
                         <div className="flex items-center gap-3">
                             {/* A company that already has a profile goes straight to the model. */}
-                            {step === "welcome" && <Button onClick={() => setStep(profileComplete && !hasAgents ? "model" : "company")}>{t("getStarted")}<IconArrowRight className="h-4 w-4" /></Button>}
+                            {step === "welcome" && <Button onClick={() => setStep(profileComplete && !hasAgents ? "packs" : "company")}>{t("getStarted")}<IconArrowRight className="h-4 w-4" /></Button>}
                             {step === "company" && (
                                 <Button onClick={() => void saveCompany()} disabled={!companyValid || savingProfile}>
                                     {savingProfile && <IconLoader2 className="h-4 w-4 animate-spin" />}{hasAgents ? t("saveAndFinish") : t("continue")}{!savingProfile && !hasAgents && <IconArrowRight className="h-4 w-4" />}
                                 </Button>
                             )}
+                            {step === "packs" && (
+                                <Button onClick={() => void installPacks()} disabled={packs === null || Boolean(installingPacks)}>
+                                    {installingPacks ? <><IconLoader2 className="h-4 w-4 animate-spin" />{t("packs.installing", { name: installingPacks })}</> : <>{pickedPacks.some((k) => packList.some((p) => p.key === k && p.installedVersion === null)) ? t("packs.install", { count: pickedPacks.filter((k) => packList.some((p) => p.key === k && p.installedVersion === null)).length }) : t("continue")}<IconArrowRight className="h-4 w-4" /></>}
+                                </Button>
+                            )}
                             {step === "model" && (available === false
-                                ? <Button onClick={() => void goToDashboard()}>{t("finishSetup")}</Button>
+                                ? <Button variant="outline" onClick={() => void goToDashboard()}>{t("finishForNow")}</Button>
                                 : (
                                     <Button onClick={() => void checkKey()} disabled={!modelReady || keyState.status === "checking" || available === null}>
                                         {keyState.status === "checking" ? <><IconLoader2 className="h-4 w-4 animate-spin" />{t("checkingKey")}</> : <>{keyState.status === "unknown" ? t("continueAnyway") : t("continue")}<IconArrowRight className="h-4 w-4" /></>}
@@ -869,5 +974,5 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 </main>
             </div>
         </div>
-    );
+    , document.body);
 }

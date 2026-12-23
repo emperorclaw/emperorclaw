@@ -18,7 +18,7 @@
             "titleField": "name",
             "stageField": "status",
             "fields": [
-                { "key": "name", "label": "Activity", "type": "text", "required": true, "description": "The purpose in a few words, e.g. \"Payroll\", \"Customer support\", \"Recruiting\"" },
+                { "key": "name", "label": "Activity", "type": "text", "required": true, "description": "The purpose in a few words, e.g. \"Payroll\", \"Client support\", \"Recruiting\"" },
                 { "key": "purpose", "label": "Purpose", "type": "longtext", "required": true, "description": "Why we use the data, in plain words" },
                 { "key": "lawful_basis", "label": "Lawful basis", "type": "select", "required": true, "options": ["Contract", "Legal obligation", "Legitimate interest", "Consent", "Vital interests", "Public task"] },
                 { "key": "subjects", "label": "Whose data", "type": "multiselect", "options": ["Customers", "Prospects", "Employees", "Candidates", "Contractors", "Suppliers' staff", "Website visitors", "Children"] },
@@ -58,7 +58,7 @@
                 { "key": "kind", "label": "Kind", "type": "select", "required": true, "options": ["Access", "Erasure", "Rectification", "Portability", "Objection", "Restriction", "Stop marketing"] },
                 { "key": "requester", "label": "Requester", "type": "text", "required": true, "description": "The person's name as they gave it" },
                 { "key": "requester_email", "label": "Requester email", "type": "email" },
-                { "key": "customer", "label": "Client", "type": "customer", "description": "If the person belongs to a customer account" },
+                { "key": "customer", "label": "Client", "type": "customer", "description": "If the person belongs to a client account" },
                 { "key": "channel", "label": "Received via", "type": "select", "options": ["Email", "Web form", "Letter", "Phone", "Support request", "Other"] },
                 { "key": "received_date", "label": "Received", "type": "date", "required": true },
                 { "key": "response_days", "label": "Days to answer", "type": "number", "description": "30 by default; 90 only when a person decided to extend it" },

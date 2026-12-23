@@ -460,6 +460,9 @@
       "no_provider": "No model provider key on this host (add one to ~/.hermes/.env)",
       "memory": "Not enough free memory ({free} MB free, a new agent needs {need} MB)",
       "memoryReserved": "Not enough free memory ({left} MB left after the {reserved} MB the setups already queued need; a new agent needs {need} MB)"
+    },
+    "connect": {
+      "localhostWarning": "This address only works on this computer. To connect another machine, open EmperorClaw at an address it can reach (your server's domain or network IP) and copy the command from there."
     }
   },
   "apiErrors": {
@@ -1015,7 +1018,9 @@
   "onboarding": {
     "wizard": {
       "steps": {
-        "work": "How you work"
+        "work": "How you work",
+        "packs": "What you track",
+        "connect": "Connect agents"
       },
       "work": {
         "title": "How you work",
@@ -1037,7 +1042,40 @@
         "skipHint": "Skip keeps these settings as they are. You can change all of them later in Settings.",
         "saveFailed": "Some of your settings could not be saved. You can change them in Settings."
       },
-      "reportingNotPlaced": "Some teams could not be put on the org chart automatically. Add them in Agents → Organization."
+      "reportingNotPlaced": "Some teams could not be put on the org chart automatically. Add them in Agents → Organization.",
+      "company": {
+        "modulesHint": "Starts with the {template} set of modules. Change them any time in Settings → Modules."
+      },
+      "model": {
+        "providerHints": {
+          "anthropic": "Claude models, billed by Anthropic.",
+          "openai": "GPT models, billed by OpenAI."
+        },
+        "unavailableIntro": "This server can't start agents on its own. Connect a computer to run them, or connect an agent you already have. Your company, packs and knowledge are saved either way.",
+        "connectComputer": "Connect a computer",
+        "connectComputerHint": "Run one command on a Linux server or VM. It installs the agent runtime, connects back here, and your agents run there.",
+        "connectExisting": "Connect an agent you already run",
+        "connectExistingHint": "Hermes, OpenClaw or another MCP client. Opens Settings → Advanced with the connection details.",
+        "whyNoAgents": "Why can't this server start agents?",
+        "titleConnect": "Connect your agents"
+      },
+      "packs": {
+        "title": "What should your company keep track of?",
+        "intro": "Each pack adds ready-made lists, with stages and the rules your agents follow. We picked the usual ones for your kind of company.",
+        "loading": "Loading packs…",
+        "unavailable": "Packs aren't available right now. You can add them any time from Collections.",
+        "installed": "Installed",
+        "showAll": "Show all {count} packs",
+        "hint": "Nothing is sent anywhere. Add, change or remove packs later in Collections.",
+        "installing": "Adding {name}…",
+        "install": "Add {count, plural, one {# pack} other {# packs}}",
+        "failed": "Couldn't add {names}. You can add it later from Collections."
+      },
+      "finishForNow": "Finish for now",
+      "welcome": {
+        "trackTitle": "What you track",
+        "trackBody": "Ready-made lists: deals, clients, invoices"
+      }
     },
     "interactiveTour": {
       "steps": {
@@ -1050,6 +1088,11 @@
           "body": "Approvals, blocked tasks and questions from your agents land here. Decide, unblock or reply, and the agent carries on. Past decisions are under Approval history."
         }
       }
+    },
+    "resume": {
+      "title": "Finish setting up your team",
+      "body": "Your company has no agents yet, so no work will run. Pick up setup where you left off: connect an AI model or a computer, then choose your team.",
+      "action": "Continue setup"
     }
   },
   "approvalCard": {
@@ -1612,6 +1655,9 @@
     "dashboard": {
       "costsLink": "Runs and costs →",
       "timelineLink": "Who worked on what →"
+    },
+    "observatory": {
+      "emptyNone": "No agents yet. Add one from Agents, or finish setup above."
     }
   },
   "projects": {

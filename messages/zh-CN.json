@@ -240,16 +240,16 @@
       "filterDone": "过去 24 小时内有交付的智能体",
       "filterWorking": "工作中的智能体和进行中的任务",
       "filterWaiting": "有工作等待审核的智能体",
-      "filterOther": "已筛选的工作区",
+      "filterOther": "已筛选的视图",
       "clearFilters": "清除筛选",
-      "liveWorkspace": "实时工作区",
-      "liveWorkspaceSummary": "{count} 个智能体 · 工作状态与连接状态分开显示",
-      "viewTabs": "工作区视图",
+      "liveWorkspace": "实时视图",
+      "liveWorkspaceSummary": "{count} 个智能体",
+      "viewTabs": "视图",
       "viewScene": "场景",
       "viewPulse": "脉搏",
       "viewList": "列表",
       "organization": "组织架构",
-      "options": "工作区选项",
+      "options": "视图选项",
       "pauseMotion": "暂停动画",
       "manageAgents": "管理智能体",
       "agentHealth": "智能体健康状况",
@@ -264,7 +264,7 @@
       "openInMessages": "在消息中打开"
     },
     "kpi": {
-      "filterLabel": "按状态筛选工作区",
+      "filterLabel": "按状态筛选",
       "working": "正在工作的智能体",
       "waiting": "待审核的智能体",
       "done": "已交付的智能体 · 24 小时",
@@ -420,7 +420,8 @@
       "teamChatLink": "团队会话 →",
       "deskAria": "{name}：{caption}",
       "deskAriaActions": "，{count, plural, other {# 项待处理操作}}",
-      "deskAriaGhost": "，不在此团队会话中"
+      "deskAriaGhost": "，不在此团队会话中",
+      "emptyNone": "还没有智能体。可在“智能体”中添加，或完成上方的设置。"
     },
     "desk": {
       "thinking": "思考中",
@@ -1393,7 +1394,8 @@
       "insecureWarning": "Emperor 在公网地址上通过明文 http 开放，因此主机的密钥会以未加密方式传输。该命令会拒绝此操作；请使用 https，或在接受该风险的情况下在末尾添加 --insecure。",
       "oneTimeHint": "该代码仅可使用一次。主机会获得自己的密钥，与智能体令牌相互独立；你可随时在此处撤销。",
       "newCode": "新代码",
-      "done": "完成"
+      "done": "完成",
+      "localhostWarning": "此地址只能在本机使用。要连接另一台机器，请通过它能访问的地址（服务器域名或局域网 IP）打开 EmperorClaw，再从那里复制命令。"
     },
     "hostStatus": {
       "online": "在线",
@@ -2352,7 +2354,7 @@
       "restarting": "正在重启…",
       "retryRuntime": "重试运行时",
       "emptyTitle": "还没有智能体",
-      "emptyDescription": "团队里还没有人，因此不会有任何工作运行。使用上方的「添加智能体」：选择一个角色并连接你的 AI 模型，EmperorClaw 就会为你启动智能体。",
+      "emptyDescription": "团队里还没有人，因此不会有工作运行。点击“添加智能体”选择角色并连接你的 AI 模型。",
       "search": "搜索智能体",
       "filterAll": "全部",
       "problemCounts": "{deadLettered} 封死信、{failed} 个失败",
@@ -3863,10 +3865,10 @@
       "inviteOnlyTitle": "仅限邀请的实例",
       "inviteOnlyBody": "此实例仅限邀请。请联系你的管理员获取邀请。",
       "goToLogin": "前往登录",
-      "headingBootstrap": "设置你的实例",
+      "headingBootstrap": "创建你的公司",
       "headingInvited": "接受你的邀请",
       "headingOpen": "创建账户",
-      "subtitleBootstrap": "{verify, select, yes {为你的公司设置 EmperorClaw 并验证邮箱以激活。} other {为你的公司设置 EmperorClaw。}}",
+      "subtitleBootstrap": "{verify, select, yes {你将成为所有者，之后可以邀请团队成员。} other {你将成为所有者，之后可以邀请团队成员。}}",
       "subtitleInvited": "你已被邀请以{role}身份加入{company}。",
       "subtitleOpen": "{verify, select, yes {创建你的 EmperorClaw 账户并验证邮箱以激活。} other {创建你的 EmperorClaw 账户。}}",
       "invitedTo": "受邀加入{company}",
@@ -3879,11 +3881,11 @@
       "passwordHint": "请使用 15–128 个字符。",
       "confirmPassword": "确认密码",
       "passwordsDiffer": "两次输入的密码尚不一致。",
-      "betaTitle": "Beta 版提示",
+      "betaTitle": "阅读 Beta 声明",
       "betaBody": "EmperorClaw 是按原样提供的 Beta 版软件。我们不保证所存储数据或智能体输出的安全性、留存、恢复、可用性或适用性。你需要对系统的使用方式以及在此放置的数据负责。",
       "betaSecrets": "请勿存储关键密钥、受监管数据、仅限生产的凭据，或其他你无法承受暴露、丢失或重建的信息。",
       "betaAuthorized": "创建即表示你确认，你有权使用此邮箱地址注册下方填写的公司。",
-      "betaAccept": "我了解此产品处于 Beta 阶段，不提供任何保证，并对自己在此工作区内运行的数据和操作负责。",
+      "betaAccept": "我了解 EmperorClaw 是 Beta 软件，不提供任何保证，并且我对放入其中的数据负责。",
       "verificationNotice": "我们会先向此邮箱发送验证链接，账户方可使用。",
       "noEmailServer": "未配置邮件服务器，因此你的账户会立即激活——注册完成后即可登录。",
       "oneWorkspace": "每家公司只创建一个账户，除非你需要彼此隔离的数据和智能体。",
@@ -4830,7 +4832,9 @@
         "model": "AI 模型",
         "team": "你的团队",
         "work": "工作方式",
-        "launch": "启动"
+        "launch": "启动",
+        "packs": "要跟踪的内容",
+        "connect": "连接智能体"
       },
       "setUpLater": "稍后设置",
       "stepOf": "第 {step} 步，共 {total} 步 · {label}",
@@ -4839,14 +4843,14 @@
       "welcome": {
         "title": "让我们来设置你的 AI 团队",
         "introProfileOnly": "告诉你的智能体关于公司的信息，让它们基于一致的事实工作。只需一分钟。",
-        "introProfileDone": "你的公司信息已存档。连接 AI 模型并选择你的团队，你的智能体大约两分钟后即可开始工作。",
-        "intro": "四个简短步骤：填写公司信息、添加 AI 模型密钥、选择你想要的团队，然后你的智能体就会开始工作。大约三分钟。",
+        "introProfileDone": "你的公司信息已保存。选择要跟踪的内容，连接 AI 模型并选择你的团队。",
+        "intro": "介绍你的公司，选择要跟踪的内容，连接 AI 模型并选择你的团队。大约三分钟。",
         "companyTitle": "你的公司",
-        "companyBody": "让智能体了解你的业务",
+        "companyBody": "让智能体了解你做什么。由你的负责人撰写公司手册。",
         "teamsTitle": "你的团队",
         "teamsBody": "现成的团队，各自拥有自己的聊天",
-        "documentedTitle": "已建档",
-        "documentedBody": "你的负责人编写公司手册"
+        "trackTitle": "要跟踪的内容",
+        "trackBody": "现成的列表：交易、客户、发票"
       },
       "company": {
         "title": "介绍一下你的公司",
@@ -4858,28 +4862,27 @@
         "whatLabel": "它做什么，为谁服务？",
         "whatPlaceholder": "我们为欧洲的中型物流公司制造仓储机器人。",
         "kindLabel": "这是哪种类型的公司？",
-        "useLabel": "你将如何使用 Emperor？",
-        "useHint": "这里只是选择启用哪些模块。你可以在设置 → 模块中随时更改。",
         "website": "网站",
         "websitePlaceholder": "https://acme.example",
         "houseRules": "内部规则",
         "houseRulesHint": "（可选，每行一条）",
         "houseRulesPlaceholder": "未经审批不得报价\n用西班牙语回复客户",
         "documentIt": "让我的负责人智能体记录公司信息",
-        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}"
+        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}",
+        "modulesHint": "将以“{template}”模块组合开始。可随时在 设置 → 模块 中更改。"
       },
       "model": {
         "title": "连接 AI 模型",
         "intro": "你的智能体依赖语言模型进行思考，因此需要一个 API 密钥。密钥加密存储，仅供你的智能体使用。",
-        "unavailableTitle": "此安装无法自行启动智能体。",
-        "unavailableHint": "在另一台机器上运行 Hermes 并连接它，或使用 Docker 重新安装，以便 Emperor 为你启动智能体。这种情况下，请在 Hermes 中设置模型密钥。",
-        "connectHermes": "连接 Hermes 智能体",
+        "unavailableHint": "使用一行安装命令（Docker）安装后，EmperorClaw 就能在此服务器上为你启动智能体。",
         "dockerGuide": "Docker 安装指南",
         "recommended": "推荐",
         "providerHints": {
           "openrouter": "一个密钥即可使用数百个模型，包括免费模型。",
           "deepseek": "低成本的 DeepSeek 模型，由 DeepSeek 计费。",
-          "custom": "你自己的端点：Ollama、LM Studio、vLLM 或 LiteLLM。"
+          "custom": "你自己的端点：Ollama、LM Studio、vLLM 或 LiteLLM。",
+          "anthropic": "Claude 模型，由 Anthropic 计费。",
+          "openai": "GPT 模型，由 OpenAI 计费。"
         },
         "localhostHint": "智能体运行在各自的容器中，因此那里的 localhost 并不是这台机器：要使用本机上的服务，请改用 host.docker.internal。",
         "apiKey": "API 密钥",
@@ -4889,7 +4892,14 @@
         "freeModel": "从<strong>免费模型</strong>开始，你可以零成本试用所有功能。之后可以按智能体切换更强大的模型。",
         "hideModel": "隐藏模型",
         "chooseModel": "选择特定模型",
-        "modelExample": "例如 {model}"
+        "modelExample": "例如 {model}",
+        "unavailableIntro": "此服务器无法自行启动智能体。连接一台电脑来运行它们，或连接你已有的智能体。无论哪种方式，你的公司、套件和知识都已保存。",
+        "connectComputer": "连接一台电脑",
+        "connectComputerHint": "在 Linux 服务器或虚拟机上运行一条命令。它会安装智能体运行时并连接回这里，你的智能体就在那里运行。",
+        "connectExisting": "连接你已在运行的智能体",
+        "connectExistingHint": "Hermes、OpenClaw 或其他 MCP 客户端。将打开 设置 → 高级，显示连接信息。",
+        "whyNoAgents": "为什么此服务器无法启动智能体？",
+        "titleConnect": "连接你的智能体"
       },
       "team": {
         "title": "选择你的团队",
@@ -4958,7 +4968,6 @@
       "getStarted": "开始使用",
       "saveAndFinish": "保存并完成",
       "continue": "继续",
-      "finishSetup": "完成设置",
       "checkingKey": "正在检查密钥……",
       "continueAnyway": "仍然继续",
       "createAgents": "创建 {count, plural, one {# 个智能体} other {# 个智能体}}",
@@ -4966,7 +4975,20 @@
       "leadOffline": "{name} 尚未上线。它连接后会立即启用。",
       "yourLeadOffline": "你的负责人尚未上线。它连接后会立即启用。",
       "openDirectChat": "打开私聊",
-      "openDirectChatWith": "打开与 {name} 的私聊"
+      "openDirectChatWith": "打开与 {name} 的私聊",
+      "packs": {
+        "title": "你的公司需要跟踪哪些内容？",
+        "intro": "每个套件都会添加现成的列表，包含阶段和智能体遵循的规则。我们已为你这类公司选好常用的套件。",
+        "loading": "正在加载套件…",
+        "unavailable": "套件暂时不可用。你可以随时在“集合”中添加。",
+        "installed": "已安装",
+        "showAll": "显示全部 {count} 个套件",
+        "hint": "不会向任何地方发送内容。之后可以在“集合”中添加、更改或移除套件。",
+        "installing": "正在添加 {name}…",
+        "install": "添加 {count} 个套件",
+        "failed": "无法添加 {names}。你可以稍后在“集合”中添加。"
+      },
+      "finishForNow": "暂时完成"
     },
     "sample": {
       "addFailed": "无法添加示例客户。",
@@ -5008,35 +5030,20 @@
           "title": "任务：工作本身",
           "body": "智能体处理的每项任务，按项目分组。在看板上跟进进度，打开任务查看其经过，或切换到项目视图。"
         },
-        "automations": {
-          "title": "自动化：周期性工作",
-          "body": "按计划或触发条件运行的工作。查看运行内容、上次运行时间及其产出。"
-        },
-        "files": {
-          "title": "文件：交付物与上传",
-          "body": "智能体保存的报告、草稿和文档，以及你上传的文件，按客户和项目归档。"
-        },
-        "customers": {
-          "title": "客户：你服务的对象",
-          "body": "每个客户汇集其项目、文件和笔记，并保存智能体为其工作时应遵循的背景信息。"
-        },
         "collections": {
           "title": "数据集：你自己的列表",
           "body": "商机、联系人、发票：安装一个资源包，或让智能体设计一个。智能体保持记录更新，由人批准“赢单”或“已付款”等阶段，并由你决定谁能查看每个列表。"
         },
-        "knowledge": {
-          "title": "知识库：智能体应了解的内容",
-          "body": "标准操作流程、规则、模板和公司信息。智能体工作前会先阅读，因此写在这里的规则处处适用。"
-        },
         "agents": {
           "title": "智能体：你的团队",
-          "body": "添加智能体，设置其角色和模型，并查看其健康状况。组织架构图显示谁领导哪个团队。"
-        },
-        "settings": {
-          "title": "设置",
-          "body": "你的个人资料和通知、公司模块和审批规则、访问令牌以及模型定价。"
+          "body": "添加智能体，设置角色和模型，并查看其健康状况。需要时，可在菜单中找到文件、自动化和知识库。"
         }
       }
+    },
+    "resume": {
+      "title": "完成团队设置",
+      "body": "你的公司还没有智能体，因此不会有工作运行。从上次离开的地方继续设置：连接 AI 模型或电脑，然后选择你的团队。",
+      "action": "继续设置"
     }
   },
   "ops": {

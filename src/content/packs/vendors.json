@@ -34,7 +34,7 @@
                 { "key": "cancel_by", "label": "Cancel by", "type": "date", "compute": { "op": "date_minus_days", "date": "renewal_date", "days": "notice_days" }, "description": "Calculated by Emperor: the renewal date minus the notice days" },
                 { "key": "seats", "label": "Seats paid", "type": "number" },
                 { "key": "seats_used", "label": "Seats used", "type": "number", "description": "Active users at the last check" },
-                { "key": "personal_data", "label": "Handles personal data", "type": "boolean", "description": "Yes when it stores or processes personal data for us (customers', employees'): a GDPR processor" },
+                { "key": "personal_data", "label": "Handles personal data", "type": "boolean", "description": "Yes when it stores or processes personal data for us (clients', employees'): a GDPR processor" },
                 { "key": "dpa_signed", "label": "DPA signed", "type": "boolean", "description": "Yes when a data processing agreement with the vendor is in place" },
                 { "key": "contract", "label": "Contract", "type": "url", "description": "The terms or order form in Storage (emperor://artifact/<id>) or the vendor's link" },
                 { "key": "paid_with", "label": "Paid with", "type": "text", "description": "How it is paid, e.g. \"Company Visa\" or \"Invoice\". Never a card or account number." },
@@ -54,7 +54,7 @@
                 { "key": "counterparty", "label": "Counterparty", "type": "text", "required": true, "description": "The other party's legal name" },
                 { "key": "kind", "label": "Kind", "type": "select", "options": ["Master services agreement", "Statement of work", "NDA", "Data processing agreement", "Order form", "Lease", "Insurance", "Partnership", "Other"] },
                 { "key": "side", "label": "Side", "type": "select", "options": ["Client", "Vendor", "Partner", "Landlord", "Insurer", "Other"], "description": "Who the counterparty is to us" },
-                { "key": "customer", "label": "Client", "type": "customer", "description": "For a client contract: the customer" },
+                { "key": "customer", "label": "Client", "type": "customer", "description": "For a client contract: the client" },
                 { "key": "subscription", "label": "Subscription", "type": "record", "target": "subscription", "description": "For a vendor contract: the tool or service it covers" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "draft", "label": "Draft", "color": "slate" },

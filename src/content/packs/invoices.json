@@ -17,7 +17,7 @@
       "description": "One invoice issued by the invoicing provider. The number and the legal document come from the provider; this tracks its state.",
       "titleField": "number",
       "fields": [
-        { "key": "number", "label": "Number", "type": "text", "required": true, "description": "The provider's invoice number, exactly as issued. A draft Emperor prepared reads \"Draft · <customer> · <date>\" until the provider issues the real one. Never invent one." },
+        { "key": "number", "label": "Number", "type": "text", "required": true, "description": "The provider's invoice number, exactly as issued. A draft Emperor prepared reads \"Draft · <client> · <date>\" until the provider issues the real one. Never invent one." },
         { "key": "customer", "label": "Client", "type": "customer", "required": true, "scopes": true },
         { "key": "deal", "label": "Deal", "type": "record", "target": "deal", "description": "The won deal this invoice bills, if any" },
         { "key": "status", "label": "Status", "type": "stage", "options": [

@@ -11,7 +11,7 @@ import { CustomLogo } from './custom-logo';
 import { Select } from '@/components/ui/select';
 
 /** Product name and docs build: never translated. */
-const DOCS_BUILD = 'Emperor Claw v1.1.2';
+const DOCS_BUILD = "EmperorClaw v1.1.2";
 const copyrightLine = () => `© ${new Date().getFullYear()}`;
 
 interface DocsViewerProps {
@@ -100,7 +100,7 @@ export function DocsViewer({ version: initialVersion, slug }: DocsViewerProps) {
               <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 group-hover:border-indigo-500/40 transition-colors">
                 <CustomLogo className="w-[30px] h-[30px] text-indigo-400" />
               </div>
-              <span className="font-semibold text-lg tracking-tight hidden sm:block">Emperor Claw</span>
+              <span className="font-semibold text-lg tracking-tight hidden sm:block">EmperorClaw</span>
             </Link>
             <div className="h-4 w-px bg-border mx-2 hidden sm:block" />
             <span className="text-muted-foreground font-medium text-sm">{t('documentation')}</span>

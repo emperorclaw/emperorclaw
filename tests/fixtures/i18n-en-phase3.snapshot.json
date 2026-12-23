@@ -480,10 +480,10 @@
       "inviteOnlyTitle": "Invite only",
       "inviteOnlyBody": "This instance is invite-only. Contact your administrator for an invitation.",
       "goToLogin": "Go to login",
-      "headingBootstrap": "Set up your instance",
+      "headingBootstrap": "Create your company",
       "headingInvited": "Accept your invitation",
       "headingOpen": "Create an account",
-      "subtitleBootstrap": "{verify, select, yes {Set up EmperorClaw for your company and verify your email to activate it.} other {Set up EmperorClaw for your company.}}",
+      "subtitleBootstrap": "{verify, select, yes {You'll be its owner and can invite your team later.} other {You'll be its owner and can invite your team later.}}",
       "subtitleInvited": "You've been invited to join {company} as {role}.",
       "subtitleOpen": "{verify, select, yes {Create your EmperorClaw account and verify your email to activate it.} other {Create your EmperorClaw account.}}",
       "invitedTo": "Invited to join {company}",
@@ -496,11 +496,11 @@
       "passwordHint": "Use 15–128 characters.",
       "confirmPassword": "Confirm password",
       "passwordsDiffer": "Passwords do not match yet.",
-      "betaTitle": "Beta notice",
+      "betaTitle": "Read the beta notice",
       "betaBody": "EmperorClaw is beta software provided as-is. We do not guarantee safety, retention, recovery, availability, or suitability of stored data or agent output. You are responsible for how the system is used and for the data you place here.",
       "betaSecrets": "Do not store critical secrets, regulated data, production-only credentials, or other information you cannot afford to expose, lose, or recreate.",
       "betaAuthorized": "By creating an account, you confirm you are authorized to use this email address for the company you enter below.",
-      "betaAccept": "I understand this product is in beta, is provided without warranty, and that I am responsible for the data and operations I run inside this workspace.",
+      "betaAccept": "I understand EmperorClaw is beta software, provided without warranty, and that I'm responsible for the data I put in it.",
       "verificationNotice": "We will send a verification link to this email before the account can be used.",
       "noEmailServer": "No email server is configured, so your account is activated immediately — you can log in right after signing up.",
       "oneWorkspace": "Create one account per company, unless you want separate, isolated data and agents.",
@@ -1312,14 +1312,12 @@
       "welcome": {
         "title": "Let's set up your AI team",
         "introProfileOnly": "Tell your agents about the company so they work from the same facts. It takes a minute.",
-        "introProfileDone": "Your company is on file. Connect an AI model and choose your team; your agents start working in about two minutes.",
-        "intro": "Four short steps: your company, an AI model key, the team you want, and then your agents start working. About three minutes.",
+        "introProfileDone": "Your company is on file. Pick what it keeps track of, connect an AI model and choose your team.",
+        "intro": "Tell us about your company, pick what it keeps track of, connect an AI model and choose your team. About three minutes.",
         "companyTitle": "Your company",
-        "companyBody": "So agents know what you do",
+        "companyBody": "So agents know what you do. Your lead writes the handbook.",
         "teamsTitle": "Your teams",
-        "teamsBody": "Ready-made teams with their own chats",
-        "documentedTitle": "Documented",
-        "documentedBody": "Your lead writes the company handbook"
+        "teamsBody": "Ready-made teams with their own chats"
       },
       "company": {
         "title": "Tell us about your company",
@@ -1331,8 +1329,6 @@
         "whatLabel": "What does it do, and for whom?",
         "whatPlaceholder": "We build warehouse robots for mid-size logistics companies in Europe.",
         "kindLabel": "What kind of company is it?",
-        "useLabel": "How will you use Emperor?",
-        "useHint": "This only picks which modules are on. Change them any time in Settings → Modules.",
         "website": "Website",
         "websitePlaceholder": "https://acme.example",
         "houseRules": "House rules",
@@ -1344,9 +1340,7 @@
       "model": {
         "title": "Connect an AI model",
         "intro": "Your agents think with a language model, so they need an API key. It's stored encrypted and only your agents use it.",
-        "unavailableTitle": "This installation can't start agents by itself.",
-        "unavailableHint": "Run Hermes on another machine and connect it, or reinstall with Docker so Emperor can start agents for you. You set the model key in Hermes in that case.",
-        "connectHermes": "Connect a Hermes agent",
+        "unavailableHint": "Installing with the one-line installer (Docker) lets EmperorClaw start agents on this server for you.",
         "dockerGuide": "Docker install guide",
         "recommended": "Recommended",
         "providerHints": {
@@ -1411,7 +1405,6 @@
       "getStarted": "Get started",
       "saveAndFinish": "Save and finish",
       "continue": "Continue",
-      "finishSetup": "Finish setup",
       "checkingKey": "Checking key…",
       "continueAnyway": "Continue anyway",
       "createAgents": "Create {count, plural, one {# agent} other {# agents}}",
@@ -1453,33 +1446,13 @@
           "title": "Tasks: the work itself",
           "body": "Every task an agent works on, grouped into projects. Follow progress on the board, open a task to see its story, or switch to the Projects view."
         },
-        "automations": {
-          "title": "Automations: recurring work",
-          "body": "Work that runs on a schedule or a trigger. See what runs, when it last ran and what it produced."
-        },
-        "knowledge": {
-          "title": "Knowledge base: what agents should know",
-          "body": "SOPs, rules, templates and company facts. Agents read it before they work, so a rule written here applies everywhere."
-        },
         "messages": {
           "title": "Messages: talk to your agents",
           "body": "Chat with everyone, with a team, or with one agent in private. In shared chats, @mention the agent you need."
         },
         "agents": {
           "title": "Agents: your team",
-          "body": "Add agents, set their role and model, and see their health. The Org chart shows who leads which team."
-        },
-        "customers": {
-          "title": "Clients: who you work for",
-          "body": "Each client groups its projects, files and notes, and holds the context agents follow when they work for it."
-        },
-        "files": {
-          "title": "Files: deliverables and uploads",
-          "body": "Reports, drafts and documents your agents save, and the files you upload, filed by client and project."
-        },
-        "settings": {
-          "title": "Settings",
-          "body": "Your profile and notifications, company modules and approval rules, access tokens and model pricing."
+          "body": "Add agents, set their role and model, and check their health. Files, Automations and the Knowledge base are in the menu when you need them."
         }
       }
     }

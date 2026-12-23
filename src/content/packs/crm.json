@@ -2,7 +2,7 @@
   "key": "crm",
   "version": 3,
   "name": "CRM",
-  "description": "Contacts and deals on top of your customers, a sales pipeline view, and the rules your agents sell by.",
+  "description": "Contacts and deals on top of your clients, a sales pipeline view, and the rules your agents sell by.",
   "tagline": "Contacts, deals and your sales pipeline",
   "keywords": ["sales", "pipeline", "leads", "prospects", "opportunities", "clients", "customers", "hubspot", "pipedrive", "salesforce"],
   "area": "sales",
@@ -13,7 +13,7 @@
       "name": "Contact",
       "pluralName": "Contacts",
       "icon": "user",
-      "description": "People we talk to at customers and prospects. One contact per person; link them to deals.",
+      "description": "People we talk to at clients and prospects. One contact per person; link them to deals.",
       "fields": [
         { "key": "name", "label": "Name", "type": "text", "required": true },
         { "key": "email", "label": "Email", "type": "email" },
@@ -32,7 +32,7 @@
       "icon": "briefcase",
       "description": "A sale we are working on. One deal per opportunity; it moves through the stages until won or lost.",
       "fields": [
-        { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Customer + what they buy, e.g. \"Acme website retainer\"" },
+        { "key": "name", "label": "Name", "type": "text", "required": true, "description": "Client + what they buy, e.g. \"Acme website retainer\"" },
         { "key": "customer", "label": "Client", "type": "customer", "required": true, "scopes": true },
         { "key": "contacts", "label": "Contacts", "type": "record", "target": "contact", "multiple": true },
         { "key": "stage", "label": "Stage", "type": "stage", "options": [

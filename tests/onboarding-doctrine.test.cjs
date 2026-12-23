@@ -196,7 +196,7 @@ test("Company profile onboarding seeds the starter Knowledge & Rules scaffold", 
   assert.ok(route.includes("contextNotes"), "the profile route should persist company context");
 
   const starter = read("src/lib/starter-knowledge.ts");
-  ["Company", "Agents", "Projects", "Customers"].forEach((folder) => {
+  ["Company", "Agents", "Projects", "Clients"].forEach((folder) => {
     assert.ok(starter.includes(`"${folder}"`), `the scaffold should define the ${folder} folder`);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { IconAlertTriangle, IconLoader2, IconShieldX, IconCircleCheck } from "@tabler/icons-react";
 import { AuthBackground } from "@/components/auth-background";
@@ -174,6 +175,13 @@ function SignupForm() {
             //  - SMTP not configured, so the account was auto-verified
             //    (emailVerificationRequired === false).
             if (data.instanceCreated || data.emailVerificationRequired === false) {
+                // The account is ready: sign in with what was just typed so a
+                // new owner goes straight into setup instead of a login form.
+                const login = await signIn("credentials", { redirect: false, email: normalizedEmail, password, callbackUrl: "/" });
+                if (login && !login.error) {
+                    window.location.assign("/");
+                    return;
+                }
                 router.push("/login?setup=complete");
             } else {
                 // Verification email was sent — tell them to check their inbox.
@@ -365,48 +373,42 @@ function SignupForm() {
 
                         {showBetaDisclaimer && (
                             <>
-                                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/8 p-4 text-sm text-zinc-300">
-                                    <div className="flex items-start gap-3">
-                                        <IconShieldX className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-                                        <div className="space-y-2">
-                                            <p className="font-medium text-amber-200">{t("betaTitle")}</p>
-                                            <p className="text-zinc-300/90">
-                                                {t("betaBody")}
-                                            </p>
-                                            <p className="text-zinc-400">
-                                                {t("betaSecrets")}
-                                            </p>
-                                            <p className="text-zinc-500">
-                                                {t("betaAuthorized")}
-                                            </p>
+                                {/* One line to agree to; the full notice is a click away, not a wall of text before the button. */}
+                                <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3 text-sm text-zinc-300">
+                                    <label className="flex items-start gap-3">
+                                        <input
+                                            type="checkbox"
+                                            checked={acceptBetaDisclaimer}
+                                            onChange={(e) => setAcceptBetaDisclaimer(e.target.checked)}
+                                            className="mt-1 h-4 w-4 shrink-0 rounded border-zinc-700 bg-zinc-950 text-indigo-500 focus:ring-indigo-500/50"
+                                            required
+                                        />
+                                        <span>{t("betaAccept")}</span>
+                                    </label>
+                                    <details className="mt-2 pl-7 text-xs">
+                                        <summary className="flex min-h-8 cursor-pointer items-center gap-1.5 text-amber-200/90 hover:text-amber-100"><IconShieldX className="h-3.5 w-3.5" />{t("betaTitle")}</summary>
+                                        <div className="mt-1 space-y-2 leading-5">
+                                            <p className="text-zinc-300/90">{t("betaBody")}</p>
+                                            <p className="text-zinc-400">{t("betaSecrets")}</p>
+                                            <p className="text-zinc-500">{t("betaAuthorized")}</p>
                                         </div>
-                                    </div>
+                                    </details>
                                 </div>
-
-                                <label className="flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950/40 p-3 text-sm text-zinc-300">
-                                    <input
-                                        type="checkbox"
-                                        checked={acceptBetaDisclaimer}
-                                        onChange={(e) => setAcceptBetaDisclaimer(e.target.checked)}
-                                        className="mt-1 h-4 w-4 rounded border-zinc-700 bg-zinc-950 text-indigo-500 focus:ring-indigo-500/50"
-                                        required
-                                    />
-                                    <span>
-                                        {t("betaAccept")}
-                                    </span>
-                                </label>
                             </>
                         )}
 
-                        <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3 text-xs text-zinc-500">
-                            <div className="flex items-start gap-2">
-                                <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-                                <p>
-                                    {emailConfigured ? t("verificationNotice") : t("noEmailServer")}
-                                    {showCompanyName && ` ${t("oneWorkspace")}`}
-                                </p>
+                        {/* The first account is always active at once, so the email note only matters for later sign-ups. */}
+                        {regMode !== "bootstrap" && (
+                            <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3 text-xs text-zinc-500">
+                                <div className="flex items-start gap-2">
+                                    <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                                    <p>
+                                        {emailConfigured ? t("verificationNotice") : t("noEmailServer")}
+                                        {showCompanyName && ` ${t("oneWorkspace")}`}
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Hidden invite token field — populated from URL query param */}
                         {inviteParam && (

@@ -4,15 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { IconArrowLeft, IconArrowRight, IconDatabase, IconInbox, IconRobot, IconFolder, IconGitBranch, IconDeviceSdCard, IconKey, IconLayoutDashboard, IconMessage, IconFileText, IconShieldCheck, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowRight, IconDatabase, IconInbox, IconRobot, IconFolder, IconLayoutDashboard, IconMessage, IconX } from "@tabler/icons-react";
 
 import { pathEnabled, type ModuleState } from "@/lib/modules";
 
-const TOUR_DONE_KEY = "emperor:interactive-tour:v1";
+const TOUR_DONE_KEY = "emperor:interactive-tour:v2";
 
 interface TourStep {
     /** Title and body: onboarding.interactiveTour.steps.{id} in messages/*.json. In menu order. */
-    id: "dashboard" | "inbox" | "messages" | "projects" | "automations" | "files" | "customers" | "collections" | "knowledge" | "agents" | "settings";
+    id: "dashboard" | "inbox" | "messages" | "projects" | "collections" | "agents";
     href: string;
     icon: typeof IconLayoutDashboard;
 }
@@ -22,13 +22,8 @@ const TOUR_STEPS: TourStep[] = [
     { id: "inbox", href: "/inbox", icon: IconInbox },
     { id: "messages", href: "/messages", icon: IconMessage },
     { id: "projects", href: "/projects", icon: IconFolder },
-    { id: "automations", href: "/pipelines", icon: IconGitBranch },
-    { id: "files", href: "/artifacts", icon: IconDeviceSdCard },
-    { id: "customers", href: "/customers", icon: IconShieldCheck },
     { id: "collections", href: "/collections", icon: IconDatabase },
-    { id: "knowledge", href: "/resources", icon: IconFileText },
     { id: "agents", href: "/agents", icon: IconRobot },
-    { id: "settings", href: "/settings", icon: IconKey },
 ];
 
 export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
@@ -43,9 +38,14 @@ export function InteractiveTour({ modules }: { modules?: ModuleState | null }) {
     useEffect(() => {
         setReady(true);
         const done = window.localStorage.getItem(TOUR_DONE_KEY);
-        if (done !== "done") {
-            setTimeout(() => setOpen(true), 700);
-        }
+        if (done === "done") return;
+        // Never over first-run setup: wait until the setup assistant has closed.
+        const id = window.setInterval(() => {
+            if (document.querySelector("[data-setup-wizard]")) return;
+            window.clearInterval(id);
+            setOpen(true);
+        }, 700);
+        return () => window.clearInterval(id);
     }, []);
 
     const close = useCallback(() => {

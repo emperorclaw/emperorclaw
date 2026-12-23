@@ -11,6 +11,31 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.43.17] — 2026-12-23
+
+First-run setup, reworked so a new company is useful out of the box.
+
+### Added
+- Setup has a **What you track** step: it suggests the packs that fit your kind of company (an agency gets CRM, Client delivery, Content calendar and Invoice tracking) and installs them in one click.
+- Anthropic and OpenAI keys in setup, checked before any agent starts.
+- When this server can't start agents itself, setup offers **Connect a computer** (the runtime-host command, opened right there) or connecting an agent you already run, instead of ending setup.
+- Home shows **Finish setting up your team** while the company has no agents, and reopens setup where you left off. "Set up later" can now be undone.
+
+### Changed
+- Creating the company signs you in and goes straight to setup; no second login.
+- One question about your kind of company now sets the starting modules, teams and packs (the separate "How will you use Emperor?" question is gone).
+- The company overview note starts with your own description from setup, and the Knowledge base opens on it.
+- The guided tour is six stops and never opens over setup.
+- Signup: "Create your company", a one-line beta agreement with the full notice a click away.
+- Wording: Live view, Clients folder in the starter Knowledge base, client instead of customer in pack descriptions, EmperorClaw as one word everywhere.
+
+### Fixed
+- The mobile tab bar showed through setup; dialogs opened from setup appeared behind it.
+- The connect-a-computer command warns when it points at localhost, which another machine can't reach.
+
+### Note
+- 0.43.16 was tagged but never published (its CI failed on a stale Apple chat bundle and pinned pack versions). Its changes ship in this release.
+
 ## [0.43.16] — 2026-12-23
 
 Product clean-up, phase 1 of the December product audit: one name per thing, one door per feature.

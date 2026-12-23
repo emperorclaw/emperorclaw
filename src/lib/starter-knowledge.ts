@@ -21,7 +21,7 @@ import { notify, companyAdminIds } from "@/lib/notifications";
  * tag so agents load them on demand (get_knowledge_context with tagFilters, or
  * GET /resources/context?tag=team-playbook).
  */
-export const STARTER_KNOWLEDGE_FOLDERS = ["Company", "Agents", "Projects", "Customers"] as const;
+export const STARTER_KNOWLEDGE_FOLDERS = ["Company", "Agents", "Projects", "Clients"] as const;
 
 type StarterNote = {
     name: string;
@@ -464,12 +464,12 @@ Sent as approved, logged, replies triaged, and the next follow-up has an owner a
     },
     {
         name: "customer-note-template",
-        displayName: "Customer Note Template",
-        path: "Customers",
+        displayName: "Client Note Template",
+        path: "Clients",
         isShared: false,
         content: () =>
             frontmatter("customer", "template", ["customers", "template"]) +
-            `# Customer note template\n\n` +
+            `# Client note template\n\n` +
             `Per-client facts that should not live in company-wide notes.\n\n` +
             `- Who they are and who our contact is\n` +
             `- Preferences and constraints that change how we work with them\n` +
@@ -477,24 +477,24 @@ Sent as approved, logged, replies triaged, and the next follow-up has an owner a
     },
     {
         name: "workspace-filing-guide",
-        displayName: "Workspace Filing Guide",
+        displayName: "Filing Guide for Agents",
         path: "Agents/Playbooks",
         isShared: false,
-        content: () => frontmatter("company", "sop", ["workspace-playbook", "storage", "knowledge", "organization"]) + `# Workspace filing guide
+        content: () => frontmatter("company", "sop", ["workspace-playbook", "storage", "knowledge", "organization"]) + `# Filing guide for agents
 
-## Start with the existing workspace
+## Start with the existing company
 Read the current organization via GET /organization. A person can belong to several teams; use the task or conversation's team to identify the responsible lead. Each task still has one owner. Reuse the team's group chat. An organization relationship does not grant permissions or override approvals.
 
-## Knowledge & Rules: lasting knowledge
-Search before writing and update the canonical note. The starter vault has Company, Agents, Projects, and Customers:
+## Knowledge base: lasting knowledge
+Search before writing and update the canonical note. The starter vault has Company, Agents, Projects, and Clients:
 - Company: identity, policies, brand, reusable business facts.
 - Agents: operating rules and on-demand playbooks, including this guide.
 - Projects: reusable project conventions and decisions, scoped to the project.
-- Customers: preferences and durable facts, scoped to the customer.
+- Clients: preferences and durable facts, scoped to the client.
 Use meaningful note titles, tags, and links. A visual folder path does not replace project/customer scope or access controls. Keep references unshared; only compact rules needed every turn belong in shared context. Store established knowledge as active and uncertain proposals as draft using the resource status field, not frontmatter alone.
 
 ## Storage: deliverables and evidence
-Use Emperor's Storage tools; do not request backing storage credentials. Browse existing folders before creating any. For customer work prefer Customer / Project / YYYY-MM, with deliverables, evidence, exports, source-documents, or working-files only as needed. For internal work use the project name. Follow the company's existing convention instead of creating a competing tree.
+Use Emperor's Storage tools; do not request backing storage credentials. Browse existing folders before creating any. For client work prefer Client / Project / YYYY-MM, with deliverables, evidence, exports, source-documents, or working-files only as needed. For internal work use the project name. Follow the company's existing convention instead of creating a competing tree.
 Create each level separately with parentFolderId and preserve projectId/customerId scope. Upload with folderId, verify the stored file, and attach its real artifact ID to the task. Never imply a folder name enforces access. Do not create empty folder trees in advance.
 
 ## Tasks and conversations
@@ -510,7 +510,16 @@ export type SeedStarterKnowledgeInput = {
     companyId: string;
     companyName: string;
     createdById?: string | null;
+    /** What the company does, from setup: fills the overview's placeholder paragraph on first seed. */
+    summary?: string;
 };
+
+/** The overview with the person's own words in place of the placeholder paragraph. */
+function withSummary(name: string, text: string, companyName: string, summary?: string): string {
+    const clean = summary?.trim();
+    if (name !== "company-overview" || !clean) return text;
+    return text.replace(`One paragraph on what ${companyName} does, who it serves, and what makes it different.`, clean);
+}
 
 /**
  * A placeholder standing in for the company name when hashing note text. It
@@ -713,7 +722,7 @@ export async function seedStarterKnowledge(input: SeedStarterKnowledgeInput): Pr
             name: note.name,
             displayName: note.displayName,
             path: note.path,
-            configText: note.content(input.companyName),
+            configText: withSummary(note.name, note.content(input.companyName), input.companyName, input.summary),
             status: "active",
             ownership: "managed",
             isShared: note.isShared,

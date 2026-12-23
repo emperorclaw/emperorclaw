@@ -168,7 +168,8 @@ export default function ResourcesClient({
       setSelectedResourceId(requestedResource);
     }
   }, [requestedResource, initialResources]);
-  const [selectedResourceId, setSelectedResourceId] = useState(initialResources[0]?.id || null);
+  // Open on the company overview when there is one: it is what a person wants first, not an agent playbook.
+  const [selectedResourceId, setSelectedResourceId] = useState(() => (initialResources.find((resource) => /company[- ]overview/i.test(resource.name)) ?? initialResources[0])?.id || null);
   const [mobilePane, setMobilePane] = useState<"list" | "note">("list");
   const [graphOpen, setGraphOpen] = useState(false);
   const [query, setQuery] = useState("");

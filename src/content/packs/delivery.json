@@ -57,7 +57,7 @@
             "fields": [
                 { "key": "name", "label": "Name", "type": "text", "required": true },
                 { "key": "engagement", "label": "Engagement", "type": "record", "target": "engagement", "required": true },
-                { "key": "customer", "label": "Client", "type": "customer", "scopes": true, "description": "The engagement's customer, so people who see only that client see this" },
+                { "key": "customer", "label": "Client", "type": "customer", "scopes": true, "description": "The engagement's client, so people who see only that client see this" },
                 { "key": "status", "label": "Status", "type": "stage", "options": [
                     { "value": "planned", "label": "Planned", "color": "slate" },
                     { "value": "in_progress", "label": "In progress", "color": "blue" },
