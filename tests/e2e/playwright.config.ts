@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolve } from "node:path";
+import { TOUR_DONE_KEY } from "../../src/lib/tour";
 
 /**
  * Browser regression gate for the UI invariants static tests cannot see
@@ -24,6 +25,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL,
+    // The welcome tour opens on whichever page a new person lands on, over
+    // everything: the fixture user has already seen it.
+    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: TOUR_DONE_KEY, value: "done" }] }] },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     ...devices["Desktop Chrome"],

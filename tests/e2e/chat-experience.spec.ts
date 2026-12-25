@@ -27,7 +27,6 @@ async function signIn(page: Page) {
 }
 
 async function openChat(page: Page) {
-    await page.addInitScript(() => localStorage.setItem("emperor:interactive-tour:v2", "done"));
     await signIn(page);
     const response = await page.request.get("/api/agents");
     const { agents } = await response.json();
