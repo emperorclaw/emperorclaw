@@ -11,6 +11,11 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-25
+
+### Fixed
+- Notification webhooks: the server now checks the address it calls, so a company admin can no longer make it fetch localhost, the LAN, cloud metadata or the app's own services. A public https address still works.
+
 ## [0.44.0] - 2026-12-25
 
 ### Added
