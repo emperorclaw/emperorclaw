@@ -18,6 +18,7 @@ import { getAppUrl } from "@/lib/env";
 import { mentionedAgentIds } from "@/lib/message-routing";
 import { directThreadLink, isPrivateDirectThread } from "@/lib/direct-chat-mode";
 import { decryptSecretPayload } from "@/lib/secrets";
+import { checkWebhookTarget, pinnedPost } from "@/lib/llm-endpoint-policy";
 import { taskHref } from "@/lib/task-story";
 import { richMessagePreview } from "@/lib/rich-preview";
 import { isNoReply } from "@/lib/no-reply";
@@ -202,6 +203,13 @@ async function deliverWebhook(companyId: string, input: NotificationInput) {
     await postWebhook(hook, outboundNotification(input));
 }
 
+/** The network POST a webhook delivery makes; tests replace it to observe payloads without a network. */
+let webhookTransport: typeof pinnedPost = pinnedPost;
+
+export function setWebhookDeliveryForTests(transport: typeof pinnedPost | null): void {
+    webhookTransport = transport ?? pinnedPost;
+}
+
 /** Post one notification to a stored webhook; records the outcome on the row. */
 export async function postWebhook(hook: typeof companyNotificationWebhooks.$inferSelect, input: NotificationInput): Promise<{ ok: boolean; error?: string }> {
     let url: string | null = null;
@@ -217,15 +225,16 @@ export async function postWebhook(hook: typeof companyNotificationWebhooks.$infe
     }
     const base = getAppUrl();
     const link = input.link ? `${base}${input.link.startsWith("/") ? "" : "/"}${input.link}` : null;
+    // Check the host again at delivery time and connect to the address it
+    // resolves to now (pinned), not to whatever DNS answers a moment later.
+    const target = await checkWebhookTarget(url);
+    if (!target.ok) {
+        await db.update(companyNotificationWebhooks).set({ lastError: target.error, updatedAt: new Date() }).where(eq(companyNotificationWebhooks.id, hook.id));
+        return { ok: false, error: target.error };
+    }
     try {
-        const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(webhookPayload(hook.format as WebhookFormat, input, link)),
-            signal: AbortSignal.timeout(8000),
-            redirect: "error",
-        });
-        const error = res.ok ? null : `HTTP ${res.status}`;
+        const res = await webhookTransport(target.url.toString(), target.addresses[0], { "Content-Type": "application/json" }, JSON.stringify(webhookPayload(hook.format as WebhookFormat, input, link)), 8000);
+        const error = res.status >= 200 && res.status < 300 ? null : `HTTP ${res.status}`;
         await db.update(companyNotificationWebhooks).set({ lastDeliveryAt: new Date(), lastError: error, updatedAt: new Date() }).where(eq(companyNotificationWebhooks.id, hook.id));
         return error ? { ok: false, error } : { ok: true };
     } catch (e) {

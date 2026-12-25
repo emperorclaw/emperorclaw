@@ -258,25 +258,24 @@ maybe("webhook: private-thread decisions and runtime failures reach the company 
     const { companyNotificationWebhooks, users } = await getSchema();
     const { eq } = await import("drizzle-orm");
     const { encryptSecretPayload } = await import("@/lib/secrets");
+    const { setWebhookDeliveryForTests, notifyRuntimeFailure } = await import("@/lib/notifications");
     await db.insert(companyNotificationWebhooks).values({
-        companyId: s.companyId, encryptedUrl: encryptSecretPayload({ url: "https://hooks.example.test/x" })!.encryptedSecret,
-        urlHint: "hooks.example.test", format: "generic", kinds: ["decision", "agent_failed", "mention"],
+        companyId: s.companyId, encryptedUrl: encryptSecretPayload({ url: "https://8.8.8.8/x" })!.encryptedSecret,
+        urlHint: "8.8.8.8", format: "generic", kinds: ["decision", "agent_failed", "mention"],
     });
     await db.update(users).set({ displayName: "Ann" }).where(eq(users.id, s.userA));
 
     const posted: string[] = [];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
-        posted.push(String(init?.body ?? ""));
-        return new Response("ok", { status: 200 });
-    }) as typeof fetch;
+    setWebhookDeliveryForTests(async (_url, _target, _headers, body) => {
+        posted.push(String(body ?? ""));
+        return { status: 200, body: "ok" };
+    });
     try {
         const { appendThreadMessage } = await import("@/lib/control-plane");
         await appendThreadMessage({ companyId: s.companyId, threadId: s.thread.id, senderType: "agent", senderId: s.agentX.id, text: "@Ann the secret plan needs a call\n```choices\n- go\n- stop\n```" });
-        const { notifyRuntimeFailure } = await import("@/lib/notifications");
         await notifyRuntimeFailure(s.companyId, s.message, s.agentX.id);
     } finally {
-        globalThis.fetch = realFetch;
+        setWebhookDeliveryForTests(null);
     }
     assert.equal(posted.length, 2, "both events still reach the channel");
     for (const body of posted) {

@@ -5,6 +5,7 @@ import { companyNotificationWebhooks } from "@/db/schema";
 import { AuthError, requireRole } from "@/lib/roles";
 import { canManageSecrets, encryptSecretPayload } from "@/lib/secrets";
 import { detectWebhookFormat, NOTIFICATION_KINDS, type WebhookFormat } from "@/lib/notifications";
+import { checkWebhookTarget } from "@/lib/llm-endpoint-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -71,9 +72,11 @@ export async function PUT(req: NextRequest) {
             } catch {
                 return NextResponse.json({ error: "That isn't a valid URL" }, { status: 400 });
             }
-            if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname))) {
-                return NextResponse.json({ error: "Webhook URLs must use https" }, { status: 400 });
-            }
+            // https only, and the host must resolve to a public address: the
+            // server makes this request, so a company-supplied URL must never
+            // reach loopback, LAN, metadata or the app's own services.
+            const target = await checkWebhookTarget(url.toString());
+            if (!target.ok) return NextResponse.json({ error: target.error }, { status: 400 });
             encryptedUrl = encryptSecretPayload({ url: url.toString() })!.encryptedSecret;
             urlHint = hintFor(url);
             if (!["slack", "discord", "generic"].includes(body.format)) format = detectWebhookFormat(url.toString());
