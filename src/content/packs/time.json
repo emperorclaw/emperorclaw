@@ -9,7 +9,7 @@
     "tryAsking": ["Draft my timesheet for this week: 6 hours a day on the Acme project, Monday to Friday, billable.", "Request holiday for me from 22 to 26 June.", "Who is away in the next two weeks, and whose timesheets are missing?"],
     "collections": [
         {
-            "key": "timesheet",
+            "key": "timesheet", "ownRows": true,
             "name": "Timesheet",
             "pluralName": "Timesheets",
             "icon": "clock",
@@ -42,7 +42,7 @@
             ]
         },
         {
-            "key": "leave",
+            "key": "leave", "ownRows": true,
             "name": "Leave request",
             "pluralName": "Leave",
             "icon": "beach",

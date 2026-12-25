@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+import { RecordTaskButton } from "./record-task-button";
+import { areaIdHref } from "@/lib/area-links";
 import { toast } from "sonner";
 import { IconArchive, IconArchiveOff, IconCopy, IconLock } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { fieldShown, type FieldDef, type RecordData } from "@/lib/record-schema";
@@ -20,7 +23,7 @@ type RecordView = {
     owner: { type: string; id: string | null; name: string | null }; createdAt: string; updatedAt: string;
 };
 type EventView = { id: string; kind: string; actor: { type: string; name: string | null }; diff: unknown; note: string | null; createdAt: string };
-type LinkView = { id: string; targetType: string; targetId: string; relation: string; label: string | null };
+type LinkView = { id: string; targetType: string; targetId: string; relation: string; label: string | null; state?: string | null };
 type Detail = { record: RecordView; links: LinkView[]; backlinks: LinkView[]; events: EventView[] };
 
 export type DialogCollection = { key: string; name: string; fields: FieldDef[]; stageField: string | null };
@@ -28,7 +31,7 @@ export type DialogCollection = { key: string; name: string; fields: FieldDef[]; 
 const LINK_HREF: Record<string, (id: string) => string> = {
     task: (id) => `/projects?task=${encodeURIComponent(id)}`,
     project: (id) => `/projects?project=${encodeURIComponent(id)}`,
-    customer: () => "/customers",
+    customer: areaIdHref,
     artifact: (id) => `/artifacts/${encodeURIComponent(id)}`,
     knowledge_note: (id) => `/resources?resource=${encodeURIComponent(id)}`,
     thread: () => "/messages",
@@ -51,6 +54,8 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
     onClose: () => void;
 }) {
     const t = useTranslations("collections.record");
+    const tState = useTranslations("tasks.states");
+    const tc = useTranslations("common");
     const ago = useTimeAgo();
     const now = useNowMs();
     const timeAgo = (iso: string) => ago(iso, new Date(now));
@@ -152,7 +157,7 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
 
     return (
         <Dialog open={recordId !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className={`max-h-[90vh] overflow-y-auto ${WIDE_DIALOG}`}>
                 <DialogHeader>
                     <DialogTitle>{isNew ? t("newTitle", { name: collection.name }) : detail?.record.title || t("untitled")}</DialogTitle>
                     <DialogDescription>
@@ -163,9 +168,9 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
                 </DialogHeader>
                 {(isNew || detail) && (
                     <div className="space-y-4">
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {visible.map((f) => (
-                                <div key={f.key} className={f.type === "longtext" || f.type === "record" || f.type === "multiselect" ? "space-y-1.5 sm:col-span-2" : "space-y-1.5"}>
+                                <div key={f.key} className={cn("space-y-1.5", f.type === "longtext" ? "sm:col-span-full" : (f.type === "record" || f.type === "multiselect") && "sm:col-span-full lg:col-span-1")}>
                                     {f.type !== "boolean" && <Label htmlFor={`rf-${f.key}`}>{f.label}{f.required ? " *" : ""}</Label>}
                                     {canEdit && fieldEditable(f)
                                         ? <FieldInput id={`rf-${f.key}`} field={f} value={draft[f.key] ?? null} names={names} disabled={busy || detail?.record.archived}
@@ -191,13 +196,16 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
                                 <Textarea id="record-note" rows={2} maxLength={4000} value={note} placeholder={t("notePlaceholder")} onChange={(e) => setNote(e.target.value)} />
                             </div>
                         )}
+                        {!isNew && detail && canEdit && !detail.record.archived && (
+                            <RecordTaskButton key={detail.record.id} recordId={detail.record.id} title={detail.record.title} people={names.people} onCreated={load} />
+                        )}
                         {detail && (detail.links.length > 0 || detail.backlinks.length > 0) && (
                             <div className="space-y-1.5">
                                 <h3 className="text-sm font-medium">{t("links")}</h3>
                                 <ul className="flex flex-wrap gap-1.5">
                                     {[...detail.links, ...detail.backlinks].map((l) => {
                                         const href = l.targetType === "record" ? null : LINK_HREF[l.targetType]?.(l.targetId);
-                                        const label = `${t(`linkTypes.${l.targetType as "task"}`)}: ${l.label ?? "…"}`;
+                                        const label = `${t(`linkTypes.${l.targetType as "task"}`)}: ${l.label ?? "…"}${l.state ? ` · ${tState(l.state as "done")}` : ""}`;
                                         return (
                                             <li key={l.id} className="rounded-full border border-border px-2.5 py-0.5 text-xs">
                                                 {href ? <a href={href} className="hover:underline">{label}</a> : label}
@@ -235,7 +243,10 @@ export function RecordDialog({ recordId, collection, names, canEdit, canAdmin = 
                         )}
                     </div>
                     {canEdit && !detail?.record.archived && (
-                        <Button type="button" disabled={busy || !dirty} onClick={save}>{busy ? t("saving") : isNew ? t("create") : t("save")}</Button>
+                        <div className="flex justify-end gap-2">
+                            {isNew && <Button type="button" variant="ghost" onClick={onClose}>{tc("cancel")}</Button>}
+                            <Button type="button" disabled={busy || !dirty} onClick={save}>{busy ? t("saving") : isNew ? t("create") : t("save")}</Button>
+                        </div>
                     )}
                 </DialogFooter>
             </DialogContent>

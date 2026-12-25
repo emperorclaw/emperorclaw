@@ -23,8 +23,19 @@ export type MemberScope = {
     agentIds?: string[];
     customerIds?: string[];
     projectIds?: string[];
-    mode?: "all" | "restricted";
+    /**
+     * "restricted": an admin ticked what this person sees. "locks": nobody
+     * restricted them, but some areas are closed to them (lib/area-access.ts);
+     * customerIds/projectIds are everything still open, agentIds is absent
+     * (every agent), and their company role keeps applying in what is open.
+     */
+    mode?: "all" | "restricted" | "locks";
 };
+
+/** Restricted by an admin (the person sees only what was ticked), as opposed to merely kept out of closed areas. */
+export function isRestrictedMember(scope: MemberScope | null | undefined): boolean {
+    return Boolean(scope) && scope!.mode !== "locks";
+}
 
 /** A resource_memberships row, reduced to what the scope needs. */
 export type ScopeMembership = { resourceType: string; resourceId: string };
@@ -61,8 +72,29 @@ export async function loadScopeMemberships(companyId: string, userId: string): P
  * extra query.
  */
 export async function resolveMemberScope(companyId: string, userId: string, scopeJson: unknown): Promise<MemberScope | null> {
-    if (!normalizeMemberScope(scopeJson)) return null;
-    return normalizeMemberScope(scopeJson, await loadScopeMemberships(companyId, userId));
+    return (await resolveMemberAccess(companyId, userId, scopeJson)).scope;
+}
+
+/**
+ * The scope plus the memberships it was built from (requireRole hands both to
+ * the resource-role checks). A team on a closed area counts as "Can view"
+ * there for a restricted member; anyone else keeps their company role.
+ */
+export async function resolveMemberAccess(companyId: string, userId: string, scopeJson: unknown): Promise<{
+    scope: MemberScope | null;
+    memberships: { resourceType: string; resourceId: string; role: string }[];
+}> {
+    const { areaLocksFor, openAreas } = await import("@/lib/area-access");
+    const memberships = await loadScopeMemberships(companyId, userId);
+    const own = new Set(memberships.filter((m) => m.resourceType === "customer").map((m) => m.resourceId));
+    const locks = await areaLocksFor(companyId, { userId }, own);
+    const all = [...memberships, ...(locks?.named ?? []).filter((id) => !own.has(id)).map((id) => ({ resourceType: "customer", resourceId: id, role: "viewer" }))];
+    const restricted = normalizeMemberScope(scopeJson, all);
+    if (restricted) return { scope: restricted, memberships: all };
+    if (!locks || locks.hidden.size === 0) return { scope: null, memberships: all };
+    const open = await openAreas(companyId, locks.hidden);
+    const direct = memberships.filter((m) => m.resourceType === "project").map((m) => m.resourceId);
+    return { scope: { mode: "locks", customerIds: open.areaIds, projectIds: [...new Set([...open.looseProjectIds, ...direct])] }, memberships: all };
 }
 
 /**
@@ -102,7 +134,7 @@ export function filterByScope<T extends { id: string }>(
 
 /** Allowed agent ids, or undefined when unrestricted. [] = none. */
 export function getScopedAgentIds(scope: MemberScope | null): string[] | undefined {
-    if (!scope) return undefined;
+    if (!scope || scope.mode === "locks") return undefined;
     return scope.agentIds ?? [];
 }
 
@@ -119,7 +151,7 @@ export function getScopedProjectIds(scope: MemberScope | null): string[] | undef
 }
 
 export function memberMaySeeAgent(scope: MemberScope | null, agentId: string | null | undefined): boolean {
-    if (!scope) return true;
+    if (!scope || scope.mode === "locks") return true;
     return Boolean(agentId) && (scope.agentIds ?? []).includes(agentId as string);
 }
 
@@ -205,9 +237,9 @@ export async function memberMaySeeTaskId(companyId: string, scope: MemberScope |
 
 /**
  * Records that may hang off a project and/or customer (artifacts, folders,
- * pipelines): visible when their customer (direct or via the project) or
- * their project is in scope; a record with neither is company-wide and
- * visible to every member.
+ * pipelines, typed records): everything they name must be visible. A project
+ * the member may see also covers its own customer, for that project's content
+ * only. A record naming neither is company-wide and visible to every member.
  */
 export async function memberMaySeeRecord(
     companyId: string,
@@ -216,25 +248,33 @@ export async function memberMaySeeRecord(
 ): Promise<boolean> {
     if (!scope) return true;
     if (!record) return false;
-    if (!record.projectId && !record.customerId) return true;
-    if (record.customerId && memberMaySeeCustomer(scope, record.customerId)) return true;
-    return Boolean(record.projectId) && memberMaySeeProjectId(companyId, scope, record.projectId);
+    if (record.projectId && !(await memberMaySeeProjectId(companyId, scope, record.projectId))) return false;
+    if (!record.customerId || memberMaySeeCustomer(scope, record.customerId)) return true;
+    if (!record.projectId) return false;
+    const { db } = await import("@/db");
+    const { projects } = await import("@/db/schema");
+    const [project] = await db.select({ customerId: projects.customerId }).from(projects)
+        .where(and(eq(projects.companyId, companyId), eq(projects.id, record.projectId))).limit(1);
+    return project?.customerId === record.customerId;
 }
 
-/** SQL twin of memberMaySeeRecord (undefined = no filter). Pass the joined projects.customerId when available. */
+/** SQL twin of memberMaySeeRecord (undefined = no filter). */
 export function memberRecordCondition(
     scope: MemberScope | null,
-    columns: { projectId: AnyColumn; customerId: AnyColumn; projectCustomerId?: AnyColumn },
+    columns: { projectId: AnyColumn; customerId: AnyColumn },
 ): SQL | undefined {
-    const ids = getScopedCustomerIds(scope);
-    if (!ids) return undefined;
-    const projectIds = getScopedProjectIds(scope) ?? [];
-    return or(
-        and(isNull(columns.projectId), isNull(columns.customerId)),
-        ids.length ? inArray(columns.customerId, ids) : undefined,
-        columns.projectCustomerId && ids.length ? inArray(columns.projectCustomerId, ids) : undefined,
-        projectIds.length ? inArray(columns.projectId, projectIds) : undefined,
-    );
+    if (!scope) return undefined;
+    const areas = uuids(scope.customerIds);
+    const granted = uuids(scope.projectIds);
+    return sql`((${columns.projectId} IS NULL OR EXISTS (SELECT 1 FROM projects scope_p WHERE scope_p.id = ${columns.projectId} AND (scope_p.customer_id = ANY(${areas}) OR scope_p.id = ANY(${granted}))))
+        AND (${columns.customerId} IS NULL OR ${columns.customerId} = ANY(${areas})
+            OR EXISTS (SELECT 1 FROM projects scope_h WHERE scope_h.id = ${columns.projectId} AND scope_h.customer_id = ${columns.customerId} AND scope_h.id = ANY(${granted}))))`;
+}
+
+/** A uuid[] literal (an empty list matches nothing under ANY). */
+function uuids(ids: readonly string[] | undefined): SQL {
+    const valid = (ids ?? []).filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+    return valid.length ? sql`ARRAY[${sql.join(valid.map((id) => sql`${id}::uuid`), sql`, `)}]::uuid[]` : sql`ARRAY[]::uuid[]`;
 }
 
 /** Knowledge & Rules notes / scoped resources follow the scope they belong to. */

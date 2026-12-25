@@ -59,6 +59,9 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "create_folder", label: "Create Storage folders" },
     { key: "update_folder", label: "Rename and move Storage folders" },
     { key: "delete_folder", label: "Delete empty Storage folders" },
+    { key: "create_area", label: "Add clients, products and other areas" },
+    { key: "update_area", label: "Edit clients, products and other areas" },
+    { key: "archive_area", label: "Archive clients, products and other areas" },
     { key: "create_record", label: "Create records" },
     { key: "update_record", label: "Edit records" },
     { key: "archive_record", label: "Archive records" },
@@ -73,6 +76,8 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
  */
 const EMPEROR_ASK_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "define_collection", label: "Create and change collections", group: "emperor", defaultMode: "ask" },
+    { key: "define_area_type", label: "Change what work is organized by", group: "emperor", defaultMode: "ask" },
+    { key: "create_automation", label: "Create automations", group: "emperor", defaultMode: "ask" },
     { key: "record_gated_stage", label: "Move records into stages that need approval", group: "emperor", defaultMode: "ask" },
 ];
 

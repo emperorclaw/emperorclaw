@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { companies } from "@/db/schema";
+import { areaTypes, companies } from "@/db/schema";
 import { humanActor, recordAudit } from "@/lib/audit";
 import { MODULE_KEYS, moduleOffMessage, resolveModules, workTerms, type CompanyTemplateId, type ModuleKey, type ModuleState, type WorkKind } from "@/lib/modules";
 
@@ -36,11 +36,19 @@ export function moduleOffResponse(key: ModuleKey): NextResponse {
     return NextResponse.json({ error: moduleOffMessage(key), code: "module_off", module: key }, { status: 403 });
 }
 
+async function hasOwnAreaType(companyId: string): Promise<boolean> {
+    const [row] = await db.select({ key: areaTypes.key }).from(areaTypes)
+        .where(and(eq(areaTypes.companyId, companyId), isNull(areaTypes.archivedAt), notInArray(areaTypes.key, ["client", "product"]))).limit(1);
+    return Boolean(row);
+}
+
 /** Route convenience: `const off = await moduleGuard(companyId, "views"); if (off) return off;` */
 export async function moduleGuard(companyId: string, key: ModuleKey): Promise<NextResponse | null> {
     const modules = await loadCompanyModules(companyId);
-    // Clients and products are the same records, behind the same routes: either module opens them.
-    return modules[key] || (key === "customers" && modules.products) ? null : moduleOffResponse(key);
+    if (modules[key]) return null;
+    // Clients, products and the company's own types are the same records, behind the same routes: any of them opens these.
+    if (key === "customers" && (modules.products || await hasOwnAreaType(companyId))) return null;
+    return moduleOffResponse(key);
 }
 
 /** Audit fields for a module state: one boolean per module ("viewsModule": false). */

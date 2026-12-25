@@ -9,6 +9,8 @@ import { getCompanyId } from "@/lib/auth";
 import { getPlatformAdminSession } from "@/lib/platform-admin";
 import { getCurrentUserEffectiveRole } from "@/lib/roles";
 import { workTerms } from "@/lib/modules";
+import { companyWords } from "@/i18n/work-terms";
+import { listAreaTypes } from "@/lib/areas";
 import { loadCompanyModules } from "@/lib/modules-server";
 import { ModulesProvider } from "@/components/modules-provider";
 import { getLocale, getNow, getTimeZone } from "next-intl/server";
@@ -41,10 +43,11 @@ export default async function AppLayout({
     if (!companyId) {
         return <AppIntlProvider {...intl}>{langScript}{children}</AppIntlProvider>;
     }
-    const modules = await loadCompanyModules(companyId);
+    const [modules, types] = await Promise.all([loadCompanyModules(companyId), listAreaTypes(companyId)]);
+    const areaTypes = types.map(({ key, name, pluralName, named }) => ({ key, name, pluralName, named }));
 
     return (
-        <AppIntlProvider {...intl} terms={workTerms(modules)}>
+        <AppIntlProvider {...intl} terms={companyWords(areaTypes, workTerms(modules), locale)}>
             {langScript}
             <MotionProvider>
             <QuickLookProvider>
@@ -52,8 +55,8 @@ export default async function AppLayout({
                 <AutoRefresh intervalMs={15000} />
                 <ScrollReset />
                 <InteractiveTour modules={modules} canAct={canAct} isCompanyAdmin={isCompanyAdmin} />
-                <AppSidebar isPlatformAdmin={isPlatformAdmin} isCompanyAdmin={isCompanyAdmin} canAct={canAct} appVersion={appVersion()} modules={modules} />
-                <CommandPalette access={{ isCompanyAdmin, isPlatformAdmin, modules }} canAct={canAct} instanceAdmin={roleCtx?.role === "instance_admin"} />
+                <AppSidebar isPlatformAdmin={isPlatformAdmin} isCompanyAdmin={isCompanyAdmin} canAct={canAct} appVersion={appVersion()} modules={modules} areaTypes={areaTypes} />
+                <CommandPalette access={{ isCompanyAdmin, isPlatformAdmin, modules, areaTypes }} canAct={canAct} instanceAdmin={roleCtx?.role === "instance_admin"} />
                 <main className="emperor-main flex-1 min-h-0 min-w-0 overflow-x-hidden overflow-y-auto w-full px-3 py-4 pb-8 sm:px-5 sm:py-5 md:pb-16 lg:px-8">
                     <div className="emperor-page-frame">
                         <UpdateBanner />

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -116,7 +116,7 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className={`max-h-[90vh] overflow-y-auto ${WIDE_DIALOG}`}>
                 <DialogHeader>
                     <DialogTitle>{collection ? t("editTitle", { name: collection.name }) : t("newTitle")}</DialogTitle>
                     <DialogDescription>{t("description")}</DialogDescription>

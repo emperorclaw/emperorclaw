@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { areaHref } from "@/lib/area-links";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
     IconArrowRight, IconBook, IconBox, IconBuildingStore, IconCommand, IconFileText, IconFolder, IconInbox, IconKeyboard, IconListCheck, IconMessage, IconMessagePlus, IconPlus, IconRobot, IconDatabase,
@@ -9,7 +10,7 @@ import {
 } from "@tabler/icons-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CHORD_TIMEOUT_MS, GO_CHORDS, isPlainKey, isTypingTarget, matchesQuery } from "@/lib/keyboard-shortcuts";
-import { navSections, type NavAccess } from "@/lib/navigation";
+import { navLabel, navSections, type NavAccess, type NavId } from "@/lib/navigation";
 import { pathEnabled } from "@/lib/modules";
 import type { PaletteData } from "@/lib/palette";
 import { snippetParts, type SearchResult, type SearchType } from "@/lib/search-query";
@@ -31,7 +32,7 @@ export function openShortcutSheet() {
 }
 
 /** A client or product, opened on its page. */
-const workHref = (c: { id: string; kind: string }) => `${c.kind === "product" ? "/products" : "/customers"}?open=${c.id}`;
+const workHref = areaHref;
 
 type PaletteGroup = "actions" | "pages" | "settings" | "agents" | "projects" | "customers" | "tasks" | "recentTasks" | "matches" | "search";
 
@@ -175,8 +176,8 @@ export function CommandPalette({ access, canAct, instanceAdmin }: { access: NavA
         ];
         const pages: Option[] = [
             ...navSections(access).flatMap((section) => section.items).map((item) => ({
-                id: `page:${item.href}`, group: "pages" as const, label: tNav(item.id), href: item.href, icon: IconArrowRight,
-                keywords: `${item.name} ${item.keywords ?? ""} ${tKeywords(item.id)}`,
+                id: `page:${item.href}`, group: "pages" as const, label: navLabel(item, tNav), href: item.href, icon: IconArrowRight,
+                keywords: `${item.name} ${item.keywords ?? ""} ${item.id.startsWith("area:") ? "" : tKeywords(item.id as NavId)}`,
             })),
             { id: "page:/approvals", group: "pages" as const, label: t("actions.approvalHistory"), href: "/approvals", icon: IconArrowRight, keywords: "approval history decisions decided" },
         ].filter((option) => pathEnabled(option.href, access.modules));

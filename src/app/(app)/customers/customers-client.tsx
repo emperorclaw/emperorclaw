@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { IconBox, IconBuilding, IconDeviceFloppy, IconPlus, IconSearch } from "@tabler/icons-react";
+import { IconArchiveOff, IconBox, IconBuilding, IconDeviceFloppy, IconLock, IconPlus, IconSearch, IconSettings, IconStack2 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
-import type { WorkKind } from "@/lib/modules";
+import { areaPageHref } from "@/lib/area-links";
+import { AreaSettingsDialog } from "./area-settings-dialog";
 import { EntityContextMenu, MENU_ICONS, ProjectContextMenu } from "@/components/entity-context-menu";
 import { splitProjectTitle } from "@/lib/project-title";
 import { ScopeViewsSection } from "@/components/views/scope-views-section";
@@ -30,7 +31,11 @@ const ATTENTION_STYLE: Record<string, string> = {
     review: "bg-cyan-500/15 text-cyan-200",
 };
 
-export default function CustomersClient({ kind, initialData: customerData }: { kind: WorkKind; initialData: CustomerSummary[] }) {
+type TypeOption = { key: string; name: string; named: boolean };
+
+export default function CustomersClient({ kind, initialData: customerData, showArchived, canAdmin, canAdd, canEdit, types }: {
+    kind: string; initialData: CustomerSummary[]; showArchived: boolean; canAdmin: boolean; canAdd: boolean; canEdit: boolean; types: TypeOption[];
+}) {
     const t = useTranslations(kind === "product" ? "products" : "customers");
     const linked = useSearchParams().get("open");
     const tStatus = useTranslations("projects.statuses");
@@ -47,6 +52,7 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
     const [newClientName, setNewClientName] = useState("");
     const [newClientNotes, setNewClientNotes] = useState("");
     const [sending, setSending] = useState(false);
+    const [editing, setEditing] = useState(false);
     const [localNotes, setLocalNotes] = useState<Record<string, string>>({});
     const [query, setQuery] = useState("");
     const [selectedId, setSelectedId] = useState(linked ?? customerData[0]?.id ?? "");
@@ -58,7 +64,7 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
     const filteredCustomers = useMemo(() => {
         const normalized = query.trim().toLowerCase();
         if (!normalized) return customerData;
-        return customerData.filter((customer) => `${customer.name} ${customer.notes || ""}`.toLowerCase().includes(normalized));
+        return customerData.filter((customer) => `${customer.name} ${customer.about || ""}`.toLowerCase().includes(normalized));
     }, [customerData, query]);
     const selectedCustomer = customerData.find((customer) => customer.id === selectedId) || filteredCustomers[0] || customerData[0] || null;
 
@@ -69,9 +75,11 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
             const res = await fetch("/api/customers", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ kind, name: newClientName, notes: newClientNotes }),
+                body: JSON.stringify({ kind, name: newClientName, about: newClientNotes }),
             });
-            if (!res.ok) throw new Error("Failed to create customer");
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) { toast.error(out.error || t("createFailed")); return; }
+            if (out.customer?.id) setSelectedId(out.customer.id);
             setNewClientName("");
             setNewClientNotes("");
             setIsAddClientOpen(false);
@@ -93,14 +101,29 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
             const res = await fetch(`/api/customers/${customerId}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ notes }),
+                body: JSON.stringify({ about: notes }),
             });
-            if (!res.ok) throw new Error("Failed to save customer notes");
+            if (!res.ok) throw new Error("Failed to save the About text");
+            setLocalNotes((prev) => { const next = { ...prev }; delete next[customerId]; return next; });
             toast.success(t("notesSaved"));
             router.refresh();
         } catch (error) {
             console.error("Failed to save customer notes", error);
             toast.error(t("notesFailed"));
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const restore = async (customerId: string) => {
+        setSending(true);
+        try {
+            const res = await fetch(`/api/customers/${customerId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived: false }) });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) { toast.error(out.error || t("changeFailed")); return; }
+            toast.success(t("restored"));
+            router.push(`${areaPageHref(kind)}?open=${customerId}`);
+            router.refresh();
         } finally {
             setSending(false);
         }
@@ -122,9 +145,9 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
         <div className="mx-auto max-w-[1800px] space-y-6">
             <PageHeader
                 eyebrow={t("eyebrow")}
-                title={t("title")}
+                title={showArchived ? t("archivedTitle") : t("title")}
                 description={t("description")}
-                actions={
+                actions={showArchived || !canAdd ? undefined :
                     <Dialog open={isAddClientOpen} onOpenChange={setIsAddClientOpen}>
                         <DialogTrigger asChild>
                             <Button><IconPlus className="h-4 w-4" aria-hidden="true" />{t("add")}</Button>
@@ -168,13 +191,13 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
 
             {customerData.length === 0 ? (
                 <EmptyState
-                    icon={kind === "product" ? IconBox : IconBuilding}
-                    title={t("emptyTitle")}
-                    description={t("emptyDescription")}
-                    action={<button type="button" onClick={() => setIsAddClientOpen(true)} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("add")}</button>}
+                    icon={kind === "product" ? IconBox : kind === "client" ? IconBuilding : IconStack2}
+                    title={showArchived ? t("archivedEmpty") : t("emptyTitle")}
+                    description={showArchived ? undefined : t("emptyDescription")}
+                    action={showArchived ? <Link href={areaPageHref(kind)} className="text-sm text-primary hover:underline">{t("backToActive")}</Link> : !canAdd ? undefined : <button type="button" onClick={() => setIsAddClientOpen(true)} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("add")}</button>}
                 />
             ) : (
-                <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
                     <aside className="emperor-panel rounded-2xl p-4 sm:p-5">
                         <label className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 py-2 text-sm text-zinc-400">
                             <IconSearch className="h-4 w-4" />
@@ -193,7 +216,7 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
                                 <button type="button" onClick={() => setSelectedId(customer.id)} className={cn("w-full cursor-pointer rounded-xl border p-3 text-left transition-colors", selectedCustomer?.id === customer.id ? "border-cyan-400/40 bg-cyan-400/10" : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-700")}>
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
-                                            <div className="truncate font-medium text-zinc-100">{customer.name}</div>
+                                            <div className="flex items-center gap-1.5 font-medium text-zinc-100"><span className="truncate">{customer.name}</span>{customer.access === "only" && <IconLock className="size-3.5 shrink-0 text-muted-foreground" aria-label={t("closed")} />}</div>
                                             <div className="mt-1 text-xs text-zinc-500">{t("rowCounts", { projects: customer.projectCount || 0, tasks: customer.taskCount || 0 })}</div>
                                         </div>
                                         {customer.attention?.length ? (
@@ -205,6 +228,7 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
                                 </button>
                                 </EntityContextMenu>
                             ))}
+                            {canAdmin && <Link href={showArchived ? areaPageHref(kind) : `${areaPageHref(kind)}?archived=1`} className="block px-1 pt-1 text-xs text-muted-foreground hover:text-foreground hover:underline">{showArchived ? t("backToActive") : t("showArchived")}</Link>}
                             {filteredCustomers.length === 0 ? <EmptyState compact icon={IconSearch} title={t("noMatches")} description={<button type="button" onClick={() => setQuery("")} className="text-primary hover:underline">{t("clearSearch")}</button>} /> : null}
                         </div>
                     </aside>
@@ -225,7 +249,31 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
                                         {selectedCustomer.pipelineCount > 0 && <Tag label={t("tags.pipelines", { count: selectedCustomer.pipelineCount })} tone="cyan" />}
                                     </div>
                                 </div>
-                                <ResourceAccessButton type="customer" id={selectedCustomer.id} />
+                                <div className="flex flex-wrap gap-2">
+                                    {showArchived ? <Button size="sm" disabled={sending} onClick={() => void restore(selectedCustomer.id)}><IconArchiveOff aria-hidden />{t("restore")}</Button> : <>
+                                        {canEdit && <Button size="sm" variant="outline" onClick={() => setEditing(true)}><IconSettings aria-hidden />{t("edit")}</Button>}
+                                        <ResourceAccessButton type="customer" id={selectedCustomer.id} />
+                                    </>}
+                                </div>
+                            </div>
+                            <div className="pt-4 sm:pt-5">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <label htmlFor="area-about" className="text-sm font-medium text-zinc-300">{t("descriptionLabel")}</label>
+                                    {canEdit && !showArchived && <button onClick={() => void handleSaveNotes(selectedCustomer.id)} disabled={sending || localNotes[selectedCustomer.id] === undefined} className="flex cursor-pointer items-center text-xs font-semibold text-cyan-300 transition-colors hover:text-cyan-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <IconDeviceFloppy className="mr-1 h-3 w-3" />
+                                        {t("save")}
+                                    </button>}
+                                </div>
+                                <textarea
+                                    id="area-about"
+                                    readOnly={!canEdit || showArchived}
+                                    maxLength={8000}
+                                    className="field-sizing-content min-h-24 max-h-[60vh] w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4 text-sm leading-6 text-zinc-100 outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60"
+                                    placeholder={t("descriptionPlaceholder")}
+                                    value={localNotes[selectedCustomer.id] ?? selectedCustomer.about ?? ""}
+                                    onChange={(event) => setLocalNotes((prev) => ({ ...prev, [selectedCustomer.id]: event.target.value }))}
+                                />
+                                <p className="mt-2 text-xs text-zinc-500">{t("descriptionHint")}</p>
                             </div>
                             {selectedCustomer.attention?.length > 0 && (
                                 <section className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-3 sm:p-4" aria-label={t("attention.title")}>
@@ -247,11 +295,11 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
                                 <section className="mt-4" aria-label={t("projects")}>
                                     <h3 className="mb-2 text-sm font-medium text-zinc-300">{t("projects")}</h3>
                                     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2">
-                                        {selectedCustomer.projects.map((project: { id: string; goal: string; status: string; openTasks: number }) => (
+                                        {selectedCustomer.projects.map((project: { id: string; goal: string; status: string; openTasks: number; home: boolean }) => (
                                             <ProjectContextMenu key={project.id} project={{ id: project.id, name: splitProjectTitle(project.goal).name }}>
                                             <Link href={`/projects?project=${project.id}`} className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 hover:border-cyan-400/30">
                                                 <span className="block truncate text-sm text-zinc-100" title={project.goal}>{splitProjectTitle(project.goal).name}</span>
-                                                <span className="text-xs text-zinc-500">{t("projectRow", { status: statusLabel(project.status), count: project.openTasks })}</span>
+                                                <span className="text-xs text-zinc-500">{t("projectRow", { status: statusLabel(project.status), count: project.openTasks })}{project.home ? null : ` · ${t("alsoAbout")}`}</span>
                                             </Link>
                                             </ProjectContextMenu>
                                         ))}
@@ -260,26 +308,11 @@ export default function CustomersClient({ kind, initialData: customerData }: { k
                             )}
                             <CustomerRecordsSection key={`records-${selectedCustomer.id}`} customerId={selectedCustomer.id} className="mt-4" />
                             <ScopeViewsSection key={selectedCustomer.id} customerId={selectedCustomer.id} className="mt-4" />
-                            <div className="pt-4 sm:pt-5">
-                                <div className="mb-2 flex items-center justify-between">
-                                    <label className="text-sm font-medium text-zinc-300">{t("descriptionLabel")}</label>
-                                    <button onClick={() => void handleSaveNotes(selectedCustomer.id)} disabled={sending || localNotes[selectedCustomer.id] === undefined} className="flex cursor-pointer items-center text-xs font-semibold text-cyan-300 transition-colors hover:text-cyan-200 disabled:opacity-50 disabled:cursor-not-allowed">
-                                        <IconDeviceFloppy className="mr-1 h-3 w-3" />
-                                        {t("save")}
-                                    </button>
-                                </div>
-                                <textarea
-                                    className="field-sizing-content min-h-40 max-h-[60vh] w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 sm:p-4 text-sm leading-6 text-zinc-100 outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/60"
-                                    placeholder={t("descriptionPlaceholder")}
-                                    value={localNotes[selectedCustomer.id] ?? selectedCustomer.notes ?? ""}
-                                    onChange={(event) => setLocalNotes((prev) => ({ ...prev, [selectedCustomer.id]: event.target.value }))}
-                                />
-                                <p className="mt-2 text-xs text-zinc-500">{t("descriptionHint")}</p>
-                            </div>
                         </main>
                     ) : null}
                 </div>
             )}
+            {editing && selectedCustomer && <AreaSettingsDialog area={selectedCustomer} types={types} canArchive={canAdmin} onClose={() => setEditing(false)} />}
         </div>
     );
 }

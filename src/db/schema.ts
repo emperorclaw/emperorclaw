@@ -231,9 +231,44 @@ export const customers = pgTable("customers", {
     kind: text("kind").notNull().default("client"),
     name: text("name").notNull(),
     notes: text("notes"),
+    /**
+     * Who may see it and everything filed under it (lib/area-access.ts):
+     * 'everyone' in the company, or 'only' the people with a
+     * resource_memberships row, the agents and teams in access_json, and
+     * owners/admins. Nothing inside it carries its own permissions.
+     */
+    access: text("access").notNull().default("everyone"),
+    /** {agents: [ids], groups: [team thread ids]} that may see it while access is 'only'. */
+    accessJson: jsonb("access_json").notNull().default("{}"),
+    /** Its "About" text: a Knowledge Base note filed under it (`notes` above is the pre-0.46 copy, no longer read). */
+    aboutNoteId: uuid("about_note_id"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    /** Archived: hidden everywhere until it is restored. */
     deletedAt: timestamp("deleted_at"),
-});
+}, (table) => ({
+    accessCheck: check("customers_access_check", sql`${table.access} IN ('everyone', 'only')`),
+}));
+
+/**
+ * What a company organizes its work around, in its own words (Clients, Apps,
+ * Services, Locations…). `key` is customers.kind. The built-in 'client' and
+ * 'product' need no row: one here only renames them (lib/area-types.ts), and
+ * the Clients/Products modules switch them on and off.
+ */
+export const areaTypes = pgTable("area_types", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    pluralName: text("plural_name").notNull(),
+    icon: text("icon"),
+    /** What a new item starts with: 'everyone' or 'only' (just its creator and the admins). */
+    defaultAccess: text("default_access").notNull().default("everyone"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    archivedAt: timestamp("archived_at"),
+}, (table) => ({
+    companyKeyUnique: uniqueIndex("area_types_company_key_unique").on(table.companyId, table.key),
+}));
 
 export const workflowTemplates = pgTable("workflow_templates", {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -294,6 +329,20 @@ export const projects = pgTable("projects", {
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     deletedAt: timestamp("deleted_at"),
 });
+
+/**
+ * What a project is also about, besides its home (projects.customer_id):
+ * filters and context only. Access never reads this table.
+ */
+export const projectAreas = pgTable("project_areas", {
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    areaId: uuid("area_id").notNull().references(() => customers.id, { onDelete: 'cascade' }),
+    companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({
+    pk: primaryKey({ columns: [table.projectId, table.areaId] }),
+    areaIdx: index("project_areas_area_idx").on(table.companyId, table.areaId),
+}));
 
 export const projectRuns = pgTable("project_runs", {
     id: uuid("id").primaryKey().defaultRandom(),
@@ -579,6 +628,17 @@ export const pipelines = pgTable("pipelines", {
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
     deletedAt: timestamp("deleted_at"),
 });
+
+/**
+ * What a date or "for each item" automation already fired for, so a retry, a
+ * second server or a restart never starts the same thing twice. The key names
+ * the item and the occasion (lib/automation-rules.ts).
+ */
+export const pipelineFirings = pgTable("pipeline_firings", {
+    pipelineId: uuid("pipeline_id").notNull().references(() => pipelines.id, { onDelete: 'cascade' }),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => ({ pk: primaryKey({ columns: [table.pipelineId, table.key] }) }));
 
 export const pipelineRuns = pgTable("pipeline_runs", {
     id: uuid("id").primaryKey().defaultRandom(),

@@ -70,87 +70,10 @@ export async function POST(req: NextRequest) {
     const companyId = auth.companyToken!.companyId;
     const moduleOff = await moduleGuard(companyId, "automations");
     if (moduleOff) return moduleOff;
-    const endpoint = "/api/mcp/schedules";
-
-    const { requestHash, cachedResponse, error: idempError, status } = await checkIdempotency(req, companyId, endpoint);
-    if (idempError) return NextResponse.json({ error: idempError }, { status });
-    if (cachedResponse) return NextResponse.json(cachedResponse);
-
-    try {
-        const body = await req.json();
-        const { name, playbookId, cronExpression, targetProjectId, targetCustomerId, nextRunAt, agentPattern, scheduleStatus = 'active' } = body;
-
-        if (!name || !cronExpression) {
-            return NextResponse.json({ error: "name and cronExpression are required" }, { status: 400 });
-        }
-
-        // Validate Relationships if provided
-        if (playbookId) {
-            const [pb] = await db.select().from(playbooks).where(and(eq(playbooks.id, playbookId), eq(playbooks.companyId, companyId)));
-            if (!pb) return NextResponse.json({ error: "RELATIONSHIP_VIOLATION", details: "playbookId not found" }, { status: 400 });
-        }
-        if (targetProjectId) {
-            const [proj] = await db.select().from(projects).where(and(eq(projects.id, targetProjectId), eq(projects.companyId, companyId)));
-            if (!proj) return NextResponse.json({ error: "RELATIONSHIP_VIOLATION", details: "targetProjectId not found" }, { status: 400 });
-        }
-        if (targetCustomerId) {
-            const [cust] = await db.select().from(customers).where(and(eq(customers.id, targetCustomerId), eq(customers.companyId, companyId)));
-            if (!cust) return NextResponse.json({ error: "RELATIONSHIP_VIOLATION", details: "targetCustomerId not found" }, { status: 400 });
-        }
-
-        const scheduleDenied = await mcpDenyOutOfScope(req, companyId, auth.companyToken!, { projectId: targetProjectId || null, customerId: targetCustomerId || null }, "Project");
-        if (scheduleDenied) return scheduleDenied;
-
-        const nextRunDate = nextRunAt ? new Date(nextRunAt) : null;
-
-        // Check for existing schedule with same name and company to prevent duplication
-        const [existing] = await db.select().from(schedules).where(
-            and(
-                eq(schedules.companyId, companyId), 
-                eq(schedules.name, name),
-                isNull(schedules.deletedAt)
-            )
-        ).limit(1);
-
-        let registeredSchedule;
-        if (existing) {
-            // Update existing instead of creating a new one (UPSERT behavior)
-            const [updated] = await db.update(schedules).set({
-                cronExpression,
-                playbookId: playbookId || existing.playbookId,
-                targetProjectId: targetProjectId || existing.targetProjectId,
-                targetCustomerId: targetCustomerId || existing.targetCustomerId,
-                nextRunAt: nextRunDate || existing.nextRunAt,
-                agentPattern: agentPattern || existing.agentPattern,
-                status: scheduleStatus,
-                updatedAt: new Date()
-            }).where(eq(schedules.id, existing.id)).returning();
-            registeredSchedule = updated;
-        } else {
-            // Insert new
-            const [inserted] = await db.insert(schedules).values({
-                id: randomUUID(),
-                companyId,
-                name,
-                playbookId: playbookId || null,
-                cronExpression,
-                targetProjectId: targetProjectId || null,
-                targetCustomerId: targetCustomerId || null,
-                nextRunAt: nextRunDate,
-                agentPattern: agentPattern || null,
-                status: scheduleStatus,
-            }).returning();
-            registeredSchedule = inserted;
-        }
-
-        const res = { 
-            message: existing ? "Schedule updated" : "Schedule registered", 
-            schedule: registeredSchedule 
-        };
-        await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
-        return NextResponse.json(res, { status: 201 });
-    } catch (e: unknown) {
-        console.error("Schedules POST Error:", e);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-    }
+    // Nothing in Emperor ever ran these rows and no page shows them, so a new
+    // one would look saved and never happen. Existing rows stay readable.
+    return NextResponse.json({
+        error: "Schedules are not run by Emperor. Create an automation instead: the create_automation tool, or POST /api/mcp/pipelines with trigger \"cron\" and scheduledBy \"emperor\".",
+        code: "use_automations",
+    }, { status: 410 });
 }

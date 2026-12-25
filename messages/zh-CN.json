@@ -866,7 +866,7 @@
         },
         "automations": {
           "label": "自动化",
-          "description": "智能体注册并运行的流水线和调度。"
+          "description": "定期重复，或在日期临近、列表变化时启动的工作。"
         },
         "timeline": {
           "label": "时间线",
@@ -1562,6 +1562,36 @@
         "unreachable": "无法连接到 EmperorClaw。请检查网络后重试。"
       },
       "fromExample": "hello@acme.com"
+    },
+    "areas": {
+      "builtIn": {
+        "client": {
+          "one": "客户",
+          "many": "客户",
+          "hint": "你服务的个人和公司。"
+        },
+        "product": {
+          "one": "产品",
+          "many": "产品",
+          "hint": "你自己拥有并运营的应用、服务或品牌。"
+        }
+      },
+      "title": "你的工作围绕什么",
+      "intro": "项目、笔记、文件和列表都按这些分组，智能体会阅读你为每一项写的内容。可以用一个、多个，或自定义名称。关闭时不会删除任何内容。",
+      "own": "你自定义的类型，有独立页面。",
+      "ownClosed": "你自定义的类型。新建项默认为私密。",
+      "rename": "编辑 {name}",
+      "remove": "移除 {name}",
+      "use": "使用{name}",
+      "one": "单个叫作",
+      "many": "多个叫作",
+      "onePlaceholder": "门店",
+      "manyPlaceholder": "门店",
+      "startClosed": "新建项默认为私密",
+      "startClosedHint": "只有管理员以及你选定的人员、团队和智能体可以看到。",
+      "save": "保存",
+      "saveFailed": "无法保存。",
+      "add": "添加自定义类型"
     }
   },
   "runtimeHosts": {
@@ -1851,7 +1881,25 @@
       "invite": "邀请 <strong>{email}</strong> 加入 {name}",
       "role": "角色",
       "sendInvite": "发送邀请",
-      "add": "添加"
+      "add": "添加",
+      "whoLabel": "谁可以打开",
+      "accessEveryone": "所有人",
+      "accessEveryoneHint": "公司所有人，按其角色权限。",
+      "accessOnly": "仅限选定的",
+      "accessOnlyHint": "其项目、笔记、文件和列表记录对其他人隐藏。",
+      "teams": "团队",
+      "agents": "智能体",
+      "noTeams": "还没有团队",
+      "noAgents": "还没有智能体",
+      "willLose": "将无法再看到：{names}。",
+      "willGain": "将可以看到：{names}。",
+      "nobodyChanges": "没有人的访问权限发生变化。",
+      "exposed": "{agent} 可以读取它，同时也与 {people} 对话，因此内容可能会传到他们那里。如有需要，请限制谁可以使用 {agent}。",
+      "reviewAccess": "查看更改",
+      "confirmAccess": "保存权限",
+      "closedNote": "只有此处的人员、选定的团队和智能体以及公司管理员可以打开。",
+      "peopleAdded": "单独添加的人员",
+      "emptyClosed": "没有单独添加的人员。管理员以及上面选定的团队和智能体可以打开。"
     }
   },
   "views": {
@@ -2105,8 +2153,8 @@
       "name": "名称",
       "namePlaceholder": "Harbor Dental 网站改版上线",
       "tooLong": "较长的名称在面板上会被截断显示为“{name}”。请把说明移到项目备注中。",
-      "customer": "客户",
-      "noCustomer": "无客户",
+      "customer": "这是为谁做的？",
+      "noCustomer": "整个公司",
       "leadAgent": "主导智能体",
       "noLead": "无主导",
       "status": "状态",
@@ -2118,7 +2166,9 @@
       "blockWhileApprovalPending": "审批待处理期间阻止",
       "onlyLeadCanChangeStatus": "仅主导可更改状态",
       "save": "保存项目",
-      "nameRequired": "请为项目命名后再保存。"
+      "nameRequired": "请为项目命名后再保存。",
+      "alsoAbout": "还涉及",
+      "alsoAboutHint": "会把它们的笔记带入工作中，不会给任何人访问权限。"
     },
     "header": {
       "selectedProject": "已选项目",
@@ -2739,7 +2789,12 @@
         "archive_record": "归档记录",
         "define_collection": "创建和修改数据集",
         "record_gated_stage": "将记录移入需要审批的阶段",
-        "draft_invoice": "根据可计费工作起草发票"
+        "draft_invoice": "根据可计费工作起草发票",
+        "create_area": "添加客户、产品和其他领域",
+        "update_area": "编辑客户、产品和其他领域",
+        "archive_area": "归档客户、产品和其他领域",
+        "define_area_type": "更改工作的分组方式",
+        "create_automation": "创建自动化"
       },
       "thisAgent": "此智能体",
       "loadFailed": "无法加载权限",
@@ -3468,7 +3523,9 @@
       "customer": {
         "created": "<who>{actor}</who> 添加了 <target>客户 {label}</target> {detail}",
         "updated": "<who>{actor}</who> 更新了 <target>客户 {label}</target> {detail}",
-        "deleted": "<who>{actor}</who> 删除了 <target>客户 {label}</target> {detail}"
+        "deleted": "<who>{actor}</who> 归档了<target>客户 {label}</target> {detail}",
+        "restored": "<who>{actor}</who> 恢复了<target>客户 {label}</target> {detail}",
+        "access_changed": "<who>{actor}</who> 更改了<target>客户 {label}</target>的访问权限 {detail}"
       },
       "knowledge_note": {
         "created": "<who>{actor}</who> 创建了 <target>笔记 {label}</target> {detail}",
@@ -3511,12 +3568,19 @@
         "run_started": "<who>{actor}</who> 运行了<target>自动化 {label}</target> {detail}",
         "paused": "<who>{actor}</who> 暂停了<target>自动化 {label}</target> {detail}",
         "resumed": "<who>{actor}</who> 恢复了<target>自动化 {label}</target> {detail}",
-        "updated": "<who>{actor}</who> 更新了<target>自动化 {label}</target> {detail}"
+        "updated": "<who>{actor}</who> 更新了<target>自动化 {label}</target> {detail}",
+        "registered": "<who>{actor}</who> 创建了<target>自动化 {label}</target> {detail}",
+        "items_capped": "<who>{actor}</who> 达到了<target>自动化 {label}</target> 的条目上限 {detail}"
       },
       "thread": {
         "created": "<who>{actor}</who> 发起了<target>与 {label} 的对话</target> {detail}",
         "archived": "<who>{actor}</who> 归档了<target>与 {label} 的对话</target> {detail}",
         "restored": "<who>{actor}</who> 恢复了<target>与 {label} 的对话</target> {detail}"
+      },
+      "area_type": {
+        "created": "<who>{actor}</who> 添加了工作类型：<target>{label}</target> {detail}",
+        "updated": "<who>{actor}</who> 更改了工作类型：<target>{label}</target> {detail}",
+        "archived": "<who>{actor}</who> 移除了工作类型：<target>{label}</target> {detail}"
       }
     },
     "unnamedActors": {
@@ -4345,8 +4409,8 @@
   "customers": {
     "created": "客户已创建。",
     "createFailed": "创建客户失败。",
-    "notesSaved": "备注已保存。",
-    "notesFailed": "保存备注失败。",
+    "notesSaved": "简介已保存。",
+    "notesFailed": "无法保存简介。",
     "eyebrow": "业务",
     "title": "客户",
     "description": "每位客户、他们的项目，以及智能体需要了解的信息。",
@@ -4384,7 +4448,7 @@
       "blocked": "{count} 项已阻塞",
       "approvals": "{count, plural, other {# 项审批}}",
       "incidents": "{count, plural, other {# 个事件}}",
-      "pipelines": "{count, plural, other {# 条流水线}}"
+      "pipelines": "{count, plural, other {# 个自动化}}"
     },
     "attention": {
       "title": "需要关注",
@@ -4398,10 +4462,10 @@
     },
     "projects": "项目",
     "projectRow": "{status} · {count, plural, other {# 个未完成任务}}",
-    "descriptionLabel": "描述",
+    "descriptionLabel": "简介",
     "save": "保存",
-    "descriptionPlaceholder": "# 目标受众\n描述团队应针对谁进行优化……",
-    "descriptionHint": "关于此客户的简要描述和备注。如需可复用的规则和标准操作流程，请改用知识库。",
+    "descriptionPlaceholder": "他们是谁、需要什么、哪些事必须做或不能做…",
+    "descriptionHint": "智能体为该客户工作时都会读这段内容。它保存在知识库中，你可以在那里添加更详细的笔记。",
     "approvalRequested": "已请求审批",
     "stoppedTask": "有任务失败次数过多，已停止",
     "stoppedTaskNamed": "“{title}”失败次数过多，已停止",
@@ -4409,7 +4473,26 @@
       "title": "记录",
       "count": "{count} 条记录",
       "untitled": "未命名"
-    }
+    },
+    "edit": "编辑",
+    "editTitle": "编辑 {name}",
+    "editIntro": "名称会显示在任务、文件和列表中。权限请用“访问权限”按钮修改。",
+    "nameLabel": "名称",
+    "typeLabel": "类型",
+    "updated": "已保存。",
+    "changeFailed": "无法保存更改。",
+    "archive": "归档",
+    "archiveNow": "是，归档",
+    "archived": "已归档。",
+    "restore": "恢复",
+    "restored": "已恢复。",
+    "archiveConfirm": "{name} 将从菜单和列表中隐藏。其项目、文件、笔记和记录都会保留，管理员可随时恢复。",
+    "archivedTitle": "已归档的客户",
+    "archivedEmpty": "没有已归档的内容",
+    "showArchived": "显示已归档",
+    "backToActive": "返回进行中的",
+    "closed": "仅限选定的人员和智能体",
+    "alsoAbout": "也与此相关"
   },
   "delivery": {
     "tools": "{count, plural, other {# 个工具}}",
@@ -5113,11 +5196,16 @@
         "worksFor": {
           "client": "我们的客户",
           "product": "我们自己的产品",
-          "both": "两者都有"
+          "both": "两者都有",
+          "own": "自定义名称"
         },
         "products": "你们的产品",
         "productsPlaceholder": "例如：Acme CRM, Acme Analytics",
-        "productsHint": "用逗号分隔。每个产品都会有自己的页面。"
+        "productsHint": "用逗号分隔。每个产品都会有自己的页面。",
+        "ownOne": "单个叫作",
+        "ownMany": "多个叫作",
+        "ownOnePlaceholder": "门店",
+        "ownManyPlaceholder": "门店"
       },
       "model": {
         "title": "连接 AI 模型",
@@ -5606,7 +5694,8 @@
       "schedule": "调度",
       "event": "事件触发",
       "manual": "手动运行",
-      "agent": "智能体触发"
+      "agent": "智能体触发",
+      "dateNear": "{days, plural, =0 {当天} other {提前 # 天}}：{field}（{list}）"
     },
     "scope": {
       "customer": "客户",
@@ -5766,7 +5855,7 @@
     "empty": {
       "title": "还没有自动化",
       "what": "自动化是智能体反复执行的工作：每周报告、每日线索检查、数据同步。智能体在这里登记自动化的步骤和计划，并上报每次运行。",
-      "howTitle": "要添加一个，可以这样告诉智能体：",
+      "howTitle": "点击“新建自动化”，或让智能体来设置，例如：",
       "example": "创建一个自动化：每周一 9:00 汇总我们客户上周的线索，并在这里上报每次运行。",
       "then": "之后你可以看到由谁运行、下次何时运行，可以立即运行、暂停，并打开每次运行的任务。"
     },
@@ -5837,6 +5926,55 @@
         "docMarkdown": "文档",
         "steps": "步骤",
         "context": "上下文包"
+      }
+    },
+    "new": {
+      "open": "新建自动化",
+      "title": "新建自动化",
+      "intro": "当某件事发生时，智能体或人员会收到一个任务。",
+      "loadFailed": "无法打开表单",
+      "saveFailed": "无法创建自动化",
+      "created": "自动化已创建并启用",
+      "when": "何时",
+      "whenSchedule": "在固定时间",
+      "whenDate": "某个日期即将到来",
+      "whenRecord": "列表发生变化",
+      "every": "每",
+      "day": "天",
+      "week": "周",
+      "month": "月",
+      "on": "星期",
+      "onDay": "日期",
+      "at": "时间",
+      "forEach": "对象",
+      "once": "每次一个任务",
+      "eachOne": "每个{name}一个任务",
+      "eachRow": "{list}中的每条{name}一个任务",
+      "daysBefore": "提前天数",
+      "list": "列表",
+      "dateField": "日期",
+      "event": "发生什么",
+      "isAdded": "新增一条记录",
+      "reaches": "到达“{stage}”",
+      "only": "仅限",
+      "all": "全部",
+      "choose": "请选择…",
+      "who": "由谁完成",
+      "agentName": "{name}（智能体）",
+      "what": "要做什么",
+      "whatPlaceholder": "检查是否应该续约，并告诉我你的建议。",
+      "name": "名称",
+      "namePlaceholder": "续约提醒",
+      "askFirst": "执行前先征求人员同意",
+      "create": "创建自动化",
+      "weekdays": {
+        "1": "星期一",
+        "2": "星期二",
+        "3": "星期三",
+        "4": "星期四",
+        "5": "星期五",
+        "6": "星期六",
+        "0": "星期日"
       }
     }
   },
@@ -6673,7 +6811,14 @@
       "agent": "智能体",
       "addCustomer": "将“{name}”添加为新客户",
       "customerAdded": "已将 {name} 添加到客户",
-      "customerFailed": "无法添加客户"
+      "customerFailed": "无法添加客户",
+      "createTask": "创建任务",
+      "taskTitle": "任务",
+      "taskFor": "由谁完成",
+      "taskNobody": "稍后决定",
+      "taskCancel": "取消",
+      "taskCreated": "任务已创建",
+      "taskFailed": "无法创建任务"
     },
     "editor": {
       "newTitle": "新建数据集",
@@ -6765,7 +6910,10 @@
       "save": "保存",
       "saving": "正在保存…",
       "saved": "访问权限已保存",
-      "failed": "无法更改此集合的可见范围"
+      "failed": "无法更改此集合的可见范围",
+      "own": "每个人只看到自己的记录",
+      "ownHint": "适用于工时、假期或报销。所有者、管理员和智能体可以看到全部记录。",
+      "ownPick": "勾选应能看到所有人记录的人员或团队。"
     },
     "billing": {
       "title": "为客户开票",
@@ -6810,8 +6958,8 @@
   "products": {
     "created": "产品已创建。",
     "createFailed": "创建产品失败。",
-    "notesSaved": "备注已保存。",
-    "notesFailed": "保存备注失败。",
+    "notesSaved": "简介已保存。",
+    "notesFailed": "无法保存简介。",
     "eyebrow": "业务",
     "title": "产品",
     "description": "你们开发和运营的每个产品、它的项目，以及智能体需要了解的信息。",
@@ -6849,7 +6997,7 @@
       "blocked": "{count} 项已阻塞",
       "approvals": "{count, plural, other {# 项审批}}",
       "incidents": "{count, plural, other {# 个事件}}",
-      "pipelines": "{count, plural, other {# 条流水线}}"
+      "pipelines": "{count, plural, other {# 个自动化}}"
     },
     "attention": {
       "title": "需要关注",
@@ -6863,10 +7011,10 @@
     },
     "projects": "项目",
     "projectRow": "{status} · {count, plural, other {# 个未完成任务}}",
-    "descriptionLabel": "描述",
+    "descriptionLabel": "简介",
     "save": "保存",
-    "descriptionPlaceholder": "# 目标受众\n描述团队应针对谁进行优化……",
-    "descriptionHint": "关于此产品的简要描述和备注。如需可复用的规则和标准操作流程，请改用知识库。",
+    "descriptionPlaceholder": "它是做什么的、为谁而做、在哪里运行、哪些事必须做或不能做…",
+    "descriptionHint": "智能体处理该产品时都会读这段内容。它保存在知识库中，你可以在那里添加更详细的笔记。",
     "approvalRequested": "已请求审批",
     "stoppedTask": "有任务失败次数过多，已停止",
     "stoppedTaskNamed": "“{title}”失败次数过多，已停止",
@@ -6874,7 +7022,26 @@
       "title": "记录",
       "count": "{count} 条记录",
       "untitled": "未命名"
-    }
+    },
+    "edit": "编辑",
+    "editTitle": "编辑 {name}",
+    "editIntro": "名称会显示在任务、文件和列表中。权限请用“访问权限”按钮修改。",
+    "nameLabel": "名称",
+    "typeLabel": "类型",
+    "updated": "已保存。",
+    "changeFailed": "无法保存更改。",
+    "archive": "归档",
+    "archiveNow": "是，归档",
+    "archived": "已归档。",
+    "restore": "恢复",
+    "restored": "已恢复。",
+    "archiveConfirm": "{name} 将从菜单和列表中隐藏。其项目、文件、笔记和记录都会保留，管理员可随时恢复。",
+    "archivedTitle": "已归档的产品",
+    "archivedEmpty": "没有已归档的内容",
+    "showArchived": "显示已归档",
+    "backToActive": "返回进行中的",
+    "closed": "仅限选定的人员和智能体",
+    "alsoAbout": "也与此相关"
   },
   "askAgent": {
     "button": "询问智能体",

@@ -24,6 +24,7 @@ export default async function ProjectsPage() {
                 agents={board.agents}
                 limitedAgents={board.limitedAgents}
                 customers={board.customers}
+                areaNames={board.areaNames}
                 artifacts={board.artifacts}
                 taskEvents={board.taskEvents}
                 initialProjectMemory={board.projectMemory}

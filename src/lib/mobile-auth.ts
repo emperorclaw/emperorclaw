@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { companies, companyMembers, mobileAuthorizationCodes, mobileSessions, sessions, users } from "@/db/schema";
 import { AuthError, type GuardContext } from "@/lib/roles";
 import { getEffectiveRole, roleGte, type InstanceRole, type CompanyRole } from "@/lib/role-matrix";
-import { loadScopeMemberships, normalizeMemberScope } from "@/lib/member-scope";
+import { resolveMemberAccess } from "@/lib/member-scope";
 import { getInstanceCompany, isSelfHosted } from "@/lib/instance";
 import { MOBILE_ACCESS_SECONDS, MOBILE_SESSION_SECONDS, validMobileVerifier } from "@/lib/mobile-contract";
 
@@ -127,6 +127,5 @@ export async function mobileCompanyAccess(request: Request, companyId: string): 
     if (roleGte(company.role, "admin")) return { userId: identity.userId, companyId, role: company.role, scope: null };
     const [membership] = await db.select().from(companyMembers).where(and(eq(companyMembers.userId, identity.userId), eq(companyMembers.companyId, companyId)));
     if (!membership) throw new AuthError("Company not found", 404);
-    const memberships = await loadScopeMemberships(companyId, identity.userId);
-    return { userId: identity.userId, companyId, role: company.role, scope: normalizeMemberScope(membership.scopeJson, memberships), memberships };
+    return { userId: identity.userId, companyId, role: company.role, ...await resolveMemberAccess(companyId, identity.userId, membership.scopeJson) };
 }

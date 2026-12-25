@@ -18,6 +18,8 @@ import { DEFAULT_PROJECT_GOAL, ensureDefaultProject } from "@/lib/default-projec
 import { recordAudit, SYSTEM_ACTOR, type AuditActor } from "@/lib/audit";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { normalizeAgentRef, resolveAgentId } from "@/lib/mcp";
+import { linkTaskToRecord } from "@/lib/records";
+import { forEachOf, projectForItem, rulePersonId, runnerMaySee, startForEach } from "@/lib/automation-rules";
 import { splitProjectTitle } from "@/lib/project-title";
 import { TASK_TITLE_MAX } from "@/lib/input-limits";
 import { companyTimezoneFrom, computeNextRunAt, cronExpression, emperorScheduleProblem } from "@/lib/pipeline-schedule";
@@ -56,6 +58,8 @@ export type StartPipelineRunInput = {
      * (the system may always use it).
      */
     mayUseProject?: (projectId: string | null) => Promise<boolean>;
+    /** What a rule fired for: names the task and decides which project it goes to. */
+    item?: { id: string; title: string; customerId: string | null; projectId: string | null };
     /** The slot a scheduled run is for (shown in the task brief). */
     scheduledFor?: Date | null;
     /** What happened, for an event-triggered run (shown in the task brief). */
@@ -63,7 +67,7 @@ export type StartPipelineRunInput = {
     now?: Date;
 };
 
-export type StartedPipelineRun = { run: PipelineRunRow; taskId: string; agentId: string; pipeline: PipelineRow };
+export type StartedPipelineRun = { run: PipelineRunRow; taskId: string; agentId: string | null; pipeline: PipelineRow };
 
 /** Test seam: a failure injected between recording a run and handing out its task. */
 export const pipelineRunTestHooks: { beforeTask: (() => Promise<void>) | null } = { beforeTask: null };
@@ -170,6 +174,17 @@ export function pipelineRunTaskBrief(input: {
     return lines.join("\n");
 }
 
+function itemTaskTitle(name: string, item: string): string {
+    const short = item.length > 60 ? `${item.slice(0, 59)}…` : item;
+    return `${name.slice(0, 118 - short.length)}: ${short}`;
+}
+
+/** What a person reads: only what to do and why now. */
+function personTaskBrief(pipeline: Pick<PipelineRow, "name" | "docMarkdown" | "purpose">, eventContext?: string | null): string {
+    const why = eventContext?.replace(/ \((?:record|area) [^)]*\)/g, "").replace(/ Read it with get_record\.| Work on this one only: the others have their own task\./g, "");
+    return [pipeline.docMarkdown || pipeline.purpose || pipeline.name, why ? `\n${why}` : ""].join("\n").trim();
+}
+
 function runTaskTitle(name: string): string {
     const prefix = "Run automation: ";
     const max = Math.min(TASK_TITLE_MAX, 120) - prefix.length;
@@ -221,8 +236,14 @@ export async function startPipelineRun(input: StartPipelineRunInput): Promise<St
         const word = pipeline.status === "paused" ? "paused" : pipeline.status === "draft" ? "a draft" : "retired";
         throw new PipelineRunError("not_active", `This automation is ${word}. Only an active automation can run.`, 409);
     }
-    const agent = await resolveRunner(input.companyId, pipeline, input.agentRef);
-    const project = await resolveRunProject(input.companyId, pipeline, input.mayUseProject);
+    // A rule can hand its task to a person; everything else has a runner agent.
+    const personId = input.agentRef ? null : rulePersonId(pipeline);
+    const agent = personId ? { id: null } : await resolveRunner(input.companyId, pipeline, input.agentRef);
+    if (input.item && !(await (await runnerMaySee(pipeline))(input.item))) {
+        throw new PipelineRunError("project_denied", "The one who does this automation has no access to that item, so no task was made.", 403);
+    }
+    const itemProjectId = input.item ? await projectForItem(input.companyId, pipeline.projectId, input.item) : null;
+    const project = await resolveRunProject(input.companyId, itemProjectId ? { ...pipeline, projectId: itemProjectId } : pipeline, input.mayUseProject);
     const projectId = project.id ?? await ensureDefaultProject(input.companyId, input.actor);
 
     // One check-and-insert per automation at a time, so two clicks (or two
@@ -263,17 +284,19 @@ export async function startPipelineRun(input: StartPipelineRunInput): Promise<St
             projectId,
             taskType: "automation_run",
             inputJson: {
-                title: runTaskTitle(pipeline.name),
-                description: pipelineRunTaskBrief({ pipeline, runId: run.id, source: input.source, scheduledFor: input.scheduledFor, eventContext: input.eventContext, projectName: project.name }),
+                title: input.item ? itemTaskTitle(pipeline.name, input.item.title) : personId ? pipeline.name.slice(0, 120) : runTaskTitle(pipeline.name),
+                description: personId ? personTaskBrief(pipeline, input.eventContext) : pipelineRunTaskBrief({ pipeline, runId: run.id, source: input.source, scheduledFor: input.scheduledFor, eventContext: input.eventContext, projectName: project.name }),
                 pipelineId: pipeline.id,
                 pipelineRunId: run.id,
+                ...(input.item ? { aboutId: input.item.id } : {}),
             },
-            assignedAgentId: agent.id,
+            ...(personId ? { assignee: { type: "human" as const, id: personId } } : { assignedAgentId: agent.id ?? undefined }),
             source: input.source === "schedule" ? "pipeline_schedule" : "pipeline_run",
             actorType: input.actor.type,
             actorId: input.actor.id,
         });
         taskId = task.id;
+        if (input.item) await linkTaskToRecord(input.companyId, input.item.id, task.id, { type: "system", id: null });
         [withTask] = await db.update(pipelineRuns).set({ taskId, statsJson: { taskIds: [taskId] } })
             .where(eq(pipelineRuns.id, run.id)).returning();
     } catch (error) {
@@ -449,6 +472,10 @@ export async function closeScheduleStreak(pipelineId: string): Promise<void> {
 
 async function startScheduledSlot(pipeline: PipelineRow, slot: Date, now: Date): Promise<SchedulerOutcome["outcome"]> {
     try {
+        if (forEachOf(pipeline)) {
+            await startForEach(pipeline, slot, now);
+            return "started";
+        }
         await startPipelineRun({
             companyId: pipeline.companyId,
             pipelineId: pipeline.id,

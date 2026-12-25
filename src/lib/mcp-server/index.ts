@@ -13,6 +13,7 @@ import { registerViewTools } from "./tools/views";
 import { registerRecordTools } from "./tools/records";
 import { registerActionPolicyTools } from "./tools/action-policies";
 import { registerAutomationTools } from "./tools/automations";
+import { registerAreaTools } from "./tools/areas";
 import { MCP_ACTOR_ARG_TOOLS, isActionKey } from "@/lib/action-policy";
 import { enforceActionPolicy, type ActionDecision } from "@/lib/action-policy-server";
 import { resolveAgentId } from "@/lib/mcp";
@@ -103,6 +104,7 @@ export async function buildMcpServer(companyId: string, callerAgentId?: string |
     registerAgentTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerTaskTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerProjectTools(server, companyId, callerAgentId, tokenId ?? null, person);
+    registerAreaTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerKnowledgeTools(server, companyId, callerAgentId, tokenId ?? null, person);
     registerStorageTools(server, companyId, callerAgentId, person);
     registerMessagingTools(server, companyId, callerAgentId, tokenId ?? null, person);

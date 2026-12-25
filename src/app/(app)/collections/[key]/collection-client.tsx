@@ -8,7 +8,7 @@ import { IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, Ic
 import { Button } from "@/components/ui/button";
 import { CollectionAccessDialog, type CollectionAccessValue } from "@/components/collections/collection-access";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -304,7 +304,7 @@ function ImportDialog({ collection, onClose }: { collection: PageCollection; onC
 
     return (
         <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogContent className={`max-h-[90vh] overflow-y-auto ${WIDE_DIALOG}`}>
                 <DialogHeader>
                     <DialogTitle>{t("title", { name: collection.pluralName })}</DialogTitle>
                     <DialogDescription>{t("description")}</DialogDescription>

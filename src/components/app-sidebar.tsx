@@ -10,7 +10,7 @@ import { LayoutGroup, motion } from "framer-motion";
 import { Collapse, PopPresence } from "@/components/ui/motion";
 import {
     IconBook, IconBox, IconBuildingStore, IconChevronDown, IconDatabase, IconCoin, IconDeviceSdCard, IconFileText, IconFolder, IconGitBranch, IconHierarchy2, IconHistory, IconHome, IconInbox, IconKey,
-    IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconMap2, IconMenu2, IconMessage, IconPlus, IconRobot, IconSearch, IconServerCog, IconTimeline, IconUser, IconUsers,
+    IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconMap2, IconMenu2, IconMessage, IconPlus, IconRobot, IconSearch, IconServerCog, IconTimeline, IconUser, IconUsers, IconStack2,
 } from "@tabler/icons-react";
 import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "./notification-bell";
@@ -30,7 +30,8 @@ import {
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import type { ModuleState } from "@/lib/modules";
 import { TOUR_START_EVENT } from "@/lib/tour";
-import { activeNavHref, NAV_SECTIONS_STORAGE_KEY, navSections, readCollapsedSections, type NavBadgeKey, type NavId, type NavItem, type NavSection } from "@/lib/navigation";
+import type { AreaNavType } from "@/lib/area-links";
+import { activeNavHref, NAV_SECTIONS_STORAGE_KEY, navLabel, navSections, readCollapsedSections, type NavBadgeKey, type NavId, type NavItem, type NavSection } from "@/lib/navigation";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -106,7 +107,7 @@ function NavBadge({ badge }: { badge: NonNullable<ReturnType<typeof badgeFor>> }
     );
 }
 
-export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, canAct = true, appVersion, modules }: { isPlatformAdmin?: boolean; isCompanyAdmin?: boolean; canAct?: boolean; appVersion?: string; modules?: ModuleState | null }) {
+export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, canAct = true, appVersion, modules, areaTypes }: { isPlatformAdmin?: boolean; isCompanyAdmin?: boolean; canAct?: boolean; appVersion?: string; modules?: ModuleState | null; areaTypes?: readonly AreaNavType[] }) {
     const t = useTranslations("shell.sidebar");
     const tAccount = useTranslations("account");
     const tNav = useTranslations("nav");
@@ -125,7 +126,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
     const [hoveredNav, setHoveredNav] = useState<string | null>(null);
     const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
     // The nav item under the pointer (or keyboard focus); the glide pill follows it and settles back on the active item.
-    const [glideId, setGlideId] = useState<NavId | null>(null);
+    const [glideId, setGlideId] = useState<NavItem["id"] | null>(null);
 
     useEffect(() => {
         // Deliberately deferred to an effect: localStorage isn't available
@@ -164,7 +165,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
 
     // docs/roadmap/product-decisions.md section 3: the attention cluster
     // first, then Work, Clients & knowledge, Team, a collapsed Admin, Settings.
-    const sections = navSections({ isCompanyAdmin, isPlatformAdmin, modules });
+    const sections = navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes });
     const allItems = sections.flatMap((section) => section.items);
     const activeHref = activeNavHref(pathname, allItems);
     const glideTarget = glideId ?? allItems.find((item) => item.href === activeHref)?.id ?? null;
@@ -185,10 +186,10 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
     const sectionTitle = (id: NavSection["id"]) => (id === "attention" || id === "system" ? "" : tSections(id));
 
     const renderLink = (link: NavItem) => {
-        const Icon = NAV_ICONS[link.id] ?? IconFolder;
+        const Icon = NAV_ICONS[link.id as NavId] ?? IconStack2;
         const isActive = activeHref === link.href;
         const badge = badgeFor(link.badge, badges, t);
-        const name = tNav(link.id);
+        const name = navLabel(link, tNav);
         return (
             <Link
                 key={link.id}
@@ -251,13 +252,13 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                             {sections.map((section) => <div key={section.id}>
                                 {section.title && <p className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{sectionTitle(section.id)}</p>}
                                 {section.items.map((link) => {
-                                    const Icon = NAV_ICONS[link.id] ?? IconFolder;
+                                    const Icon = NAV_ICONS[link.id as NavId] ?? IconStack2;
                                     const badge = badgeFor(link.badge, badges, t);
                                     const isActive = activeHref === link.href;
                                     return (
                                         <DialogClose asChild key={link.id}>
                                             <Link href={link.href} aria-current={isActive ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-foreground", isActive && cn(GLIDE_FILL, "font-semibold"))}>
-                                                <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} /><span className="flex-1">{tNav(link.id)}</span>
+                                                <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} /><span className="flex-1">{navLabel(link, tNav)}</span>
                                                 {badge && <NavBadge badge={badge} />}
                                             </Link>
                                         </DialogClose>

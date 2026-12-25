@@ -6,6 +6,7 @@ import { getCompanyId } from "@/lib/auth";
 import { hasCustomAccess, resourceRouteAccess, resourceWriteDenied } from "@/lib/resource-access";
 import { roleGte } from "@/lib/role-matrix";
 import { memberMayUseAgent } from "@/lib/agent-access-server";
+import { AreaError, isClosedArea, memberAreaCaller, setAlsoAbout } from "@/lib/areas";
 import { memberMaySeeProject } from "@/lib/member-scope";
 import { prepareProjectGoal, saveProjectPurposeNote } from "@/lib/projects-crud";
 import { humanActor, recordProjectAudit } from "@/lib/audit";
@@ -62,7 +63,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ pr
             // or the company role to make it internal.
             // (Only when someone actually has Access there: a company that never
             // uses Access keeps letting members move projects, as before 0.20.)
-            if (!roleGte(access.ctx.resourceRole, "admin") && (await hasCustomAccess(companyId, access.ctx.resource))) {
+            if (!roleGte(access.ctx.resourceRole, "admin") && ((await hasCustomAccess(companyId, access.ctx.resource)) || await isClosedArea(companyId, existing.customerId))) {
                 return NextResponse.json({ error: "Forbidden — moving a project to another client requires admin access to it." }, { status: 403 });
             }
             const target = typeof body.customerId === "string" && body.customerId ? { type: "customer" as const, id: body.customerId } : null;
@@ -91,8 +92,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ pr
         await saveProjectPurposeNote({ companyId, projectId, purpose: prepared?.purpose ?? null });
         await recordProjectAudit(companyId, humanActor(access.ctx.userId), "project.updated", project, existing);
 
-        return NextResponse.json({ project });
+        const alsoAbout = body.alsoAbout === undefined ? undefined : await setAlsoAbout(companyId, memberAreaCaller(access.ctx), projectId, body.alsoAbout);
+
+        return NextResponse.json({ project: alsoAbout ? { ...project, alsoAbout } : project });
     } catch (error) {
+        if (error instanceof AreaError) return NextResponse.json({ error: error.message }, { status: error.status });
         console.error("Project update error:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }

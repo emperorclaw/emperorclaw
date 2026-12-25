@@ -1,17 +1,19 @@
 import { db } from "@/db";
-import { customers, projects, tasks, incidents, approvals, pipelines } from "@/db/schema";
-import { eq, and, isNull, inArray } from "drizzle-orm";
+import { customers, projectAreas, projects, tasks, incidents, approvals, pipelines } from "@/db/schema";
+import { asc, eq, and, isNotNull, isNull, inArray } from "drizzle-orm";
 import { getCompanyId, getValidatedServerSession } from "@/lib/auth";
-import { getMemberScopeForSession, getScopedCustomerIds } from "@/lib/member-scope";
-import { redirect } from "next/navigation";
+import { getMemberScopeForSession, getScopedCustomerIds, isRestrictedMember } from "@/lib/member-scope";
+import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/roles";
 import { approvalViewsFor } from "@/lib/approval-access";
 import { getTranslations } from "next-intl/server";
-import type { WorkKind } from "@/lib/modules";
+import { listAreaTypes, loadAreaAbouts, projectInScope } from "@/lib/areas";
+import { roleGte } from "@/lib/role-matrix";
+import { TypeWords } from "@/components/type-words";
 import CustomersClient from "./customers-client";
 
-/** Clients and products share one page: the same records, told apart by kind. */
-export async function WorkPage({ kind }: { kind: WorkKind }) {
+/** Clients, products and the company's own types share one page: the same records, told apart by kind. */
+export async function WorkPage({ kind, archived = false }: { kind: string; archived?: boolean }) {
     const companyId = await getCompanyId();
     if (!companyId) redirect("/login");
 
@@ -19,10 +21,20 @@ export async function WorkPage({ kind }: { kind: WorkKind }) {
     const scope = session ? await getMemberScopeForSession(session) : null;
     const scopedCustomerIds = getScopedCustomerIds(scope);
 
-    const customerConditions: any[] = [eq(customers.companyId, companyId), eq(customers.kind, kind), isNull(customers.deletedAt)];
+    const types = await listAreaTypes(companyId);
+    const type = types.find((candidate) => candidate.key === kind);
+    if (!type && kind !== "client" && kind !== "product") notFound();
+    const guard = await requireRole("viewer")().catch(() => null);
+    if (!guard) redirect("/login");
+    // Only admins bring something back, so only they see what is archived.
+    const showArchived = archived && roleGte(guard.role, "admin");
+
+    const customerConditions: any[] = [eq(customers.companyId, companyId), eq(customers.kind, kind), showArchived ? isNotNull(customers.deletedAt) : isNull(customers.deletedAt)];
     if (scopedCustomerIds) customerConditions.push(inArray(customers.id, scopedCustomerIds));
 
-    const allCustomers = await db.select().from(customers).where(and(...customerConditions));
+    const allCustomers = await db.select().from(customers).where(and(...customerConditions)).orderBy(asc(customers.name));
+    const abouts = await loadAreaAbouts(companyId, allCustomers);
+    const alsoAbout = await db.select({ projectId: projectAreas.projectId, areaId: projectAreas.areaId }).from(projectAreas).where(eq(projectAreas.companyId, companyId));
     const allProjects = await db.select().from(projects).where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt)));
     const allTasks = await db.select().from(tasks).where(and(eq(tasks.companyId, companyId), isNull(tasks.deletedAt)));
     const allIncidents = await db.select().from(incidents).where(and(eq(incidents.companyId, companyId), isNull(incidents.deletedAt)));
@@ -31,9 +43,8 @@ export async function WorkPage({ kind }: { kind: WorkKind }) {
     const t = await getTranslations(kind === "product" ? "products" : "customers");
     // Pending approvals as this person may see them (lib/approval-access.ts): no
     // private-chat ask they have no part in, and the rationale only for readers.
-    const guard = await requireRole("viewer")().catch(() => null);
     const pendingRows = allApprovals.filter((approval) => approval.status === "pending");
-    const approvalViews = guard ? await approvalViewsFor(guard, pendingRows) : new Map();
+    const approvalViews = await approvalViewsFor(guard, pendingRows);
 
     const customerSummaries = allCustomers.map((customer) => {
         const customerProjects = allProjects.filter((project) => project.customerId === customer.id);
@@ -73,11 +84,22 @@ export async function WorkPage({ kind }: { kind: WorkKind }) {
             id: project.id,
             goal: project.goal,
             status: project.status,
+            home: true,
             openTasks: customerTasks.filter((task) => task.projectId === project.id && ["inbox", "in_progress", "blocked", "review"].includes(task.state)).length,
         }));
 
+        // Work filed elsewhere that also concerns this one. It never opens a project by itself.
+        for (const link of alsoAbout) {
+            const project = link.areaId === customer.id ? allProjects.find((candidate) => candidate.id === link.projectId) : undefined;
+            if (project && projectInScope(scope, project)) projectList.push({ id: project.id, goal: project.goal, status: project.status, home: false, openTasks: allTasks.filter((task) => task.projectId === project.id && ["inbox", "in_progress", "blocked", "review"].includes(task.state)).length });
+        }
+
         return {
-            ...customer,
+            id: customer.id,
+            name: customer.name,
+            kind: customer.kind,
+            access: customer.access,
+            about: abouts.get(customer.id) ?? "",
             attention,
             projects: projectList,
             projectCount: customerProjects.length,
@@ -90,5 +112,17 @@ export async function WorkPage({ kind }: { kind: WorkKind }) {
         };
     });
 
-    return <CustomersClient kind={kind} initialData={customerSummaries} />;
+    return (
+        <TypeWords kind={kind} words={type?.named ? { one: type.name, many: type.pluralName } : null}>
+            <CustomersClient
+                kind={kind}
+                initialData={customerSummaries}
+                showArchived={showArchived}
+                canAdmin={roleGte(guard.role, "admin")}
+                canAdd={roleGte(guard.role, "member") && !isRestrictedMember(scope)}
+                canEdit={roleGte(guard.role, "member")}
+                types={types.map(({ key, name, named }) => ({ key, name, named }))}
+            />
+        </TypeWords>
+    );
 }

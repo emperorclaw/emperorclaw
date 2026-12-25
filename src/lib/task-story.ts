@@ -406,7 +406,7 @@ export function groupStoryByDay<T extends { at: string }>(entries: readonly T[],
  * unless granted directly, as everywhere else.
  */
 export function taskVisibleToScope(task: { customerId: string | null; projectId?: string | null }, scope: MemberScope | null): boolean {
-    if (!scope || scope.mode !== "restricted") return true;
+    if (!scope || (scope.mode !== "restricted" && scope.mode !== "locks")) return true;
     if (task.customerId && (scope.customerIds ?? []).includes(task.customerId)) return true;
     return Boolean(task.projectId) && (scope.projectIds ?? []).includes(task.projectId as string);
 }

@@ -116,7 +116,7 @@ export function registerTaskTools(server: McpServer, companyId: string, callerAg
 
     server.registerTool("get_task", {
         title: "Get Task",
-        description: "Get a single task's full detail, including its approval summary.",
+        description: "Get a single task's full detail, including its approval summary. Before working on it, call get_work_context with the same taskId for the notes to read.",
         inputSchema: {
             taskId: z.string().describe("The task's UUID"),
         },

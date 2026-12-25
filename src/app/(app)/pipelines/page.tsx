@@ -6,6 +6,7 @@ import { eq, desc, and, isNull, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import PipelinesClient from "./pipelines-client";
+import { getMemberScopeForSession, memberAgentCondition, memberCustomerCondition, memberProjectCondition, memberRecordCondition } from "@/lib/member-scope";
 import { splitProjectTitle } from "@/lib/project-title";
 import { companyTimezoneFrom, computeNextRunAt, cronExpression, describeCron, scheduleTimezone } from "@/lib/pipeline-schedule";
 import { runTaskIds } from "@/lib/pipeline-runs";
@@ -31,9 +32,10 @@ export default async function PipelinesPage() {
 
     const companyId = membership.companyId;
     const locale = await getLocale();
+    const scope = await getMemberScopeForSession(session);
 
     const pipelineList = await db.select().from(pipelines)
-        .where(and(eq(pipelines.companyId, companyId), isNull(pipelines.deletedAt)))
+        .where(and(eq(pipelines.companyId, companyId), isNull(pipelines.deletedAt), memberRecordCondition(scope, { projectId: pipelines.projectId, customerId: pipelines.customerId })))
         .orderBy(desc(pipelines.updatedAt));
 
     const pipelineIds = pipelineList.map(p => p.id);
@@ -50,11 +52,11 @@ export default async function PipelinesPage() {
 
     const agentList = await db.select({
         id: agents.id, name: agents.name, avatarUrl: agents.avatarUrl, avatarAppearance: agents.avatarAppearance, budgetStatus: agents.budgetStatus,
-    }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt)));
+    }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt), memberAgentCondition(scope, agents.id)));
     const projectList = await db.select({ id: projects.id, goal: projects.goal }).from(projects)
-        .where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt)));
+        .where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt), memberProjectCondition(scope, { id: projects.id, customerId: projects.customerId })));
     const customerList = await db.select({ id: customers.id, name: customers.name }).from(customers)
-        .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt)));
+        .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt), memberCustomerCondition(scope, customers.id)));
 
     // People named on the page: who created or last edited an automation, who pressed Run now.
     const personIds = [...new Set([
@@ -69,8 +71,9 @@ export default async function PipelinesPage() {
     // Titles of the tasks the recent runs handed out, for the run history links.
     const taskIds = [...new Set(recentRuns.flatMap((run) => runTaskIds(run)))].slice(0, 500);
     const taskRows = taskIds.length > 0
-        ? await db.select({ id: tasks.id, inputJson: tasks.inputJson }).from(tasks)
-            .where(and(eq(tasks.companyId, companyId), inArray(tasks.id, taskIds)))
+        // A run can put a task in a private client's project: its title is only for people who see that project.
+        ? await db.select({ id: tasks.id, inputJson: tasks.inputJson }).from(tasks).innerJoin(projects, eq(projects.id, tasks.projectId))
+            .where(and(eq(tasks.companyId, companyId), inArray(tasks.id, taskIds), memberProjectCondition(scope, { id: projects.id, customerId: projects.customerId })))
         : [];
 
     const rows = pipelineList.map((pipeline) => {

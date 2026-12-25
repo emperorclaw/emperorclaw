@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, projects, resourceMemberships, tasks, views } from "@/db/schema";
 import { accessErrorResponse } from "@/lib/company-access";
-import { loadScopeMemberships } from "@/lib/member-scope";
+import { isRestrictedMember, loadScopeMemberships } from "@/lib/member-scope";
 import type { ModuleKey } from "@/lib/modules";
 import { moduleGuard } from "@/lib/modules-server";
 import { effectiveResourceRole, type MembershipFact, type ResourceFacts } from "@/lib/resource-roles";
@@ -70,9 +70,13 @@ export async function taskResource(companyId: string, taskId: string): Promise<R
  */
 export async function roleFor(ctx: GuardContext, resource: ResourceFacts): Promise<Role | null> {
     if (roleGte(ctx.role, "admin")) return ctx.role;
+    // Someone kept out of closed areas acts with their company role in what is
+    // open to them; inside a closed one, only with what they were given there.
+    const areaId = resource.type === "customer" ? resource.id : resource.customerId;
+    const closed = ctx.scope?.mode === "locks" && areaId !== null && !(ctx.scope.customerIds ?? []).includes(areaId);
     return effectiveResourceRole({
         companyRole: ctx.role,
-        restricted: ctx.scope !== null,
+        restricted: isRestrictedMember(ctx.scope) || closed,
         memberships: await membershipsOf(ctx),
         resource,
     });
@@ -146,7 +150,7 @@ export async function resourceWriteDenied(
  * is refused up front with a 403, exactly as before 0.20.
  */
 export async function mayEditSomewhere(ctx: GuardContext): Promise<boolean> {
-    if (roleGte(ctx.role, "member") && !ctx.scope) return true;
+    if (roleGte(ctx.role, "member") && !isRestrictedMember(ctx.scope)) return true;
     return (await membershipsOf(ctx)).some((m) => m.role === "admin" || m.role === "editor");
 }
 

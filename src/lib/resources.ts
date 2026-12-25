@@ -1171,10 +1171,15 @@ export async function buildKnowledgeIndex(input: {
   const access = await loadAgentResourceAccess(input.companyId, input.agentId ?? null);
   // Two minimal queries instead of loading every note (body included): the
   // index only needs its columns, and only `always` notes load a bounded body.
-  const [indexRows, alwaysRows] = await Promise.all([
+  const [listedRows, everyAlwaysRow] = await Promise.all([
     queryKnowledgeRows({ companyId: input.companyId, inject: "index" }),
     queryKnowledgeAlwaysRows(input.companyId),
   ]);
+  // "Always read" on a client's or project's note means "when working on it":
+  // its text comes with the task (lib/work-context.ts), not into every session,
+  // where forty clients would push out the rules everyone needs.
+  const alwaysRows = everyAlwaysRow.filter((row) => row.scopeType === "company" || row.scopeType === "agent");
+  const indexRows = [...listedRows, ...everyAlwaysRow.filter((row) => !alwaysRows.includes(row))];
 
   // Reuse the phase-0 scope rule: an agent only ever sees notes it may read.
   const indexNotes = orderKnowledgeNotesForIndex(

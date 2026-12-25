@@ -6,9 +6,10 @@ import { useTranslations } from "next-intl";
 import { useApiError } from "@/lib/i18n/use-api-error";
 import { IconLock, IconTrash, IconUserPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AreaAccessChoice, type AreaAccessData } from "@/components/access/area-access-choice";
 import { PersonChip } from "@/components/views/view-meta";
 import { RESOURCE_ROLES, type ResourceRole, type ResourceType } from "@/lib/resource-roles";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,10 @@ type AccessData = {
     canManage: boolean;
     candidates: Candidate[];
     canInvite: boolean;
-};
+    /** Clients, products and the company's own types: open to everyone or only to some. */
+    access?: "everyone" | "only";
+    canSetAccess?: boolean;
+} & Partial<AreaAccessData>;
 
 async function errorOf(res: Response, fallback: string): Promise<string> {
     const data = await res.json().catch(() => ({})) as { error?: string };
@@ -113,17 +117,23 @@ function ResourceAccessDialog({ type, id, onClose }: { type: ResourceType; id: s
 
     return (
         <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
-            <DialogContent>
+            <DialogContent className={`max-h-[90dvh] overflow-y-auto ${WIDE_DIALOG}`}>
                 <DialogHeader>
                     <DialogTitle>{data ? t("titleWithName", { name: data.resource.name }) : t("access")}</DialogTitle>
                     <DialogDescription>
                         {t("description", { type })}
                     </DialogDescription>
                 </DialogHeader>
+                {data?.canSetAccess && data.access && data.choices && (
+                    <AreaAccessChoice key={`${data.access}:${data.agents?.join()}:${data.groups?.join()}`} url={url} onSaved={load}
+                        data={{ access: data.access, agents: data.agents ?? [], groups: data.groups ?? [], choices: data.choices }} />
+                )}
+                {data?.access === "only" && !data.canSetAccess && <p className="text-sm text-muted-foreground">{t("closedNote")}</p>}
+                {data?.access && <h3 className="-mb-2 text-sm font-medium">{t("peopleAdded")}</h3>}
                 <div className="max-h-80 overflow-y-auto rounded-xl border border-border">
                     {data === null && <p className="p-3 text-sm text-muted-foreground">{t("loading")}</p>}
                     {data !== null && data.people.length === 0 && (
-                        <p className="p-3 text-sm text-muted-foreground">{t("empty")}</p>
+                        <p className="p-3 text-sm text-muted-foreground">{data.access === "only" ? t("emptyClosed") : t("empty")}</p>
                     )}
                     <ul className="divide-y divide-border">
                         {(data?.people ?? []).map((person) => (

@@ -24,6 +24,9 @@ const CHANGE_IDEMPOTENT: ToolAnnotations = { ...CHANGE, idempotentHint: true };
 export const TOOL_ANNOTATIONS: Readonly<Record<string, ToolAnnotations>> = {
     // Reads.
     get_agent: READ,
+    get_area: READ,
+    get_work_context: READ,
+    list_areas: READ,
     get_collection: READ,
     get_record: READ,
     prepare_invoice: READ,
@@ -68,6 +71,8 @@ export const TOOL_ANNOTATIONS: Readonly<Record<string, ToolAnnotations>> = {
     check_action: ADD,
     claim_task: ADD,
     create_agent: ADD,
+    create_area: ADD,
+    create_automation: ADD,
     create_folder: ADD,
     create_group: ADD,
     create_knowledge_note: ADD,
@@ -82,6 +87,9 @@ export const TOOL_ANNOTATIONS: Readonly<Record<string, ToolAnnotations>> = {
     upload_artifact: ADD,
 
     // Overwrites, archives, removals, decisions.
+    archive_area: CHANGE_IDEMPOTENT,
+    define_area_type: CHANGE_IDEMPOTENT,
+    update_area: CHANGE_IDEMPOTENT,
     archive_group: CHANGE_IDEMPOTENT,
     archive_view: CHANGE_IDEMPOTENT,
     archive_record: CHANGE_IDEMPOTENT,

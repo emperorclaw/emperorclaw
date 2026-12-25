@@ -29,6 +29,8 @@ export type RealtimeSocket = {
     agentId?: string | null;
     allowedProjectIds?: ReadonlySet<string> | null;
     allowedCustomerIds?: ReadonlySet<string> | null;
+    /** Customers of the projects in scope that are not in scope themselves. */
+    grantedProjectCustomerIds?: ReadonlySet<string> | null;
     /** The agent's "Agents it can work with" list (always itself); null = all. */
     allowedAgentIds?: ReadonlySet<string> | null;
 };
@@ -61,7 +63,9 @@ export function socketMayReceiveSubject(subject: RealtimeSubject | null | undefi
     const customers = socket.allowedCustomerIds ?? null;
     if (!projects && !customers) return true;
     if (subject.projectIds.some((id) => !projects || !projects.has(id))) return false;
-    if (subject.customerIds.some((id) => !customers || !customers.has(id))) return false;
+    // A project in scope covers its own customer for events about that project.
+    const covered = subject.projectIds.length > 0 ? socket.grantedProjectCustomerIds ?? null : null;
+    if (subject.customerIds.some((id) => (!customers || !customers.has(id)) && !covered?.has(id))) return false;
     return true;
 }
 

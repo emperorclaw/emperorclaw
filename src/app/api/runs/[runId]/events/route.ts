@@ -25,7 +25,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ run
 
     // A run of an agent limited to other people (0.20) reads as missing: its steps and reasoning are theirs.
     const agentIds = await usableAgentIdList(access.ctx, getScopedAgentIds(access.ctx.scope));
-    const view = await loadRunTimeline(companyId, runId, { viewerUserId: access.ctx.userId, agentIds });
+    const view = await loadRunTimeline(companyId, runId, { viewerUserId: access.ctx.userId, agentIds, scope: access.ctx.scope });
     if (!view) return NextResponse.json({ error: "Run not found" }, { status: 404 });
     return NextResponse.json(view, { headers: { "Cache-Control": "no-store" } });
 }

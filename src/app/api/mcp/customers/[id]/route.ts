@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { customers } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
 import { mcpAccessErrorResponse, mcpMayUseCustomer, resolveMcpAgentAccess } from "@/lib/mcp-access";
-import { mcpRequestActor, recordAudit } from "@/lib/audit";
+import { mcpRequestActor } from "@/lib/audit";
+import { AreaError, customerPayload, updateArea } from "@/lib/areas";
 import { lengthError, NAME_MAX } from "@/lib/input-limits";
 import { moduleGuard } from "@/lib/modules-server";
 
@@ -65,18 +66,16 @@ export async function PATCH(
             return NextResponse.json({ error: "Customer is outside this agent's scope" }, { status: 403 });
         }
 
-        const updateData: any = {};
-        if (name !== undefined) updateData.name = name;
-        if (notes !== undefined) updateData.notes = notes;
-
-        const [updatedCustomer] = await db.update(customers).set(updateData).where(eq(customers.id, customerId)).returning();
-        await recordAudit({ companyId, actor: await mcpRequestActor(companyId, auth.companyToken!, agentId), action: "customer.updated", target: { type: "customer", id: customerId }, before: { name: existing.name }, after: { name: updatedCustomer.name }, meta: { label: updatedCustomer.name } });
+        const caller = { kind: "agent" as const, access: scoped.access, actor: await mcpRequestActor(companyId, auth.companyToken!, agentId) };
+        await updateArea(companyId, caller, customerId, { name, about: typeof notes === "string" ? notes : undefined });
+        const updatedCustomer = await customerPayload(companyId, customerId);
 
         const res = { message: `Customer ${customerId} updated successfully`, customer: updatedCustomer };
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
         return NextResponse.json(res, { status: 200 });
 
     } catch (err) {
+        if (err instanceof AreaError) return NextResponse.json({ error: err.message }, { status: err.status });
         console.error(`Error updating customer ${customerId}:`, err);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }
@@ -122,10 +121,8 @@ export async function DELETE(
             return NextResponse.json({ error: "Customer is outside this agent's scope" }, { status: 403 });
         }
 
-        const [deletedItem] = await db.update(customers).set({
-            deletedAt: new Date(),
-        }).where(eq(customers.id, customerId)).returning();
-        await recordAudit({ companyId, actor: await mcpRequestActor(companyId, auth.companyToken!, agentId), action: "customer.deleted", target: { type: "customer", id: customerId }, before: { name: existing.name } });
+        await updateArea(companyId, { kind: "agent", access: scoped.access, actor: await mcpRequestActor(companyId, auth.companyToken!, agentId) }, customerId, { archived: true });
+        const deletedItem = await customerPayload(companyId, customerId);
 
         const res = { message: `Customer ${customerId} archived successfully`, customer: deletedItem };
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);

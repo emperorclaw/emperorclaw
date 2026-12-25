@@ -3,7 +3,7 @@ import { agentAccess, agents, companyMembers, projects, users } from "@/db/schem
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { getEffectiveRole, roleGte, type CompanyRole, type Role } from "@/lib/role-matrix";
 import { getInstanceCompany, isSelfHosted } from "@/lib/instance";
-import { memberMaySeeAgent, memberVisibleProjectIds, resolveMemberScope, type MemberScope } from "@/lib/member-scope";
+import { isRestrictedMember, memberMaySeeAgent, memberVisibleProjectIds, resolveMemberScope, type MemberScope } from "@/lib/member-scope";
 import { agentUse } from "@/lib/agent-access";
 
 /**
@@ -72,7 +72,7 @@ export async function resolveHumanRealtimeContext(userId: string): Promise<Human
         companyId,
         role,
         scope,
-        allowedAgentIds: scope ? new Set(scope.agentIds ?? []) : null,
+        allowedAgentIds: isRestrictedMember(scope) ? new Set(scope!.agentIds ?? []) : null,
         allowedCustomerIds: scope ? new Set(scope.customerIds ?? []) : null,
         allowedProjectIds: scope ? await memberVisibleProjectIds(companyId, scope) : null,
         grantedProjectCustomerIds: scope ? new Set(granted.map((g) => g.customerId).filter((id): id is string => Boolean(id))) : null,

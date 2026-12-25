@@ -155,7 +155,7 @@ export function GroupDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
                 <div className="border-b border-zinc-800 px-5 pb-4 pt-5">
                     <DialogTitle className="flex items-center gap-2 text-base">
                         <IconUsersGroup className="h-5 w-5 text-cyan-300" />

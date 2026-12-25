@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsSwitch } from "@/components/ui/settings-switch";
 import { COMPANY_TEMPLATES, MODULES, templateModules, type CompanyTemplateId, type ModuleKey, type ModuleState } from "@/lib/modules";
 import { cn } from "@/lib/utils";
+import { AreaTypesCard } from "./area-types-card";
 
 /** "Turns off Customers and Views. Turns on Costs." for the confirm step. */
 function templateChange(modules: ModuleState, id: CompanyTemplateId, t: ReturnType<typeof useTranslations<"settings.modules">>): string {
@@ -77,6 +78,7 @@ export function ModulesSettingsTab({ isAdmin }: { isAdmin: boolean }) {
 
     return (
         <section className="grid gap-4">
+            <AreaTypesCard modules={modules} isAdmin={isAdmin} busy={saving !== null} onToggle={(key, on) => void save({ modules: { [key]: on } }, key)} />
             <article id="modules" className="scroll-mt-6 emperor-panel rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
@@ -87,7 +89,7 @@ export function ModulesSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                 </div>
 
                 <ul className="mt-4 grid gap-2 @min-[760px]:grid-cols-2">
-                    {MODULES.map((m) => (
+                    {MODULES.filter((m) => m.key !== "customers" && m.key !== "products").map((m) => (
                         <li key={m.key} className="flex items-center gap-3 rounded-xl border border-border px-4 py-2">
                             <div className="min-w-0 flex-1 py-1">
                                 <p className="text-sm font-medium text-foreground">{t(`items.${m.key}.label`)}</p>

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { memberMaySeeProjectId, type MemberScope } from "@/lib/member-scope";
 import { db } from "@/db";
-import { agentRunDaily, agentRunEvents, agentRuns, agents, messageRoutes, messageThreads, threadMessages } from "@/db/schema";
+import { agentRunDaily, agentRunEvents, agentRuns, agents, messageRoutes, messageThreads, tasks, threadMessages } from "@/db/schema";
 import { RUN_STATUSES } from "@/lib/run-ledger";
 import { liveUsageFromData, loadLiveRuns, type RunLive, type RunLiveUsage } from "@/lib/run-events";
 import { loadThreadVisibility, redactRunForViewer } from "@/lib/agent-activity";
@@ -389,12 +390,19 @@ export interface RunTimelineView {
 export async function loadRunTimeline(
     companyId: string,
     runId: string,
-    options: { viewerUserId: string | null; agentIds?: readonly string[] },
+    options: { viewerUserId: string | null; agentIds?: readonly string[]; scope?: MemberScope | null },
 ): Promise<RunTimelineView | null> {
     if (!UUID_RE.test(runId)) return null;
     const [run] = await db.select().from(agentRuns).where(and(eq(agentRuns.companyId, companyId), eq(agentRuns.id, runId))).limit(1);
     if (!run) return null;
     if (options.agentIds && (!run.agentId || !options.agentIds.includes(run.agentId))) return null;
+
+    // Work on a task belongs to that task's project: someone kept out of it
+    // finds no run, whoever the agent is.
+    if (run.taskId && options.scope) {
+        const [task] = await db.select({ projectId: tasks.projectId }).from(tasks).where(and(eq(tasks.companyId, companyId), eq(tasks.id, run.taskId))).limit(1);
+        if (!task || !(await memberMaySeeProjectId(companyId, options.scope, task.projectId))) return null;
+    }
 
     const { visible } = await loadThreadVisibility(companyId, [run.threadId], options.viewerUserId);
     const isVisible = visible(run.threadId);

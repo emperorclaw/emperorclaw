@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
             eq(artifacts.companyId, companyId),
             isNull(artifacts.deletedAt),
         ];
-        const scopedArtifacts = memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId, projectCustomerId: projects.customerId });
+        const scopedArtifacts = memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId });
         if (scopedArtifacts) artifactConditions.push(scopedArtifacts);
         const visibleArtifacts = humanArtifactCondition(viewer);
         if (visibleArtifacts) artifactConditions.push(visibleArtifacts);

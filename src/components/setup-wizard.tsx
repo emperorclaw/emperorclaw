@@ -137,8 +137,9 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     // Which modules the company starts with follows from its kind (Settings → Modules changes it).
     const template = templateForBusinessType(businessType);
     // Work is grouped by client, by the company's own products, or both. Suggested until the person picks.
-    const [pickedWork, setPickedWork] = useState<WorkTerms | null>(null);
-    const worksFor: WorkTerms = pickedWork ?? suggestedWork(businessType);
+    const [pickedWork, setPickedWork] = useState<WorkTerms | "own" | null>(null);
+    const [ownWords, setOwnWords] = useState({ one: "", many: "" });
+    const worksFor: WorkTerms | "own" = pickedWork ?? suggestedWork(businessType);
     const [productNames, setProductNames] = useState("");
 
     // Starter packs: suggested for the kind of company until the person picks.
@@ -297,9 +298,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 // A template only sets the starting modules; it changes nothing else.
                 const applied = await fetch("/api/settings/modules", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
                 if (!applied.ok) throw new Error((await applied.json().catch(() => ({}))).error || t("saveModulesFailed"));
-                const grouped = await fetch("/api/settings/modules", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: { customers: worksFor !== "product", products: worksFor !== "client" } }) });
+                const grouped = await fetch("/api/settings/modules", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: { customers: worksFor === "client" || worksFor === "both", products: worksFor === "product" || worksFor === "both" } }) });
                 if (!grouped.ok) throw new Error((await grouped.json().catch(() => ({}))).error || t("saveModulesFailed"));
-                if (worksFor !== "client") {
+                if (worksFor === "own" && ownWords.one.trim()) {
+                    const added = await fetch("/api/area-types", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: ownWords.one, ...(ownWords.many.trim() ? { pluralName: ownWords.many } : {}) }) });
+                    // The same word again (they went back a step) answers 409, which is fine.
+                    if (!added.ok && added.status !== 409) throw new Error((await added.json().catch(() => ({}))).error || t("saveModulesFailed"));
+                }
+                if (worksFor === "product" || worksFor === "both") {
                     const names = [...new Set(productNames.split(/[,，\n]/).map((n) => n.trim()).filter(Boolean))].slice(0, 12);
                     // One that exists already (the person went back a step) answers 409, which is fine.
                     await Promise.all(names.map((name) => fetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "product", name }) }).catch(() => null)));
@@ -723,14 +729,22 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 {!hasAgents && businessType && (
                                     <fieldset className="ec-appear space-y-2">
                                         <legend className="text-sm font-medium text-foreground">{t("company.worksForLabel")}</legend>
-                                        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/40 p-1">
-                                            {(["client", "product", "both"] as const).map((kind) => (
+                                        <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:grid-cols-4">
+                                            {(["client", "product", "both", "own"] as const).map((kind) => (
                                                 <button key={kind} type="button" aria-pressed={worksFor === kind} onClick={() => setPickedWork(kind)}
                                                     className={cn("min-h-11 rounded-lg px-2 text-sm leading-tight transition-colors sm:min-h-10", worksFor === kind ? "bg-cyan-400/15 font-medium text-foreground ring-1 ring-inset ring-cyan-500/40" : "text-muted-foreground hover:text-foreground")}>{t(`company.worksFor.${kind}`)}</button>
                                             ))}
                                         </div>
                                         <p className="text-xs leading-5 text-muted-foreground">{t("company.worksForHint")}</p>
-                                        {worksFor !== "client" && (
+                                        {worksFor === "own" && (
+                                            <div className="ec-appear grid gap-3 pt-1 sm:grid-cols-2">
+                                                <label className="block space-y-2"><span className="text-sm font-medium text-foreground">{t("company.ownOne")}</span>
+                                                    <Input value={ownWords.one} maxLength={60} onChange={(e) => setOwnWords({ ...ownWords, one: e.target.value })} placeholder={t("company.ownOnePlaceholder")} /></label>
+                                                <label className="block space-y-2"><span className="text-sm font-medium text-foreground">{t("company.ownMany")}</span>
+                                                    <Input value={ownWords.many} maxLength={60} onChange={(e) => setOwnWords({ ...ownWords, many: e.target.value })} placeholder={t("company.ownManyPlaceholder")} /></label>
+                                            </div>
+                                        )}
+                                        {(worksFor === "product" || worksFor === "both") && (
                                             <label className="ec-appear block space-y-2 pt-1">
                                                 <span className="text-sm font-medium text-foreground">{t("company.products")} <span className="font-normal text-muted-foreground">{t("optional")}</span></span>
                                                 <Input value={productNames} onChange={(e) => setProductNames(e.target.value)} placeholder={t("company.productsPlaceholder")} />

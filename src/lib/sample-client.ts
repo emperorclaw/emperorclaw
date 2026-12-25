@@ -34,7 +34,7 @@ const SAMPLE_NAME_PREFIX = "Sample:";
 export type SampleManifest = { kind: typeof SAMPLE_TAG; customerId: string; noteId: string | null };
 
 export type SamplePlan = {
-    customer: { name: string; notes: string };
+    customer: { name: string };
     project: { goal: string };
     tasks: { title: string; state: string; description: string; priority: number }[];
     note: { name: string; displayName: string; body: string };
@@ -45,7 +45,6 @@ export function sampleClientPlan(): SamplePlan {
     return {
         customer: {
             name: SAMPLE_CUSTOMER_NAME,
-            notes: "Sample data to explore Emperor. A two-clinic dental practice that wants more new-patient bookings. Remove it any time in Settings.",
         },
         project: { goal: "Sample: Harbor Dental — new-patient campaign" },
         tasks: [
@@ -131,7 +130,7 @@ export async function createSampleClient(companyId: string, userId: string | nul
             .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt)));
         if ((count?.n ?? 0) > 0) throw new SampleClientConflict("The sample client is only for a workspace with no customers yet.");
 
-        const [customer] = await tx.insert(customers).values({ companyId, name: plan.customer.name, notes: plan.customer.notes }).returning();
+        const [customer] = await tx.insert(customers).values({ companyId, name: plan.customer.name }).returning();
         const manifest: SampleManifest = { kind: SAMPLE_TAG, customerId: customer.id, noteId: null };
         const [project] = await tx.insert(projects).values({
             companyId, customerId: customer.id, goal: plan.project.goal, status: "active", kpiTargetsJson: { sample: manifest },
@@ -170,6 +169,8 @@ export async function createSampleClient(companyId: string, userId: string | nul
             actor: humanActor(userId),
         });
         await db.insert(resourceTags).values({ companyId, resourceId: note.id, tag: SAMPLE_RESOURCE_TAG });
+        // The brief is what the client page shows under About.
+        await db.update(customers).set({ aboutNoteId: note.id }).where(eq(customers.id, created.customerId));
         await db.update(projects).set({ kpiTargetsJson: { sample: { ...created.manifest, noteId: note.id } } }).where(eq(projects.id, created.projectId));
         await recordAudit({ companyId, actor: humanActor(userId), action: "customer.created", target: { type: "customer", id: created.customerId }, after: { name: plan.customer.name }, meta: { sample: true } });
         return { customerId: created.customerId, projectId: created.projectId, taskIds: created.taskIds, noteId: note.id };

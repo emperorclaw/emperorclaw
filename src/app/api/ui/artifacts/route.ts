@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
             eq(artifacts.companyId, companyId),
             isNull(artifacts.deletedAt),
         ];
-        const scoped = memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId, projectCustomerId: projects.customerId });
+        const scoped = memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId });
         if (scoped) conditions.push(scoped);
         // Another person's private upload is never listed (lib/artifact-visibility.ts).
         const visible = humanArtifactCondition({ userId, role });

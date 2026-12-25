@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
-import { mcpMayUseResource, type McpAgentAccess } from "@/lib/mcp-access";
+import { homeNameOnly, mcpMayUseCustomer, mcpMayUseResource, UNRESTRICTED_MCP_ACCESS, type McpAgentAccess } from "@/lib/mcp-access";
+import { buildWorkContext } from "@/lib/work-context";
 import { db } from "@/db";
 import {
   agents,
@@ -66,7 +67,7 @@ export async function getTaskDetailForCompany(companyId: string, taskId: string)
   const rows = await db.select({
     task: tasks,
     project: projects,
-    customer: customers,
+    customer: { id: customers.id, name: customers.name, kind: customers.kind },
     assignedAgent: agents,
   }).from(tasks)
     .innerJoin(projects, eq(tasks.projectId, projects.id))
@@ -118,6 +119,8 @@ export async function getTaskDetailForCompany(companyId: string, taskId: string)
     },
   };
 }
+
+const CONTEXT_BODY_MAX_CHARS = 60_000;
 
 /**
  * `access` is the calling agent's scope (lib/mcp-access.ts): every knowledge
@@ -219,17 +222,30 @@ export async function getTaskContextForCompany(companyId: string, taskId: string
   const visible = <T extends { scopeType: string; scopeId: string | null; name: string }>(rows: T[]) =>
     access ? rows.filter((row) => mcpMayUseResource(access, row)) : rows;
 
+  // The bodies above share one budget: past it a note keeps its title and
+  // summary and is opened on demand, so a big client cannot flood the task.
+  let left = CONTEXT_BODY_MAX_CHARS;
+  const capped = <T extends { configText: string }>(rows: T[]) => rows.map((row) => {
+    const fits = row.configText.length <= left;
+    if (fits) left -= row.configText.length;
+    return fits ? row : { ...row, configText: "", bodyOmitted: true };
+  });
+  const project = capped(visible(projectResources).map(toPublicResource));
+  const customer = capped(visible(customerResources).map(toPublicResource));
+
   return {
-    task: detail,
+    task: access && detail.customer && !mcpMayUseCustomer(access, detail.customer.id) ? { ...detail, customer: homeNameOnly(detail.customer) } : detail,
+    /** What to know for this work: read `read`, open `available` when relevant. */
+    workContext: await buildWorkContext(companyId, access ?? UNRESTRICTED_MCP_ACCESS, { taskId }),
     notes,
     projectMemory: projectMemoryItems,
     resources: {
       // This pack is fetched by agent runtimes: never expose secret columns.
-      project: visible(projectResources).map(toPublicResource),
-      customer: visible(customerResources).map(toPublicResource),
-      shared: visible(sharedAndCompanyResources.filter(r => r.isShared)).map(toPublicResource),
-      company: visible(sharedAndCompanyResources.filter(r => r.scopeType === "company")).map(toPublicResource),
-      agent: visible(agentResources).map(toPublicResource),
+      project,
+      customer,
+      agent: capped(visible(agentResources).map(toPublicResource)),
+      shared: capped(visible(sharedAndCompanyResources.filter(r => r.isShared)).map(toPublicResource)),
+      company: capped(visible(sharedAndCompanyResources.filter(r => r.scopeType === "company")).map(toPublicResource)),
     },
     relatedThreads: Array.from(threadMap.values()),
     agentProfile: relatedProfile,

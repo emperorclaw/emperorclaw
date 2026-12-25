@@ -694,6 +694,13 @@
       "when": 1798224326584,
       "tag": "0098_products",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798231236560,
+      "tag": "0099_areas",
+      "breakpoints": true
     }
   ]
 }

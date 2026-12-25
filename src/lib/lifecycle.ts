@@ -15,6 +15,7 @@ import { deliverRequestCallbacks } from "./agent-requests";
 import { runStarterDoctrineUpgrades } from "./starter-knowledge";
 import { SLA_TRACKED_TASK_STATES } from "./task-state";
 import { broadcastMcpEvent } from "./pubsub";
+import { runDateRules } from "./automation-rules";
 import { runScheduledPipelines, schedulerDisabledInThisProcess } from "./pipeline-runs";
 
 const CHECKIN_DEADLINE_MS = 30_000;
@@ -46,6 +47,7 @@ let lastObjectiveCheck = 0;
 let lastCallbackCheck = 0;
 let lastRetentionCheck = 0;
 let lastPipelineScheduleCheck = 0;
+let lastDateRuleCheck = 0;
 let lastApprovalEscalationCheck = 0;
 
 const pool = new Pool({
@@ -130,6 +132,11 @@ async function runLifecycleMonitor() {
     if (!schedulerDisabledInThisProcess() && now.getTime() - lastPipelineScheduleCheck >= 60_000) {
       lastPipelineScheduleCheck = now.getTime();
       await runScheduledPipelines(now).catch((error) => console.error("Automation scheduler failed:", error));
+      // Date reminders ("30 days before the renewal"): dates have days, not minutes.
+      if (now.getTime() - lastDateRuleCheck >= 10 * 60_000) {
+        lastDateRuleCheck = now.getTime();
+        await runDateRules(now).catch((error) => console.error("Date rules failed:", error));
+      }
     }
     // Requests from other platforms: post status callbacks (cheap when none).
     if (now.getTime() - lastCallbackCheck >= 15_000) {

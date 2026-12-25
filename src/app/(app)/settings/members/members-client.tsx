@@ -525,7 +525,7 @@ export default function MembersClient({ currentUserId, currentUserRole, initialM
             {/* ── Scope Dialog ─────────────────────────────────────────── */}
             {scopeFor && (
                 <Dialog open={Boolean(scopeFor)} onOpenChange={(open) => { if (!open && !savingScope) setScopeFor(null); }}>
-                    <DialogContent onCloseAutoFocus={restoreDialogFocus} showCloseButton={!savingScope} className="max-h-[90dvh] overflow-y-auto bg-background text-foreground sm:max-w-lg">
+                    <DialogContent onCloseAutoFocus={restoreDialogFocus} showCloseButton={!savingScope} className="max-h-[90dvh] overflow-y-auto bg-background text-foreground sm:max-w-2xl">
                         <DialogTitle className="flex items-center gap-2">
                             <IconShield className="w-5 h-5 text-cyan-400" />
                             {t("scopeTitle")}

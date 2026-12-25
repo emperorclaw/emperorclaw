@@ -9,7 +9,7 @@
     "tryAsking": ["Here is a receipt: log it as my expense for the Acme project, rebillable.", "I need a new monitor for about €300. Request the purchase.", "Prepare this month's expenses for the accountant, and list any without a receipt."],
     "collections": [
         {
-            "key": "expense",
+            "key": "expense", "ownRows": true,
             "name": "Expense",
             "pluralName": "Expenses",
             "icon": "receipt",

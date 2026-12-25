@@ -89,6 +89,7 @@ export async function dispatchRecordEvent(e: RecordEventInput): Promise<number> 
                 triggeredBy: e.actor.type === "agent" && e.actor.id ? { type: "agent", id: e.actor.id } : e.actor.type === "human" && e.actor.id ? { type: "user", id: e.actor.id } : null,
                 actor: { type: "system", id: null },
                 eventContext: recordEventSentence(e),
+                item: { id: e.record.id, title: e.record.title || e.collectionName, customerId: e.record.customerId, projectId: e.record.projectId },
             });
             started += 1;
         } catch (error) {

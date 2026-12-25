@@ -12,10 +12,10 @@
 // collections. Agents: the MCP action-policy gate decides per tool; moving a
 // record into a stage marked "needs approval" also asks (record_gated_stage).
 
-import { and, asc, count, desc, eq, inArray, isNull, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { buildTsQuery } from "@/lib/search-query";
-import { collectionAccessChecker, parseCollectionAccess, storedCollectionAccess, type AccessPrincipal, type CollectionAccess } from "@/lib/collection-access";
+import { collectionAccessChecker, namedChecker, ownRowsPerson, parseCollectionAccess, storedCollectionAccess, type AccessPrincipal, type CollectionAccess } from "@/lib/collection-access";
 import {
     agents, artifacts, collections, companyMembers, customers, messageThreads, projects, recordEvents, recordLinks, records, scopedResources, tasks, users,
 } from "@/db/schema";
@@ -23,7 +23,7 @@ import { recordAudit, type AuditActor } from "@/lib/audit";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { mcpMayUseCustomer, mcpMayUseProject, mcpMayUseRecord, mcpMayUseResource, mcpMayUseTask, mcpMayWriteResourceScope, mcpRecordCondition, type McpAgentAccess } from "@/lib/mcp-access";
 import { decideMcpWriter, type McpWriteChannel } from "@/lib/mcp-write-actor";
-import { getScopedCustomerIds, memberMaySeeCustomer, memberMaySeeProjectId, memberVisibleProjectIds, type MemberScope } from "@/lib/member-scope";
+import { getScopedCustomerIds, isRestrictedMember, memberMaySeeCustomer, memberMaySeeProjectId, memberMaySeeRecord, memberRecordCondition, type MemberScope, memberVisibleProjectIds } from "@/lib/member-scope";
 import type { Role } from "@/lib/role-matrix";
 import { splitProjectTitle } from "@/lib/project-title";
 import {
@@ -197,26 +197,44 @@ async function collectionScopeChecker(companyId: string, caller: RecordCaller): 
         && may(row.accessJson);
 }
 
-/** SQL twin of the record-scope rule (undefined = no filter). */
+/** SQL twin of the record-scope rule plus "own rows" lists (undefined = no filter). */
 async function recordCondition(companyId: string, caller: RecordCaller): Promise<SQL | undefined> {
-    if (caller.kind === "agent") return mcpRecordCondition(caller.access, { projectId: records.projectId, customerId: records.customerId });
-    if (!caller.scope) return undefined;
-    const customerIds = getScopedCustomerIds(caller.scope) ?? [];
-    const projectIds = [...((await memberVisibleProjectIds(companyId, caller.scope)) ?? new Set<string>())];
-    return or(
-        and(isNull(records.customerId), isNull(records.projectId)),
-        customerIds.length ? inArray(records.customerId, customerIds) : undefined,
-        projectIds.length ? inArray(records.projectId, projectIds) : undefined,
-    );
+    const filed = caller.kind === "agent"
+        ? mcpRecordCondition(caller.access, { projectId: records.projectId, customerId: records.customerId })
+        : memberRecordCondition(caller.scope, { projectId: records.projectId, customerId: records.customerId });
+    return and(filed, await ownRowsCondition(companyId, accessPrincipalOf(caller)));
+}
+
+/** The rows of "own rows" lists this person may see, for any query over `records` (undefined = no limit). */
+export async function ownRowsCondition(companyId: string, principal: AccessPrincipal): Promise<SQL | undefined> {
+    const userId = await ownRowsPerson(companyId, principal);
+    if (!userId) return undefined;
+    const lists = await db.select({ id: collections.id, accessJson: collections.accessJson, fieldsJson: collections.fieldsJson }).from(collections)
+        .where(and(eq(collections.companyId, companyId), sql`${collections.accessJson}->>'own' = 'true'`));
+    if (lists.length === 0) return undefined;
+    const named = await namedChecker(companyId, principal);
+    return and(...lists.filter((list) => !named(list.accessJson)).map((list) => {
+        const people = (Array.isArray(list.fieldsJson) ? list.fieldsJson as FieldDef[] : []).filter((f) => f.type === "person");
+        const me = JSON.stringify({ type: "user", id: userId });
+        return or(
+            ne(records.collectionId, list.id),
+            and(eq(records.ownerType, "user"), eq(records.ownerId, userId)),
+            ...people.map((f) => sql`(${records.dataJson}->${f.key} @> ${me}::jsonb OR ${records.dataJson}->${f.key} @> ${`[${me}]`}::jsonb)`),
+        );
+    }));
+}
+
+/** Is this one row visible under the "own rows" rule? */
+async function mayUseOwnRow(companyId: string, caller: RecordCaller, recordId: string): Promise<boolean> {
+    const condition = await ownRowsCondition(companyId, accessPrincipalOf(caller));
+    if (!condition) return true;
+    return (await db.select({ id: records.id }).from(records).where(and(eq(records.id, recordId), condition)).limit(1)).length > 0;
 }
 
 /** May the caller see one record (by its scoping columns)? */
 async function mayUseRecordScope(companyId: string, caller: RecordCaller, scope: { customerId: string | null; projectId: string | null }): Promise<boolean> {
     if (caller.kind === "agent") return mcpMayUseRecord(caller.access, scope);
-    if (!caller.scope) return true;
-    if (!scope.customerId && !scope.projectId) return true;
-    if (scope.customerId && memberMaySeeCustomer(caller.scope, scope.customerId)) return true;
-    return Boolean(scope.projectId) && await memberMaySeeProjectId(companyId, caller.scope, scope.projectId);
+    return memberMaySeeRecord(companyId, caller.scope, scope);
 }
 
 /** The collections the caller can see, with how many records they can see in each. */
@@ -507,7 +525,7 @@ async function loadVisibleRecord(companyId: string, caller: RecordCaller, record
     } catch {
         throw new RecordNotFoundError();
     }
-    if (!(await mayUseRecordScope(companyId, caller, row))) throw new RecordNotFoundError();
+    if (!(await mayUseRecordScope(companyId, caller, row)) || !(await mayUseOwnRow(companyId, caller, row.id))) throw new RecordNotFoundError();
     return { row, collection };
 }
 
@@ -523,10 +541,12 @@ export async function getRecord(companyId: string, caller: RecordCaller, recordI
         [...eventRows.filter((e) => e.actorType === "human" && e.actorId).map((e) => e.actorId!), ...(row.ownerType === "user" && row.ownerId ? [row.ownerId] : [])],
         [...eventRows.filter((e) => e.actorType === "agent" && e.actorId).map((e) => e.actorId!), ...(row.ownerType === "agent" && row.ownerId ? [row.ownerId] : [])]);
     const visible = (l: { label: string | null | undefined }) => l.label !== undefined;
+    const linkedTasks = linkRows.filter((l) => l.targetType === "task").map((l) => l.targetId);
+    const taskStates = new Map(linkedTasks.length ? (await db.select({ id: tasks.id, state: tasks.state }).from(tasks).where(and(eq(tasks.companyId, companyId), inArray(tasks.id, linkedTasks)))).map((task) => [task.id, task.state]) : []);
     return {
         record: toRecordView(row, collection.key, names),
         collection,
-        links: linkRows.map((l) => ({ id: l.id, targetType: l.targetType, targetId: l.targetId, relation: l.relation, label: labels.get(`${l.targetType}:${l.targetId}`) })).filter(visible) as RecordLinkView[],
+        links: linkRows.map((l) => ({ id: l.id, targetType: l.targetType, targetId: l.targetId, relation: l.relation, label: labels.get(`${l.targetType}:${l.targetId}`), ...(l.targetType === "task" ? { state: taskStates.get(l.targetId) ?? null } : {}) })).filter(visible) as RecordLinkView[],
         backlinks: backRows.map((l) => ({ id: l.id, targetType: "record", targetId: l.recordId, relation: l.relation, label: labels.get(`record:${l.recordId}`) })).filter(visible) as RecordLinkView[],
         events: eventRows.map((e) => ({
             id: e.id, kind: e.kind,
@@ -546,7 +566,7 @@ async function linkLabels(companyId: string, caller: RecordCaller, refs: { type:
     const recordIds = ids("record");
     if (recordIds.length) {
         const rows = await db.select({ id: records.id, title: records.title, customerId: records.customerId, projectId: records.projectId, collectionId: records.collectionId })
-            .from(records).where(and(eq(records.companyId, companyId), inArray(records.id, recordIds), isNull(records.archivedAt)));
+            .from(records).where(and(eq(records.companyId, companyId), inArray(records.id, recordIds), isNull(records.archivedAt), await ownRowsCondition(companyId, accessPrincipalOf(caller))));
         const colRows = await db.select().from(collections).where(and(eq(collections.companyId, companyId), inArray(collections.id, [...new Set(rows.map((r) => r.collectionId))])));
         const inScope = await collectionScopeChecker(companyId, caller);
         const okCols = new Set(colRows.filter(inScope).map((c) => c.id));
@@ -637,7 +657,7 @@ async function checkRelationValues(companyId: string, caller: RecordCaller, coll
                 .where(and(eq(collections.companyId, companyId), eq(collections.key, field.target!), isNull(collections.archivedAt))).limit(1);
             if (!targetCollection) throw new RecordInputError(`${field.key}: the collection "${field.target}" no longer exists`);
             const rows = await db.select({ id: records.id, customerId: records.customerId, projectId: records.projectId }).from(records)
-                .where(and(eq(records.companyId, companyId), eq(records.collectionId, targetCollection.id), inArray(records.id, target.ids), isNull(records.archivedAt)));
+                .where(and(eq(records.companyId, companyId), eq(records.collectionId, targetCollection.id), inArray(records.id, target.ids), isNull(records.archivedAt), await ownRowsCondition(companyId, accessPrincipalOf(caller))));
             for (const id of target.ids) {
                 const row = rows.find((r) => r.id === id);
                 if (!row || !(await mayUseRecordScope(companyId, caller, row))) throw new RecordInputError(`${field.key}: ${field.target} ${id} was not found or is outside your scope`);
@@ -647,9 +667,9 @@ async function checkRelationValues(companyId: string, caller: RecordCaller, coll
 }
 
 /** A record may only be filed under a customer/project the caller may use. */
-async function assertMayFile(companyId: string, caller: RecordCaller, scope: { customerId: string | null; projectId: string | null }): Promise<void> {
+async function assertMayFile(companyId: string, caller: RecordCaller, collection: Collection, scope: { customerId: string | null; projectId: string | null }): Promise<void> {
     if (!(await mayUseRecordScope(companyId, caller, scope))) throw new RecordInputError("That customer or project is outside your scope");
-    if (caller.kind === "member" && caller.scope && !scope.customerId && !scope.projectId) {
+    if (caller.kind === "member" && isRestrictedMember(caller.scope) && !scope.customerId && !scope.projectId && !collection.access?.own) {
         // A restricted member cannot create company-wide rows they then could not be stopped from sharing.
         throw new RecordInputError("Choose one of your customers or projects for this record");
     }
@@ -702,7 +722,7 @@ export async function createRecords(companyId: string, caller: RecordCaller, col
         const cols = deriveColumns(collection, check.data);
         try {
             await checkRelationValues(companyId, caller, collection, check.data, Object.keys(check.data));
-            await assertMayFile(companyId, caller, cols);
+            await assertMayFile(companyId, caller, collection, cols);
         } catch (e) {
             throw e instanceof RecordInputError ? new RecordInputError(where + e.message) : e;
         }
@@ -835,7 +855,7 @@ export async function updateRecord(companyId: string, caller: RecordCaller, inpu
     const cols = deriveColumns(collection, data);
     if (changedKeys.length) {
         await checkRelationValues(companyId, caller, collection, data, changedKeys);
-        if (cols.customerId !== row.customerId || cols.projectId !== row.projectId) await assertMayFile(companyId, caller, cols);
+        if (cols.customerId !== row.customerId || cols.projectId !== row.projectId) await assertMayFile(companyId, caller, collection, cols);
     }
     const owner = input.owner ? await resolveOwner(companyId, caller, input.owner) : null;
     const ownerChanged = Boolean(owner && (owner.ownerId !== row.ownerId || owner.ownerType !== row.ownerType));
@@ -1109,4 +1129,10 @@ export async function customerRecordGroups(companyId: string, caller: RecordCall
         });
     }
     return groups;
+}
+
+/** Tie a task to the row it was made for. Not an edit of the row, so a locked row can still get one. */
+export async function linkTaskToRecord(companyId: string, recordId: string, taskId: string, by: { type: string; id: string | null }): Promise<void> {
+    const [row] = await db.select({ id: records.id }).from(records).where(and(eq(records.companyId, companyId), eq(records.id, recordId))).limit(1);
+    if (row) await db.insert(recordLinks).values({ companyId, recordId, targetType: "task", targetId: taskId, relation: "", createdByType: by.type, createdById: by.id }).onConflictDoNothing();
 }

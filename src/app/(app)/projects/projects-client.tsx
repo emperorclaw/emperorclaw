@@ -50,6 +50,7 @@ type Props = {
     projects: any[];
     agents: any[];
     customers: any[];
+    areaNames?: Record<string, string>;
     recurringDefinitions?: any[];
     artifacts?: any[];
     taskEvents?: any[];
@@ -70,6 +71,7 @@ const ALL_CUSTOMERS = "All Customers";
 const emptyProjectForm = {
     goal: "",
     customerId: "",
+    alsoAbout: [] as string[],
     leadAgentId: "",
     status: "active",
     requireApprovalForDone: false,
@@ -154,7 +156,10 @@ function writeStorage(key: string, value: string) {
     try { window.localStorage.setItem(key, value); } catch { /* private mode: preferences just do not persist */ }
 }
 
-export default function ProjectsClient({ initialTasks, projects, agents, customers, recurringDefinitions = [], artifacts = [], taskEvents = [], initialProjectMemory = [], members = [], currentMemberId = null, companyRole = "member", editableProjectIds = [], limitedAgents = [] }: Props) {
+/** Filed under this client/product, or also about it. */
+const concerns = (project: any, areaId: string) => Boolean(project) && (project.customerId === areaId || (project.alsoAbout ?? []).includes(areaId));
+
+export default function ProjectsClient({ initialTasks, projects, agents, customers, areaNames, recurringDefinitions = [], artifacts = [], taskEvents = [], initialProjectMemory = [], members = [], currentMemberId = null, companyRole = "member", editableProjectIds = [], limitedAgents = [] }: Props) {
     const t = useTranslations("projects.board");
     const tTasks = useTranslations("tasks");
     const labels = useBoardLabels();
@@ -290,7 +295,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
     // ─── Filtering ──────────────────────────────────────────────────────────
     const scopedTasks = useMemo(() => tasks.filter((task) => {
         if (projectFilter !== ALL_PROJECTS && task.projectId !== projectFilter) return false;
-        if (customerFilter !== ALL_CUSTOMERS && projectById.get(task.projectId)?.customerId !== customerFilter) return false;
+        if (customerFilter !== ALL_CUSTOMERS && !concerns(projectById.get(task.projectId), customerFilter)) return false;
         return true;
     }), [tasks, projectFilter, customerFilter, projectById]);
 
@@ -314,7 +319,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
 
     const filteredRecurringDefinitions = useMemo(() => recurringDefinitions.filter((definition) => {
         if (projectFilter !== ALL_PROJECTS && definition.projectId !== projectFilter) return false;
-        if (customerFilter !== ALL_CUSTOMERS && projectById.get(definition.projectId)?.customerId !== customerFilter) return false;
+        if (customerFilter !== ALL_CUSTOMERS && !concerns(projectById.get(definition.projectId), customerFilter)) return false;
         return true;
     }), [recurringDefinitions, projectFilter, customerFilter, projectById]);
 
@@ -523,6 +528,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
         setProjectForm({
             goal: project.goal || "",
             customerId: project.customerId || "",
+            alsoAbout: project.alsoAbout || [],
             leadAgentId: project.leadAgentId || "",
             status: project.status || "active",
             requireApprovalForDone: Boolean(project.requireApprovalForDone),
@@ -544,7 +550,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
             const res = await fetch(endpoint, { method: projectDialogMode === "edit" ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...projectForm, goal: projectForm.goal.trim() }) });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || t("projectSaveFailed"));
-            setProjectItems((prev) => projectDialogMode === "edit" ? prev.map((project) => project.id === data.project.id ? data.project : project) : [data.project, ...prev]);
+            setProjectItems((prev) => projectDialogMode === "edit" ? prev.map((project) => project.id === data.project.id ? { ...data.project, alsoAbout: projectForm.alsoAbout } : project) : [{ ...data.project, alsoAbout: projectForm.alsoAbout }, ...prev]);
             if (projectDialogMode !== "edit") setProjectFilter(data.project.id);
             setProjectDialogMode(null);
             router.refresh();
@@ -780,7 +786,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
     const projectOptions = [
         { value: ALL_PROJECTS, label: t("allProjects"), description: hideCompletedProjects ? t("activeProjectCount", { count: visibleProjects.length }) : t("projectCount", { count: visibleProjects.length }) },
         ...visibleProjects
-            .filter((project) => customerFilter === ALL_CUSTOMERS || project.customerId === customerFilter)
+            .filter((project) => customerFilter === ALL_CUSTOMERS || concerns(project, customerFilter))
             .map((project) => {
                 const title = projectTitle(project);
                 const customerName = customerById.get(project.customerId)?.name || t("noCustomer");
@@ -966,7 +972,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
 
             {viewMode === "projects" ? (
                 <ProjectsList
-                    projects={visibleProjects.filter((p) => (customerFilter === ALL_CUSTOMERS || p.customerId === customerFilter)
+                    projects={visibleProjects.filter((p) => (customerFilter === ALL_CUSTOMERS || concerns(p, customerFilter))
                         && (!searchQuery.trim() || projectTitle(p).name.toLowerCase().includes(searchQuery.trim().toLowerCase())))}
                     tasks={tasks}
                     customerName={(id) => customerNameOf(id)}
@@ -1066,7 +1072,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
             )}
             </AnimatePresence>
 
-            <ProjectFormDialog mode={projectDialogMode} form={projectForm} setForm={setProjectForm} customers={customers} agents={agents} busy={isMutating} error={projectDialogMode ? mutationError : null} onClose={() => setProjectDialogMode(null)} onSubmit={() => void submitProject()} />
+            <ProjectFormDialog mode={projectDialogMode} form={projectForm} setForm={setProjectForm} customers={customers} areaNames={areaNames} agents={agents} busy={isMutating} error={projectDialogMode ? mutationError : null} onClose={() => setProjectDialogMode(null)} onSubmit={() => void submitProject()} />
             <TaskFormDialog mode={taskDialogMode} form={taskForm} setForm={setTaskForm} projects={taskDialogMode === "edit" ? projectItems : visibleProjects} defaultProject={useDefaultProject} customers={customers} agents={agents} members={members} busy={isMutating} error={taskDialogMode ? mutationError : null} onClose={() => setTaskDialogMode(null)} onSubmit={() => void submitTask()} />
             <ConfirmArchiveTaskDialog
                 open={Boolean(archivingTaskId)}

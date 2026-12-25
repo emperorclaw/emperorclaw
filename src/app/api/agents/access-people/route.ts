@@ -1,3 +1,4 @@
+import { isRestrictedMember } from "@/lib/member-scope";
 import { NextResponse } from "next/server";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -14,7 +15,7 @@ export async function GET() {
     if (access.response) return access.response;
     // A restricted member only picks among people who share one of their
     // clients or projects (and themselves): never the whole company directory.
-    const scope = access.ctx.scope;
+    const scope = isRestrictedMember(access.ctx.scope) ? access.ctx.scope : null;
     const shared = scope
         ? (await db.selectDistinct({ userId: resourceMemberships.userId }).from(resourceMemberships).where(and(
             eq(resourceMemberships.companyId, access.ctx.companyId),

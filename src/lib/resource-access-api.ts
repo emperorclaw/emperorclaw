@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { companies, companyMembers, customers, projects, resourceMemberships, users } from "@/db/schema";
+import { agents, companies, companyMembers, customers, messageThreads, projects, resourceMemberships, users } from "@/db/schema";
+import { AreaError, getAreaAccess, memberAreaCaller, setAreaAccess } from "@/lib/areas";
 import { humanActor, recordAudit } from "@/lib/audit";
 import { sendEmail } from "@/lib/email";
 import { getAppUrl } from "@/lib/env";
@@ -159,7 +160,32 @@ export async function getResourceAccess(type: ResourceType, id: string): Promise
         maxGrant: canManage ? "admin" : null,
         candidates: canManage ? await listCandidates(ctx, ownIds) : [],
         canInvite: canManage && isSelfHosted(),
+        ...(type === "customer" ? await areaAccessFor(ctx) : {}),
     });
+}
+
+/** An area's own setting. The names of the listed agents and teams, and the choices, are for company admins, who change it. */
+async function areaAccessFor(ctx: ResourceGuardContext) {
+    const setting = await getAreaAccess(ctx.companyId, ctx.resource.id);
+    if (!roleGte(ctx.role, "admin")) return { access: setting.access, canSetAccess: false };
+    const [agentRows, teamRows] = await Promise.all([
+        db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, ctx.companyId), isNull(agents.deletedAt))).orderBy(asc(agents.name)),
+        db.select({ id: messageThreads.id, name: messageThreads.title }).from(messageThreads).where(and(eq(messageThreads.companyId, ctx.companyId), eq(messageThreads.type, "group"), isNull(messageThreads.archivedAt))).orderBy(asc(messageThreads.title)),
+    ]);
+    return { access: setting.access, agents: setting.agents, groups: setting.groups, canSetAccess: true, choices: { agents: agentRows, groups: teamRows.map((g) => ({ id: g.id, name: g.name ?? "" })) } };
+}
+
+export async function setAreaAccessRoute(req: NextRequest, id: string): Promise<NextResponse> {
+    const g = await guard("customer", id, "admin");
+    if ("response" in g) return g.response;
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") return NextResponse.json({ error: "A JSON object body is required" }, { status: 400 });
+    try {
+        return NextResponse.json(await setAreaAccess(g.ctx.companyId, memberAreaCaller(g.ctx), id, body as Record<string, unknown>));
+    } catch (error) {
+        if (error instanceof AreaError) return NextResponse.json({ error: error.message }, { status: error.status });
+        throw error;
+    }
 }
 
 type Body = { userId?: unknown; email?: unknown; role?: unknown };

@@ -28,6 +28,8 @@ export type McpAgentAccess = {
     bound: boolean;
     allowedProjectIds: Set<string> | null;
     allowedCustomerIds: Set<string> | null;
+    /** Every project in reach, archived ones too, with its customer; null = unrestricted. */
+    projectHomes: Map<string, string | null> | null;
     /** Agents it may see/message/hand work to (always itself); null = all. */
     allowedAgentIds: Set<string> | null;
 };
@@ -37,6 +39,7 @@ export const UNRESTRICTED_MCP_ACCESS: McpAgentAccess = Object.freeze({
     bound: false,
     allowedProjectIds: null,
     allowedCustomerIds: null,
+    projectHomes: null,
     allowedAgentIds: null,
 }) as McpAgentAccess;
 
@@ -84,8 +87,8 @@ export async function resolveMcpAgentAccess(
             throw new McpAccessError("Access denied: this token's agent no longer exists", 403);
         }
     }
-    const { allowedProjectIds, allowedCustomerIds, allowedAgentIds } = await loadAgentScopeContext(companyId, agentId);
-    return { agentId, bound: Boolean(bound), allowedProjectIds, allowedCustomerIds, allowedAgentIds };
+    const { allowedProjectIds, allowedCustomerIds, allowedAgentIds, projectHomes } = await loadAgentScopeContext(companyId, agentId);
+    return { agentId, bound: Boolean(bound), allowedProjectIds, allowedCustomerIds, allowedAgentIds, projectHomes };
 }
 
 /** Access for a caller whose agent is already known (e.g. an MCP tool session bound to an agent). */
@@ -146,7 +149,8 @@ export function mcpMayUseCustomer(access: McpAgentAccess, customerId: string | n
 
 /**
  * A record that may belong to a project and/or customer (artifact, folder,
- * thread, run...). One with neither is company-wide and visible to every
+ * thread, run...): everything it names must be in scope, and a project in scope
+ * covers its own customer for that project's content only. One with neither is company-wide and visible to every
  * agent, the same exemption team chat and company knowledge get.
  */
 export function mcpMayUseRecord(
@@ -155,8 +159,10 @@ export function mcpMayUseRecord(
 ): boolean {
     if (!isMcpAccessRestricted(access)) return true;
     if (!record.projectId && !record.customerId) return true;
-    return (record.projectId ? mcpMayUseProject(access, record.projectId) : false)
-        || (record.customerId ? mcpMayUseCustomer(access, record.customerId) : false);
+    const homes = access.projectHomes ?? new Map<string, string | null>();
+    if (record.projectId && !homes.has(record.projectId)) return false;
+    return !record.customerId || mcpMayUseCustomer(access, record.customerId)
+        || Boolean(record.projectId && homes.get(record.projectId) === record.customerId);
 }
 
 /**
@@ -201,14 +207,18 @@ export function mcpRecordCondition(
     columns: { projectId?: AnyColumn; customerId?: AnyColumn },
 ): SQL | undefined {
     if (!isMcpAccessRestricted(access)) return undefined;
-    const companyWide = and(
-        columns.projectId ? isNull(columns.projectId) : undefined,
-        columns.customerId ? isNull(columns.customerId) : undefined,
-    );
-    const parts: (SQL | undefined)[] = [companyWide];
-    if (columns.projectId) parts.push(scopeCondition(access.allowedProjectIds ?? new Set(), columns.projectId));
-    if (columns.customerId) parts.push(scopeCondition(access.allowedCustomerIds ?? new Set(), columns.customerId));
-    return or(...parts) ?? sql`false`;
+    const projectOk = columns.projectId
+        ? or(isNull(columns.projectId), scopeCondition(new Set(access.projectHomes?.keys() ?? []), columns.projectId))
+        : undefined;
+    const customerOk = columns.customerId
+        ? or(
+            isNull(columns.customerId),
+            scopeCondition(access.allowedCustomerIds ?? new Set(), columns.customerId),
+            // projectOk already holds: the project covers its own customer.
+            columns.projectId ? sql`EXISTS (SELECT 1 FROM projects scope_h WHERE scope_h.id = ${columns.projectId} AND scope_h.customer_id = ${columns.customerId})` : undefined,
+        )
+        : undefined;
+    return and(projectOk, customerOk) ?? sql`false`;
 }
 
 /** True when the task exists in this company and its project is in scope. Missing tasks pass (callers 404 them). */
@@ -394,4 +404,14 @@ export async function assertMcpMayAssign(
     const assignee = body.assignee as { type?: unknown; id?: unknown } | null | undefined;
     if (assignee && assignee.type === "agent" && typeof assignee.id === "string") refs.push(assignee.id);
     for (const ref of refs) await assertMcpMayReachAgent(companyId, access, ref);
+}
+
+/** What an agent given only a project learns about its home: enough to name it, not its notes. */
+export function homeNameOnly<T extends { id: string; name: string; kind: string }>(home: T): Pick<T, "id" | "name" | "kind"> {
+    return { id: home.id, name: home.name, kind: home.kind };
+}
+
+/** A project or task payload with its `customer` cut to what this agent may know. */
+export function withVisibleHome<T extends { customer?: { id: string; name: string; kind: string } | null }>(access: McpAgentAccess, row: T): T {
+    return row.customer && !mcpMayUseCustomer(access, row.customer.id) ? { ...row, customer: homeNameOnly(row.customer) } as T : row;
 }

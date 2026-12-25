@@ -3,7 +3,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { agents, projects } from "@/db/schema";
-import { and, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 export type AgentScope = {
     mode?: "all" | "restricted";
@@ -22,6 +22,8 @@ export type AgentScopeContext = {
     scope: AgentScope | null;
     allowedProjectIds: Set<string> | null;
     allowedCustomerIds: Set<string> | null;
+    /** Every project in reach, archived ones too, with its customer; null = unrestricted. */
+    projectHomes: Map<string, string | null> | null;
     /** Agents it may reach, always including itself; null = all agents. */
     allowedAgentIds: Set<string> | null;
 };
@@ -60,6 +62,22 @@ async function ownerCeiling(companyId: string, ownerUserId: string | null): Prom
 }
 
 /**
+ * Areas closed to chosen people and agents (lib/area-access.ts), applied to an
+ * agent's scope: one it was named on (its own scope, the area's list, or a
+ * team on that list) is in, any other closed one is out. An unrestricted
+ * agent stays unrestricted until some area is closed to it.
+ */
+async function withAreaLocks(companyId: string, agentId: string, scope: AgentScope | null): Promise<AgentScope | null> {
+    const { areaLocksFor, openAreas } = await import("@/lib/area-access");
+    const locks = await areaLocksFor(companyId, { agentId }, new Set(scope?.customerIds ?? []));
+    if (!locks) return scope;
+    if (scope) return { ...scope, customerIds: [...new Set([...(scope.customerIds ?? []), ...locks.named])] };
+    if (locks.hidden.size === 0) return null;
+    const open = await openAreas(companyId, locks.hidden);
+    return { mode: "restricted", customerIds: open.areaIds, projectIds: open.looseProjectIds };
+}
+
+/**
  * The scope an agent actually works with. For an agent whose access is
  * 'owner' (lib/agent-access.ts) it is its own scope intersected with its
  * owner's member scope: such an agent never sees more data than its owner.
@@ -68,10 +86,10 @@ async function ownerCeiling(companyId: string, ownerUserId: string | null): Prom
  */
 export async function effectiveAgentScope(
     companyId: string,
-    row: { scopeJson: unknown; access?: string | null; ownerUserId?: string | null } | undefined,
+    row: { id: string; scopeJson: unknown; access?: string | null; ownerUserId?: string | null } | undefined,
 ): Promise<{ scope: AgentScope | null; raw: AgentScope | undefined }> {
     const raw = row?.scopeJson && typeof row.scopeJson === "object" ? row.scopeJson as AgentScope : undefined;
-    const scope = raw && raw.mode === "restricted" ? raw : null;
+    const scope = row ? await withAreaLocks(companyId, row.id, raw && raw.mode === "restricted" ? raw : null) : null;
     if (!row || row.access !== "owner") return { scope, raw };
     const ceiling = await ownerCeiling(companyId, row.ownerUserId ?? null);
     if (ceiling === null) return { scope, raw };
@@ -86,17 +104,18 @@ export async function effectiveAgentScope(
     ]);
     const owned = ownerProjects ?? new Set<string>();
     const ownerCustomers = new Set(ceiling.customerIds ?? []);
-    const ownerAgents = new Set(ceiling.agentIds ?? []);
+    // An owner who is only kept out of closed areas still reaches every agent.
+    const ownerAgents = ceiling.mode === "locks" ? null : new Set(ceiling.agentIds ?? []);
     const projectIds = agentProjects ? [...agentProjects].filter((id) => owned.has(id)) : [...owned];
     const customerIds = scope ? (scope.customerIds ?? []).filter((id) => ownerCustomers.has(id)) : [...ownerCustomers];
-    const agentIds = Array.isArray(raw?.agentIds) ? raw.agentIds.filter((id) => ownerAgents.has(id)) : [...ownerAgents];
+    const agentIds = !ownerAgents ? raw?.agentIds : Array.isArray(raw?.agentIds) ? raw.agentIds.filter((id) => ownerAgents.has(id)) : [...ownerAgents];
     const capped: AgentScope = { mode: "restricted", customerIds, projectIds, agentIds };
     return { scope: capped, raw: capped };
 }
 
 /** null = unrestricted (no scoping row, or mode isn't 'restricted'). Includes the owner ceiling (effectiveAgentScope). */
 export async function getAgentScope(companyId: string, agentId: string): Promise<AgentScope | null> {
-    const [row] = await db.select({ scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId }).from(agents).where(and(
+    const [row] = await db.select({ id: agents.id, scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId }).from(agents).where(and(
         eq(agents.id, agentId),
         eq(agents.companyId, companyId),
         isNull(agents.deletedAt),
@@ -126,42 +145,40 @@ export async function getAllowedProjectIds(companyId: string, scope: AgentScope 
 }
 
 /**
- * Expand a scope into the concrete set of customer ids it grants — scope.customerIds
- * directly, plus the parent customer of every project in scope.projectIds (a
- * project-scoped agent still needs to see that project's own customer record).
- * Returns null for an unrestricted scope.
+ * The customer ids a scope grants. A project in scope.projectIds does NOT bring
+ * its customer along: the agent works on that project and sees the customer's
+ * name there, not its notes, files and records (mcp-access.mcpMayUseRecord).
  */
-export async function getAllowedCustomerIds(companyId: string, scope: AgentScope | null): Promise<Set<string> | null> {
+export function getAllowedCustomerIds(scope: AgentScope | null): Set<string> | null {
+    return scope ? new Set(scope.customerIds ?? []) : null;
+}
+
+/** Every project in reach (archived ones too) with the customer it is filed under. */
+async function loadProjectHomes(companyId: string, scope: AgentScope | null): Promise<Map<string, string | null> | null> {
     if (!scope) return null;
-    const allowed = new Set(scope.customerIds ?? []);
-    const projectIds = scope.projectIds ?? [];
-    if (projectIds.length > 0) {
-        const rows = await db.select({ customerId: projects.customerId }).from(projects).where(and(
-            eq(projects.companyId, companyId),
-            isNull(projects.deletedAt),
-            inArray(projects.id, projectIds),
-        ));
-        for (const row of rows) {
-            if (row.customerId) allowed.add(row.customerId);
-        }
-    }
-    return allowed;
+    const ids = scope.projectIds ?? [], customerIds = scope.customerIds ?? [];
+    if (ids.length === 0 && customerIds.length === 0) return new Map();
+    const rows = await db.select({ id: projects.id, customerId: projects.customerId }).from(projects).where(and(
+        eq(projects.companyId, companyId),
+        or(ids.length ? inArray(projects.id, ids) : undefined, customerIds.length ? inArray(projects.customerId, customerIds) : undefined),
+    ));
+    return new Map(rows.map((row) => [row.id, row.customerId]));
 }
 
 /** One call per request: resolves scope + both expanded allow-sets together. */
 export async function loadAgentScopeContext(companyId: string, resolvedAgentId: string | null): Promise<AgentScopeContext> {
     if (!resolvedAgentId) {
-        return { scope: null, allowedProjectIds: null, allowedCustomerIds: null, allowedAgentIds: null };
+        return { scope: null, allowedProjectIds: null, allowedCustomerIds: null, allowedAgentIds: null, projectHomes: null };
     }
-    const [row] = await db.select({ scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId }).from(agents).where(and(
+    const [row] = await db.select({ id: agents.id, scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId }).from(agents).where(and(
         eq(agents.id, resolvedAgentId), eq(agents.companyId, companyId), isNull(agents.deletedAt),
     )).limit(1);
     const { scope, raw } = await effectiveAgentScope(companyId, row);
-    const [allowedProjectIds, allowedCustomerIds] = await Promise.all([
+    const [allowedProjectIds, projectHomes] = await Promise.all([
         getAllowedProjectIds(companyId, scope),
-        getAllowedCustomerIds(companyId, scope),
+        loadProjectHomes(companyId, scope),
     ]);
-    return { scope, allowedProjectIds, allowedCustomerIds, allowedAgentIds: agentAllowListFrom(raw, resolvedAgentId) };
+    return { scope, allowedProjectIds, allowedCustomerIds: getAllowedCustomerIds(scope), projectHomes, allowedAgentIds: agentAllowListFrom(raw, resolvedAgentId) };
 }
 
 /** null set = unrestricted (always allowed). Empty set = nothing is allowed. */

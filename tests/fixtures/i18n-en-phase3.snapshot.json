@@ -735,8 +735,8 @@
   "customers": {
     "created": "Client created.",
     "createFailed": "Failed to create client.",
-    "notesSaved": "Notes saved.",
-    "notesFailed": "Failed to save notes.",
+    "notesSaved": "About saved.",
+    "notesFailed": "Couldn’t save the About text.",
     "eyebrow": "Business",
     "title": "Clients",
     "description": "Every client, their projects, and what your agents should know about them.",
@@ -774,7 +774,7 @@
       "blocked": "{count} blocked",
       "approvals": "{count, plural, one {# approval} other {# approvals}}",
       "incidents": "{count, plural, one {# incident} other {# incidents}}",
-      "pipelines": "{count, plural, one {# pipeline} other {# pipelines}}"
+      "pipelines": "{count, plural, one {# automation} other {# automations}}"
     },
     "attention": {
       "title": "Needs attention",
@@ -788,10 +788,10 @@
     },
     "projects": "Projects",
     "projectRow": "{status} · {count, plural, one {# open task} other {# open tasks}}",
-    "descriptionLabel": "Description",
+    "descriptionLabel": "About",
     "save": "Save",
-    "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
-    "descriptionHint": "Brief description and notes about this client. For reusable rules and SOPs, use the Knowledge base instead.",
+    "descriptionPlaceholder": "Who they are, what they need, what to always or never do…",
+    "descriptionHint": "Your agents read this whenever they work for this client. It is kept in the Knowledge base, where you can add longer notes about them.",
     "approvalRequested": "Approval requested"
   },
   "delivery": {

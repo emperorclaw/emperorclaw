@@ -36,7 +36,7 @@
         },
         "automations": {
           "label": "Automations",
-          "description": "Pipelines and schedules that agents register and run."
+          "description": "Work that repeats, or starts when a date comes up or a list changes."
         },
         "timeline": {
           "label": "Timeline",
@@ -943,8 +943,8 @@
       "name": "Name",
       "namePlaceholder": "Harbor Dental website relaunch",
       "tooLong": "Long names are cut on the board as “{name}”. Move the explanation to project notes.",
-      "customer": "Client",
-      "noCustomer": "No client",
+      "customer": "What is this for?",
+      "noCustomer": "The whole company",
       "leadAgent": "Lead agent",
       "noLead": "No lead",
       "status": "Status",

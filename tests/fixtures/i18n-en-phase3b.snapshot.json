@@ -475,7 +475,12 @@
         "archive_record": "Archive records",
         "define_collection": "Create and change collections",
         "record_gated_stage": "Move records into stages that need approval",
-        "draft_invoice": "Draft invoices from billable work"
+        "draft_invoice": "Draft invoices from billable work",
+        "create_area": "Add clients, products and other areas",
+        "update_area": "Edit clients, products and other areas",
+        "archive_area": "Archive clients, products and other areas",
+        "define_area_type": "Change what work is organized by",
+        "create_automation": "Create automations"
       }
     },
     "create": {
@@ -670,7 +675,9 @@
       "customer": {
         "created": "<who>{actor}</who> added <target>client {label}</target> {detail}",
         "updated": "<who>{actor}</who> updated <target>client {label}</target> {detail}",
-        "deleted": "<who>{actor}</who> deleted <target>client {label}</target> {detail}"
+        "deleted": "<who>{actor}</who> archived <target>client {label}</target> {detail}",
+        "restored": "<who>{actor}</who> restored <target>client {label}</target> {detail}",
+        "access_changed": "<who>{actor}</who> changed who can access <target>client {label}</target> {detail}"
       },
       "knowledge_note": {
         "created": "<who>{actor}</who> created <target>note {label}</target> {detail}",
@@ -713,12 +720,19 @@
         "run_started": "<who>{actor}</who> ran <target>automation {label}</target> {detail}",
         "paused": "<who>{actor}</who> paused <target>automation {label}</target> {detail}",
         "resumed": "<who>{actor}</who> resumed <target>automation {label}</target> {detail}",
-        "updated": "<who>{actor}</who> updated <target>automation {label}</target> {detail}"
+        "updated": "<who>{actor}</who> updated <target>automation {label}</target> {detail}",
+        "registered": "<who>{actor}</who> created <target>automation {label}</target> {detail}",
+        "items_capped": "<who>{actor}</who> reached the item limit of <target>automation {label}</target> {detail}"
       },
       "thread": {
         "created": "<who>{actor}</who> started <target>a chat with {label}</target> {detail}",
         "archived": "<who>{actor}</who> archived <target>a chat with {label}</target> {detail}",
         "restored": "<who>{actor}</who> restored <target>a chat with {label}</target> {detail}"
+      },
+      "area_type": {
+        "created": "<who>{actor}</who> added a type of work: <target>{label}</target> {detail}",
+        "updated": "<who>{actor}</who> changed a type of work: <target>{label}</target> {detail}",
+        "archived": "<who>{actor}</who> removed a type of work: <target>{label}</target> {detail}"
       }
     },
     "unnamedActors": {
@@ -1159,6 +1173,36 @@
         "unreachable": "Couldn’t reach EmperorClaw. Check your connection and try again."
       },
       "fromExample": "hello@acme.com"
+    },
+    "areas": {
+      "builtIn": {
+        "client": {
+          "one": "Client",
+          "many": "Clients",
+          "hint": "People and companies you work for."
+        },
+        "product": {
+          "one": "Product",
+          "many": "Products",
+          "hint": "Apps, services or brands you own and run."
+        }
+      },
+      "title": "What your work is about",
+      "intro": "Projects, notes, files and lists are grouped by these, and agents read what you wrote about each one. Use one, several, or your own words. Nothing is deleted when you switch one off.",
+      "own": "Your own type, with its own page.",
+      "ownClosed": "Your own type. New ones start private.",
+      "rename": "Edit {name}",
+      "remove": "Remove {name}",
+      "use": "Use {name}",
+      "one": "One is called",
+      "many": "Several are called",
+      "onePlaceholder": "Location",
+      "manyPlaceholder": "Locations",
+      "startClosed": "New ones start private",
+      "startClosedHint": "Only admins and the people, teams and agents you choose can see each one.",
+      "save": "Save",
+      "saveFailed": "Couldn’t save that.",
+      "add": "Add your own"
     }
   },
   "updatePanel": {
@@ -1262,7 +1306,7 @@
     "empty": {
       "title": "No automations yet",
       "what": "An automation is work an agent repeats: a weekly report, a daily lead check, a sync. Agents register them here with their steps and schedule, and report every run.",
-      "howTitle": "To add one, ask an agent, for example:",
+      "howTitle": "Use “New automation”, or ask an agent, for example:",
       "example": "Set up an automation that every Monday at 9:00 summarizes last week's leads for our client and reports each run here.",
       "then": "Then you can see who runs it and when it runs next, run it now, pause it, and open the task of every run."
     },
@@ -1335,7 +1379,59 @@
         "context": "Context pack"
       }
     },
-    "showMoreRuns": "Show {count} more"
+    "showMoreRuns": "Show {count} more",
+    "trigger": {
+      "dateNear": "{days, plural, =0 {On the day of} one {# day before} other {# days before}} {field} ({list})"
+    },
+    "new": {
+      "open": "New automation",
+      "title": "New automation",
+      "intro": "When something happens, an agent or a person gets a task.",
+      "loadFailed": "Couldn’t open the form",
+      "saveFailed": "Couldn’t create the automation",
+      "created": "Automation created and on",
+      "when": "When",
+      "whenSchedule": "At a set time",
+      "whenDate": "A date is coming up",
+      "whenRecord": "Something changes in a list",
+      "every": "Every",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "on": "On",
+      "onDay": "On day",
+      "at": "At",
+      "forEach": "For",
+      "once": "One task each time",
+      "eachOne": "One task for each {name}",
+      "eachRow": "One task for each {name} in {list}",
+      "daysBefore": "Days before",
+      "list": "List",
+      "dateField": "Date",
+      "event": "What happens",
+      "isAdded": "A row is added",
+      "reaches": "It reaches “{stage}”",
+      "only": "Only for",
+      "all": "All of them",
+      "choose": "Choose…",
+      "who": "Who does it",
+      "agentName": "{name} (agent)",
+      "what": "What to do",
+      "whatPlaceholder": "Check whether we should renew, and tell me what you recommend.",
+      "name": "Name",
+      "namePlaceholder": "Renewal reminder",
+      "askFirst": "Ask a person before acting",
+      "create": "Create automation",
+      "weekdays": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "0": "Sunday"
+      }
+    }
   },
   "onboarding": {
     "wizard": {
@@ -1419,11 +1515,16 @@
         "worksFor": {
           "client": "Our clients",
           "product": "Our own products",
-          "both": "Both"
+          "both": "Both",
+          "own": "Our own word"
         },
         "products": "Your products",
         "productsPlaceholder": "e.g. Acme CRM, Acme Analytics",
-        "productsHint": "Separate them with commas. Each one gets its own page."
+        "productsHint": "Separate them with commas. Each one gets its own page.",
+        "ownOne": "One is called",
+        "ownMany": "Several are called",
+        "ownOnePlaceholder": "Location",
+        "ownManyPlaceholder": "Locations"
       },
       "team": {
         "yourName": "What should they call you?",
@@ -1964,7 +2065,14 @@
       "agent": "Agent",
       "addCustomer": "Add “{name}” as a new client",
       "customerAdded": "{name} added to Clients",
-      "customerFailed": "Could not add the client"
+      "customerFailed": "Could not add the client",
+      "createTask": "Create task",
+      "taskTitle": "Task",
+      "taskFor": "Who does it",
+      "taskNobody": "Decide later",
+      "taskCancel": "Cancel",
+      "taskCreated": "Task created",
+      "taskFailed": "Could not create the task"
     },
     "editor": {
       "newTitle": "New collection",
@@ -2056,7 +2164,10 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Access saved",
-      "failed": "Could not change who sees this collection"
+      "failed": "Could not change who sees this collection",
+      "own": "Each person sees their own rows",
+      "ownHint": "For hours, holidays or expenses. Owners and admins see all rows, and agents do too.",
+      "ownPick": "Tick the people or teams who should see everyone’s rows."
     },
     "billing": {
       "title": "Bill a client",
@@ -2105,7 +2216,26 @@
       "untitled": "Untitled"
     },
     "stoppedTask": "A task failed too many times and was stopped",
-    "stoppedTaskNamed": "“{title}” failed too many times and was stopped"
+    "stoppedTaskNamed": "“{title}” failed too many times and was stopped",
+    "edit": "Edit",
+    "editTitle": "Edit {name}",
+    "editIntro": "The name shows on tasks, files and lists. Access is changed with the Access button.",
+    "nameLabel": "Name",
+    "typeLabel": "Type",
+    "updated": "Saved.",
+    "changeFailed": "Couldn’t save the change.",
+    "archive": "Archive",
+    "archiveNow": "Yes, archive it",
+    "archived": "Archived.",
+    "restore": "Restore",
+    "restored": "Restored.",
+    "archiveConfirm": "{name} will be hidden from menus and lists. Its projects, files, notes and records are kept, and an admin can restore it at any time.",
+    "archivedTitle": "Archived clients",
+    "archivedEmpty": "Nothing archived",
+    "showArchived": "Show archived",
+    "backToActive": "Back to active ones",
+    "closed": "Only chosen people and agents",
+    "alsoAbout": "also about this"
   },
   "home": {
     "dashboard": {
@@ -2128,6 +2258,10 @@
     },
     "board": {
       "projectsView": "Projects"
+    },
+    "form": {
+      "alsoAbout": "Also about",
+      "alsoAboutHint": "Adds their notes to the work. It does not give anyone access."
     }
   },
   "resources": {
@@ -2175,8 +2309,8 @@
   "products": {
     "created": "Product created.",
     "createFailed": "Failed to create product.",
-    "notesSaved": "Notes saved.",
-    "notesFailed": "Failed to save notes.",
+    "notesSaved": "About saved.",
+    "notesFailed": "Couldn’t save the About text.",
     "eyebrow": "Business",
     "title": "Products",
     "description": "Every product you build and run, its projects, and what your agents should know about it.",
@@ -2214,7 +2348,7 @@
       "blocked": "{count} blocked",
       "approvals": "{count, plural, one {# approval} other {# approvals}}",
       "incidents": "{count, plural, one {# incident} other {# incidents}}",
-      "pipelines": "{count, plural, one {# pipeline} other {# pipelines}}"
+      "pipelines": "{count, plural, one {# automation} other {# automations}}"
     },
     "attention": {
       "title": "Needs attention",
@@ -2228,10 +2362,10 @@
     },
     "projects": "Projects",
     "projectRow": "{status} · {count, plural, one {# open task} other {# open tasks}}",
-    "descriptionLabel": "Description",
+    "descriptionLabel": "About",
     "save": "Save",
-    "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
-    "descriptionHint": "Brief description and notes about this product. For reusable rules and SOPs, use the Knowledge base instead.",
+    "descriptionPlaceholder": "What it does, who it is for, where it lives, what to always or never do…",
+    "descriptionHint": "Your agents read this whenever they work on this product. It is kept in the Knowledge base, where you can add longer notes about it.",
     "approvalRequested": "Approval requested",
     "stoppedTask": "A task failed too many times and was stopped",
     "stoppedTaskNamed": "“{title}” failed too many times and was stopped",
@@ -2239,7 +2373,26 @@
       "title": "Records",
       "count": "{count, plural, one {# record} other {# records}}",
       "untitled": "Untitled"
-    }
+    },
+    "edit": "Edit",
+    "editTitle": "Edit {name}",
+    "editIntro": "The name shows on tasks, files and lists. Access is changed with the Access button.",
+    "nameLabel": "Name",
+    "typeLabel": "Type",
+    "updated": "Saved.",
+    "changeFailed": "Couldn’t save the change.",
+    "archive": "Archive",
+    "archiveNow": "Yes, archive it",
+    "archived": "Archived.",
+    "restore": "Restore",
+    "restored": "Restored.",
+    "archiveConfirm": "{name} will be hidden from menus and lists. Its projects, files, notes and records are kept, and an admin can restore it at any time.",
+    "archivedTitle": "Archived products",
+    "archivedEmpty": "Nothing archived",
+    "showArchived": "Show archived",
+    "backToActive": "Back to active ones",
+    "closed": "Only chosen people and agents",
+    "alsoAbout": "also about this"
   },
   "askAgent": {
     "button": "Ask an agent",
@@ -2247,5 +2400,27 @@
     "loading": "Loading your agents…",
     "failed": "Couldn’t load your agents. Close this and try again.",
     "none": "Add your first agent"
+  },
+  "access": {
+    "resource": {
+      "whoLabel": "Who can open it",
+      "accessEveryone": "Everyone",
+      "accessEveryoneHint": "Everyone in the company, as their role allows.",
+      "accessOnly": "Only chosen ones",
+      "accessOnlyHint": "Its projects, notes, files and list rows are hidden from everyone else.",
+      "teams": "Teams",
+      "agents": "Agents",
+      "noTeams": "No teams yet",
+      "noAgents": "No agents yet",
+      "willLose": "Will no longer see it: {names}.",
+      "willGain": "Will now see it: {names}.",
+      "nobodyChanges": "Nobody gains or loses access.",
+      "exposed": "{agent} can read it and also chats with {people}, so what it knows could reach them. Limit who can use {agent} if that matters.",
+      "reviewAccess": "Review change",
+      "confirmAccess": "Save access",
+      "closedNote": "Only the people here, chosen teams and agents, and company admins can open it.",
+      "peopleAdded": "People added by name",
+      "emptyClosed": "Nobody added by name. Admins and the teams and agents chosen above can open it."
+    }
   }
 }

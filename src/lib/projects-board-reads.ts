@@ -3,7 +3,8 @@ import { db } from "@/db";
 import { humanArtifactCondition } from "@/lib/artifact-visibility-server";
 import { agents, artifacts, companyMembers, customers, projectMemory, projects, recurringTaskDefinitions, resourceMemberships, taskEvents, tasks, users } from "@/db/schema";
 import { agentsNotUsableBy, usableAgentCondition } from "@/lib/agent-access-server";
-import { memberAgentCondition, memberProjectCondition, memberRecordCondition } from "@/lib/member-scope";
+import { listAreaTypes, loadAlsoAbout, memberAreaCaller } from "@/lib/areas";
+import { isRestrictedMember, memberAgentCondition, memberProjectCondition, memberRecordCondition } from "@/lib/member-scope";
 import { projectsWithRole } from "@/lib/resource-access";
 import { roleGte } from "@/lib/role-matrix";
 import type { GuardContext } from "@/lib/roles";
@@ -20,7 +21,7 @@ type MemberRow = { id: string; userId: string; displayName: string | null; email
 async function boardMembers(viewer: GuardContext, rows: MemberRow[], visible: { projectIds: string[]; customerIds: string[]; assignedMemberIds: (string | null)[] }): Promise<(Omit<MemberRow, "email"> & { email: string | null })[]> {
     if (roleGte(viewer.role, "admin")) return rows;
     let keep: (row: MemberRow) => boolean = () => true;
-    if (viewer.scope) {
+    if (isRestrictedMember(viewer.scope)) {
         const conditions = [
             visible.projectIds.length ? and(eq(resourceMemberships.resourceType, "project"), inArray(resourceMemberships.resourceId, visible.projectIds)) : undefined,
             visible.customerIds.length ? and(eq(resourceMemberships.resourceType, "customer"), inArray(resourceMemberships.resourceId, visible.customerIds)) : undefined,
@@ -67,10 +68,10 @@ export async function loadProjectsBoard(viewer: GuardContext) {
         }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt),
             memberAgentCondition(scope, agents.id), usableAgentCondition(hidden, agents.id))),
         // A project's client name is shown on its card, so its customer comes along.
-        db.select().from(customers).where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt),
+        db.select({ id: customers.id, name: customers.name, kind: customers.kind }).from(customers).where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt),
             scope ? (customerIds.length ? inArray(customers.id, customerIds) : sql`false`) : undefined)),
         db.select().from(artifacts).leftJoin(projects, eq(projects.id, artifacts.projectId)).where(and(eq(artifacts.companyId, companyId), isNull(artifacts.deletedAt),
-            memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId, projectCustomerId: projects.customerId }),
+            memberRecordCondition(scope, { projectId: artifacts.projectId, customerId: artifacts.customerId }),
             // Another person's private upload is never shown (lib/artifact-visibility.ts).
             humanArtifactCondition({ userId: viewer.userId, role: viewer.role }))),
         db.select().from(projectMemory).where(and(eq(projectMemory.companyId, companyId), inProjects(projectMemory.projectId))),
@@ -85,6 +86,10 @@ export async function loadProjectsBoard(viewer: GuardContext) {
             companyRole: companyMembers.role,
         }).from(companyMembers).innerJoin(users, eq(users.id, companyMembers.userId))
             .where(and(eq(companyMembers.companyId, companyId), isNull(users.deletedAt))),
+    ]);
+    const [types, alsoAbout] = await Promise.all([
+        listAreaTypes(companyId),
+        loadAlsoAbout(companyId, memberAreaCaller(viewer), projectIds.length ? projectIds : projectRows.map((p) => p.id)),
     ]);
     const taskIds = taskRows.map((t) => t.id);
     // Tasks held by an agent this person may not use: a tiny stand-in so the
@@ -103,7 +108,8 @@ export async function loadProjectsBoard(viewer: GuardContext) {
     const canEditAll = roleGte(viewer.role, "member") && !scope;
     const editableProjectIds = canEditAll ? [] : [...await projectsWithRole(viewer, projectIds)];
     return {
-        projects: projectRows,
+        projects: projectRows.map((project) => ({ ...project, alsoAbout: (alsoAbout.get(project.id) ?? []).map((area) => area.id) })),
+        areaNames: Object.fromEntries(types.map((type) => [type.key, type.named ? type.name : ""])),
         tasks: taskRows,
         agents: agentRows,
         limitedAgents,

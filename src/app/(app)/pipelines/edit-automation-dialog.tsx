@@ -5,7 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -447,7 +447,7 @@ export function EditAutomationDialog({ pipeline, agents, open, onClose, onSaved 
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
-        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-2xl">
+        <DialogContent className={`flex max-h-[90dvh] flex-col overflow-hidden ${WIDE_DIALOG}`}>
           <DialogHeader>
             <DialogTitle>{t("edit.title", { name: pipeline.name })}</DialogTitle>
             <DialogDescription>{t("edit.description")}</DialogDescription>

@@ -6,6 +6,8 @@ import { agents, pipelines } from "@/db/schema";
 import { jsonResult, errorResult } from "../result";
 import { assertMcpMayReachAgent, isMcpAccessRestricted, mcpAccessForAgent, mcpMayUseProject, mcpMayUseRecord, mcpRecordCondition } from "@/lib/mcp-access";
 import { mcpActor } from "@/lib/audit";
+import { createRule } from "@/lib/automation-rules";
+import { getProjectForCompany } from "@/lib/projects-crud";
 import { companyTimezone, PipelineRunError, startPipelineRun } from "@/lib/pipeline-runs";
 import { computeNextRunAt, cronExpression, describeCron, scheduleTimezone } from "@/lib/pipeline-schedule";
 import { operatorFieldsOf } from "@/lib/pipeline-operator-edits";
@@ -61,6 +63,34 @@ export function registerAutomationTools(server: McpServer, companyId: string, ca
                     };
                 }),
             });
+        } catch (e) {
+            return errorResult(e);
+        }
+    });
+
+    server.registerTool("create_automation", {
+        title: "Create Automation",
+        description: "Create a simple rule Emperor runs by itself: when something happens, one agent or person gets a task. `when` is one of: {type: \"schedule\", cron, timezone?, forEach?: {list: collection key, where?: filters} | {areaType: key}} (forEach gives one task per item, at most 200); {type: \"date\", list, field, daysBefore} (once per record as its date approaches); {type: \"record\", list, stage?} (a record is created, or reaches a stage). By default a person approves it first.",
+        inputSchema: {
+            name: z.string().describe("Short name, e.g. \"Renewal reminder\""),
+            instructions: z.string().describe("What to do each time, in plain words"),
+            when: z.record(z.string(), z.unknown()),
+            agentId: z.string().optional().describe("The agent that does it"),
+            userId: z.string().optional().describe("Or the person who gets the task"),
+            projectId: z.string().optional().describe("Where its tasks go. Tasks about a private client always stay with that client"),
+            areaId: z.string().optional().describe("Only for records of this client, product or other area"),
+            askFirst: z.boolean().optional().describe("The agent needs a person's approval before acting"),
+        },
+    }, async ({ projectId, areaId, agentId, ...input }) => {
+        try {
+            const scope = await access();
+            // A rule sees every item it covers, so an agent kept to some areas cannot make one that reaches further.
+            if (isMcpAccessRestricted(scope) && !areaId) throw new Error("You only work with some areas: pass areaId, or ask a person to create this");
+            if (!mcpMayUseRecord(scope, { projectId: projectId ?? null, customerId: areaId ?? null })) throw new Error("That project or area was not found");
+            await assertMcpMayReachAgent(companyId, scope, agentId ?? null);
+            if (projectId && !(await getProjectForCompany(companyId, projectId))) throw new Error("Project not found");
+            const row = await createRule(companyId, { kind: "agent", access: scope, actor: mcpActor(callerAgentId, tokenId, operatorUserId), channel: "mcp_server", tokenId }, mcpActor(callerAgentId, tokenId, operatorUserId), { ...input, agentId: agentId ?? undefined, projectId: projectId ?? null, areaId: areaId ?? null });
+            return jsonResult({ message: "Automation created and on", automation: { id: row.id, name: row.name, trigger: row.trigger, triggerConfig: row.triggerConfig, nextRunAt: row.nextRunAt } });
         } catch (e) {
             return errorResult(e);
         }

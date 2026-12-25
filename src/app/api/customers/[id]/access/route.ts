@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { addResourceAccess, getResourceAccess, removeResourceAccess, updateResourceAccess } from "@/lib/resource-access-api";
+import { addResourceAccess, getResourceAccess, removeResourceAccess, setAreaAccessRoute, updateResourceAccess } from "@/lib/resource-access-api";
 
 // Who has access to this client (lib/resource-access-api.ts): anyone who can
 // see it reads the list; its admins (company or client) change it.
@@ -19,4 +19,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 export async function DELETE(req: NextRequest, { params }: Params) {
     return removeResourceAccess(req, "customer", (await params).id);
+}
+
+/** Everyone, or only these people, agents and teams. { preview: true } only says who would gain or lose it. */
+export async function PUT(req: NextRequest, { params }: Params) {
+    return setAreaAccessRoute(req, (await params).id);
 }

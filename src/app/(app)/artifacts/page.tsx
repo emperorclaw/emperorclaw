@@ -1,5 +1,5 @@
 import { getValidatedServerSession } from "@/lib/auth";
-import { getMemberScopeForSession, getScopedCustomerIds, memberProjectCondition } from "@/lib/member-scope";
+import { getMemberScopeForSession, getScopedCustomerIds, memberCustomerCondition, memberProjectCondition } from "@/lib/member-scope";
 import { db } from "@/db";
 import { projects, tasks, companyMembers, customers } from "@/db/schema";
 import { eq, and, isNull, inArray } from "drizzle-orm";
@@ -63,7 +63,7 @@ export default async function ArtifactsPage() {
         id: customers.id,
         name: customers.name,
     }).from(customers)
-        .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt)))
+        .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt), memberCustomerCondition(scope, customers.id)))
         .orderBy(customers.name);
 
     return (

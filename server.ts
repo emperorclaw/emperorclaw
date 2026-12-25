@@ -63,7 +63,10 @@ type CompanySocket = WebSocket & {
   allowedProjectIds?: Set<string> | null;
   allowedCustomerIds?: Set<string> | null;
   allowedAgentIds?: Set<string> | null;
+  /** Customers of the projects in scope: events about those projects pass. */
+  grantedProjectCustomerIds?: Set<string> | null;
 };
+const projectCustomers = (homes: Map<string, string | null> | null) => homes ? new Set([...homes.values()].filter((id): id is string => Boolean(id))) : null;
 const SOCKET_SCOPE_REFRESH_MS = 60_000;
 /** Protocol ping cadence; a socket that missed the previous pong is terminated. */
 const SOCKET_HEARTBEAT_MS = 25_000;
@@ -227,16 +230,19 @@ app.prepare().then(() => {
                 companySocket.allowedProjectIds = initialScope.allowedProjectIds;
                 companySocket.allowedCustomerIds = initialScope.allowedCustomerIds;
                 companySocket.allowedAgentIds = initialScope.allowedAgentIds;
+                companySocket.grantedProjectCustomerIds = projectCustomers(initialScope.projectHomes);
                 if (agentId) {
                     const refresh = setInterval(() => {
                         loadAgentScopeContext(companyId, agentId).then((scope) => {
                             companySocket.allowedProjectIds = scope.allowedProjectIds;
                             companySocket.allowedCustomerIds = scope.allowedCustomerIds;
                             companySocket.allowedAgentIds = scope.allowedAgentIds;
+                            companySocket.grantedProjectCustomerIds = projectCustomers(scope.projectHomes);
                         }).catch(() => {
                             // Fail closed: if the scope cannot be read, deliver nothing scoped.
                             companySocket.allowedProjectIds = new Set();
                             companySocket.allowedCustomerIds = new Set();
+                            companySocket.grantedProjectCustomerIds = new Set();
                             companySocket.allowedAgentIds = new Set([agentId]);
                         });
                     }, SOCKET_SCOPE_REFRESH_MS);

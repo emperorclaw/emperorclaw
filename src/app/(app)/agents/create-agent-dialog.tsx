@@ -235,7 +235,7 @@ export function CreateAgentDialog({
                     <Button variant={triggerVariant} className="shadow-sm">{t("hire")}</Button>
                 </DialogTrigger>
             )}
-            <DialogContent className="sm:max-w-[580px] max-h-[90dvh] flex flex-col overflow-hidden bg-zinc-950 border-zinc-800 text-zinc-200">
+            <DialogContent className="sm:max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden bg-zinc-950 border-zinc-800 text-zinc-200">
                 <DialogHeader>
                     <DialogTitle className="text-zinc-100">
                         {step === "role" && t("steps.role")}

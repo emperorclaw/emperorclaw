@@ -3,9 +3,11 @@ import { createTaskForProject, updateTaskForCompany } from "@/lib/openclaw/tasks
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
 import { companyRouteAccess } from "@/lib/company-access";
 import { loadResourceFacts, resourceWriteDenied } from "@/lib/resource-access";
-import { canWrite } from "@/lib/role-matrix";
+import { canWrite, roleGte } from "@/lib/role-matrix";
+import { projectForItem } from "@/lib/automation-rules";
+import { getRecord, linkTaskToRecord, memberRecordCaller } from "@/lib/records";
 import { lengthError, TASK_TITLE_MAX } from "@/lib/input-limits";
-import { assignedAgentIds, memberMayAssignAgents, memberMaySeeProjectId } from "@/lib/member-scope";
+import { assignedAgentIds, isRestrictedMember, memberMayAssignAgents, memberMaySeeProjectId } from "@/lib/member-scope";
 import { memberMayUseAllAgents } from "@/lib/agent-access-server";
 import { ensureDefaultProject } from "@/lib/default-project";
 import { humanActor } from "@/lib/audit";
@@ -31,10 +33,20 @@ export async function POST(req: NextRequest) {
         const title = typeof body.title === "string" ? body.title.trim() : "";
         const taskType = typeof body.taskType === "string" && body.taskType.trim() ? body.taskType.trim() : "manual_task";
 
+        // Made from a list row: it goes where the row is filed, so a private client's row never lands in a shared project.
+        let recordId: string | null = null;
+        if (typeof body.recordId === "string") {
+            const found = await getRecord(companyId, memberRecordCaller(access.ctx), body.recordId).catch(() => null);
+            if (!found) return NextResponse.json({ error: "Record not found" }, { status: 404 });
+            recordId = found.record.id;
+            if (!roleGte(access.ctx.role, "member")) return NextResponse.json({ error: "Viewers cannot create tasks" }, { status: 403 });
+            projectId = await projectForItem(companyId, projectId || null, found.record) ?? (isRestrictedMember(access.ctx.scope) ? "" : await ensureDefaultProject(companyId, humanActor(access.ctx.userId)));
+        }
+
         // A workspace's first task: no project yet, so it goes into "General"
         // (created once). Restricted members only see their customers' projects,
         // so they still pick one.
-        if (!projectId && body.useDefaultProject === true && !access.ctx.scope && canWrite(access.ctx.role) && title) {
+        if (!projectId && body.useDefaultProject === true && !isRestrictedMember(access.ctx.scope) && canWrite(access.ctx.role) && title) {
             projectId = await ensureDefaultProject(companyId, humanActor(access.ctx.userId));
         }
         if (!projectId) {
@@ -79,6 +91,8 @@ export async function POST(req: NextRequest) {
             actorType: "human",
             actorId: access.ctx.userId,
         });
+
+        if (recordId) await linkTaskToRecord(companyId, recordId, task.id, { type: "human", id: access.ctx.userId });
 
         if (body.state) {
             const result = await updateTaskForCompany({

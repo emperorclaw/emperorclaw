@@ -51,6 +51,12 @@ function DialogOverlay({
   )
 }
 
+/**
+ * For dialogs that are really a form or a record: room for columns, and less
+ * scrolling. Questions and one-field dialogs keep the default width.
+ */
+const WIDE_DIALOG = "sm:max-w-[min(56rem,calc(100%-2rem))]"
+
 function DialogContent({
   className,
   children,
@@ -156,6 +162,7 @@ function DialogDescription({
 }
 
 export {
+  WIDE_DIALOG,
   Dialog,
   DialogClose,
   DialogContent,

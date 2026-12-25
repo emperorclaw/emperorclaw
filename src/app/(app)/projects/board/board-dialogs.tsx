@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { PROJECT_NAME_MAX, projectTitle } from "@/lib/project-title";
 import { cn } from "@/lib/utils";
 import { PRIORITY_CHOICES, PROJECT_STATUSES, TASK_STATES, WORK_TYPES, useBoardLabels } from "./board-labels";
@@ -39,11 +39,20 @@ function DialogActions({ onCancel, onSubmit, disabled, busy, label, reason }: { 
     );
 }
 
-export function ProjectFormDialog({ mode, form, setForm, customers, agents, busy, error, onClose, onSubmit }: {
+/** Areas by type, in the order they come. */
+function groupByKind(rows: any[]): [string, any[]][] {
+    const out = new Map<string, any[]>();
+    for (const row of rows) out.set(row.kind, [...(out.get(row.kind) ?? []), row]);
+    return [...out];
+}
+
+export function ProjectFormDialog({ mode, form, setForm, customers, areaNames = {}, agents, busy, error, onClose, onSubmit }: {
     mode: "create" | "edit" | null;
     form: any;
     setForm: (updater: (prev: any) => any) => void;
     customers: any[];
+    /** What each type of area is called, by key. */
+    areaNames?: Record<string, string>;
     agents: any[];
     busy: boolean;
     error: string | null;
@@ -56,7 +65,7 @@ export function ProjectFormDialog({ mode, form, setForm, customers, agents, busy
     const tooLong = length > PROJECT_NAME_MAX;
     return (
         <Dialog open={Boolean(mode)} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100 sm:max-w-2xl">
+            <DialogContent className={cn("max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100", WIDE_DIALOG)}>
                 <DialogHeader>
                     <DialogTitle>{mode === "edit" ? t("editTitle") : t("newTitle")}</DialogTitle>
                     <DialogDescription className="text-zinc-500">{t("description")}</DialogDescription>
@@ -72,7 +81,7 @@ export function ProjectFormDialog({ mode, form, setForm, customers, agents, busy
                             <span>{t("customer")}</span>
                             <Select value={form.customerId} onChange={(event) => setForm((prev) => ({ ...prev, customerId: event.target.value }))} className={cn(field, "h-10")}>
                                 <option value="">{t("noCustomer")}</option>
-                                {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+                                {groupByKind(customers).map(([kind, list]) => list.map((customer) => <option key={customer.id} value={customer.id}>{groupByKind(customers).length > 1 && areaNames[kind] ? `${customer.name} (${areaNames[kind]})` : customer.name}</option>))}
                             </Select>
                         </label>
                         <label className={labelClass}>
@@ -93,6 +102,18 @@ export function ProjectFormDialog({ mode, form, setForm, customers, agents, busy
                             <input type="number" min={1} value={form.maxActiveAgents} onChange={(event) => setForm((prev) => ({ ...prev, maxActiveAgents: Number(event.target.value) || 1 }))} className={cn(field, "h-10")} />
                         </label>
                     </div>
+                    {customers.filter((customer) => customer.id !== form.customerId).length > 0 && (
+                        <details className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-sm text-zinc-300" open={form.alsoAbout.length > 0 || undefined}>
+                            <summary className="cursor-pointer">{t("alsoAbout")}{form.alsoAbout.length > 0 ? ` (${form.alsoAbout.length})` : ""}</summary>
+                            <p className="mt-1 text-xs text-zinc-500">{t("alsoAboutHint")}</p>
+                            <div className="mt-2 grid max-h-40 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                                {customers.filter((customer) => customer.id !== form.customerId).map((customer) => (
+                                    <CheckboxRow key={customer.id} label={customer.name} checked={form.alsoAbout.includes(customer.id)}
+                                        onChange={(checked) => setForm((prev) => ({ ...prev, alsoAbout: checked ? [...prev.alsoAbout, customer.id] : prev.alsoAbout.filter((id: string) => id !== customer.id) }))} />
+                                ))}
+                            </div>
+                        </details>
+                    )}
                     <fieldset className="grid gap-1 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 text-sm text-zinc-300 sm:grid-cols-2">
                         <legend className="px-1 text-xs text-zinc-500">{t("rules")}</legend>
                         <CheckboxRow label={t("requireApprovalForDone")} checked={form.requireApprovalForDone} onChange={(checked) => setForm((prev) => ({ ...prev, requireApprovalForDone: checked }))} />
@@ -130,7 +151,7 @@ export function TaskFormDialog({ mode, form, setForm, projects, defaultProject =
     const titleLength = String(form.title || "").trim().length;
     return (
         <Dialog open={Boolean(mode)} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100 sm:max-w-2xl">
+            <DialogContent className={cn("max-h-[90dvh] overflow-y-auto border-zinc-800 bg-popover text-zinc-100", WIDE_DIALOG)}>
                 <DialogHeader>
                     <DialogTitle>{mode === "edit" ? t("editTitle") : t("newTitle")}</DialogTitle>
                     <DialogDescription className="text-zinc-500">{t("description")}</DialogDescription>

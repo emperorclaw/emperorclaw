@@ -16,7 +16,7 @@ import {
     type InstanceRole,
     type Role,
 } from "@/lib/role-matrix";
-import { loadScopeMemberships, normalizeMemberScope, type MemberScope } from "@/lib/member-scope";
+import { resolveMemberAccess, type MemberScope } from "@/lib/member-scope";
 
 export {
     PERMISSION_MATRIX,
@@ -135,10 +135,7 @@ export function requireRole(...requiredRoles: Role[]) {
         }
 
         if (roleGte(effective, "admin")) return { userId, companyId, role: effective, scope: null };
-        const restricted = normalizeMemberScope(identity.scopeJson);
-        if (!restricted) return { userId, companyId, role: effective, scope: null };
-        const memberships = await loadScopeMemberships(companyId, userId);
-        return { userId, companyId, role: effective, scope: normalizeMemberScope(identity.scopeJson, memberships), memberships };
+        return { userId, companyId, role: effective, ...await resolveMemberAccess(companyId, userId, identity.scopeJson) };
     };
 }
 

@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
 import { db } from "@/db";
 import { customers } from "@/db/schema";
-import { randomUUID } from "crypto";
 import { eq, and, desc, isNull } from "drizzle-orm";
 import { mcpAccessErrorResponse, mcpCustomerCondition, mcpMayUseCustomer, resolveMcpAgentAccess } from "@/lib/mcp-access";
-import { mcpRequestActor, recordAudit } from "@/lib/audit";
+import { mcpRequestActor } from "@/lib/audit";
+import { AreaError, createArea, customerPayload, loadAreaAbouts, publicCustomer, updateArea } from "@/lib/areas";
 import { lengthError, NAME_MAX } from "@/lib/input-limits";
-import { moduleGuard, newWorkKind } from "@/lib/modules-server";
+import { moduleGuard } from "@/lib/modules-server";
 
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
@@ -34,7 +34,8 @@ export async function GET(req: NextRequest) {
             .orderBy(desc(customers.createdAt))
             .limit(limit);
 
-        return NextResponse.json({ customers: rows });
+        const abouts = await loadAreaAbouts(companyId, rows);
+        return NextResponse.json({ customers: rows.map((row) => publicCustomer(row, abouts.get(row.id))) });
     } catch (err) {
         const denied = mcpAccessErrorResponse(err);
         if (denied) return denied;
@@ -70,36 +71,27 @@ export async function POST(req: NextRequest) {
         const access = await resolveMcpAgentAccess(companyId, auth.companyToken!, body.agentId);
 
         // Check if customer exists by name to avoid duplicates (naive approach for this example)
-        let customer;
         const [existing] = await db.select().from(customers).where(
-            and(eq(customers.name, name), eq(customers.companyId, companyId))
+            and(eq(customers.name, name), eq(customers.companyId, companyId), isNull(customers.deletedAt))
         ).limit(1);
 
         if (existing && !mcpMayUseCustomer(access, existing.id)) {
             // Upsert-by-name must not let a scoped agent overwrite a customer it cannot see.
             return NextResponse.json({ error: "Customer is outside this agent's scope" }, { status: 403 });
         }
-        if (existing) {
-            [customer] = await db.update(customers).set({
-                notes: notes || existing.notes
-            }).where(eq(customers.id, existing.id)).returning();
-        } else {
-            [customer] = await db.insert(customers).values({
-                id: randomUUID(),
-                companyId,
-                kind: await newWorkKind(companyId, body.kind),
-                name,
-                notes: notes || "",
-            }).returning();
-        }
-
-        await recordAudit({ companyId, actor: await mcpRequestActor(companyId, auth.companyToken!, body.agentId), action: existing ? "customer.updated" : "customer.created", target: { type: "customer", id: customer.id }, after: { name: customer.name } });
+        const caller = { kind: "agent" as const, access, actor: await mcpRequestActor(companyId, auth.companyToken!, body.agentId) };
+        const about = typeof notes === "string" && notes.trim() ? notes : undefined;
+        const area = existing
+            ? await updateArea(companyId, caller, existing.id, { about })
+            : await createArea(companyId, caller, { type: body.kind, name, about });
+        const customer = await customerPayload(companyId, area.id);
         const res = { message: "Customer saved", customer };
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
         return NextResponse.json(res, { status: existing ? 200 : 201 });
     } catch (err) {
         const denied = mcpAccessErrorResponse(err);
         if (denied) return denied;
+        if (err instanceof AreaError) return NextResponse.json({ error: err.message }, { status: err.status });
         console.error("Error creating customer:", err);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }

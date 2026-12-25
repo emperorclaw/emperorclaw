@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export type CollectionAccessValue = { users: string[]; agents: string[]; groups: string[] } | null;
+export type CollectionAccessValue = { users: string[]; agents: string[]; groups: string[]; own?: boolean } | null;
 type Choice = { id: string; name: string };
 
 /**
@@ -26,7 +26,8 @@ function AccessDialog({ collectionKey, collectionName, access, people, agents, g
 }) {
     const t = useTranslations("collections.access");
     const router = useRouter();
-    const [restricted, setRestricted] = useState(access !== null);
+    const [mode, setMode] = useState<"everyone" | "own" | "restricted">(access === null ? "everyone" : access.own ? "own" : "restricted");
+    const restricted = mode !== "everyone";
     const [picked, setPicked] = useState(() => new Set([...(access?.users ?? []), ...(access?.agents ?? []), ...(access?.groups ?? [])]));
     const [busy, setBusy] = useState(false);
     const toggle = (id: string) => setPicked((prev) => {
@@ -36,9 +37,10 @@ function AccessDialog({ collectionKey, collectionName, access, people, agents, g
     });
     const body = useMemo(() => restricted ? {
         users: people.filter((p) => picked.has(p.id)).map((p) => p.id),
-        agents: agents.filter((a) => picked.has(a.id)).map((a) => a.id),
+        agents: agents.filter((a) => mode === "restricted" && picked.has(a.id)).map((a) => a.id),
         groups: groups.filter((g) => picked.has(g.id)).map((g) => g.id),
-    } : "everyone", [restricted, picked, people, agents, groups]);
+        ...(mode === "own" ? { own: true } : {}),
+    } : "everyone", [mode, restricted, picked, people, agents, groups]);
 
     async function save() {
         setBusy(true);
@@ -58,20 +60,22 @@ function AccessDialog({ collectionKey, collectionName, access, people, agents, g
 
     return (
         <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className={WIDE_DIALOG}>
                 <DialogHeader>
                     <DialogTitle>{t("title", { name: collectionName })}</DialogTitle>
                     <DialogDescription>{t("description")}</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-2" role="radiogroup" aria-label={t("button")}>
-                    <Option checked={!restricted} onSelect={() => setRestricted(false)} title={t("everyone")} hint={t("everyoneHint")} />
-                    <Option checked={restricted} onSelect={() => setRestricted(true)} title={t("restricted")} hint={t("restrictedHint")} />
+                <div className="grid gap-2 md:grid-cols-3" role="radiogroup" aria-label={t("button")}>
+                    <Option checked={mode === "everyone"} onSelect={() => setMode("everyone")} title={t("everyone")} hint={t("everyoneHint")} />
+                    <Option checked={mode === "own"} onSelect={() => setMode("own")} title={t("own")} hint={t("ownHint")} />
+                    <Option checked={mode === "restricted"} onSelect={() => setMode("restricted")} title={t("restricted")} hint={t("restrictedHint")} />
                 </div>
+                {mode === "own" && <p className="text-xs text-muted-foreground">{t("ownPick")}</p>}
                 {restricted && (
-                    <div className="max-h-72 space-y-4 overflow-y-auto rounded-xl border border-border p-3">
+                    <div className="grid max-h-72 gap-4 overflow-y-auto rounded-xl border border-border p-3 md:grid-cols-[1fr_1fr_2fr]">
                         <PickList label={t("people")} items={people} picked={picked} onToggle={toggle} empty={t("none")} />
                         <PickList label={t("groups")} items={groups} picked={picked} onToggle={toggle} empty={t("none")} />
-                        <PickList label={t("agents")} items={agents} picked={picked} onToggle={toggle} empty={t("none")} />
+                        {mode === "restricted" && <PickList label={t("agents")} items={agents} picked={picked} onToggle={toggle} empty={t("none")} />}
                     </div>
                 )}
                 <DialogFooter>
@@ -97,12 +101,12 @@ function PickList({ label, items, picked, onToggle, empty }: { label: string; it
     return (
         <fieldset className="space-y-1">
             <legend className="text-xs font-medium text-muted-foreground">{label}</legend>
-            {items.length === 0 ? <p className="text-xs text-muted-foreground">{empty}</p> : items.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent">
+            {items.length === 0 ? <p className="text-xs text-muted-foreground">{empty}</p> : <div className={items.length > 6 ? "grid sm:grid-cols-2" : "grid"}>{items.map((item) => (
+                <label key={item.id} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent">
                     <input type="checkbox" checked={picked.has(item.id)} onChange={() => onToggle(item.id)} className="size-4 accent-primary" />
                     <span className="truncate">{item.name}</span>
                 </label>
-            ))}
+            ))}</div>}
         </fieldset>
     );
 }

@@ -4,8 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import { appMessages } from "@/i18n/app-messages";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
-import { withWorkTerms } from "@/i18n/work-terms";
-import type { WorkTerms } from "@/lib/modules";
+import { withWorkTerms, type CompanyWords } from "@/i18n/work-terms";
 import { handleIntlError, intlMessageFallback } from "@/i18n/fallback";
 
 /**
@@ -20,8 +19,8 @@ export function AppIntlProvider({ locale, timeZone, now, syncLocale, terms = "cl
     timeZone: string;
     now: Date;
     syncLocale: boolean;
-    /** Whether this company says client, product or both. */
-    terms?: WorkTerms;
+    /** What this company calls the things it works on. */
+    terms?: CompanyWords;
     children: ReactNode;
 }) {
     const messages = withWorkTerms(appMessages(isLocale(locale) ? locale : DEFAULT_LOCALE), terms);

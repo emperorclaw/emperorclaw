@@ -58,7 +58,12 @@ export type ListProjectsInput = {
     // null/undefined = unrestricted; a Set (possibly empty) restricts to those project ids.
     // Comes from an agent's scope — see src/lib/agent-scope.ts.
     projectIdFilter?: Set<string> | null;
+    /** Only projects filed under this area, or also about it. */
+    areaId?: string | null;
 };
+
+/** The home as other parts read it: never who may access it. */
+const HOME_COLUMNS = { id: customers.id, name: customers.name, kind: customers.kind };
 
 export async function listProjectsForCompany(input: ListProjectsInput) {
     const limit = Math.min(input.limit || 100, 500);
@@ -69,12 +74,15 @@ export async function listProjectsForCompany(input: ListProjectsInput) {
     if (input.status) {
         conditions.push(eq(projects.status, input.status));
     }
+    if (input.areaId) {
+        conditions.push(sql`(${projects.customerId} = ${input.areaId}::uuid OR EXISTS (SELECT 1 FROM project_areas pa WHERE pa.project_id = ${projects.id} AND pa.area_id = ${input.areaId}::uuid))`);
+    }
     const scoped = scopeCondition(input.projectIdFilter ?? null, projects.id);
     if (scoped) conditions.push(scoped);
 
     const rows = await db.select({
         project: projects,
-        customer: customers,
+        customer: HOME_COLUMNS,
     }).from(projects)
         .leftJoin(customers, eq(projects.customerId, customers.id))
         .where(and(...conditions))
@@ -87,7 +95,7 @@ export async function listProjectsForCompany(input: ListProjectsInput) {
 export async function getProjectForCompany(companyId: string, projectId: string) {
     const [row] = await db.select({
         project: projects,
-        customer: customers,
+        customer: HOME_COLUMNS,
     }).from(projects)
         .leftJoin(customers, eq(projects.customerId, customers.id))
         .where(and(eq(projects.id, projectId), eq(projects.companyId, companyId), isNull(projects.deletedAt)))

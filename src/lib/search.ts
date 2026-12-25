@@ -24,11 +24,13 @@
 
 import { and, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import { collections, records } from "@/db/schema";
+import { ownRowsCondition } from "@/lib/records";
 import { hiddenCollectionIds } from "@/lib/collection-access";
 import { db } from "@/db";
 import { directThreadLink } from "@/lib/direct-chat-mode";
 import { AGENT_PAIR_DESCRIPTION } from "@/lib/groups";
-import type { MemberScope } from "@/lib/member-scope";
+import { areaIdHref } from "@/lib/area-links";
+import { isRestrictedMember, type MemberScope } from "@/lib/member-scope";
 import { agentsNotUsableBy } from "@/lib/agent-access-server";
 import { humanArtifactCondition } from "@/lib/artifact-visibility-server";
 import { recordSummaryText, type FieldDef, type RecordData } from "@/lib/record-schema";
@@ -75,7 +77,7 @@ function score(vector: SQL, updatedAt: SQL): SQL {
 type Branch = { type: SearchType; sql: SQL };
 
 /** Every branch selects the same columns: type, id, title, body, context, a1..a3 (href parts), updated_at, score. */
-function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: ReadonlySet<string>; metadata: ReadonlySet<string> }, hiddenCollections: readonly string[] = []): Branch[] {
+function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: ReadonlySet<string>; metadata: ReadonlySet<string> }, hiddenCollections: readonly string[] = [], ownRows?: SQL): Branch[] {
     const { companyId, userId, scope } = viewer;
     // Agents limited to other people (0.20): never their messages; their names
     // only for owners/admins (who see them as metadata).
@@ -85,9 +87,14 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
     const customers = uuidArray(scope?.customerIds);
     const grantedProjects = uuidArray(scope?.projectIds);
     const restricted = Boolean(scope);
+    // Kept out of closed areas only (scope mode "locks"): every agent stays visible.
+    const inAgents = (column: SQL) => isRestrictedMember(scope) ? sql`${column} = ANY(${agents})` : sql`TRUE`;
     const when = (condition: SQL) => (restricted ? sql`AND ${condition}` : sql``);
+    // SQL twin of member-scope.memberMaySeeRecord: everything a record names must be visible.
+    const filed = (project: SQL, area: SQL) => sql`((${project} IS NULL OR EXISTS (SELECT 1 FROM projects fp WHERE fp.id = ${project} AND (fp.customer_id = ANY(${customers}) OR fp.id = ANY(${grantedProjects}))))
+        AND (${area} IS NULL OR ${area} = ANY(${customers}) OR EXISTS (SELECT 1 FROM projects fh WHERE fh.id = ${project} AND fh.customer_id = ${area} AND fh.id = ANY(${grantedProjects}))))`;
     const taskTitle = sql`coalesce(nullif(btrim(t.input_json->>'title'), ''), t.task_type)`;
-    const taskInScope = when(sql`(p.customer_id = ANY(${customers}) OR p.id = ANY(${grantedProjects})) AND (t.assigned_agent_id IS NULL OR t.assigned_agent_id = ANY(${agents}))`);
+    const taskInScope = when(sql`(p.customer_id = ANY(${customers}) OR p.id = ANY(${grantedProjects})) AND (t.assigned_agent_id IS NULL OR ${inAgents(sql`t.assigned_agent_id`)})`);
     const limit = sql`LIMIT ${perBranch}`;
     // Another person's private upload never matches (lib/artifact-visibility.ts).
     const fileVisible = humanArtifactCondition({ userId, role: viewer.isAdmin ? "admin" : "member" }, {
@@ -153,13 +160,13 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                   AND (th.direct_agent_id IS NULL OR NOT (th.direct_agent_id = ANY(${unusable})))
                   AND (tm.target_agent_id IS NULL OR NOT (tm.target_agent_id = ANY(${unusable})))
                   AND (tm.sender_type <> 'agent' OR NOT (tm.sender_id = ANY(${unusable}::text[])))
-                  ${when(sql`(th.direct_agent_id IS NULL OR th.direct_agent_id = ANY(${agents}))
-                    AND (tm.target_agent_id IS NULL OR tm.target_agent_id = ANY(${agents}))
-                    AND (tm.sender_type <> 'agent' OR tm.sender_id = ANY(${agents}::text[]))
+                  ${when(sql`(th.direct_agent_id IS NULL OR ${inAgents(sql`th.direct_agent_id`)})
+                    AND (tm.target_agent_id IS NULL OR ${inAgents(sql`tm.target_agent_id`)})
+                    AND (tm.sender_type <> 'agent' OR ${isRestrictedMember(scope) ? sql`tm.sender_id = ANY(${agents}::text[])` : sql`TRUE`})
                     AND (th.type = 'team' OR NOT EXISTS (
                         SELECT 1 FROM thread_participants tp
                         WHERE tp.thread_id = th.id AND tp.participant_type = 'agent'
-                          AND (tp.participant_id IS NULL OR NOT (tp.participant_id = ANY(${agents})))
+                          AND (tp.participant_id IS NULL OR NOT (${inAgents(sql`tp.participant_id`)}))
                     ))`)}
                 ORDER BY score DESC ${limit})`,
         },
@@ -175,7 +182,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                   ${when(sql`coalesce(CASE sr.scope_type
                         WHEN 'customer' THEN sr.scope_id = ANY(${customers})
                         WHEN 'project' THEN EXISTS (SELECT 1 FROM projects sp WHERE sp.id = sr.scope_id AND sp.company_id = ${companyId}::uuid AND (sp.customer_id = ANY(${customers}) OR sp.id = ANY(${grantedProjects})))
-                        WHEN 'agent' THEN sr.scope_id = ANY(${agents})
+                        WHEN 'agent' THEN ${inAgents(sql`sr.scope_id`)}
                         ELSE TRUE
                     END, FALSE)`)}
                 ORDER BY score DESC ${limit})`,
@@ -192,7 +199,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                 WHERE a.company_id = ${companyId}::uuid AND a.deleted_at IS NULL AND a.search_vector @@ q.query
                   AND (a.project_id IS NULL OR p.deleted_at IS NULL)
                   ${fileVisible ? sql`AND ${fileVisible}` : sql``}
-                  ${when(sql`((a.project_id IS NULL AND a.customer_id IS NULL) OR a.customer_id = ANY(${customers}) OR p.customer_id = ANY(${customers}) OR a.project_id = ANY(${grantedProjects}))`)}
+                  ${when(filed(sql`a.project_id`, sql`a.customer_id`))}
                 ORDER BY score DESC ${limit})`,
         },
         {
@@ -209,7 +216,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
         },
         {
             type: "customer",
-            sql: sql`(SELECT 'customer'::text AS type, c.id::text AS id, c.name AS title, coalesce(nullif(c.notes, ''), c.name) AS body,
+            sql: sql`(SELECT 'customer'::text AS type, c.id::text AS id, c.name AS title, c.name AS body,
                     NULL::text AS context, NULL::text AS a1, NULL::text AS a2, NULL::text AS a3,
                     c.created_at AS updated_at, ${score(sql`c.search_vector`, sql`c.created_at`)} AS score
                 FROM customers c
@@ -227,7 +234,7 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                 CROSS JOIN q
                 WHERE ag.company_id = ${companyId}::uuid AND ag.deleted_at IS NULL AND ag.search_vector @@ q.query
                   AND NOT (ag.id = ANY(${unlisted}))
-                  ${when(sql`ag.id = ANY(${agents})`)}
+                  ${when(inAgents(sql`ag.id`))}
                 ORDER BY score DESC ${limit})`,
         },
         {
@@ -241,13 +248,13 @@ function branches(viewer: SearchViewer, perBranch: number, limited: { hidden: Re
                 CROSS JOIN q
                 WHERE r.company_id = ${companyId}::uuid AND r.archived_at IS NULL AND r.search_vector @@ q.query
                   AND NOT (col.id = ANY(${uuidArray(hiddenCollections)}))
+                  ${ownRows ? sql`AND r.id IN (SELECT ${records.id} FROM ${records} WHERE ${records.companyId} = ${companyId}::uuid AND ${ownRows})` : sql``}
                   ${when(sql`coalesce(CASE col.scope_type
                         WHEN 'customer' THEN col.scope_id = ANY(${customers})
                         WHEN 'project' THEN EXISTS (SELECT 1 FROM projects sp WHERE sp.id = col.scope_id AND sp.company_id = ${companyId}::uuid AND (sp.customer_id = ANY(${customers}) OR sp.id = ANY(${grantedProjects})))
                         ELSE TRUE
                     END, FALSE)
-                    AND (r.customer_id IS NULL OR r.customer_id = ANY(${customers}))
-                    AND (r.project_id IS NULL OR EXISTS (SELECT 1 FROM projects rp WHERE rp.id = r.project_id AND rp.company_id = ${companyId}::uuid AND (rp.customer_id = ANY(${customers}) OR rp.id = ANY(${grantedProjects}))))`)}
+                    AND ${filed(sql`r.project_id`, sql`r.customer_id`)}`)}
                 ORDER BY score DESC ${limit})`,
         },
     ];
@@ -276,7 +283,7 @@ export function searchResultHref(row: Pick<Row, "type" | "id" | "a1" | "a2" | "a
         case "knowledge": return `/resources?resource=${encodeURIComponent(row.id)}`;
         case "file": return `/artifacts/${encodeURIComponent(row.id)}`;
         case "project": return `/projects?project=${encodeURIComponent(row.id)}`;
-        case "customer": return "/customers";
+        case "customer": return areaIdHref(row.id);
         case "agent": return `/agents?agent=${encodeURIComponent(row.id)}`;
         case "record": return `/collections/${encodeURIComponent(row.a1 ?? "")}?record=${encodeURIComponent(row.id)}`;
     }
@@ -337,7 +344,9 @@ export async function searchCompany(viewer: SearchViewer, options: SearchOptions
             .where(and(eq(collections.companyId, viewer.companyId), isNotNull(collections.accessJson)))
         : [];
     const hiddenCollections = await hiddenCollectionIds(viewer.companyId, { kind: "member", userId: viewer.userId, role: viewer.isAdmin ? "admin" : "member" }, restricted);
-    const selected = branches(viewer, offset + take, limited, hiddenCollections).filter((branch) => types.has(branch.type));
+    // "Own rows" lists: a person only finds their own.
+    const ownRows = types.has("record") ? await ownRowsCondition(viewer.companyId, { kind: "member", userId: viewer.userId, role: viewer.isAdmin ? "admin" : "member" }) : undefined;
+    const selected = branches(viewer, offset + take, limited, hiddenCollections, ownRows).filter((branch) => types.has(branch.type));
 
     const result = await db.execute(sql`
         WITH q AS (SELECT to_tsquery(${CONFIG}, ${tsQuery}) AS query),

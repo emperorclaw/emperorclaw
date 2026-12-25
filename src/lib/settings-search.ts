@@ -18,7 +18,7 @@ export const SETTINGS_SEARCH_ENTRIES = [
     { id: "emailAlerts", tab: "notifications", at: "email-alerts" },
     { id: "teamChannel", tab: "notifications", at: "team-channel", admin: true },
     { id: "emailSetup", tab: "notifications", at: "email-setup", instanceAdmin: true },
-    { id: "clientsProducts", tab: "modules", at: "modules" },
+    { id: "clientsProducts", tab: "modules", at: "work-areas" },
     { id: "whoApproves", tab: "approvals", at: "approvals" },
     { id: "privateChats", tab: "direct-chats", at: "agent-chats" },
     { id: "dailyReview", tab: "routines", at: "daily-review" },

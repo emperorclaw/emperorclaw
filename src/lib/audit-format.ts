@@ -5,6 +5,7 @@
 //
 // Unit-tested in tests/unit/audit.test.ts.
 
+import { areaIdHref } from "@/lib/area-links";
 import { clipForRedaction, redactSensitive } from "@/lib/redact-sensitive";
 import { taskHref } from "@/lib/task-story";
 import { actionCatalogEntry, actionLabel } from "@/lib/action-policy";
@@ -244,6 +245,8 @@ export function scopeAuditFields(scopeJson: unknown): AuditFields {
 // ─── Sentence ───────────────────────────────────────────────────────────────
 
 const TARGET_NOUNS: Record<string, string> = {
+    // The sentence already says "a type of work:".
+    area_type: "",
     agent: "agent", task: "task", approval: "approval", member: "", invitation: "an invitation for",
     company: "", organization: "", project: "project", customer: "client", knowledge_note: "note",
     pricing: "pricing for", view: "view", runtime_host: "host", pipeline: "automation", thread: "a chat with",
@@ -287,7 +290,14 @@ const VERBS: Record<string, string> = {
     "project.archived": "archived",
     "customer.created": "added",
     "customer.updated": "updated",
-    "customer.deleted": "deleted",
+    "customer.deleted": "archived",
+    "customer.restored": "restored",
+    "customer.access_changed": "changed who can access",
+    "area_type.created": "added a type of work:",
+    "area_type.updated": "changed a type of work:",
+    "area_type.archived": "removed a type of work:",
+    "pipeline.registered": "created",
+    "pipeline.items_capped": "reached the item limit of",
     "knowledge_note.created": "created",
     "knowledge_note.moved": "moved",
     "knowledge_note.deleted": "deleted",
@@ -588,7 +598,7 @@ export function auditTargetHref(targetType: string, targetId: string, payload: A
         case "task": return taskHref(targetId);
         case "agent": return `/agents?agent=${encodeURIComponent(targetId)}`;
         case "project": return `/projects?project=${encodeURIComponent(targetId)}`;
-        case "customer": return "/customers";
+        case "customer": return areaIdHref(targetId);
         case "knowledge_note": return `/resources?resource=${encodeURIComponent(targetId)}`;
         case "approval": {
             const taskIds = Array.isArray(after.taskIds) ? after.taskIds : Array.isArray(meta.taskIds) ? meta.taskIds : [];

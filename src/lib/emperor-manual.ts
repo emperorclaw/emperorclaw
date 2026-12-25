@@ -70,7 +70,10 @@ const KNOWLEDGE = `Knowledge & Rules hold reusable facts, SOPs, policies, templa
   - on_request — discoverable only by explicit search or by opening it directly. Use it for long references, research, drafts, and sensitive material.
 - Every note has a one-line summary (frontmatter \`summary:\` or the body's first sentence) that becomes its index line, so make it say what the note actually contains.`;
 
-const TASKS_AND_PROJECTS = `- Reuse an existing project when the work serves the same outcome. Create one for an ongoing goal or coordinated set of tasks, not every question, message, file, or small fix. The project goal is its displayed name: 2-6 words, at most 60 characters ("Harbor Dental website relaunch"). Put what it is for in the project description (create_project \`description\`), and background, success criteria, constraints, and decisions in project memory and task descriptions.
+const TASKS_AND_PROJECTS = `- Before you start a task, call get_work_context with its id: it returns what the work is filed under (a client, a product or whatever this company calls it), what it is also about, the notes to read first and the titles of the rest. Do not start from the task title alone.
+- File work where it belongs: a project's customerId is the one client, product or other area it is for (list_areas has the ids; empty means the whole company), and alsoAbout names others it touches. Being "also about" something gives nobody access.
+- Work that repeats, or that starts when a date comes up or a list changes, is an automation (create_automation), not a reminder you keep yourself. It can make one task per client, product or list row.
+- Reuse an existing project when the work serves the same outcome. Create one for an ongoing goal or coordinated set of tasks, not every question, message, file, or small fix. The project goal is its displayed name: 2-6 words, at most 60 characters ("Harbor Dental website relaunch"). Put what it is for in the project description (create_project \`description\`), and background, success criteria, constraints, and decisions in project memory and task descriptions.
 - A request that needs real work becomes a task before you start: a short imperative title, a Markdown description (Goal / Context / Done when / Links, see "Writing tasks, notes and projects"), acceptance criteria, deliverables, relevant project/customer IDs, and a due date when known. Reuse an existing task if one exists. Quick questions and small talk need none.
 - A task has exactly one owner: set its assignee to the responsible agent or person (assignedAgentId for an agent). A chat @mention is not an assignment; reassign by updating the assignee. If you cannot name the owner, ask instead of creating an ownerless task.
 - Keep the state true: in_progress when you start, review while it waits on a person or an approval, done only when the acceptance criteria are met and the evidence (artifact IDs, links, results) is attached. The assignee closes it — never close work assigned to someone else.
@@ -110,6 +113,7 @@ const WHERE_TO_LOOK = `Use this map instead of guessing:
 - Current team roster: GET /api/mcp/agents.
 - Org chart, your manager per team, direct reports, peers and chain of command: get_organization, or GET /api/mcp/organization.
 - Project list/details: list_projects, or GET /api/mcp/projects/{id}.
+- What a task, project or client is about, before you start: get_work_context. Clients, products and the company's other areas: list_areas, get_area.
 - Task list/details: list_tasks, or GET /api/mcp/tasks/{id}. For status questions use the task overview first.
 - Task progress/blockers/handoffs: GET /api/mcp/tasks/{id}/notes.
 - Project memory, assumptions, decisions: GET /api/mcp/projects/{id}/memory.

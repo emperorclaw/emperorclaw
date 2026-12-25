@@ -1,47 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
-import { db } from "@/db";
-import { customers } from "@/db/schema";
+import { AreaError, customerPayload, getArea, memberAreaCaller, updateArea } from "@/lib/areas";
+import { companyRouteAccess } from "@/lib/company-access";
 import { resourceRouteAccess } from "@/lib/resource-access";
-import { memberMaySeeCustomer } from "@/lib/member-scope";
-import { humanActor, recordAudit } from "@/lib/audit";
-import { lengthError, NAME_MAX } from "@/lib/input-limits";
+import { roleGte } from "@/lib/role-matrix";
 
-export async function PATCH(
-    req: NextRequest,
-    { params }: { params: Promise<{ id: string }> }
-) {
-    const { id } = await params;
-    // Resource-aware (0.20): editors and admins of this customer may rename it.
-    const access = await resourceRouteAccess({ type: "customer", id }, "member", { module: "customers" });
+type Params = { params: Promise<{ id: string }> };
+
+function failed(error: unknown) {
+    if (error instanceof AreaError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error("Customer route error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+}
+
+export async function GET(_req: NextRequest, { params }: Params) {
+    const access = await companyRouteAccess("viewer", { module: "customers" });
     if (access.response) return access.response;
-    const companyId = access.ctx.companyId;
-
     try {
-        const body = await req.json();
-        const { name, notes } = body;
-        const tooLong = lengthError("name", name, NAME_MAX);
-        if (tooLong) return NextResponse.json({ error: tooLong }, { status: 400 });
-
-        const [existing] = await db.select().from(customers).where(and(
-            eq(customers.companyId, companyId),
-            eq(customers.id, id),
-            isNull(customers.deletedAt),
-        )).limit(1);
-
-        if (!existing || !memberMaySeeCustomer(access.ctx.scope, existing.id)) {
-            return NextResponse.json({ error: "Customer not found" }, { status: 404 });
-        }
-
-        const [customer] = await db.update(customers).set({
-            name: typeof name === "string" && name.trim().length > 0 ? name.trim() : existing.name,
-            notes: typeof notes === "string" ? notes : existing.notes,
-        }).where(eq(customers.id, id)).returning();
-        await recordAudit({ companyId, actor: humanActor(access.ctx.userId), action: "customer.updated", target: { type: "customer", id }, before: { name: existing.name }, after: { name: customer.name }, meta: { label: customer.name } });
-
-        return NextResponse.json({ customer });
+        return NextResponse.json({ area: await getArea(access.ctx.companyId, memberAreaCaller(access.ctx), (await params).id) });
     } catch (error) {
-        console.error("Customer update error:", error);
-        return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+        return failed(error);
+    }
+}
+
+/** Rename, change type, rewrite the About text, archive or restore. */
+export async function PATCH(req: NextRequest, { params }: Params) {
+    const { id } = await params;
+    const body = await req.json().catch(() => ({}));
+    // Restoring reaches an archived one, which resource guards treat as missing: admins only.
+    const restoring = body.archived === false;
+    const access = restoring ? await companyRouteAccess("admin", { module: "customers" }) : await resourceRouteAccess({ type: "customer", id }, "member", { module: "customers" });
+    if (access.response) return access.response;
+    if (body.archived === true && !roleGte("resourceRole" in access.ctx ? access.ctx.resourceRole as typeof access.ctx.role : access.ctx.role, "admin")) {
+        return NextResponse.json({ error: "Only an admin of it can archive it" }, { status: 403 });
+    }
+    try {
+        const { companyId } = access.ctx;
+        await updateArea(companyId, memberAreaCaller(access.ctx), id, { name: body.name, type: body.type, about: body.about ?? body.notes, archived: body.archived });
+        return NextResponse.json({ customer: await customerPayload(companyId, id) });
+    } catch (error) {
+        return failed(error);
     }
 }

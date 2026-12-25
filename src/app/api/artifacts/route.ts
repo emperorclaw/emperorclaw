@@ -37,7 +37,7 @@ export async function GET() {
             .leftJoin(tasks, eq(artifacts.taskId, tasks.id))
             .where(and(eq(artifacts.companyId, companyId), isNull(artifacts.deletedAt),
                 humanArtifactCondition({ userId: access.ctx.userId, role: access.ctx.role }),
-                memberRecordCondition(access.ctx.scope, { projectId: artifacts.projectId, customerId: artifacts.customerId, projectCustomerId: projects.customerId })))
+                memberRecordCondition(access.ctx.scope, { projectId: artifacts.projectId, customerId: artifacts.customerId })))
             .orderBy(desc(artifacts.createdAt));
 
         return NextResponse.json({ artifacts: results });

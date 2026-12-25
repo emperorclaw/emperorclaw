@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { agents, customers, projects } from "@/db/schema";
 import { getCompanyId } from "@/lib/auth";
 import { companyRouteAccess } from "@/lib/company-access";
+import { AreaError, memberAreaCaller, setAlsoAbout } from "@/lib/areas";
 import { memberMaySeeCustomer, memberProjectCondition } from "@/lib/member-scope";
 import { memberMayUseAgent } from "@/lib/agent-access-server";
 import { resourceWriteDenied } from "@/lib/resource-access";
@@ -79,8 +80,11 @@ export async function POST(req: NextRequest) {
         await saveProjectPurposeNote({ companyId, projectId: project.id, purpose: prepared.purpose });
         await recordProjectAudit(companyId, humanActor(access.ctx.userId), "project.created", project);
 
-        return NextResponse.json({ project }, { status: 201 });
+        const alsoAbout = body.alsoAbout ? await setAlsoAbout(companyId, memberAreaCaller(access.ctx), project.id, body.alsoAbout) : [];
+
+        return NextResponse.json({ project: { ...project, alsoAbout } }, { status: 201 });
     } catch (error) {
+        if (error instanceof AreaError) return NextResponse.json({ error: error.message }, { status: error.status });
         console.error("Project create error:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }

@@ -107,7 +107,10 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
     for (const c of pack.collections) {
         // Reinstalling after an uninstall brings the archived collection back, records and all.
         if (await restoreArchivedCollection(companyId, caller, pack.key, String(c.key))) result.restored.push(String(c.key));
-        const r = await defineCollection(companyId, caller, await keepLocalChanges(companyId, c), { pack: { key: pack.key, version: pack.version } });
+        const { ownRows, ...definition } = c as Record<string, unknown> & { ownRows?: boolean };
+        const r = await defineCollection(companyId, caller, await keepLocalChanges(companyId, definition), { pack: { key: pack.key, version: pack.version } });
+        // Hours, holidays and expenses are personal: from the start each person sees their own.
+        if (ownRows && r.created) await db.update(collections).set({ accessJson: { users: [], agents: [], groups: [], own: true } }).where(and(eq(collections.companyId, companyId), eq(collections.key, r.collection.key)));
         result.collections.push({ key: r.collection.key, created: r.created, changed: r.changed });
     }
     for (const v of pack.views ?? []) {

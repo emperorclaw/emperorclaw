@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { agents, customers, projects } from "@/db/schema";
 import { getCompanyId, getValidatedServerSession } from "@/lib/auth";
-import { getMemberScopeForSession, getScopedAgentIds, getScopedCustomerIds } from "@/lib/member-scope";
+import { filterResourcesForMember, getMemberScopeForSession, getScopedAgentIds, getScopedCustomerIds, memberProjectCondition } from "@/lib/member-scope";
 import { listScopedResources, resolveResourceScope } from "@/lib/resources";
 import { requireRole } from "@/lib/roles";
 import { canAdmin } from "@/lib/role-matrix";
@@ -24,11 +24,11 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
     const scopedCustomerIds = getScopedCustomerIds(scope);
 
     const [initialResources, customerRows, projectRows, agentRows] = await Promise.all([
-        listScopedResources({ companyId }),
+        listScopedResources({ companyId }).then((rows) => filterResourcesForMember(companyId, scope, rows)),
         scopedCustomerIds
             ? db.select({ id: customers.id, name: customers.name }).from(customers).where(and(eq(customers.companyId, companyId), inArray(customers.id, scopedCustomerIds)))
             : db.select({ id: customers.id, name: customers.name }).from(customers).where(eq(customers.companyId, companyId)),
-        db.select({ id: projects.id, goal: projects.goal }).from(projects).where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt))),
+        db.select({ id: projects.id, goal: projects.goal }).from(projects).where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt), memberProjectCondition(scope, { id: projects.id, customerId: projects.customerId }))),
         scopedAgentIds
             ? db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt), inArray(agents.id, scopedAgentIds)))
             : db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt))),
@@ -40,6 +40,8 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
             initialResources={[...initialResources].sort((a, b) => Number(b.id === requestedResource) - Number(a.id === requestedResource)).map((resource) => ({
                 ...resource,
                 ...resolveResourceScope(resource),
+                // A credential never travels to the browser, whoever is looking.
+                secretText: "",
             }))}
             customers={customerRows}
             projects={projectRows.map((project) => ({ id: project.id, name: splitProjectTitle(project.goal).name }))}

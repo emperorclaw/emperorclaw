@@ -17,7 +17,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import ELK from "elkjs/lib/elk.bundled.js";
-import { IconCircleCheck, IconClock, IconCopy, IconDatabase, IconFileText, IconStack2, IconArrowsMaximize, IconArrowsMinimize, IconPencil, IconPlayerPlay, IconRepeat, IconSearch, IconSparkles, IconTrash, IconArrowsSplit } from "@tabler/icons-react";
+import { IconCircleCheck, IconClock, IconCopy, IconDatabase, IconFileText, IconStack2, IconArrowsMaximize, IconArrowsMinimize, IconPencil, IconPlayerPlay, IconRepeat, IconSearch, IconSparkles, IconTrash, IconArrowsSplit , IconPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -28,6 +28,8 @@ import {
   runStatusText, isUnfinishedRun, StatusToggle, type AgentOption, type AutomationRow, type AutomationRun,
 } from "./automation-parts";
 import { EditAutomationDialog } from "./edit-automation-dialog";
+import { NewAutomationDialog } from "./new-automation-dialog";
+import { Button } from "@/components/ui/button";
 
 type PipelineStep = {
   id?: string;
@@ -168,7 +170,11 @@ const runStatusLabel = (t: Translate, status: string) => (RUN_STATUSES.has(statu
 /** The trigger, for the screen (the copy-ready markdown keeps English: triggerText). */
 function triggerLabel(t: Translate, pipeline: PipelineRow) {
   if (pipeline.trigger === "cron") return pipeline.triggerConfig?.cron ? t("trigger.scheduleAt", { cron: String(pipeline.triggerConfig.cron) }) : t("trigger.schedule");
-  if (pipeline.trigger === "event") return t("trigger.event");
+  if (pipeline.trigger === "event") {
+    const cfg = pipeline.triggerConfig ?? {};
+    if (cfg.event === "record.date_near") return t("trigger.dateNear", { days: Number(cfg.daysBefore ?? 0), field: String(cfg.field ?? "").replaceAll("_", " "), list: String(cfg.collection ?? "").replaceAll("_", " ") });
+    return t("trigger.event");
+  }
   if (pipeline.trigger === "manual") return t("trigger.manual");
   return pipeline.trigger || t("trigger.agent");
 }
@@ -493,6 +499,8 @@ function Metric({ label, value, icon: Icon }: { label: string; value: string | n
 }
 
 export default function PipelinesClient({ initialPipelines, initialRuns, agents, agentsMap, projectsMap, customersMap, peopleMap, tasksMap, canEdit }: PipelineClientProps) {
+  const [creating, setCreating] = useState(false);
+  const closeCreate = useCallback(() => setCreating(false), []);
   const t = useTranslations("pipelines");
   const format = useFormatter();
   const router = useRouter();
@@ -618,13 +626,15 @@ export default function PipelinesClient({ initialPipelines, initialRuns, agents,
           title={t("title")}
           description={t("description")}
           actions={
-            <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full sm:w-auto">
+            <div className={`grid gap-2 sm:gap-3 w-full sm:w-auto ${canEdit ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+              {canEdit && <Button className="col-span-2 self-center sm:order-last sm:col-span-1" onClick={() => setCreating(true)}><IconPlus aria-hidden />{t("new.open")}</Button>}
               <Metric label={t("metrics.active")} value={activeCount} icon={IconPlayerPlay} />
               <Metric label={t("metrics.runs")} value={runCount} icon={IconRepeat} />
             </div>
           }
         />
 
+        {creating && <NewAutomationDialog onClose={closeCreate} />}
         {pipelines.length === 0 ? <EmptyAutomationsState /> : (
           <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:[grid-template-areas:'list_head'_'list_side'_'list_map'] 2xl:grid-cols-[320px_minmax(0,1fr)_400px] 2xl:grid-rows-[auto_1fr] 2xl:[grid-template-areas:'list_head_side'_'list_map_side']">
             {/* Phone: list, header, how it runs, map. Laptop: the list beside the rest. Wide: how it runs gets its own column. */}

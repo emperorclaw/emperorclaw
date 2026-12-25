@@ -11,6 +11,7 @@
  * `navKeywords.<id>`; tests/unit/i18n-parity.test.ts keeps en.json in sync.
  */
 
+import { areaPageHref, type AreaNavType } from "@/lib/area-links";
 import { pathEnabled, type ModuleState } from "@/lib/modules";
 
 export type NavBadgeKey = "live" | "inbox" | "messages";
@@ -23,7 +24,10 @@ export type NavId =
 export type NavSectionTitleId = "work" | "clients" | "team" | "admin";
 
 export interface NavItem {
-    id: NavId;
+    /** "area:<type>" is a type the company added; it has no translation, only its own label. */
+    id: NavId | `area:${string}`;
+    /** The company's own word for it, shown instead of the translated name. */
+    label?: string;
     name: string;
     href: string;
     /** Other routes that light this item up. */
@@ -48,12 +52,20 @@ export interface NavAccess {
     isPlatformAdmin: boolean;
     /** The company's modules; omitted = everything on. */
     modules?: ModuleState | null;
+    /** What the company organizes its work by; omitted = Clients and Products as they are. */
+    areaTypes?: readonly AreaNavType[];
+}
+
+/** What an item is called on screen: the company's word, else the translation. */
+export function navLabel(item: NavItem, translate: (id: NavId) => string): string {
+    return item.label ?? translate(item.id as NavId);
 }
 
 /** Where collapsed sections are remembered (per browser). */
 export const NAV_SECTIONS_STORAGE_KEY = "emperor-sidebar-sections";
 
-export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAccess): NavSection[] {
+export function navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes = [] }: NavAccess): NavSection[] {
+    const ownWord = (key: string) => { const type = areaTypes.find((t) => t.key === key && t.named); return type ? { label: type.pluralName } : {}; };
     const admin: NavItem[] = [
         ...(isCompanyAdmin ? [
             { id: "costs", name: "Costs", href: "/costs", activeFor: ["/budgets"], keywords: "budgets spend money tokens clients models" },
@@ -79,8 +91,9 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules }: NavAcc
         },
         {
             title: "Business", id: "clients", collapsible: true, items: [
-                { id: "customers", name: "Clients", href: "/customers", keywords: "customers clients accounts" },
-                { id: "products", name: "Products", href: "/products", keywords: "products saas apps software" },
+                { id: "customers", name: "Clients", href: "/customers", keywords: "customers clients accounts", ...ownWord("client") },
+                { id: "products", name: "Products", href: "/products", keywords: "products saas apps software", ...ownWord("product") },
+                ...areaTypes.filter((type) => type.key !== "client" && type.key !== "product").map((type) => ({ id: `area:${type.key}` as const, name: type.pluralName, label: type.pluralName, href: areaPageHref(type.key), keywords: type.name })),
                 { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline" },
                 { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },
                 { id: "knowledge", name: "Knowledge base", href: "/resources", keywords: "brain doctrine notes resources" },

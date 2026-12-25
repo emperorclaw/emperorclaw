@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { agentRuns, agents, customers, llmPricing, projects, tasks } from "@/db/schema";
-import { getScopedAgentIds, getScopedCustomerIds, getScopedProjectIds, type MemberScope } from "@/lib/member-scope";
+import { getScopedAgentIds, getScopedCustomerIds, getScopedProjectIds, isRestrictedMember, type MemberScope } from "@/lib/member-scope";
 import { projectTitle } from "@/lib/project-title";
 import {
     aggregateCosts,
@@ -30,12 +30,12 @@ export type CostViewer = { companyId: string; scope: MemberScope | null };
 function scopeCondition(scope: MemberScope | null): SQL | undefined {
     if (!scope) return undefined;
     const customerIds = getScopedCustomerIds(scope) ?? [];
-    const agentIds = getScopedAgentIds(scope) ?? [];
+    const agentIds = getScopedAgentIds(scope);
     const projectIds = getScopedProjectIds(scope) ?? [];
     const onTask = customerIds.length || projectIds.length
         ? sql`(${agentRuns.taskId} is not null and ${or(customerIds.length ? inArray(customers.id, customerIds) : undefined, projectIds.length ? inArray(projects.id, projectIds) : undefined)})`
         : sql`false`;
-    const inChat = agentIds.length ? sql`(${agentRuns.taskId} is null and ${inArray(agentRuns.agentId, agentIds)})` : sql`false`;
+    const inChat = !agentIds ? sql`${agentRuns.taskId} is null` : agentIds.length ? sql`(${agentRuns.taskId} is null and ${inArray(agentRuns.agentId, agentIds)})` : sql`false`;
     return sql`(${onTask} or ${inChat})`;
 }
 
@@ -82,7 +82,7 @@ export async function loadCostFacts(viewer: CostViewer, range: Pick<CostRange, "
         ))
         .groupBy(sql`1`, sql`2`, sql`3`, sql`4`, sql`5`, sql`6`);
 
-    const allowedAgents = viewer.scope ? new Set(getScopedAgentIds(viewer.scope) ?? []) : null;
+    const allowedAgents = isRestrictedMember(viewer.scope) ? new Set(getScopedAgentIds(viewer.scope) ?? []) : null;
     return rows.map((row) => {
         // A restricted member sees in-scope work done by agents outside their
         // scope as one "Other agents" row, never those agents' names.

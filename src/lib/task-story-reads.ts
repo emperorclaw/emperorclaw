@@ -21,7 +21,7 @@ import {
 import { loadThreadVisibility, PRIVATE_ACTIVITY, PRIVATE_RUN_ERROR } from "@/lib/agent-activity";
 import { directThreadLink, userMayUseThread } from "@/lib/direct-chat-mode";
 import { isAgentPairThread } from "@/lib/groups";
-import { resolveMemberScope, type MemberScope } from "@/lib/member-scope";
+import { isRestrictedMember, resolveMemberScope, type MemberScope } from "@/lib/member-scope";
 import { agentsNotUsableBy } from "@/lib/agent-access-server";
 import type { Role } from "@/lib/role-matrix";
 import type { GuardContext } from "@/lib/roles";
@@ -236,7 +236,7 @@ export async function listTaskAssignees(companyId: string, viewer: TaskViewer): 
     const agentScope = scopedAgentIds(viewer.scope);
     return {
         agents: agentScope ? names.agentList.filter((agent) => agentScope.includes(agent.id)) : names.agentList,
-        members: viewer.scope ? [] : names.memberList,
+        members: isRestrictedMember(viewer.scope) ? [] : names.memberList,
     };
 }
 
@@ -585,7 +585,7 @@ export async function loadTaskStory(
         nextBefore: page.nextBefore,
         live,
         assignees: canEdit
-            ? { agents: agentScope ? names.agentList.filter((agent) => agentScope.includes(agent.id)) : names.agentList, members: viewer.scope ? [] : names.memberList }
+            ? { agents: agentScope ? names.agentList.filter((agent) => agentScope.includes(agent.id)) : names.agentList, members: isRestrictedMember(viewer.scope) ? [] : names.memberList }
             : { agents: [], members: [] },
     };
 }

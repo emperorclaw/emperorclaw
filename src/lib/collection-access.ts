@@ -15,7 +15,15 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { companyMembers, threadParticipants } from "@/db/schema";
 
-export type CollectionAccess = { users: string[]; agents: string[]; groups: string[] };
+export type CollectionAccess = {
+    users: string[]; agents: string[]; groups: string[];
+    /**
+     * Everyone the scope allows opens the list, but a person who is not an
+     * owner/admin or named here sees only their own rows (the ones they own or
+     * are named in): timesheets, holidays, expenses. Agents are not narrowed.
+     */
+    own?: true;
+};
 
 /** The principal asking: a person (with their role) or an agent; system = neither (sees only open collections). */
 export type AccessPrincipal =
@@ -42,6 +50,7 @@ export function parseCollectionAccess(raw: unknown): { ok: true; value: Collecti
         for (const id of list) if (typeof id !== "string" || !UUID_RE.test(id)) return { ok: false, error: `access.${key}: ${String(id)} is not an id` };
         out[key] = [...new Set((list as string[]).map((id) => id.toLowerCase()))];
     }
+    if (input.own === true) out.own = true;
     return { ok: true, value: out };
 }
 
@@ -52,6 +61,23 @@ export function storedCollectionAccess(raw: unknown): CollectionAccess | null {
 }
 
 const isAdminRole = (role: string) => role === "owner" || role === "admin";
+
+const openToAll = (raw: unknown) => { const access = storedCollectionAccess(raw); return !access || Boolean(access.own); };
+
+/** The person whose own rows are all they see in an "own rows" list; null = no such limit (admins, agents, system). */
+export async function ownRowsPerson(companyId: string, principal: AccessPrincipal): Promise<string | null> {
+    if (principal.kind === "member") return isAdminRole(principal.role) || principal.role === "instance_admin" ? null : principal.userId;
+    if (principal.kind !== "operator") return null;
+    const [member] = await db.select({ role: companyMembers.role }).from(companyMembers)
+        .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, principal.userId))).limit(1);
+    return member && isAdminRole(member.role) ? null : principal.userId;
+}
+
+/** A list where a person who is not named sees only their own rows: is this principal named? */
+export async function namedChecker(companyId: string, principal: AccessPrincipal): Promise<(raw: unknown) => boolean> {
+    const may = await collectionAccessChecker(companyId, principal);
+    return (raw) => { const access = storedCollectionAccess(raw); return !access?.own || may({ ...access, own: undefined }); };
+}
 
 /**
  * A synchronous check for many collections, after one look-up of the
@@ -67,13 +93,13 @@ export async function collectionAccessChecker(companyId: string, principal: Acce
         // An operator token (Claude, Codex acting for a person) sees what that person sees.
         const [member] = await db.select({ role: companyMembers.role }).from(companyMembers)
             .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, principal.userId))).limit(1);
-        if (!member) return (raw) => storedCollectionAccess(raw) === null;
+        if (!member) return openToAll;
         if (isAdminRole(member.role)) return () => true;
         userId = principal.userId;
     } else if (principal.kind === "agent") {
         agentId = principal.agentId;
     } else {
-        return (raw) => storedCollectionAccess(raw) === null;
+        return openToAll;
     }
     // The groups (team chats with members) this person or agent belongs to.
     const rows = await db.select({ threadId: threadParticipants.threadId }).from(threadParticipants).where(and(
@@ -85,7 +111,7 @@ export async function collectionAccessChecker(companyId: string, principal: Acce
     const memberOf = new Set(rows.map((r) => r.threadId));
     return (raw) => {
         const access = storedCollectionAccess(raw);
-        if (!access) return true;
+        if (!access || access.own) return true;
         if (userId && access.users.includes(userId)) return true;
         if (agentId && access.agents.includes(agentId)) return true;
         return access.groups.some((g) => memberOf.has(g));

@@ -408,7 +408,7 @@ export function EasySetupDialog({
             <DialogTrigger asChild>
                 <Button variant="default" className="shadow-sm">{t("trigger")}</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[640px] max-h-[90dvh] flex flex-col overflow-hidden bg-background border-border text-foreground">
+            <DialogContent className="sm:max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden bg-background border-border text-foreground">
                 <DialogHeader className="shrink-0">
                     <DialogTitle className="text-foreground">
                         {step === "count-and-roles" && t("titles.roles")}

@@ -180,7 +180,7 @@ export function parseField(raw: unknown, index: number): Result<FieldDef> {
     }
     if ((type === "record" || type === "person" || type === "multiselect") && raw.multiple === true) field.multiple = true;
     if (type === "multiselect") field.multiple = true;
-    if ((type === "customer" || type === "project") && raw.scopes === true) field.scopes = true;
+    if ((type === "customer" || type === "project") && typeof raw.scopes === "boolean") field.scopes = raw.scopes;
     if (raw.compute !== undefined && raw.compute !== null) {
         const c = raw.compute;
         if (!isObject(c)) return fail(`${key}.compute must be an object`);
@@ -593,13 +593,23 @@ export function validateRecordData(fields: FieldDef[], input: unknown, options: 
 }
 
 /** The columns copied out of data_json: title, stage and the scoping ids. */
+/**
+ * The field a record is filed under: the one marked scopes: true, else the
+ * first single one (scopes: false opts out). So a list that names a client is
+ * private to the people of that client without anyone having to know the flag.
+ */
+export function filingField(fields: FieldDef[], type: "customer" | "project"): FieldDef | undefined {
+    const candidates = fields.filter((f) => f.type === type && !f.multiple);
+    return candidates.find((f) => f.scopes) ?? candidates.find((f) => f.scopes !== false && !f.hidden);
+}
+
 export function deriveColumns(collection: { fields: FieldDef[]; titleField: string; stageField: string | null }, data: RecordData): {
     title: string; stage: string | null; customerId: string | null; projectId: string | null;
 } {
     const title = typeof data[collection.titleField] === "string" ? (data[collection.titleField] as string) : "";
     const stage = collection.stageField && typeof data[collection.stageField] === "string" ? (data[collection.stageField] as string) : null;
-    const customerField = collection.fields.find((f) => f.type === "customer" && f.scopes);
-    const projectField = collection.fields.find((f) => f.type === "project" && f.scopes);
+    const customerField = filingField(collection.fields, "customer");
+    const projectField = filingField(collection.fields, "project");
     const customerId = customerField && typeof data[customerField.key] === "string" ? (data[customerField.key] as string) : null;
     const projectId = projectField && typeof data[projectField.key] === "string" ? (data[projectField.key] as string) : null;
     return { title: title.slice(0, 300), stage, customerId, projectId };

@@ -49,6 +49,7 @@ async function agentReply(companyId: string, threadId: string, agentId: string, 
 }
 
 const SHARED_TOOLS = [
+    "archive_area", "create_area", "create_automation", "define_area_type", "get_area", "get_work_context", "list_areas", "update_area",
     "add_group_members", "add_task_note", "archive_group", "archive_view", "check_action", "claim_task",
     "create_agent", "create_folder", "create_group", "create_knowledge_note", "create_project", "create_task", "create_view",
     "get_agent", "get_agent_health", "get_artifact", "get_emperor_manual", "get_group", "get_knowledge_context", "get_knowledge_note", "get_organization",

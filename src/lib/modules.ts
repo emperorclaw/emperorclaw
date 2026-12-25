@@ -37,7 +37,7 @@ export function workTerms(modules: ModuleState): WorkTerms {
 export const MODULES: readonly ModuleDefinition[] = [
     { key: "customers", label: "Clients", description: "Client records, with their projects, knowledge and views grouped per client.", routes: ["/customers"] },
     { key: "products", label: "Products", description: "The products you build and run, each with its projects, knowledge, files and views. For SaaS and app companies.", routes: ["/products"], optIn: true },
-    { key: "automations", label: "Automations", description: "Pipelines and schedules that agents register and run.", routes: ["/pipelines"] },
+    { key: "automations", label: "Automations", description: "Work that repeats, or starts when a date comes up or a list changes.", routes: ["/pipelines"] },
     { key: "timeline", label: "Timeline", description: "A Gantt chart of who worked on what, and when.", routes: ["/timeline"] },
     { key: "costs", label: "Costs", description: "Spend by client, project, model and agent, with budgets.", routes: ["/costs", "/budgets"] },
     { key: "approvals", label: "Approval history", description: "The page of every approval. When off, asks still reach the Inbox.", routes: ["/approvals"] },
@@ -53,7 +53,7 @@ export const MODULES: readonly ModuleDefinition[] = [
  */
 export const MODULE_TOOLS: Partial<Record<ModuleKey, readonly string[]>> = {
     views: ["list_views", "get_view", "create_view", "update_view", "update_panel", "archive_view"],
-    automations: ["list_automations", "run_automation"],
+    automations: ["list_automations", "run_automation", "create_automation"],
     collections: ["list_collections", "get_collection", "define_collection", "list_records", "get_record", "summarize_records", "create_record", "update_record", "archive_record", "prepare_invoice", "draft_invoice"],
 };
 
