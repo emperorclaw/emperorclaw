@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-25
+
 ### Added
 - Settings → Claude, ChatGPT & other apps: pick your app, copy one address and sign in. Connected apps are listed there with Disconnect.
 - Settings → General: change your company's name and what every agent should know about it.
