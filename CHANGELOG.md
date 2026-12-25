@@ -11,7 +11,7 @@ ships in the release notes.
 
 ## [Unreleased]
 
-## [0.46.0] - 2026-12-25
+## [0.46.1] - 2026-12-25
 
 ### Added
 - Group work your own way: clients, products, or a type you name yourself, such as Locations or Cases. Choose during setup or in Settings → Modules. Each type gets its own page.
