@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-25
+
 ### Added
 - Setup: open any suggested agent to change its name, look, job title and what it takes care of, or add your own.
 - Products: for companies that build products instead of working for clients. Pick clients, products or both during setup, or later in Settings → Modules. Each product has its own page, projects, files and notes, and the new Product pack adds ideas, features, releases and monthly numbers.
