@@ -11,6 +11,26 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-25
+
+### Added
+- Group work your own way: clients, products, or a type you name yourself, such as Locations or Cases. Choose during setup or in Settings → Modules. Each type gets its own page.
+- Every client, product or own type has an About text and notes in the Knowledge base. Agents get them when they work on its tasks.
+- Access: open a client or product to everyone, or only to chosen people, teams and agents. Its projects, tasks, files, notes and list rows follow, and you see who loses access before saving.
+- Lists where each person sees only their own rows. New hours, holidays and expenses lists start that way. Owners, admins and agents see all rows.
+- New automation: start work at a set time, when a date in a list is coming up, or when a list changes. It can make one task for each client, product or row.
+- A list row can create a task, and shows its tasks and how far they are.
+- Projects say what they are for, including the whole company, and can be about several clients or products.
+- Agents and connected apps have tools for all of this: list_areas, get_area, create_area, update_area, archive_area, define_area_type, get_work_context and create_automation.
+
+### Changed
+- Client and product descriptions moved to the Knowledge base as their About text. Existing ones move by themselves when you update.
+- Automations are the only place for repeating work. Agents can no longer add the old kind of schedule, which nothing ran.
+- Busy dialogs are wider and use columns: tasks, projects, list rows and fields, access, automations, imports, invoices and adding agents.
+
+### Fixed
+- Search no longer shows the titles of list rows that belong to someone else in lists where people see only their own.
+
 ## [0.45.1] - 2026-12-25
 
 ### Added
