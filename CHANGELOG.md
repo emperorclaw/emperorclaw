@@ -11,7 +11,7 @@ ships in the release notes.
 
 ## [Unreleased]
 
-## [0.45.0] - 2026-12-25
+## [0.45.1] - 2026-12-25
 
 ### Added
 - Setup: open any suggested agent to change its name, look, job title and what it takes care of, or add your own.
