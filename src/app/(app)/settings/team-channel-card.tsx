@@ -98,7 +98,7 @@ export function TeamChannelCard() {
     };
 
     return (
-        <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
+        <article id="team-channel" className="emperor-panel scroll-mt-6 rounded-2xl p-4 sm:p-6">
             <div className="flex items-center gap-3">
                 <span className="grid h-9 w-9 place-items-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-primary"><IconWebhook className="h-4 w-4" /></span>
                 <div className="min-w-0 flex-1">

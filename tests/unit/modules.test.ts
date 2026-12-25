@@ -14,17 +14,16 @@ import { formatAuditValue, redactAuditPayload } from "../../src/lib/audit-format
 const off = (...keys: string[]): ModuleState => ({ ...ALL_MODULES_ON, ...Object.fromEntries(keys.map((k) => [k, false])) });
 const admin = { isCompanyAdmin: true, isPlatformAdmin: false };
 
-test("a company with nothing stored (every existing company) has every module on", () => {
-    assert.deepEqual(resolveModules({}), ALL_MODULES_ON);
-    assert.deepEqual(resolveModules(null), ALL_MODULES_ON);
-    assert.deepEqual(resolveModules("garbage"), ALL_MODULES_ON);
-    assert.deepEqual(resolveModules([false]), ALL_MODULES_ON);
+test("a company with nothing stored (every existing company) has every module on but Products, which it turns on itself", () => {
+    for (const stored of [{}, null, "garbage", [false]]) assert.deepEqual(resolveModules(stored), off("products"));
+    assert.equal(resolveModules({ products: true }).products, true);
+    assert.equal(resolveModules({ products: "yes" }).products, false);
     // Only an explicit false turns a module off; unknown keys are ignored.
-    assert.deepEqual(resolveModules({ views: false, customers: "no", nope: false }), off("views"));
+    assert.deepEqual(resolveModules({ views: false, customers: "no", nope: false }), off("views", "products"));
 });
 
 test("templates set the starting modules", () => {
-    assert.deepEqual(templateModules("agency"), ALL_MODULES_ON);
+    assert.deepEqual(templateModules("agency"), off("products"));
     assert.deepEqual(templateModules("product"), off("customers"));
     const operations = templateModules("operations");
     assert.equal(operations.approvals, true);
@@ -61,7 +60,7 @@ test("nav: a module that is off loses its entries everywhere; omitted modules = 
     const hrefs = (modules?: ModuleState) => navSections({ ...admin, modules }).flatMap((s) => s.items).map((i) => i.href);
     assert.deepEqual(hrefs(), hrefs(ALL_MODULES_ON));
     const none = hrefs(off(...MODULE_KEYS));
-    for (const href of ["/customers", "/pipelines", "/timeline", "/costs", "/views"]) {
+    for (const href of ["/customers", "/products", "/pipelines", "/timeline", "/costs", "/views"]) {
         assert.ok(hrefs().includes(href), `${href} shown when on`);
         assert.ok(!none.includes(href), `${href} hidden when off`);
     }

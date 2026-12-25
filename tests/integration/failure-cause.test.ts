@@ -51,7 +51,7 @@ maybe("failure cause: a 402 run reads as out of credits, with the fix only for t
     assert.ok(credits, "the failed run is listed");
     assert.equal(credits!.failure?.cause, "provider_credits");
     assert.equal(credits!.reason, "LLM provider is out of credits");
-    assert.deepEqual(credits!.failure?.fix, { label: "Open provider settings", labelCopy: { key: "failures.fixes.openProviderSettings" }, action: { kind: "link", href: `/agents?agent=${ada.id}` } });
+    assert.deepEqual(credits!.failure?.fix, { label: "Open provider settings", labelCopy: { key: "failures.fixes.openProviderSettings" }, action: { kind: "link", href: `/agents?agent=${ada.id}&tab=config` } });
 
     const retry = runEntry(owner, beaRun);
     assert.equal(retry?.failure?.cause, "unknown");

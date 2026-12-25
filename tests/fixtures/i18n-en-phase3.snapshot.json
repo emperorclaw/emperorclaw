@@ -850,8 +850,6 @@
     "duplicate": "That exact prompt is already active or queued. It was not sent twice.",
     "title": "Direct chat",
     "loading": "Loading direct thread...",
-    "emptyTitle": "No direct messages yet.",
-    "emptyBody": "Send an instruction here and the connected agent should answer inside this private thread.",
     "loadingOlder": "Loading...",
     "loadOlder": "Load older messages",
     "runtimeConfirmed": "Runtime confirmed",
@@ -1352,12 +1350,10 @@
       "team": {
         "title": "Here's your team",
         "suggested": "Picked for your kind of company.",
-        "intro": "Rename anyone, or change the mix below. Each team gets its own chat.",
+        "intro": "Open anyone to change their name, their look or what they do. Add your own if someone is missing.",
         "templatesLabel": "Teams",
         "yourAgents": "Your agents",
-        "addSpecialist": "Add a specialist",
-        "addAgent": "+ Add an agent",
-        "nameLabel": "{role} name",
+        "addAgent": "Add an agent",
         "remove": "Remove {name}",
         "smallMachine": "Each agent runs its own runtime. On a small machine (a Raspberry Pi, a laptop), start with {count} or fewer and add more later.",
         "noBoss": "Without a Boss, assign work to each specialist yourself."
@@ -1365,12 +1361,12 @@
       "launch": {
         "ready": "Your team is ready",
         "starting": "Your team is waking up",
-        "readyHint": "Say hello to your lead. It already has its first job.",
-        "startingHint": "The first start sets up each agent. This can take a minute or two.",
-        "failed": "Failed",
-        "online": "Online",
-        "retry": "Retry",
-        "startingLabel": "Starting",
+        "readyHint": "They're glad to be here. Go and say hello.",
+        "startingHint": "Everyone is setting up their desk. The first morning takes a minute or two.",
+        "failed": "Didn't start",
+        "online": "Awake",
+        "retry": "Wake again",
+        "startingLabel": "Waking up",
         "groupsCreated": "Team chats created",
         "groupWith": "team chat with {names} and you",
         "groupNotReady": "not ready yet; create missing profiles or retry the chat",
@@ -1392,8 +1388,8 @@
       "goToDashboard": "Go to dashboard",
       "leadOffline": "{name} isn't online yet. This turns on as soon as it connects.",
       "yourLeadOffline": "Your lead isn't online yet. This turns on as soon as it connects.",
-      "openDirectChat": "Open direct chat",
-      "openDirectChatWith": "Open direct chat with {name}"
+      "openDirectChat": "Say hello",
+      "openDirectChatWith": "Say hello to {name}"
     },
     "sample": {
       "addFailed": "Could not add the sample client.",
@@ -1413,29 +1409,9 @@
       "remove": "Remove sample data"
     },
     "interactiveTour": {
-      "close": "Close tour",
+      "close": "Close the tour",
       "back": "Back",
-      "skip": "Skip",
-      "done": "Done",
-      "next": "Next",
-      "steps": {
-        "dashboard": {
-          "title": "Home: what's happening now",
-          "body": "Which agents are working, what's moving and what's stuck. The menu takes you everywhere else."
-        },
-        "projects": {
-          "title": "Tasks: the work itself",
-          "body": "Every task an agent works on, grouped into projects. Follow progress on the board, open a task to see its story, or switch to the Projects view."
-        },
-        "messages": {
-          "title": "Messages: talk to your agents",
-          "body": "Chat with everyone, with a team, or with one agent in private. In shared chats, @mention the agent you need."
-        },
-        "agents": {
-          "title": "Agents: your team",
-          "body": "Add agents, set their role and model, and check their health. Files, Automations and the Knowledge base are in the menu when you need them."
-        }
-      }
+      "next": "Next"
     }
   },
   "ops": {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireRole, AuthError } from "@/lib/roles";
 import { canAdmin } from "@/lib/role-matrix";
 import { getInstanceSettings, setInstanceSettingsBatch, isSelfHosted } from "@/lib/instance";
+import { MAIL_SETTING_KEY } from "@/lib/mail-server";
 import { humanActor, recordAudit } from "@/lib/audit";
 
 // ── GET /api/instance/settings — Retrieve all instance settings (any authenticated role) ──
@@ -28,7 +29,8 @@ export async function GET(_req: NextRequest) {
         const isAdmin = canAdmin(session.role);
         const safeSettings: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(settings)) {
-            if (key.startsWith("smtp_") && !isAdmin) continue;
+            // The mail server has its own route (/api/instance/email), which never returns its password.
+            if (key === MAIL_SETTING_KEY || (key.startsWith("smtp_") && !isAdmin)) continue;
             if (key === "smtp_password") {
                 safeSettings[key] = "********"; // Never expose the actual SMTP password
             } else {
@@ -79,6 +81,7 @@ export async function PUT(req: NextRequest) {
 
         const sanitizedSettings: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(settings)) {
+            if (key === MAIL_SETTING_KEY) continue;
             // Allow known keys + unknown keys (forward compat per FR-27)
             if (knownKeys.includes(key)) {
                 // Validate registration_mode values
@@ -112,6 +115,7 @@ export async function PUT(req: NextRequest) {
         const updated = await getInstanceSettings();
         const safeUpdated: Record<string, unknown> = {};
         for (const [key, value] of Object.entries(updated)) {
+            if (key === MAIL_SETTING_KEY) continue;
             if (key === "smtp_password") {
                 safeUpdated[key] = "********";
             } else {

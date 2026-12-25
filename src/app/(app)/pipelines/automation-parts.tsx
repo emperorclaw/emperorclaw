@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
+import { AskAgentButton } from "@/components/ask-agent-button";
 import { toast } from "sonner";
 import { IconArrowsSplit, IconCalendarTime, IconCopy, IconExternalLink, IconPencil, IconPlayerPause, IconPlayerPlay, IconPlayerSkipForward, IconRobot, IconUser } from "@tabler/icons-react";
 import { CharacterAvatar } from "@/components/character/character-avatar";
@@ -464,14 +465,6 @@ export function PauseResumeButton({ pipeline, disabled, onToggle }: { pipeline: 
 export function EmptyAutomationsState() {
   const t = useTranslations("pipelines");
   const example = t("empty.example");
-  const copyExample = async () => {
-    try {
-      await navigator.clipboard.writeText(example);
-      toast.success(t("empty.copied"));
-    } catch {
-      toast.error(t("copyFailed"));
-    }
-  };
   return (
     <div className="w-full rounded-2xl [&>*]:max-w-2xl border border-dashed border-zinc-700 bg-zinc-950/50 p-6 sm:p-10">
       <IconArrowsSplit className="h-10 w-10 text-zinc-500" />
@@ -480,9 +473,7 @@ export function EmptyAutomationsState() {
       <div className="mt-5 text-sm font-medium text-zinc-200">{t("empty.howTitle")}</div>
       <div className="mt-2 flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 sm:flex-row sm:items-start">
         <q className="flex-1 text-sm italic leading-6 text-zinc-300">{example}</q>
-        <button type="button" onClick={copyExample} className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-full border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-600">
-          <IconCopy className="h-3.5 w-3.5" />{t("empty.copy")}
-        </button>
+        <AskAgentButton prompt={example} className="shrink-0 self-start" />
       </div>
       <p className="mt-4 text-sm leading-6 text-zinc-400">{t("empty.then")}</p>
     </div>

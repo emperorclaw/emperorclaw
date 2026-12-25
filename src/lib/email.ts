@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { currentMailServer, mailTransport } from "@/lib/mail-server";
 import { recordOpsError } from "@/lib/ops-events";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
 import { serverTranslator, type ServerTranslator } from "@/i18n/server-translator";
@@ -6,15 +6,9 @@ import { serverTranslator, type ServerTranslator } from "@/i18n/server-translato
 // Emails are read by people, so they render in the recipient's language
 // (src/i18n/server-translator.ts); the default and fallback is English.
 
-const SMTP_HOST = process.env.SMTP_HOST;
-const SMTP_PORT = parseInt(process.env.SMTP_PORT || "587", 10);
-const SMTP_USER = process.env.SMTP_USER;
-const SMTP_PASS = process.env.SMTP_PASS;
-const SMTP_FROM = process.env.SMTP_FROM;
-
-/** Whether email sending is configured and available. */
-export function isEmailConfigured(): boolean {
-  return !!(SMTP_HOST && SMTP_USER && SMTP_PASS && SMTP_FROM);
+/** Whether email can be sent: set in Settings → Notifications, or by the SMTP_* variables. */
+export async function isEmailConfigured(): Promise<boolean> {
+  return (await currentMailServer()) !== null;
 }
 
 function sanitizeHeaderValue(value: string, field: string): string {
@@ -38,16 +32,6 @@ function escapeHtml(value: string): string {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
 }
-
-const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_PORT === 465,
-    auth: {
-        user: SMTP_USER,
-        pass: SMTP_PASS,
-    },
-});
 
 function renderEmailShell(t: ServerTranslator, {
     preheader,
@@ -115,7 +99,8 @@ function renderEmailShell(t: ServerTranslator, {
 }
 
 export async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
-    if (!SMTP_HOST || !SMTP_USER || !SMTP_FROM) {
+    const current = await currentMailServer();
+    if (!current) {
         console.warn("SMTP credentials not configured. Email not sent to:", to);
         console.log("--- Email Content ---");
         console.log(`Subject: ${subject}`);
@@ -124,12 +109,10 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
         return false;
     }
 
-    // TypeScript narrowing: all SMTP vars are strings after the guard above
-    const from = SMTP_FROM as string;
-
+    const transport = mailTransport(current.server);
     try {
-        const info = await transporter.sendMail({
-            from: sanitizeHeaderValue(from, "SMTP_FROM"),
+        const info = await transport.sendMail({
+            from: sanitizeHeaderValue(current.server.from, "sender"),
             to: sanitizeHeaderValue(to, "recipient"),
             subject: sanitizeHeaderValue(subject, "subject"),
             html,
@@ -149,6 +132,8 @@ export async function sendEmail({ to, subject, html }: { to: string; subject: st
             },
         });
         return false;
+    } finally {
+        transport.close();
     }
 }
 
@@ -170,6 +155,15 @@ const text = (t: ServerTranslator, key: string, values?: Record<string, string |
 
 const strong = (value: string) => `<strong>${escapeHtml(value)}</strong>`;
 const paragraph = (html: string, last = false) => `<p style="margin:0${last ? "" : " 0 16px"};">${html}</p>`;
+
+/** "Send me a test email" in Settings → Notifications. */
+export function getTestEmail(locale: Locale | string = DEFAULT_LOCALE) {
+    const t = serverTranslator(locale);
+    return {
+        subject: t("email.test.subject"),
+        html: renderEmailShell(t, { preheader: t("email.test.intro"), eyebrow: t("email.test.eyebrow"), title: t("email.test.title"), intro: t("email.test.intro"), bodyHtml: paragraph(escapeHtml(t("email.test.body")), true) }),
+    };
+}
 
 export function getWelcomeEmailHtml(email: string, locale: Locale | string = DEFAULT_LOCALE) {
     const t = serverTranslator(locale);

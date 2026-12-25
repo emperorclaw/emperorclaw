@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { createClientRequestId } from "@/lib/client-request-id";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
     IconArrowLeft, IconArrowRight, IconChevronRight, IconBook2, IconBuilding, IconCheck, IconCircleCheck, IconCpu,
-    IconDeviceDesktop, IconPlugConnected, IconExternalLink, IconKey, IconLoader2, IconMessage, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
+    IconDeviceDesktop, IconPlugConnected, IconExternalLink, IconKey, IconLoader2, IconMessage, IconPencil, IconPlus, IconRocket, IconSparkles, IconUsersGroup, IconAlertTriangle, IconX,
 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { HermesImageProgress } from "@/components/hermes-image-progress";
@@ -16,14 +16,17 @@ import { SampleClientOffer } from "@/components/sample-client";
 import { DisabledReason } from "@/components/ui/disabled-reason";
 import { Input } from "@/components/ui/input";
 import { EMPTY_WORK_SETTINGS, loadWorkSettings, saveWorkSettings, SetupWorkOptions, withLocalTimeZone, type WorkSettings } from "@/components/setup-work-step";
+import { SetupAgentDialog, type EditableAgent } from "@/components/setup-agent-dialog";
+import { SetupLaunchStage, type WakeState } from "@/components/setup-launch-stage";
+import type { WorkTerms } from "@/lib/modules";
 import { agentRoleTemplates, getAgentTemplate } from "@/lib/agent-templates";
-import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedPacks, suggestedTeams, teamPlanProblemKind, templateForBusinessType, type PlannedGroup } from "@/lib/onboarding-shared";
+import { draftDoctrine, draftRole, type AgentDraft } from "@/lib/custom-agent";
+import { BUSINESS_TYPES, COMFORTABLE_AGENT_COUNT, DEFAULT_AGENT_NAMES, MAX_WIZARD_AGENTS, TEAM_TEMPLATES, planTeam, suggestedPacks, suggestedWork, suggestedTeams, teamPlanProblemKind, templateForBusinessType, type PlannedGroup } from "@/lib/onboarding-shared";
 import { cn } from "@/lib/utils";
 import { CharacterAvatar } from "@/components/character/character-avatar";
 import { deriveAppearance } from "@/lib/character/model";
 import { CUSTOM_LLM_PROVIDER, normalizeLlmBaseUrl } from "@/lib/llm-endpoint";
 import { ConnectHostDialog } from "@/components/runtime-hosts/connect-host-dialog";
-import { Select } from "@/components/ui/select";
 
 /**
  * First-run setup, modelled on an OS setup assistant: one focused screen per
@@ -42,7 +45,7 @@ type Step = "welcome" | "company" | "model" | "team" | "launch";
 type PackRow = { key: string; name: string; description: string; tagline?: string | null; installedVersion: number | null };
 type KeyState = { status: "idle" | "checking" | "ok" | "bad" | "unknown"; message: string };
 type Member = { templateId: string; name: string };
-type Created = { name: string; agentId: string | null; success: boolean; message: string; templateId: string; reused?: boolean };
+type Created = { name: string; agentId: string | null; success: boolean; message: string; templateId: string; role?: string; reused?: boolean };
 type AgentRow = { id: string; name: string; status: string; lastSeenAt: string | null; role?: string | null; createdAt?: string };
 type DocProgress = { taskId: string; state: string; agentId: string | null; taskUrl: string; notesTouched: string[]; totalNotes: number };
 
@@ -99,6 +102,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const tBusiness = useTranslations("onboarding.businessTypes");
     const tTeams = useTranslations("agents.easySetup.teams");
     const tSetup = useTranslations("agents.easySetup");
+    const tRoles = useTranslations("agents.roles.templates");
     const router = useRouter();
     // Rendered into <body>: page containers create stacking contexts that would
     // let the mobile tab bar and other fixed chrome show through the assistant.
@@ -132,6 +136,10 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const [documentIt, setDocumentIt] = useState(true);
     // Which modules the company starts with follows from its kind (Settings → Modules changes it).
     const template = templateForBusinessType(businessType);
+    // Work is grouped by client, by the company's own products, or both. Suggested until the person picks.
+    const [pickedWork, setPickedWork] = useState<WorkTerms | null>(null);
+    const worksFor: WorkTerms = pickedWork ?? suggestedWork(businessType);
+    const [productNames, setProductNames] = useState("");
 
     // Starter packs: suggested for the kind of company until the person picks.
     const [packs, setPacks] = useState<PackRow[] | null>(null);
@@ -158,10 +166,16 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const [extraRoles, setExtraRoles] = useState<string[]>([]);
     const [removedRoles, setRemovedRoles] = useState<string[]>([]);
     const [names, setNames] = useState<Record<string, string>>({});
+    // What the person changed about a suggested agent, by role; and the agents they described themselves.
+    const [edits, setEdits] = useState<Record<string, { role?: string; brief?: string }>>({});
+    const [customs, setCustoms] = useState<{ id: string; name: string; role: string; brief: string; teamId: string | null }[]>([]);
+    const customCount = useRef(0);
+    const [editing, setEditing] = useState<EditableAgent | "add" | null>(null);
     const teamTouched = useRef(false);
-    const plan = useMemo(() => planTeam({ teams, includeBoss, extraRoles, removedRoles, names }), [teams, includeBoss, extraRoles, removedRoles, names]);
+    // An agent whose team was dropped stays, outside any team chat.
+    const plan = useMemo(() => planTeam({ teams, includeBoss, extraRoles, removedRoles, names, customs }), [teams, includeBoss, extraRoles, removedRoles, names, customs]);
     const team: Member[] = plan.agents;
-    const [agentIds] = useState(reserveAgentIds);
+    const [agentIds, setAgentIds] = useState(reserveAgentIds);
     const groupRequestIds = useRef(new Map<string, string>());
     const [groupBusy, setGroupBusy] = useState(false);
     const [groupsMade, setGroupsMade] = useState<{ title: string; icon: string; ok: boolean; members: string[] }[]>([]);
@@ -210,10 +224,10 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         void (async () => {
             const data = await fetch("/api/agents", { cache: "no-store" }).then((r) => r.json()).catch(() => null) as { agents?: AgentRow[] } | null;
             if (cancelled || !data?.agents?.length) return;
-            const rows = data.agents.map((a) => ({ ...a, templateId: agentRoleTemplates.find((t) => t.title === a.role)?.id ?? a.role ?? "" }))
+            const rows = data.agents.map((a) => ({ ...a, templateId: agentRoleTemplates.find((t) => t.title === a.role)?.id ?? a.id }))
                 .sort((a, b) => (a.templateId === "boss" ? -1 : b.templateId === "boss" ? 1 : (a.createdAt ?? "").localeCompare(b.createdAt ?? "")));
             setRoster(data.agents);
-            setCreated(rows.map((a) => ({ name: a.name, agentId: a.id, success: true, message: "", templateId: a.templateId })));
+            setCreated(rows.map((a) => ({ name: a.name, agentId: a.id, success: true, message: "", templateId: a.templateId, role: a.role ?? undefined })));
             setLaunchedAt(Math.min(...rows.map((a) => (a.createdAt ? Date.parse(a.createdAt) : Date.now()))));
         })();
         return () => { cancelled = true; };
@@ -283,6 +297,13 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                 // A template only sets the starting modules; it changes nothing else.
                 const applied = await fetch("/api/settings/modules", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
                 if (!applied.ok) throw new Error((await applied.json().catch(() => ({}))).error || t("saveModulesFailed"));
+                const grouped = await fetch("/api/settings/modules", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ modules: { customers: worksFor !== "product", products: worksFor !== "client" } }) });
+                if (!grouped.ok) throw new Error((await grouped.json().catch(() => ({}))).error || t("saveModulesFailed"));
+                if (worksFor !== "client") {
+                    const names = [...new Set(productNames.split(/[,，\n]/).map((n) => n.trim()).filter(Boolean))].slice(0, 12);
+                    // One that exists already (the person went back a step) answers 409, which is fine.
+                    await Promise.all(names.map((name) => fetch("/api/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "product", name }) }).catch(() => null)));
+                }
             }
             if (hasAgents) {
                 await finish("completed");
@@ -336,9 +357,10 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     };
     const removeRole = (role: string) => {
         touch();
+        setCustoms((current) => current.filter((c) => c.id !== role));
         if (role === "boss") setIncludeBoss(false);
         setExtraRoles((current) => current.filter((r) => r !== role));
-        setRemovedRoles((current) => (current.includes(role) ? current : [...current, role]));
+        setRemovedRoles((current) => (current.includes(role) || !getAgentTemplate(role) ? current : [...current, role]));
     };
     const addRole = (role: string) => {
         if (!role) return;
@@ -347,7 +369,35 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
         setRemovedRoles((current) => current.filter((r) => r !== role));
         setExtraRoles((current) => (current.includes(role) ? current : [...current, role]));
     };
-    const renameMember = (templateId: string, name: string) => setNames((current) => ({ ...current, [templateId]: name }));
+    /** A member as the person sees it: their own words where they changed something, else the suggestion's. */
+    const memberView = (member: Member): EditableAgent => {
+        const custom = customs.find((c) => c.id === member.templateId);
+        const base = { key: member.templateId, agentId: agentIds[member.templateId], name: member.name };
+        if (custom) return { ...base, role: custom.role, brief: custom.brief, teamId: custom.teamId, custom: true, suggested: null };
+        const id = member.templateId as "boss";
+        const suggested = { name: DEFAULT_AGENT_NAMES[id] ?? id, role: tRoles(`${id}.title`), brief: tRoles(`${id}.description`) };
+        const edit = edits[id];
+        return { ...base, role: edit?.role ?? suggested.role, brief: edit?.brief ?? suggested.brief, teamId: null, custom: false, suggested };
+    };
+    const saveMember = (agent: EditableAgent) => {
+        touch();
+        if (agent.custom) {
+            const id = agent.key || `custom-${++customCount.current}`;
+            const row = { id, name: agent.name.trim(), role: agent.role.trim(), brief: agent.brief.trim(), teamId: agent.teamId };
+            setCustoms((current) => (current.some((c) => c.id === id) ? current.map((c) => (c.id === id ? row : c)) : [...current, row]));
+            setAgentIds((current) => ({ ...current, [id]: agent.agentId }));
+            return;
+        }
+        const { key, suggested } = agent;
+        setNames((current) => ({ ...current, [key]: agent.name.trim() }));
+        // Only what differs is kept, so an untouched suggestion keeps its full template.
+        setEdits((current) => ({ ...current, [key]: { role: agent.role.trim() === suggested?.role ? undefined : agent.role.trim(), brief: agent.brief.trim() === suggested?.brief ? undefined : agent.brief.trim() } }));
+        setAgentIds((current) => ({ ...current, [key]: agent.agentId }));
+    };
+    const draftOf = (member: Member): AgentDraft => {
+        const custom = customs.find((c) => c.id === member.templateId);
+        return { templateId: member.templateId, name: member.name, ...(custom ? { role: custom.role, brief: custom.brief } : edits[member.templateId]) };
+    };
     const planProblemKind = teamPlanProblemKind(plan);
     const planProblem = planProblemKind ? t(`planProblems.${planProblemKind}`, { max: MAX_WIZARD_AGENTS }) : null;
     const teamValid = !planProblem;
@@ -393,21 +443,13 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                     llmApiKey: apiKey,
                     llmModel: model.trim() || undefined,
                     llmBaseUrl: customEndpoint ? baseUrl.trim() : undefined,
-                    agents: requested.map((m) => {
-                        const t = getAgentTemplate(m.templateId);
-                        return {
-                            requestId: agentIds[m.templateId],
-                            name: m.name.trim(),
-                            role: t?.title ?? m.templateId,
-                            doctrineJson: t ? { "SOUL.md": t.soul, "AGENTS.md": t.agents, "BOOTSTRAP.md": t.bootstrap, "IDENTITY.md": t.identity } : {},
-                        };
-                    }),
+                    agents: requested.map((m) => ({ requestId: agentIds[m.templateId], name: m.name.trim(), role: draftRole(draftOf(m)), doctrineJson: draftDoctrine(draftOf(m)) })),
                 }),
             }) : null;
             const data = res ? await res.json().catch(() => ({})) : { results: [] };
             if (res && !res.ok) throw new Error(data.error || t("createAgentsFailed"));
             const returnedByRole = new Map<string, Created>(requested.map((member, index) => [member.templateId, {
-                ...(data.results?.[index] ?? { name: member.name, agentId: null, success: false, message: t("noResult") }), templateId: member.templateId,
+                ...(data.results?.[index] ?? { name: member.name, agentId: null, success: false, message: t("noResult") }), templateId: member.templateId, role: memberView(member).role,
             }]));
             const results = ordered.map(member => previousByRole.get(member.templateId) ?? returnedByRole.get(member.templateId)!);
             setCreated(results);
@@ -502,7 +544,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     const crew: (Created & { hired: boolean })[] = created
         ? created.map((r) => ({ ...r, hired: true }))
         : [...team].sort((a, b) => Number(b.templateId === "boss") - Number(a.templateId === "boss"))
-            .map((m) => ({ name: m.name, agentId: agentIds[m.templateId], success: true, message: "", templateId: m.templateId, hired: false }));
+            .map((m) => ({ name: m.name, agentId: agentIds[m.templateId], success: true, message: "", templateId: m.templateId, role: memberView(m).role, hired: false }));
     const offlineTooLong = Boolean(launchedAt && Date.now() - launchedAt > STARTUP_GRACE_MS);
 
     useEffect(() => {
@@ -678,6 +720,25 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         ))}
                                     </div>
                                 </fieldset>
+                                {!hasAgents && businessType && (
+                                    <fieldset className="ec-appear space-y-2">
+                                        <legend className="text-sm font-medium text-foreground">{t("company.worksForLabel")}</legend>
+                                        <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-muted/40 p-1">
+                                            {(["client", "product", "both"] as const).map((kind) => (
+                                                <button key={kind} type="button" aria-pressed={worksFor === kind} onClick={() => setPickedWork(kind)}
+                                                    className={cn("min-h-11 rounded-lg px-2 text-sm leading-tight transition-colors sm:min-h-10", worksFor === kind ? "bg-cyan-400/15 font-medium text-foreground ring-1 ring-inset ring-cyan-500/40" : "text-muted-foreground hover:text-foreground")}>{t(`company.worksFor.${kind}`)}</button>
+                                            ))}
+                                        </div>
+                                        <p className="text-xs leading-5 text-muted-foreground">{t("company.worksForHint")}</p>
+                                        {worksFor !== "client" && (
+                                            <label className="ec-appear block space-y-2 pt-1">
+                                                <span className="text-sm font-medium text-foreground">{t("company.products")} <span className="font-normal text-muted-foreground">{t("optional")}</span></span>
+                                                <Input value={productNames} onChange={(e) => setProductNames(e.target.value)} placeholder={t("company.productsPlaceholder")} />
+                                                <span className="block text-xs leading-5 text-muted-foreground">{t("company.productsHint")}</span>
+                                            </label>
+                                        )}
+                                    </fieldset>
+                                )}
                                 {!hasAgents && businessType && packList.length > 0 && (
                                     <div className="ec-appear -mt-2 rounded-xl border border-border bg-muted/20 px-3 py-1.5">
                                         <p className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
@@ -817,32 +878,25 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                         {businessType && businessType !== "other" ? `${t("team.suggested")} ` : ""}{t("team.intro")}
                                     </p>
                                 </header>
-                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t("team.yourAgents")}>
-                                    {team.map((m, i) => {
-                                        const role = getAgentTemplate(m.templateId);
-                                        return (
-                                            <CrewCard key={m.templateId} index={i} agentId={agentIds[m.templateId]} role={role?.title ?? m.templateId} status="idle"
-                                                action={(
-                                                    <button type="button" onClick={() => removeRole(m.templateId)} aria-label={t("team.remove", { name: m.name || role?.title || m.templateId })} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl text-muted-foreground opacity-60 transition-opacity hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-hover/crew:opacity-100">
-                                                        <IconX className="h-3.5 w-3.5" />
-                                                    </button>
-                                                )}>
-                                                <Input value={names[m.templateId] ?? m.name} onChange={(e) => renameMember(m.templateId, e.target.value)} aria-label={t("team.nameLabel", { role: role?.title ?? m.templateId })} maxLength={40}
-                                                    className="h-9 border-transparent bg-transparent px-1 text-center text-sm font-medium shadow-none hover:border-border focus-visible:border-input dark:bg-transparent" />
-                                            </CrewCard>
-                                        );
-                                    })}
+                                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t("team.yourAgents")}>
+                                    {team.map((m, i) => <CrewCard key={m.templateId} index={i} agent={memberView(m)} onEdit={setEditing} onRemove={removeRole} />)}
+                                    {team.length < MAX_WIZARD_AGENTS && (
+                                        <li className="flex min-w-0">
+                                            <button type="button" onClick={() => setEditing("add")} className="flex min-h-44 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-input p-4 text-center transition-[border-color,background-color,scale] duration-100 hover:border-cyan-400/60 hover:bg-cyan-400/[0.05] active:scale-[0.97]">
+                                                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-foreground"><IconPlus className="h-5 w-5" aria-hidden /></span>
+                                                <span>
+                                                    <span className="block text-sm font-medium text-foreground">{t("team.addAgent")}</span>
+                                                    <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{t("team.addAgentHint")}</span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    )}
                                 </ul>
+                                <SetupAgentDialog target={editing} onClose={() => setEditing(null)} onSave={saveMember} onAddRole={addRole} onRemove={removeRole} addable={addable} agentIds={agentIds}
+                                    teams={TEAM_TEMPLATES.filter((x) => teams.includes(x.id)).map((x) => ({ id: x.id, label: tTeams(`${x.id}.label`) }))} />
 
                                 <div>
-                                    <div className="mb-2 flex items-center justify-between gap-3">
-                                        <h2 className="text-sm font-medium text-foreground">{t("team.templatesLabel")}</h2>
-                                        <Select aria-label={t("team.addSpecialist")} value="" onChange={(e) => addRole(e.target.value)}
-                                            className="h-9 max-sm:h-11 rounded-lg border border-border bg-background px-2 text-xs text-muted-foreground outline-none focus:border-cyan-300/60">
-                                            <option value="">{t("team.addAgent")}</option>
-                                            {addable.map((role) => <option key={role.id} value={role.id}>{role.title}</option>)}
-                                        </Select>
-                                    </div>
+                                    <h2 className="mb-2 text-sm font-medium text-foreground">{t("team.templatesLabel")}</h2>
                                     <div className="flex flex-wrap gap-2" role="group" aria-label={t("team.templatesLabel")}>
                                         {TEAM_TEMPLATES.map((teamTemplate) => {
                                             const on = teams.includes(teamTemplate.id);
@@ -887,8 +941,8 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
 
                         {step === "launch" && (
                             <section className="mx-auto max-w-2xl space-y-6">
-                                <header>
-                                    <h1 id="setup-title" className="text-2xl font-semibold text-foreground">{launchFailed || nobodyStarted ? t("launch.failedTitle") : online ? t("launch.ready") : t("launch.starting")}</h1>
+                                <header className={cn(!launchFailed && !nobodyStarted && "text-center")}>
+                                    <h1 id="setup-title" className="text-balance text-2xl font-semibold text-foreground sm:text-3xl">{launchFailed || nobodyStarted ? t("launch.failedTitle") : online ? t("launch.ready") : t("launch.starting")}</h1>
                                     {!launchFailed && !nobodyStarted && (
                                         <p className="mt-2 text-sm leading-6 text-muted-foreground">
                                             {online ? t("launch.readyHint") : t("launch.startingHint")}
@@ -909,25 +963,14 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                 <HermesImageProgress active={launching} />
                                 {/* Everyone is here from the first second and wakes up as their runtime checks in. */}
                                 {!launchFailed && (
-                                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-live="polite">
-                                        {crew.map((r, i) => {
-                                            const role = getAgentTemplate(r.templateId);
-                                            const up = isOnline(r.agentId);
-                                            const failed = r.hired && !r.success && !up;
-                                            const known = roster.some((a) => a.id === r.agentId);
-                                            return (
-                                                <CrewCard key={r.templateId || r.agentId || r.name} index={i} agentId={r.agentId ?? agentIds[r.templateId]} role={role?.title ?? r.templateId} status={up ? "idle" : "offline"} awake={up} name={r.name}>
-                                                    <div className="mt-1 flex min-h-8 items-center justify-center">
-                                                        {up ? <span className="ec-appear inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><IconCircleCheck className="h-3.5 w-3.5" aria-hidden />{t("launch.online")}</span>
-                                                            : failed ? <span className="text-xs text-rose-700 dark:text-rose-300">{t("launch.failed")}</span>
-                                                                : r.hired && r.agentId && offlineTooLong ? <Button size="sm" variant="outline" onClick={() => void retryRuntime(r.agentId!)} disabled={retrying === r.agentId}>{retrying === r.agentId ? tSetup("restarting") : t("launch.retry")}</Button>
-                                                                    : r.hired || known || i === 0 ? <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><IconLoader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{t("launch.startingLabel")}</span>
-                                                                        : <span className="text-xs text-muted-foreground">{t("launch.next")}</span>}
-                                                    </div>
-                                                </CrewCard>
-                                            );
-                                        })}
-                                    </ul>
+                                    <SetupLaunchStage busy={launching} retrying={retrying} onRetry={(id) => void retryRuntime(id)} agents={crew.map((r, i) => {
+                                        const known = roster.some((a) => a.id === r.agentId);
+                                        const state: WakeState = isOnline(r.agentId) ? "awake"
+                                            : r.hired && !r.success ? "failed"
+                                                : r.hired && r.agentId && offlineTooLong ? "slow"
+                                                    : r.hired || known || i === 0 ? "waking" : "waiting";
+                                        return { key: r.templateId || r.agentId || r.name, agentId: r.agentId ?? agentIds[r.templateId] ?? r.templateId, name: r.name, role: r.role ?? getAgentTemplate(r.templateId)?.title ?? "", state };
+                                    })} />
                                 )}
                                 {/* One cause usually stops everyone: say it once, with one way to try again. */}
                                 {stalled.length > 0 && (
@@ -1024,19 +1067,22 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
     , document.body);
 }
 
-/** One teammate: its character, what it is called and what it does. */
-function CrewCard({ agentId, role, index, status, awake = false, name, action, children }: { name?: string; agentId: string; role: string; index: number; status: "idle" | "offline"; awake?: boolean; action?: ReactNode; children: ReactNode }) {
+/** One teammate: its character, what it is called and what it does. The whole card opens it for editing. */
+function CrewCard({ agent, index, onEdit, onRemove }: { agent: EditableAgent; index: number; onEdit: (agent: EditableAgent) => void; onRemove: (key: string) => void }) {
+    const t = useTranslations("onboarding.wizard.team");
     return (
-        <li className="ec-crew group/crew relative flex min-w-0 flex-col items-center rounded-2xl border border-border bg-muted/20 px-2 pb-2 pt-4" style={{ "--ec-crew": index } as CSSProperties}>
-            {action}
-            {/* Keyed by state, so waking up plays its spring once. */}
-            <span key={awake ? "awake" : "asleep"} className={cn("inline-flex transition-opacity", status === "offline" && "opacity-60", awake && "ec-wake")}>
-                <CharacterAvatar agentId={agentId} name="" decorative status={status} size={64} />
-            </span>
-            {/* A name you can type sits above the role; a fixed one leaves the slot below for the state. */}
-            {name ? <span className="mt-2 w-full truncate text-center text-sm font-medium text-foreground">{name}</span> : <span className="mt-2 w-full min-w-0">{children}</span>}
-            <span className="w-full truncate text-center text-xs text-muted-foreground">{role}</span>
-            {name && <span className="w-full min-w-0">{children}</span>}
+        <li className="ec-crew group/crew relative flex min-w-0" style={{ "--ec-crew": index } as CSSProperties}>
+            <button type="button" onClick={() => onEdit(agent)} aria-label={t("edit", { name: agent.name || agent.role })}
+                className="flex min-h-44 w-full min-w-0 flex-col items-center rounded-2xl border border-border bg-muted/20 px-3 pb-3 pt-5 text-center transition-[border-color,background-color,scale] duration-100 hover:border-input hover:bg-muted/40 active:scale-[0.97]">
+                <CharacterAvatar agentId={agent.agentId} name="" decorative status="idle" size={64} />
+                <span className="mt-3 w-full truncate text-sm font-semibold text-foreground">{agent.name || t("unnamed")}</span>
+                <span className="w-full truncate text-xs text-muted-foreground">{agent.role}</span>
+                <span className="mt-2 line-clamp-2 w-full text-xs leading-5 text-muted-foreground">{agent.brief}</span>
+                <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-medium text-cyan-700 dark:text-cyan-300"><IconPencil className="h-3.5 w-3.5" aria-hidden />{t("editShort")}</span>
+            </button>
+            <button type="button" onClick={() => onRemove(agent.key)} aria-label={t("remove", { name: agent.name || agent.role })} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-2xl text-muted-foreground opacity-70 transition-opacity hover:text-foreground hover:opacity-100 focus-visible:opacity-100">
+                <IconX className="h-3.5 w-3.5" aria-hidden />
+            </button>
         </li>
     );
 }

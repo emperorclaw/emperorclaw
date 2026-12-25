@@ -33,6 +33,8 @@ import { imageFilesFromClipboard } from "@/lib/clipboard-images";
 import { MessageReasoningDisclosure } from "@/components/message-reasoning-disclosure";
 import { queuePromptPreview } from "@/lib/queue-prompt-preview";
 import { takeChatDraft } from "@/lib/chat-draft";
+import { CHAT_DRAFT_EVENT, CHAT_SENT_EVENT } from "@/lib/tour";
+import { ChatHello, ChatOpeners } from "@/components/chat/chat-hello";
 import { AgentGoalControls } from "@/components/agent-goal-controls";
 import { requestSourceCopy, requestSourceLabel } from "@/lib/request-label";
 import { LiveStatusRow } from "@/components/live-status-row";
@@ -285,6 +287,21 @@ export function AgentDirectChat({
             setDraft(handed);
         }
     }, [agentId, directThreadId, setDraft]);
+    /** Put a suggestion in the box, ready to edit or send; words already typed there stay. */
+    const suggest = useCallback((text: string) => {
+        if (!composer.get().trim()) setDraft(text);
+        composerRef.current?.focus();
+    }, [composer, setDraft]);
+    useEffect(() => {
+        const onDraft = (event: Event) => {
+            const { agentId: to, text } = (event as CustomEvent<{ agentId: string; text: string }>).detail;
+            if (to !== agentId) return;
+            setDraft(text);
+            composerRef.current?.focus();
+        };
+        window.addEventListener(CHAT_DRAFT_EVENT, onDraft);
+        return () => window.removeEventListener(CHAT_DRAFT_EVENT, onDraft);
+    }, [agentId, setDraft]);
     const onThreadChangeRef = useRef(onThreadChange);
     // After the open chat is marked read: refresh the chat list's unread dots and the nav badge.
     const onReadRef = useRef<(() => void) | null>(null);
@@ -1133,6 +1150,7 @@ export function AgentDirectChat({
 
             const data = await res.json() as { thread?: DirectThread; message?: DirectMessage; deduplicated?: boolean; created?: boolean };
             if (data.message) rememberHumanMessageKey(data.message.id, pending.clientMessageId);
+            window.dispatchEvent(new Event(CHAT_SENT_EVENT));
             const stillHere = viewKeyRef.current === sent.view;
             if (stillHere) {
                 setPendingSend(null);
@@ -1283,7 +1301,7 @@ export function AgentDirectChat({
 
     return (
         <RichMessageActionsContext.Provider value={richActions}>
-        <div className={cn("relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card", hideHeader && "bg-transparent border-none rounded-none shadow-none")}>
+        <div data-tour="conversation" className={cn("relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card", hideHeader && "bg-transparent border-none rounded-none shadow-none")}>
             {!hideHeader && (
                 <div className="flex items-center justify-between gap-4 p-5 border-b border-zinc-800 bg-zinc-900/40">
                     <div>
@@ -1350,14 +1368,7 @@ export function AgentDirectChat({
                     // A chat that just opened (New chat, or an empty earlier one) rises in instead of
                     // landing settled: opacity and 6 px, no height, so the panel keeps its final frame.
                     <FadeRise key={chatViewKey(activeThreadId, newChatKey)} className="h-full">
-                    <div className="h-full flex items-center justify-center">
-                        <div className="max-w-sm rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center">
-                            <div className="text-sm text-zinc-300 mb-2">{newChatKey ? tChats("newChatEmptyTitle", { name: agentName }) : t("emptyTitle")}</div>
-                            <div className="text-xs text-zinc-500 leading-relaxed">
-                                {newChatKey ? tChats("newChatEmptyBody", { name: agentName }) : t("emptyBody")}
-                            </div>
-                        </div>
-                    </div>
+                    <ChatHello agentId={agentId} agentName={agentName} newChat={newChatKey !== null} onSuggest={canSend && !isArchived ? suggest : null} />
                     </FadeRise>
                 ) : (
                     <div>
@@ -1718,7 +1729,11 @@ export function AgentDirectChat({
 
                 {/* State: normal text input */}
                 {!isRecording && !audioPreviewUrl && (
-                <form ref={formRef} onSubmit={handleSend}>
+                <form ref={formRef} onSubmit={handleSend} data-tour="composer">
+                {/* The agent wrote first (its first job, say) and the person has not answered yet: an easy way in. */}
+                {!isLoading && canSend && !isArchived && !hasOlderMessages && displayMessages.length > 0 && !displayMessages.some((m) => m.senderType === "human") && (
+                    <ChatOpeners className="mb-2" onSuggest={suggest} />
+                )}
                 {(pendingAttachments.length > 0 || attachError) && (
                     <div className="mb-2 space-y-2">
                         {attachError && (

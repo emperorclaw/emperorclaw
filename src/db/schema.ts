@@ -227,6 +227,8 @@ export const oauthAuthorizationCodes = pgTable("oauth_authorization_codes", {
 export const customers = pgTable("customers", {
     id: uuid("id").primaryKey().defaultRandom(),
     companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: 'cascade' }),
+    /** What the company works for: a client, or a product of its own (a SaaS, an app). Projects, knowledge, files, views and access hang off either the same way. */
+    kind: text("kind").notNull().default("client"),
     name: text("name").notNull(),
     notes: text("notes"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

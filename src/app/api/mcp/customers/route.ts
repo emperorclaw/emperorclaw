@@ -7,7 +7,7 @@ import { eq, and, desc, isNull } from "drizzle-orm";
 import { mcpAccessErrorResponse, mcpCustomerCondition, mcpMayUseCustomer, resolveMcpAgentAccess } from "@/lib/mcp-access";
 import { mcpRequestActor, recordAudit } from "@/lib/audit";
 import { lengthError, NAME_MAX } from "@/lib/input-limits";
-import { moduleGuard } from "@/lib/modules-server";
+import { moduleGuard, newWorkKind } from "@/lib/modules-server";
 
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
@@ -87,6 +87,7 @@ export async function POST(req: NextRequest) {
             [customer] = await db.insert(customers).values({
                 id: randomUUID(),
                 companyId,
+                kind: await newWorkKind(companyId, body.kind),
                 name,
                 notes: notes || "",
             }).returning();

@@ -53,6 +53,7 @@ export function MobileTabBar({ modules }: { modules?: ModuleState | null }) {
                     <Link
                         key={tab.href}
                         href={tab.href}
+                        data-tour={`nav-${tab.id}`}
                         aria-current={active ? "page" : undefined}
                         aria-label={label}
                         className={cn(

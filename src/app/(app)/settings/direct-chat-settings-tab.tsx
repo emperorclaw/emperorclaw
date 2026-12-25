@@ -115,7 +115,7 @@ export function DirectChatSettingsTab({ isAdmin }: { isAdmin: boolean }) {
     if (!mode) return <div className="emperor-panel h-40 animate-pulse rounded-3xl" />;
 
     return (
-        <section className="grid gap-4">
+        <section id="agent-chats" className={cn("grid scroll-mt-6 items-start gap-5", multi && "@min-[900px]:grid-cols-2")}>
             <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
                 <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
@@ -125,7 +125,7 @@ export function DirectChatSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                     {saved && <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><IconCheck className="h-3.5 w-3.5" />{t("saved")}</span>}
                 </div>
 
-                <div role="radiogroup" aria-label={t("title")} className="mt-5 grid gap-3 sm:grid-cols-2">
+                <div role="radiogroup" aria-label={t("title")} className="mt-5 grid gap-3 @max-[899px]:@min-[560px]:grid-cols-2">
                     {OPTIONS.map((option) => {
                         const selected = option.mode === mode;
                         const Icon = option.icon;
@@ -174,7 +174,7 @@ export function DirectChatSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                     </div>
                     {!multi.enabled && <p className="mt-2 text-xs text-muted-foreground">{t("multiChat.offNote")}</p>}
 
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-4 grid gap-4 @min-[560px]:grid-cols-2">
                         <label className="grid gap-1.5">
                             <span className="text-sm font-medium text-foreground">{t("multiChat.maxOpenLabel")}</span>
                             <Input

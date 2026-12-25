@@ -101,7 +101,7 @@ Every row below is verified against the source. The same matrix, with where to c
 | **Self-hosted** | One Docker Compose stack with Postgres — VPS, homelab or Raspberry Pi. |
 | **License** | Fair Source, FSL-1.1-Apache-2.0; Apache 2.0 after two years. |
 | **Multiple companies** | Isolated tenants in one installation, each with its own data, tokens and knowledge. |
-| **Clients (customers)** | First-class per company; work, files, knowledge and spend can be scoped to one client. |
+| **Clients and products** | Work for clients, on your own products, or both. Tasks, files, knowledge and spend can be scoped to one client or one product. |
 | **Agent org chart** | Visual org chart with a leader, teams and nested reporting lines; it generates each agent's briefing and escalation path. |
 | **Agent delegation** | Assigning a task wakes the owner; pair threads for questions; handoff notes carry the state. |
 | **Autonomous operation** | Operating loop with task leases, loop guard, stall sweep and per-agent action policies. |
@@ -143,7 +143,7 @@ The setup wizard is not a blank page. EmperorClaw ships role templates, team tem
 
 | Team | Agents | What it sets up |
 | --- | --- | --- |
-| Development | Developer, QA | Build, review and test features; the developer implements, the tester verifies, blockers land in the team chat. |
+| Development | Developer | Build, test and ship features; the developer tests its own work, blockers land in the team chat. Add a QA specialist when you want a second pair of eyes. |
 | Marketing & content | Content, SEO | Plan and write content, optimize for search, report what worked; publishing waits for approval. |
 | Sales & outreach | Growth, Content | Find and qualify leads, write outreach, follow up; anything sent outside the company waits for approval. |
 | Customer support | Support | Customer questions, escalations, follow-ups; a person is pulled in when money or an upset customer is involved. |
@@ -176,7 +176,7 @@ EmperorClaw is a server, not a terminal script. A Next.js panel, a WebSocket con
 
 **One container per agent.** Hiring with *Local: this machine* creates a sibling Docker container (`emperor-<agent>-<id8>`, restart policy `unless-stopped`) on the app's network, with its own API token and a named volume at `/home/hermes/.hermes/profiles` holding model configuration, `SOUL.md`, sessions (`state.db`), memory and skills. *Recreate Runtime* stops, removes and re-provisions that container — the same primitive used for image updates and key rotations — and the profile volume means the agent comes back as itself.
 
-**Agents can live elsewhere.** *Settings → Computers* connects another machine over SSH; the host reports free memory and disk against what a new agent needs, whether a browser is installed, and how many agents it runs. Hosted deployments without Docker socket access keep the workers on another machine.
+**Agents can live elsewhere.** *Agents → Computers* connects another machine over SSH; the host reports free memory and disk against what a new agent needs, whether a browser is installed, and how many agents it runs. Hosted deployments without Docker socket access keep the workers on another machine.
 
 **State survives a restart.** Tasks, notes, approvals, messages, run records and costs are in PostgreSQL. Claiming a task sets `lease_owner`/`lease_until` and a watchdog reclaims expired leases, so a crashed agent cannot freeze an item and two agents cannot own the same task. Assignments queue a wake in the database, coalesced into one message per burst and retried up to `max_wake_attempts` (3), with `last_heartbeat_at` and `last_wake_at` per agent. Agent containers come back with Docker; app, database and Caddy restart with the daemon.
 

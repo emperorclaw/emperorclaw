@@ -26,6 +26,7 @@ import spend from "@/content/packs/spend.json";
 import privacy from "@/content/packs/privacy.json";
 import security from "@/content/packs/security.json";
 import content from "@/content/packs/content.json";
+import product from "@/content/packs/product.json";
 
 export type PackManifest = {
     key: string;
@@ -36,7 +37,7 @@ export type PackManifest = {
     tagline?: string;
     /** Words people search for that the name and description may not say (GDPR, PTO, ATS…). */
     keywords?: string[];
-    /** Where it sits in the gallery: sales, marketing, finance, people or operations. */
+    /** Where it sits in the gallery: sales, product, marketing, finance, people or operations. */
     area?: string;
     /** Things to ask an agent once it is installed, shown to people as examples. */
     tryAsking?: string[];
@@ -47,7 +48,7 @@ export type PackManifest = {
     knowledgeNotes?: { name: string; folder?: string; inject?: string; content: string }[];
 };
 
-export const PACKS: readonly PackManifest[] = [crm as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest, privacy as PackManifest, security as PackManifest, content as PackManifest];
+export const PACKS: readonly PackManifest[] = [crm as PackManifest, product as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest, privacy as PackManifest, security as PackManifest, content as PackManifest];
 
 /** "Collection: Stage" for every stage that needs a person's approval. */
 export function packApprovals(p: PackManifest): string[] {

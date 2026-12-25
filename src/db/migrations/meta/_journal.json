@@ -687,6 +687,13 @@
       "when": 1797560643731,
       "tag": "0097_collection-access",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798224326584,
+      "tag": "0098_products",
+      "breakpoints": true
     }
   ]
 }

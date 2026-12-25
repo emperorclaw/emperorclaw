@@ -1,10 +1,11 @@
 "use client";
 
+import { useViewerPermissions } from "@/lib/use-viewer-permissions";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { IconArrowLeft, IconHeartbeat, IconLoader2, IconRobot, IconSearch } from "@tabler/icons-react";
+import { IconArrowLeft, IconHeartbeat, IconServer2, IconLoader2, IconRobot, IconSearch } from "@tabler/icons-react";
 import { CreateAgentDialog } from "./create-agent-dialog";
 import { EasySetupDialog } from "./easy-setup-dialog";
 import { AgentDetailPanel } from "./agent-detail-panel";
@@ -44,6 +45,7 @@ const AGENT_STATUSES = new Set(["online", "degraded", "offline"]);
 export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
     const t = useTranslations("agents.list");
     const tStatus = useTranslations("agents.status");
+    const { canAdmin } = useViewerPermissions();
     const [query, setQuery] = useState("");
     const [status, setStatus] = useState("all");
     // `?agent=<id>` opens that agent (old /agents/<id> links redirect here).
@@ -142,6 +144,12 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                             <IconHeartbeat className="h-4 w-4" />
                             {t("health")}
                         </Link>
+                        {canAdmin && (
+                            <Link href="/agents/computers" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-800 px-3 text-sm text-zinc-300 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100">
+                                <IconServer2 className="h-4 w-4" />
+                                {t("computers")}
+                            </Link>
+                        )}
                         <EasySetupDialog key={hireRequested ? "hire" : "idle"} defaultOpen={hireRequested} onAgentCreated={handleAgentCreated} onSwitchToAdvanced={() => setAdvancedDialogOpen(true)} />
                         <CreateAgentDialog onAgentCreated={handleAgentCreated} open={advancedDialogOpen}
                             onOpenChange={setAdvancedDialogOpen} hideTrigger />

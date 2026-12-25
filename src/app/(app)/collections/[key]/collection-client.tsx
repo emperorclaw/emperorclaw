@@ -159,7 +159,7 @@ export function CollectionView({ collection, records, total, names, canEdit, can
             )}
             {canEdit && importing && <ImportDialog collection={collection} onClose={() => setImporting(false)} />}
             {canEdit && billing && (
-                <BillClientDialog customers={names.customers} onClose={() => setBilling(false)}
+                <BillClientDialog customers={names.customers.filter((c) => c.kind !== "product")} onClose={() => setBilling(false)}
                     onCreated={(id) => { setBilling(false); router.refresh(); set({ record: id }); }} />
             )}
         </div>

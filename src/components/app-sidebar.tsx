@@ -9,8 +9,8 @@ import { createPortal } from "react-dom";
 import { LayoutGroup, motion } from "framer-motion";
 import { Collapse, PopPresence } from "@/components/ui/motion";
 import {
-    IconBook, IconBuildingStore, IconChevronDown, IconDatabase, IconCoin, IconDeviceSdCard, IconFileText, IconFolder, IconGitBranch, IconHierarchy2, IconHistory, IconHome, IconInbox, IconKey,
-    IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconMenu2, IconMessage, IconPlus, IconRobot, IconSearch, IconServerCog, IconTimeline, IconUser, IconUsers,
+    IconBook, IconBox, IconBuildingStore, IconChevronDown, IconDatabase, IconCoin, IconDeviceSdCard, IconFileText, IconFolder, IconGitBranch, IconHierarchy2, IconHistory, IconHome, IconInbox, IconKey,
+    IconLayoutDashboard, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconLogout, IconMap2, IconMenu2, IconMessage, IconPlus, IconRobot, IconSearch, IconServerCog, IconTimeline, IconUser, IconUsers,
 } from "@tabler/icons-react";
 import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "./notification-bell";
@@ -29,11 +29,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import type { ModuleState } from "@/lib/modules";
+import { TOUR_START_EVENT } from "@/lib/tour";
 import { activeNavHref, NAV_SECTIONS_STORAGE_KEY, navSections, readCollapsedSections, type NavBadgeKey, type NavId, type NavItem, type NavSection } from "@/lib/navigation";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
+
+/** Once the menu has closed and given focus back. */
+const startTour = () => { window.setTimeout(() => window.dispatchEvent(new Event(TOUR_START_EVENT)), 120); };
 
 const SIDEBAR_COLLAPSE_KEY = "emperor-sidebar-collapsed";
 
@@ -55,6 +59,7 @@ const NAV_ICONS: Record<NavId, typeof IconFolder> = {
     automations: IconGitBranch,
     files: IconDeviceSdCard,
     customers: IconBuildingStore,
+    products: IconBox,
     collections: IconDatabase,
     knowledge: IconFileText,
     agents: IconRobot,
@@ -188,6 +193,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
             <Link
                 key={link.id}
                 href={link.href}
+                data-tour={`nav-${link.id}`}
                 aria-current={isActive ? "page" : undefined}
                 onMouseEnter={(e) => {
                     setGlideId(link.id);
@@ -229,6 +235,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                     <DropdownMenuTrigger asChild><button aria-label={tAccount("accountMenu")} className="grid min-h-11 min-w-11 place-items-center rounded-full border border-border bg-muted font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{userInitial}</button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild className="min-h-11"><Link href="/settings?tab=profile"><IconUser aria-hidden />{tAccount("profileSettings")}</Link></DropdownMenuItem>
+                        <DropdownMenuItem onSelect={startTour} className="min-h-11"><IconMap2 aria-hidden />{t("takeTour")}</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onSelect={() => void signOut({ callbackUrl: "/login" })} className="min-h-11"><IconLogout aria-hidden />{t("logout")}</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -364,6 +371,10 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                                     <IconUser className="h-4 w-4 text-muted-foreground" />
                                     <span>{t("workspaceSettings")}</span>
                                 </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="min-h-11 gap-2 text-foreground focus:bg-accent" onSelect={startTour}>
+                                <IconMap2 className="h-4 w-4 text-muted-foreground" aria-hidden />
+                                <span>{t("takeTour")}</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem

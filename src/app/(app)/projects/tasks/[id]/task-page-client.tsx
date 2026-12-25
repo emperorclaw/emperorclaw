@@ -50,7 +50,7 @@ function ApprovalSummary({ approval }: { approval: Story["task"]["approval"] }) 
     const labels = useBoardLabels();
     if (approval.pending > 0) {
         return (
-            <Link href="/approvals" className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200">
+            <Link href="/inbox?filter=decide" className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200">
                 <IconShieldQuestion className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("approvalsWaiting", { count: approval.pending })}
             </Link>

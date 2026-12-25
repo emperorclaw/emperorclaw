@@ -38,11 +38,6 @@
     "weeksShort": "{count}w",
     "monthsShort": "{count}mo"
   },
-  "versionBanner": {
-    "title": "Update available: v{version}",
-    "body": "You're running v{version}. An admin can update from Settings → Updates.",
-    "releaseNotes": "Release notes"
-  },
   "nav": {
     "home": "Home",
     "inbox": "Inbox",
@@ -696,7 +691,7 @@
       "profile": "Your profile",
       "profileDescription": "Your name and role help agents know who to contact.",
       "notifications": "Notifications",
-      "notificationsDescription": "Choose which updates also reach you by email.",
+      "notificationsDescription": "What reaches you by email, what goes to your team channel, and how email is sent.",
       "routines": "Daily review & reminders",
       "routinesDescription": "When agents review their work each day, and when stalled tasks get a nudge.",
       "directChats": "Agent chats",
@@ -705,8 +700,6 @@
       "modulesDescription": "Turn parts of EmperorClaw on or off for this company. Data is kept.",
       "tokens": "API tokens",
       "tokensDescription": "Keys that let agents, screens and your own scripts reach Emperor.",
-      "runtimeHosts": "Computers",
-      "runtimeHostsDescription": "The computers and servers that run your agents: connect, check and restart.",
       "displays": "Displays",
       "displaysDescription": "Connect a physical display to your live agent feed.",
       "updates": "Updates",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IconCheck } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
@@ -100,7 +101,9 @@ export function ApprovalSettingsTab() {
 
     return (
         <section className="grid gap-4">
-            <article className="emperor-panel rounded-2xl p-4 sm:p-6">
+            <div className="grid items-start gap-5 @min-[860px]:grid-cols-2">
+            <div className="grid gap-5">
+            <article id="approvals" className="scroll-mt-6 emperor-panel rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <h2 className="text-base font-semibold text-foreground">{t("title")}</h2>
@@ -122,38 +125,6 @@ export function ApprovalSettingsTab() {
                 </div>
             </article>
 
-            <article className="emperor-panel rounded-2xl p-4 sm:p-6">
-                <h2 className="text-base font-semibold text-foreground">{t("teamsTitle")}</h2>
-                <p className="text-xs text-muted-foreground">{t("teamsIntro")}</p>
-                {settings.teams.length === 0 ? (
-                    <p className="mt-4 text-sm text-muted-foreground">{t("noTeams")}</p>
-                ) : (
-                    <ul className="mt-4 grid gap-3">
-                        {settings.teams.map((team) => {
-                            const stored = settings.teamApprovers[team.id] ?? AUTO;
-                            const value = teams[team.id] ?? AUTO;
-                            const dirty = JSON.stringify(stored) !== JSON.stringify(value);
-                            return (
-                                <li key={team.id} className="rounded-xl border border-border bg-card p-3">
-                                    <p className="mb-2 text-sm font-medium text-foreground">{team.title}</p>
-                                    <ApproverPicker id={`team-${team.id}-approvers`} value={value} options={settings.options} disabled={disabled} autoLabel={t("teamAuto")}
-                                        onChange={(next) => setTeams((prev) => ({ ...prev, [team.id]: next }))} />
-                                    {dirty && settings.canEdit && (
-                                        <div className="mt-2 flex flex-wrap gap-2">
-                                            <Button type="button" size="sm" disabled={disabled || !approverSettingComplete(value)}
-                                                onClick={() => void save(team.id, { teamApprovers: { [team.id]: value.mode === "auto" ? null : value } })}>{t("save")}</Button>
-                                            <Button type="button" size="sm" variant="outline" disabled={disabled}
-                                                onClick={() => setTeams((prev) => ({ ...prev, [team.id]: stored }))}>{t("cancel")}</Button>
-                                        </div>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-                {cleared && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">{t("cleared")}</p>}
-                <p className="mt-4 text-xs text-muted-foreground">{t("agentHint")}</p>
-            </article>
             <article className="emperor-panel rounded-2xl p-4 sm:p-6">
                 <h2 className="text-base font-semibold text-foreground">{t("decidersTitle")}</h2>
                 <p className="text-xs text-muted-foreground">{t("decidersIntro")}</p>
@@ -181,6 +152,42 @@ export function ApprovalSettingsTab() {
                 )}
                 <p className="mt-4 text-xs text-muted-foreground">{t("decidersHint")}</p>
             </article>
+            </div>
+            <div className="grid gap-5">
+            <article className="emperor-panel rounded-2xl p-4 sm:p-6">
+                <h2 className="text-base font-semibold text-foreground">{t("teamsTitle")}</h2>
+                <p className="text-xs text-muted-foreground">{t("teamsIntro")}</p>
+                {settings.teams.length === 0 ? (
+                    <p className="mt-4 text-sm text-muted-foreground">{t.rich("noTeams", { link: (chunks) => <Link href="/agents/organization" className="font-medium text-primary underline underline-offset-2">{chunks}</Link> })}</p>
+                ) : (
+                    <ul className="mt-4 grid gap-3">
+                        {settings.teams.map((team) => {
+                            const stored = settings.teamApprovers[team.id] ?? AUTO;
+                            const value = teams[team.id] ?? AUTO;
+                            const dirty = JSON.stringify(stored) !== JSON.stringify(value);
+                            return (
+                                <li key={team.id} className="rounded-xl border border-border bg-card p-3">
+                                    <p className="mb-2 text-sm font-medium text-foreground">{team.title}</p>
+                                    <ApproverPicker id={`team-${team.id}-approvers`} value={value} options={settings.options} disabled={disabled} autoLabel={t("teamAuto")}
+                                        onChange={(next) => setTeams((prev) => ({ ...prev, [team.id]: next }))} />
+                                    {dirty && settings.canEdit && (
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            <Button type="button" size="sm" disabled={disabled || !approverSettingComplete(value)}
+                                                onClick={() => void save(team.id, { teamApprovers: { [team.id]: value.mode === "auto" ? null : value } })}>{t("save")}</Button>
+                                            <Button type="button" size="sm" variant="outline" disabled={disabled}
+                                                onClick={() => setTeams((prev) => ({ ...prev, [team.id]: stored }))}>{t("cancel")}</Button>
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+                {cleared && <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">{t("cleared")}</p>}
+                <p className="mt-4 text-xs text-muted-foreground">{t.rich("agentHint", { link: (chunks) => <Link href="/agents" className="font-medium text-primary underline underline-offset-2">{chunks}</Link> })}</p>
+            </article>
+            </div>
+            </div>
             {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         </section>
     );

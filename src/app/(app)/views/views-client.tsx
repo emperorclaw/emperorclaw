@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { IconArchive, IconLayoutDashboard, IconMessageCircle, IconPlus, IconSearch } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
+import { AskAgentButton } from "@/components/ask-agent-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -34,15 +35,10 @@ export function ViewsEmptyState() {
             icon={IconLayoutDashboard}
             title={t("emptyTitle")}
             description={t("emptyDescription")}
-            action={
-                <Link href="/messages" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-accent">
-                    <IconMessageCircle className="h-4 w-4" aria-hidden />{t("openChat")}
-                </Link>
-            }
         >
             <ul className="mx-auto mt-3 flex w-full max-w-xl flex-col gap-2 text-left text-sm">
                 {EXAMPLE_ASKS.map((ask) => (
-                    <li key={ask} className="rounded-xl border border-border bg-background px-3 py-2 text-foreground">{t("quoted", { text: t(`examples.${ask}`) })}</li>
+                    <li key={ask}><AskAgentButton prompt={t(`examples.${ask}`)} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2 text-left text-foreground transition-colors hover:bg-accent"><span className="flex-1">{t("quoted", { text: t(`examples.${ask}`) })}</span><IconMessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /></AskAgentButton></li>
                 ))}
             </ul>
         </EmptyState>

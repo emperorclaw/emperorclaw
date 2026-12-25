@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /** People and ids a page can name: customers, projects, people/agents, linked records. */
 export type RefNames = {
-    customers: { id: string; name: string }[];
+    customers: { id: string; name: string; kind?: string }[];
     projects: { id: string; name: string }[];
     people: { type: "user" | "agent"; id: string; name: string }[];
     /** Titles of records that relation fields on this page point to. */

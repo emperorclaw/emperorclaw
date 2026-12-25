@@ -1,5 +1,6 @@
 "use client";
 
+import { useModuleEnabled } from "@/components/modules-provider";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -228,6 +229,7 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
     const [hoverActor, setHoverActor] = useState<string | null>(null);
     const [selected, setSelected] = useState<TimelineSpan | null>(null);
     const t = useTranslations("timeline");
+    const costsOn = useModuleEnabled("costs");
     const tOutcomes = useTranslations("tasks.timeline.outcomes");
     const formatTime = useTimelineFormat();
     const loadFailed = t("loadFailed");
@@ -365,7 +367,7 @@ export function TimelineClient({ initial, initialFilter, agents, projects, custo
                 eyebrow={t("eyebrow")}
                 title={t("title")}
                 description={rowsMode === "agents" ? t("descriptionAgents") : t("descriptionProjects")}
-                actions={<Link href="/costs" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{t("costsLink")}</Link>}
+                actions={costsOn && <Link href="/costs" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">{t("costsLink")}</Link>}
             />
 
             {/* KPI row */}

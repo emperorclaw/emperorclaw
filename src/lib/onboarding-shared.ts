@@ -11,8 +11,9 @@ export const TEAM_TEMPLATES = [
         label: "Development",
         icon: "💻",
         hint: "Build and test your product",
-        roles: ["developer", "qa"],
-        group: { title: "Development team", description: "Build, review, and test features. The developer implements, the tester verifies, and blockers are raised here." },
+        // The developer tests its own work; a separate tester is a specialist you can add.
+        roles: ["developer"],
+        group: { title: "Development team", description: "Build, test and ship features. The developer tests its own work before calling it done, and blockers are raised here." },
     },
     {
         id: "marketing",
@@ -93,6 +94,8 @@ export type TeamChoice = {
     removedRoles: readonly string[];
     /** Names the operator typed, by role. */
     names: Readonly<Record<string, string>>;
+    /** Agents the person described themselves; teamId puts one in that team's chat. */
+    customs?: readonly { id: string; name: string; teamId?: string | null }[];
 };
 
 export type PlannedGroup = { teamId: string; title: string; description: string; icon: string; roles: string[] };
@@ -112,6 +115,8 @@ export function planTeam(choice: TeamChoice): TeamPlan {
     teams.forEach((t) => t.roles.forEach(add));
     choice.extraRoles.forEach(add);
     const agents = roles.map((role) => ({ templateId: role, name: (choice.names[role] ?? DEFAULT_AGENT_NAMES[role] ?? role).trim() }));
+    const customs = choice.customs ?? [];
+    customs.forEach((c) => agents.push({ templateId: c.id, name: c.name.trim() }));
     const hasBoss = roles.includes("boss");
     const groups = teams
         .map((t) => ({
@@ -119,7 +124,7 @@ export function planTeam(choice: TeamChoice): TeamPlan {
             title: t.group.title,
             description: t.group.description,
             icon: t.icon,
-            roles: [...(hasBoss ? ["boss"] : []), ...t.roles.filter((r) => roles.includes(r))],
+            roles: [...(hasBoss ? ["boss"] : []), ...t.roles.filter((r) => roles.includes(r)), ...customs.filter((c) => c.teamId === t.id).map((c) => c.id)],
         }))
         .filter((g) => g.roles.some((r) => r !== "boss"));
     return { agents, groups };
@@ -160,13 +165,18 @@ export function templateForBusinessType(type: string): "agency" | "product" | "o
 
 /** Packs offered first during setup, by kind of company. Requirements are installed with them. */
 export const SUGGESTED_PACKS: Record<string, readonly string[]> = {
-    software: ["crm", "support", "vendors"],
+    software: ["product", "crm", "vendors"],
     agency: ["crm", "delivery", "content", "invoices"],
     ecommerce: ["support", "content", "vendors", "spend"],
     services: ["crm", "delivery", "invoices", "time"],
     finance: ["crm", "invoices", "spend", "vendors"],
     other: ["crm", "invoices"],
 };
+
+/** What a company starts out organizing its work by; the assistant lets people change it. */
+export function suggestedWork(type: string): "client" | "product" {
+    return templateForBusinessType(type) === "product" ? "product" : "client";
+}
 
 export function suggestedPacks(type: string): string[] {
     return [...(SUGGESTED_PACKS[type] ?? SUGGESTED_PACKS.other)];

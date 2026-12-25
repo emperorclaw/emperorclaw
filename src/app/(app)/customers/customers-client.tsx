@@ -3,8 +3,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { IconBuilding, IconDeviceFloppy, IconPlus, IconSearch } from "@tabler/icons-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { IconBox, IconBuilding, IconDeviceFloppy, IconPlus, IconSearch } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
+import type { WorkKind } from "@/lib/modules";
 import { EntityContextMenu, MENU_ICONS, ProjectContextMenu } from "@/components/entity-context-menu";
 import { splitProjectTitle } from "@/lib/project-title";
 import { ScopeViewsSection } from "@/components/views/scope-views-section";
@@ -29,8 +30,9 @@ const ATTENTION_STYLE: Record<string, string> = {
     review: "bg-cyan-500/15 text-cyan-200",
 };
 
-export default function CustomersClient({ initialData: customerData }: { initialData: CustomerSummary[] }) {
-    const t = useTranslations("customers");
+export default function CustomersClient({ kind, initialData: customerData }: { kind: WorkKind; initialData: CustomerSummary[] }) {
+    const t = useTranslations(kind === "product" ? "products" : "customers");
+    const linked = useSearchParams().get("open");
     const tStatus = useTranslations("projects.statuses");
     const attentionLabel = (kind: string) => {
         const known = ATTENTION_KINDS.find((k) => k === kind);
@@ -47,7 +49,10 @@ export default function CustomersClient({ initialData: customerData }: { initial
     const [sending, setSending] = useState(false);
     const [localNotes, setLocalNotes] = useState<Record<string, string>>({});
     const [query, setQuery] = useState("");
-    const [selectedId, setSelectedId] = useState(customerData[0]?.id || "");
+    const [selectedId, setSelectedId] = useState(linked ?? customerData[0]?.id ?? "");
+    // Search and links open one by its id, also while this page is already on screen.
+    const [seenLink, setSeenLink] = useState(linked);
+    if (linked !== seenLink) { setSeenLink(linked); if (linked) setSelectedId(linked); }
     const tMenu = useTranslations("contextMenu");
 
     const filteredCustomers = useMemo(() => {
@@ -64,7 +69,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
             const res = await fetch("/api/customers", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: newClientName, notes: newClientNotes }),
+                body: JSON.stringify({ kind, name: newClientName, notes: newClientNotes }),
             });
             if (!res.ok) throw new Error("Failed to create customer");
             setNewClientName("");
@@ -163,7 +168,7 @@ export default function CustomersClient({ initialData: customerData }: { initial
 
             {customerData.length === 0 ? (
                 <EmptyState
-                    icon={IconBuilding}
+                    icon={kind === "product" ? IconBox : IconBuilding}
                     title={t("emptyTitle")}
                     description={t("emptyDescription")}
                     action={<button type="button" onClick={() => setIsAddClientOpen(true)} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">{t("add")}</button>}

@@ -1,0 +1,1 @@
+ALTER TABLE "customers" ADD COLUMN "kind" text DEFAULT 'client' NOT NULL;

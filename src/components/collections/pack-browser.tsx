@@ -21,7 +21,7 @@ export type PackCard = {
 };
 
 /** Gallery order, and the order of the category chips. */
-export const PACK_AREAS = ["sales", "marketing", "finance", "people", "operations"] as const;
+export const PACK_AREAS = ["sales", "product", "marketing", "finance", "people", "operations"] as const;
 /** What most service companies start with: win work, do it, bill it, track the hours. */
 export const STARTER_PACKS = ["crm", "delivery", "invoices", "time"] as const;
 

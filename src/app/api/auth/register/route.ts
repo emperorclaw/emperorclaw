@@ -196,7 +196,7 @@ export async function POST(req: NextRequest) {
                 // Without SMTP, a verification email would never arrive and the
                 // user could never log in. Auto-verify so invite-based team
                 // onboarding works out of the box on a fresh self-hosted install.
-                const autoVerify = !isEmailConfigured();
+                const autoVerify = !(await isEmailConfigured());
 
                 const newUserResult = await db.transaction(async (tx) => {
                     const [newUser] = await tx
@@ -293,7 +293,7 @@ export async function POST(req: NextRequest) {
             }
 
             // Without SMTP, auto-verify so open self-hosted signups can log in.
-            const openAutoVerify = !isEmailConfigured();
+            const openAutoVerify = !(await isEmailConfigured());
 
             const openResult = await db.transaction(async (tx) => {
                 const [newUser] = await tx

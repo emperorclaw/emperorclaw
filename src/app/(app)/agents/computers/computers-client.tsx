@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { IconAlertTriangle, IconPlus, IconServer2, IconTrash, IconWorld } from "@tabler/icons-react";
+import Link from "next/link";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/page-header";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -178,7 +180,10 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
 
             {!revoked && (
                 <div className="mt-4">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("agentsOnHost")}</h4>
+                    <div className="flex items-center justify-between gap-3">
+                        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("agentsOnHost")}</h4>
+                        {online && <Link href="/agents?hire=1" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline md:min-h-8"><IconPlus className="h-3.5 w-3.5" aria-hidden="true" />{t("addAgent")}</Link>}
+                    </div>
                     {host.agents.length === 0 ? (
                         <p className="mt-2 text-sm text-muted-foreground">{online ? t("noAgentsYet") : t("noneReported")}</p>
                     ) : (
@@ -189,7 +194,7 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
                                 return (
                                     <li key={agent.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium text-foreground">{agent.name}</p>
+                                            <Link href={`/agents?agent=${encodeURIComponent(agent.id)}`} className="block truncate text-sm font-medium text-foreground hover:underline">{agent.name}</Link>
                                             <p className="truncate text-xs text-muted-foreground">
                                                 {t("agentLine", { profile: agent.runtimeProfile ?? "?", topology: topologyLabel(topology), bridge: p?.bridge ?? "?", gateway: p?.gateway ?? "?" })}
                                                 {p?.lastError ? ` · ${plainErrorLine(p.lastError)}` : ""}
@@ -319,8 +324,8 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
     );
 }
 
-/** Settings → Computers (owners and admins): paired machines, their agents, restarts, connect and revoke. */
-export function RuntimeHostsTab() {
+/** Agents → Computers (owners and admins): paired machines, their agents, restarts, connect and revoke. */
+export function ComputersClient() {
     const t = useTranslations("runtimeHosts.tab");
     const tc = useTranslations("common");
     const [hosts, setHosts] = useState<Host[] | null>(null);
@@ -352,21 +357,13 @@ export function RuntimeHostsTab() {
     const revoked = (hosts ?? []).filter((h) => h.status === "revoked");
 
     return (
-        <section className="grid gap-4">
-            <article className="emperor-panel rounded-2xl p-4 sm:p-6">
-                <div className="flex flex-wrap items-center gap-3">
-                    <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                        <h2 className="text-base font-semibold text-foreground">{t("title")}</h2>
-                        <p className="text-xs text-muted-foreground">{t("intro")}</p>
-                    </div>
+        <section className="mx-auto grid max-w-[1400px] gap-5 pb-16">
+            <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("intro")} actions={
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild variant="outline" className="min-h-11"><Link href="/agents">{t("backToAgents")}</Link></Button>
                     <Button type="button" onClick={() => setConnectOpen(true)} className="min-h-11"><IconPlus className="h-4 w-4" aria-hidden="true" />{t("connectHost")}</Button>
                 </div>
-                <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-                    <IconWorld className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {t("localModeNote")}
-                </p>
-            </article>
-
+            } />
             {loadError && !hosts && (
                 <div className="emperor-panel rounded-2xl p-6" role="alert">
                     <p className="text-sm text-destructive">{t("loadFailed")}</p>
@@ -377,7 +374,8 @@ export function RuntimeHostsTab() {
             {hosts && live.length === 0 && (
                 <div className="emperor-panel rounded-2xl p-6 text-center">
                     <p className="text-sm font-medium text-foreground">{t("emptyTitle")}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{t("emptyBody")}</p>
+                    <p className="mx-auto mt-1 max-w-xl text-sm leading-6 text-muted-foreground">{t("emptyBody")}</p>
+                    <Button type="button" onClick={() => setConnectOpen(true)} className="mt-4 min-h-11"><IconPlus className="h-4 w-4" aria-hidden="true" />{t("connectHost")}</Button>
                 </div>
             )}
             {live.map((host) => <HostCard key={host.id} host={host} onChanged={() => void load()} />)}
@@ -388,6 +386,10 @@ export function RuntimeHostsTab() {
                 </details>
             )}
 
+            <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                <IconWorld className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("localModeNote")}
+            </p>
             <ConnectHostDialog open={connectOpen} onOpenChange={setConnectOpen} onConnected={() => void load()} />
         </section>
     );

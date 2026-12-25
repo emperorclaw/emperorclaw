@@ -66,7 +66,7 @@
         },
         "product": {
           "label": "Product / solo",
-          "description": "You build your own product. Everything except Clients."
+          "description": "You build your own products. Products instead of Clients."
         },
         "operations": {
           "label": "Operations",
@@ -112,7 +112,7 @@
       "emailIntro": "Everything also lands in the <bell></bell> inbox in the sidebar.",
       "saved": "Saved",
       "loadingPrefs": "Loading preferences…",
-      "emailNotConfigured": "Email isn't configured on this server (SMTP_HOST, SMTP_USER, SMTP_FROM), so these only take effect once it is. The in-app inbox works regardless.",
+      "emailNotConfigured": "This installation can’t send email yet. Ask whoever runs it to set up email. Until then, everything still reaches your inbox here.",
       "webhookTitle": "Team channel",
       "webhookIntro": "Post notifications to Slack, Discord, or any URL that accepts JSON.",
       "loadingWebhook": "Loading webhook…",
@@ -472,8 +472,8 @@
     "connect": {
       "createFailed": "Could not create a code",
       "copyFailed": "Copy failed; select the command and copy it by hand.",
-      "title": "Connect a machine to run agents",
-      "description": "Run this on the Linux machine (with systemd) where your agents should run: this same server or another one. Use a normal user, not root. It installs emperor-hermes {version}, checks its checksum and connects the machine. Agents already running there are found automatically.",
+      "title": "Connect a computer",
+      "description": "Run this on the Linux computer where your agents should live: this server or another one. Use a normal user, not root. It installs emperor-hermes {version}, checks it and connects. Agents already there are found automatically.",
       "connected": "{name} is connected.",
       "connectedHint": "Its agents show up on the computer card within a minute.",
       "pairingCode": "Pairing code {code}",
@@ -493,8 +493,7 @@
     },
     "picker": {
       "loading": "Loading computers",
-      "noHosts": "No computer is connected, so you set this agent up yourself (the steps appear after you hire it).",
-      "connectHostHint": "Or <link>connect a computer</link> and Emperor sets agents up there for you.",
+      "noHosts": "Without a connected computer you set this agent up yourself; the steps appear after you add it.",
       "host": "Computer",
       "hostSummary": "{free} free · needs {needs} · browser {browser, select, yes {yes} other {no}} · {count, plural, one {# agent} other {# agents}}",
       "sharedGatewaySuffix": " · shared gateway",
@@ -526,8 +525,8 @@
       "retryingButton": "Retrying…",
       "details": "Details",
       "askAdmin": "Ask an owner or admin to retry it or remove the agent.",
-      "notConnected": "Set up on {host}; it is not connected right now. Settings → Computers shows the computer and can restart it.",
-      "notConnectedProfile": "Set up on {host} as profile {profile}; it is not connected right now. Settings → Computers shows the computer and can restart it."
+      "notConnected": "Set up on {host}; it is not connected right now.",
+      "notConnectedProfile": "Set up on {host} as profile {profile}; it is not connected right now."
     },
     "restart": {
       "allAgents": "all {count} agents",
@@ -648,7 +647,7 @@
       "revoking": "Revoking…",
       "revokeHost": "Revoke computer",
       "title": "Computers",
-      "intro": "Machines that run your Hermes agents. Connect one to see its agents, versions and resources, and to restart agents from here.",
+      "intro": "The computers and servers your agents run on. You can also connect one while adding an agent.",
       "connectHost": "Connect a computer",
       "localModeNote": "Agents in local mode (Docker on this server) are not listed here. API keys never leave the computer: only provider names are reported.",
       "loadFailed": "Could not load your computers.",
@@ -801,7 +800,6 @@
       "loading": "Loading views",
       "emptyTitle": "No views yet",
       "emptyDescription": "Views are dashboards your agents build and keep fresh. Ask an agent: “Build me a view of …” and it creates the page, fills in the numbers and refreshes them on a schedule.",
-      "openChat": "Open chat",
       "quoted": "“{text}”",
       "examples": {
         "products": "Build me a view of this month's e-shop products",
@@ -1996,7 +1994,7 @@
       "stepDownload": "Download and verify the installer on the computer (Linux with systemd):",
       "stepProfile": "Create the profile: <code>{command}</code>, then put this agent's Emperor URL, token and id (and its LLM key) in the profile's <file1>{file}</file1>.",
       "stepInstall": "Install this agent: <code>{command}</code>",
-      "stepConnectHost": "Then connect the machine under Settings → Computers to restart it from here.",
+      "stepConnectHost": "Then <link>connect the computer</link> to restart it from here.",
       "migration": "Already running the 0.3 bridge? Follow the <guide>0.9 migration guide</guide> (<full>full setup</full>). Once running, this agent will appear <online>online</online> here automatically.",
       "quickConnect": "⚡ Quick Connect Commands",
       "generating": "Generating…",

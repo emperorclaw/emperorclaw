@@ -144,7 +144,10 @@ GET /runtime/health
 }
 ```
 
-### Customers
+### Customers and products
+
+A company that builds its own products keeps them in the same list. Each record
+has a `kind`: `client` or `product`. Use its id as `customerId` either way.
 
 ```http
 GET /customers

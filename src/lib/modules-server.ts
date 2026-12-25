@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { companies } from "@/db/schema";
 import { humanActor, recordAudit } from "@/lib/audit";
-import { MODULE_KEYS, moduleOffMessage, resolveModules, type CompanyTemplateId, type ModuleKey, type ModuleState } from "@/lib/modules";
+import { MODULE_KEYS, moduleOffMessage, resolveModules, workTerms, type CompanyTemplateId, type ModuleKey, type ModuleState, type WorkKind } from "@/lib/modules";
 
 /**
  * The company's modules, read once per request (React cache(); a plain call
@@ -26,13 +26,21 @@ export async function moduleEnabled(companyId: string, key: ModuleKey): Promise<
     return (await loadCompanyModules(companyId))[key];
 }
 
+/** The kind a new record gets: what was asked for, else what this company works with. */
+export async function newWorkKind(companyId: string, asked: unknown): Promise<WorkKind> {
+    if (asked === "client" || asked === "product") return asked;
+    return workTerms(await loadCompanyModules(companyId)) === "product" ? "product" : "client";
+}
+
 export function moduleOffResponse(key: ModuleKey): NextResponse {
     return NextResponse.json({ error: moduleOffMessage(key), code: "module_off", module: key }, { status: 403 });
 }
 
 /** Route convenience: `const off = await moduleGuard(companyId, "views"); if (off) return off;` */
 export async function moduleGuard(companyId: string, key: ModuleKey): Promise<NextResponse | null> {
-    return (await moduleEnabled(companyId, key)) ? null : moduleOffResponse(key);
+    const modules = await loadCompanyModules(companyId);
+    // Clients and products are the same records, behind the same routes: either module opens them.
+    return modules[key] || (key === "customers" && modules.products) ? null : moduleOffResponse(key);
 }
 
 /** Audit fields for a module state: one boolean per module ("viewsModule": false). */

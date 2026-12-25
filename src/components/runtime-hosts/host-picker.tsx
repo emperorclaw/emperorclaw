@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { IconCircleCheck, IconLoader2, IconServer2 } from "@tabler/icons-react";
+import { IconCircleCheck, IconLoader2, IconPlus, IconServer2 } from "@tabler/icons-react";
+import { ConnectHostDialog } from "@/components/runtime-hosts/connect-host-dialog";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { DEFAULT_HOST_MODEL, isHostLlmProvider, type HostLlmProvider } from "@/lib/runtime-hosts/commands";
@@ -59,9 +60,10 @@ export function useHireReasonLabel() {
  * anyone else (403) or a company without hosts gets an empty list and the
  * dialog keeps the manual path.
  */
-export function useHireHosts(enabled: boolean): { hosts: HireHost[] | null; forbidden: boolean } {
+export function useHireHosts(enabled: boolean): { hosts: HireHost[] | null; forbidden: boolean; reload: () => void } {
     const [hosts, setHosts] = useState<HireHost[] | null>(null);
     const [forbidden, setForbidden] = useState(false);
+    const [version, setVersion] = useState(0);
     useEffect(() => {
         if (!enabled) return;
         let stopped = false;
@@ -78,22 +80,40 @@ export function useHireHosts(enabled: boolean): { hosts: HireHost[] | null; forb
             })
             .catch(() => { if (!stopped) setHosts([]); });
         return () => { stopped = true; };
-    }, [enabled]);
-    return { hosts, forbidden };
+    }, [enabled, version]);
+    const reload = useCallback(() => setVersion((n) => n + 1), []);
+    return { hosts, forbidden, reload };
 }
 
 export type HostChoice = { hostId: string; llmProvider: HostLlmProvider; model: string };
+
+/** Connect a computer without leaving the agent you are adding. */
+export function ConnectComputerButton({ onConnected, className }: { onConnected: () => void; className?: string }) {
+    const t = useTranslations("runtimeHosts.picker");
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <button type="button" onClick={() => setOpen(true)} className={cn("flex min-h-14 w-full items-center gap-3 rounded-lg border border-dashed border-border px-3 py-2 text-left transition-colors hover:border-input hover:bg-muted", className)}>
+                <IconPlus className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="min-w-0"><span className="block text-sm font-medium text-foreground">{t("connect")}</span><span className="block text-xs text-muted-foreground">{t("connectHint")}</span></span>
+            </button>
+            <ConnectHostDialog open={open} onOpenChange={setOpen} onConnected={onConnected} />
+        </>
+    );
+}
 
 /**
  * "Another machine": pick a connected host (or set the agent up by hand),
  * then its model provider (only the providers that host has a key for) and
  * model. A host that cannot take the agent is shown disabled with the reason.
  */
-export function HostPicker({ hosts, forbidden, value, onChange }: {
+export function HostPicker({ hosts, forbidden, value, onChange, onConnected }: {
     hosts: HireHost[] | null;
     forbidden: boolean;
     value: HostChoice | null;
     onChange: (choice: HostChoice | null) => void;
+    /** A computer was just connected from here: read the list again. */
+    onConnected: () => void;
 }) {
     const t = useTranslations("runtimeHosts.picker");
     const statusLabel = useHostStatusLabel();
@@ -101,14 +121,13 @@ export function HostPicker({ hosts, forbidden, value, onChange }: {
     if (hosts === null) {
         return <div className="h-16 animate-pulse rounded-lg border border-zinc-800 bg-zinc-900/50" aria-label={t("loading")} />;
     }
+    const connect = !forbidden && <ConnectComputerButton onConnected={onConnected} />;
     if (hosts.length === 0) {
         return (
-            <p className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-[11px] leading-relaxed text-zinc-400">
-                {t("noHosts")}
-                {!forbidden && (
-                    <> {t.rich("connectHostHint", { link: (chunks) => <Link href="/settings?tab=runtime-hosts" className="text-cyan-400 underline underline-offset-2 hover:text-cyan-300">{chunks}</Link> })}</>
-                )}
-            </p>
+            <div className="space-y-2">
+                {connect}
+                <p className="text-xs leading-relaxed text-muted-foreground">{t("noHosts")}</p>
+            </div>
         );
     }
     const selected = value ? hosts.find((h) => h.id === value.hostId) ?? null : null;
@@ -152,6 +171,7 @@ export function HostPicker({ hosts, forbidden, value, onChange }: {
                     <span className="font-medium">{t("manual")}</span>
                     <span className="block text-[10px] opacity-80">{t("manualHint")}</span>
                 </button>
+                {connect}
             </div>
             {selected && value && (
                 <div className="grid gap-2 sm:grid-cols-2">

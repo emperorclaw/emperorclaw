@@ -37,7 +37,7 @@ export function MfaSetting() {
         finally { setBusy(false); }
     };
     const input = "mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground";
-    return <section className="emperor-panel max-w-lg rounded-2xl p-4 sm:p-6">
+    return <section id="two-step" className="emperor-panel scroll-mt-6 rounded-2xl p-4 sm:p-6">
         <h2 className="mb-2 text-lg font-semibold">{t("title")}</h2>
         <p className="mb-4 text-sm text-muted-foreground">{t("description")}</p>
         {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}

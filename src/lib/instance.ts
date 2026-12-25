@@ -119,6 +119,11 @@ export async function setInstanceSetting(key: string, value: unknown): Promise<v
     clearInstanceSettingsCache();
 }
 
+export async function removeInstanceSetting(key: string): Promise<void> {
+    await db.delete(instanceSettings).where(eq(instanceSettings.key, key));
+    clearInstanceSettingsCache();
+}
+
 export async function setInstanceSettingsBatch(settings: Record<string, unknown>): Promise<void> {
     // Simple UPSERT per key within a transaction
     await db.transaction(async (tx) => {

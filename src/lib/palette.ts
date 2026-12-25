@@ -15,7 +15,7 @@ import { VISIBLE_OPEN_TASK_STATES } from "@/lib/task-state";
 export interface PaletteData {
     agents: { id: string; name: string; role: string | null }[];
     projects: { id: string; name: string; customerName: string | null }[];
-    customers: { id: string; name: string }[];
+    customers: { id: string; name: string; kind: string }[];
     tasks: { id: string; title: string; projectId: string; projectName: string | null; state: string }[];
     /** Top full-text hits for the typed query (GET /api/ui/palette?q= only; lib/search.ts). */
     matches?: SearchResult[];
@@ -41,7 +41,7 @@ export async function loadPaletteData(companyId: string, scope: AttentionScope |
         agentScope?.length === 0 ? none<{ id: string; name: string; role: string | null }>() : db.select({ id: agents.id, name: agents.name, role: agents.role }).from(agents)
             .where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt), agentScope ? inArray(agents.id, agentScope) : undefined))
             .orderBy(agents.name).limit(LIST_LIMIT),
-        customerScope?.length === 0 ? none<{ id: string; name: string }>() : db.select({ id: customers.id, name: customers.name }).from(customers)
+        customerScope?.length === 0 ? none<{ id: string; name: string; kind: string }>() : db.select({ id: customers.id, name: customers.name, kind: customers.kind }).from(customers)
             .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt), customerScope ? inArray(customers.id, customerScope) : undefined))
             .orderBy(customers.name).limit(LIST_LIMIT),
         customerScope?.length === 0 && projectScope.length === 0 ? none<{ id: string; name: string; customerId: string | null }>() : db.select({ id: projects.id, name: projects.goal, customerId: projects.customerId }).from(projects)

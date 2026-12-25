@@ -75,7 +75,7 @@ work only within the reader's permissions.
 
 ## Connect machines and clients
 
-Settings → Computers provides a one-use pairing command for a Linux host.
+Agents → Computers provides a one-use pairing command for a Linux host.
 Capacity and provider names are reported; provider keys stay on that host.
 Admins can hire there and request bridge/gateway restarts using a fixed command
 set. A shared gateway restart can affect multiple agents. Remote removal can

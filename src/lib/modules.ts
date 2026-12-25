@@ -13,7 +13,7 @@
  * agents keep request_approval whatever this setting says.
  */
 
-export const MODULE_KEYS = ["customers", "automations", "timeline", "costs", "approvals", "views", "collections", "displays"] as const;
+export const MODULE_KEYS = ["customers", "products", "automations", "timeline", "costs", "approvals", "views", "collections", "displays"] as const;
 export type ModuleKey = typeof MODULE_KEYS[number];
 export type ModuleState = Record<ModuleKey, boolean>;
 
@@ -23,10 +23,20 @@ export type ModuleDefinition = {
     description: string;
     /** App routes (and everything under them) that belong to the module. */
     routes: readonly string[];
+    /** Off until the company turns it on (a module that came after companies were already set up). */
+    optIn?: true;
 };
+
+/** What a company organizes its work by. Both kinds are rows of `customers`. */
+export type WorkKind = "client" | "product";
+export type WorkTerms = WorkKind | "both";
+export function workTerms(modules: ModuleState): WorkTerms {
+    return modules.products ? (modules.customers ? "both" : "product") : "client";
+}
 
 export const MODULES: readonly ModuleDefinition[] = [
     { key: "customers", label: "Clients", description: "Client records, with their projects, knowledge and views grouped per client.", routes: ["/customers"] },
+    { key: "products", label: "Products", description: "The products you build and run, each with its projects, knowledge, files and views. For SaaS and app companies.", routes: ["/products"], optIn: true },
     { key: "automations", label: "Automations", description: "Pipelines and schedules that agents register and run.", routes: ["/pipelines"] },
     { key: "timeline", label: "Timeline", description: "A Gantt chart of who worked on what, and when.", routes: ["/timeline"] },
     { key: "costs", label: "Costs", description: "Spend by client, project, model and agent, with budgets.", routes: ["/costs", "/budgets"] },
@@ -57,17 +67,17 @@ export function moduleDefinition(key: ModuleKey): ModuleDefinition {
     return MODULES.find((m) => m.key === key)!;
 }
 
-/** The stored map (companies.modules_json) as a full state. A missing or malformed key is on. */
+/** The stored map (companies.modules_json) as a full state. A missing or malformed key is on, except for opt-in modules. */
 export function resolveModules(raw: unknown): ModuleState {
     const stored = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
-    return Object.fromEntries(MODULE_KEYS.map((key) => [key, stored[key] !== false])) as ModuleState;
+    return Object.fromEntries(MODULES.map((m) => [m.key, m.optIn ? stored[m.key] === true : stored[m.key] !== false])) as ModuleState;
 }
 
 /** Company templates set the starting modules; choosing one changes nothing else. */
 export const COMPANY_TEMPLATES = [
-    { id: "agency", label: "Agency", description: "You work for clients. Every module, Clients included.", off: [] },
-    { id: "product", label: "Product / solo", description: "You build your own product. Everything except Clients.", off: ["customers"] },
-    { id: "operations", label: "Operations", description: "You run processes. Approvals and Automations; the rest stays off until you need it.", off: ["customers", "timeline", "costs", "views", "displays"] },
+    { id: "agency", label: "Agency", description: "You work for clients. Every module, Clients included.", off: ["products"] },
+    { id: "product", label: "Product / solo", description: "You build your own products. Products instead of Clients.", off: ["customers"] },
+    { id: "operations", label: "Operations", description: "You run processes. Approvals and Automations; the rest stays off until you need it.", off: ["customers", "products", "timeline", "costs", "views", "displays"] },
 ] as const satisfies readonly { id: string; label: string; description: string; off: readonly ModuleKey[] }[];
 
 export type CompanyTemplateId = typeof COMPANY_TEMPLATES[number]["id"];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { copy } from "@/lib/coded-copy";
@@ -18,7 +18,7 @@ import { getAgentTemplate } from "@/lib/agent-templates";
 import { TEAM_TEMPLATES, DEFAULT_AGENT_NAMES, type TeamTemplateId } from "@/lib/onboarding-shared";
 import { cn } from "@/lib/utils";
 import { CUSTOM_LLM_PROVIDER, normalizeLlmBaseUrl } from "@/lib/llm-endpoint";
-import { useHireHosts, useHireReasonLabel, type HostChoice } from "@/components/runtime-hosts/host-picker";
+import { ConnectComputerButton, useHireHosts, useHireReasonLabel, type HostChoice } from "@/components/runtime-hosts/host-picker";
 import { JobProgress } from "@/components/runtime-hosts/job-progress";
 import { DEFAULT_HOST_MODEL, isHostLlmProvider, isValidHostModel } from "@/lib/runtime-hosts/commands";
 import { Select } from "@/components/ui/select";
@@ -131,7 +131,7 @@ export function EasySetupDialog({
     const [whoCanUse, setWhoCanUse] = useState<AgentAccessValue>(EVERYONE_ACCESS);
     const accessPeople = useAccessPeople(open && step === "provider-key");
     // Runtime hosts (0.22): a connected machine can take the agents instead of this server's Docker.
-    const { hosts } = useHireHosts(open && !localOnly);
+    const { hosts, forbidden: hostsForbidden, reload: reloadHosts } = useHireHosts(open && !localOnly);
     const [hostTarget, setHostTarget] = useState<HostChoice | null>(null);
     const [targetTouched, setTargetTouched] = useState(false);
     const chosenHost = hostTarget ? hosts?.find((h) => h.id === hostTarget.hostId) ?? null : null;
@@ -160,6 +160,19 @@ export function EasySetupDialog({
         const ready = hosts.find((h) => h.hire.ok && h.hire.providers.length > 0);
         if (ready) setHostTarget({ hostId: ready.id, llmProvider: ready.hire.providers[0], model: DEFAULT_HOST_MODEL[ready.hire.providers[0]] });
     }, [hosts, targetTouched, hostTarget, available]);
+    // A computer connected from this dialog is the one you want: choose it when it can take agents.
+    const [connecting, setConnecting] = useState(false);
+    const knownHosts = useRef<Set<string>>(new Set());
+    useEffect(() => {
+        if (!hosts) return;
+        const added = hosts.find((h) => !knownHosts.current.has(h.id) && h.hire.ok && h.hire.providers.length > 0);
+        if (connecting && added) {
+            setTargetTouched(true);
+            setHostTarget({ hostId: added.id, llmProvider: added.hire.providers[0], model: DEFAULT_HOST_MODEL[added.hire.providers[0]] });
+            setConnecting(false);
+        }
+        knownHosts.current = new Set(hosts.map((h) => h.id));
+    }, [hosts, connecting]);
     const pickTarget = (choice: HostChoice | null) => { setTargetTouched(true); setHostTarget(choice); };
 
     const resetForm = () => {
@@ -431,7 +444,7 @@ export function EasySetupDialog({
                 {/* Step: count-and-roles */}
                 {step === "count-and-roles" && (
                     <div className="space-y-4 py-2">
-                        {hostOptions.length > 0 && (
+                        {!localOnly && (hostOptions.length > 0 || !hostsForbidden) && (
                             <div className="space-y-2">
                                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("whereRun")}</p>
                                 <div role="radiogroup" aria-label={t("whereRun")} className="grid gap-2 sm:grid-cols-2">
@@ -453,6 +466,7 @@ export function EasySetupDialog({
                                         <span className="block font-medium">{t("thisServer")}</span>
                                         <span className="block text-xs text-muted-foreground">{available === true ? t("dockerReady") : available === null ? t("checkingDocker") : t("noDocker")}</span>
                                     </button>
+                                    {!hostsForbidden && <ConnectComputerButton onConnected={() => { setConnecting(true); reloadHosts(); }} />}
                                 </div>
                             </div>
                         )}
@@ -660,6 +674,7 @@ export function EasySetupDialog({
                         {teamTemplateId && <div className="rounded-xl border border-border p-4">
                             {teamGroupId ? <><p className="text-sm font-medium">{t("team.chatReady", { name: teamName })}</p><div className="mt-3 flex flex-wrap gap-2"><Button asChild variant="outline"><Link href={`/messages?group=${teamGroupId}`}>{t("team.openChat")}</Link></Button><Button asChild variant="outline"><Link href="/agents/organization">{t("team.reviewReporting")}</Link></Button></div><p className="mt-2 text-xs text-muted-foreground">{t(teamOnChart ? "team.orgChartHint" : "team.orgChartManual")}</p></> : <><p role="status" className="text-sm">{teamBusy ? t("team.creatingChat") : teamError || t("team.waitingProfiles")}</p>{teamError && results.every(result => result.agentId) && <Button type="button" variant="outline" disabled={teamBusy} className="mt-3" onClick={() => void createTeamChat(results)}>{t("team.retryChat")}</Button>}</>}
                         </div>}
+                        {!teamTemplateId && results.some((r) => r.agentId) && <p className="text-sm text-muted-foreground">{t.rich("placeOnChart", { link: (chunks) => <Link href="/agents/organization" className="font-medium text-primary underline underline-offset-2">{chunks}</Link> })}</p>}
                         <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                             {results.map((r, i) => (
                                 <div key={i} className="rounded-xl border border-border bg-muted/50 overflow-hidden">

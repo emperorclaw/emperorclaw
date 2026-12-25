@@ -66,8 +66,8 @@ test("Provisioning passes role doctrine to the Hermes runtime", () => {
 test("Onboarding confirms the created agent and opens its direct chat", () => {
   // The wizard's copy lives in messages/en.json (i18n).
   const tour = `${read("src/components/setup-wizard.tsx")}\n${read("messages/en.json")}`;
-  assert.match(tour, /launch\.online/, "the setup wizard should show each agent coming online");
-  assert.ok(tour.includes("Open direct chat"), "the setup wizard should offer to open the direct chat");
+  assert.match(`${tour}\n${read("src/components/setup-launch-stage.tsx")}`, /awake/, "the setup wizard should show each agent coming online");
+  assert.ok(tour.includes("Say hello"), "the setup wizard should offer to open the direct chat");
   assert.ok(tour.includes("/messages?agent="), "the setup wizard should deep-link into the agent's direct thread");
 
   const hub = read("src/components/messaging-hub.tsx");

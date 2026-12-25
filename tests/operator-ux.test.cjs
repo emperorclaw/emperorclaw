@@ -26,7 +26,7 @@ function assertNotContains(source, needle, message) {
 test("Settings is runtime-neutral, names tokens plainly and keeps AI apps apart from them", () => {
   const source = readUi("src/app/(app)/settings/settings-client.tsx");
   const navigation = read("src/lib/settings-navigation.ts");
-  ["Settings", "Claude, ChatGPT & other apps", "API tokens", "Computers", "General"].forEach((needle) => {
+  ["Settings", "Claude, ChatGPT & other apps", "API tokens", "General"].forEach((needle) => {
     assertContains(source + navigation, needle, `settings should include ${needle}`);
   });
   assertNotContains(source, "authenticate your OpenClaw workforce", "settings should not frame the whole workspace as OpenClaw-only");
@@ -79,7 +79,7 @@ test("Storage keeps operator workflow folder-first and hides technical metadata"
 
   const directChat = read("src/components/agent-direct-chat.tsx");
   assertNotContains(directChat, "OpenClaw should answer", "direct chat empty state should be runtime-neutral");
-  assertContains(readUi("src/components/agent-direct-chat.tsx"), "connected agent should answer", "direct chat should refer to the connected agent generically");
+  assertContains(directChat, "ChatHello", "an empty direct chat greets the person as the agent and offers ways to start");
 });
 
 test("Core workspaces use the standardized Emperor visual system", () => {

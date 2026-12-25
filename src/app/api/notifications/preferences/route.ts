@@ -17,7 +17,7 @@ export async function GET() {
     const [row] = await db.select().from(notificationPreferences)
         .where(and(eq(notificationPreferences.companyId, companyId), eq(notificationPreferences.userId, userId))).limit(1);
     return NextResponse.json({
-        emailConfigured: isEmailConfigured(),
+        emailConfigured: await isEmailConfigured(),
         emailKinds: row?.emailKinds ?? DEFAULT_EMAIL_KINDS,
         kinds: NOTIFICATION_KINDS.map((kind) => ({ kind, label: NOTIFICATION_KIND_LABELS[kind] })),
     });

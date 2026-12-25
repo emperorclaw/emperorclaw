@@ -19,7 +19,7 @@ import { DirectChatSettingsTab } from "./direct-chat-settings-tab";
 import { DisplaysTab } from "./displays-tab";
 import { ModulesSettingsTab } from "./modules-settings-tab";
 import { ApprovalSettingsTab } from "./approval-settings-tab";
-import { RuntimeHostsTab } from "./runtime-hosts-tab";
+import { SettingsSearch } from "./settings-search";
 import { ProfileTab } from "./profile-tab";
 import { ApiTokensTab } from "./api-tokens-tab";
 import { ConnectedAppsTab } from "./connected-apps-tab";
@@ -74,6 +74,30 @@ export default function SettingsClient({
     const activeTab = resolveSettingsTab(searchParams.get('tab'),{isAdmin,instanceAdmin:instanceRole === 'instance_admin',modules});
     const currentSection = sections.flatMap(section => section.items).find(item => item.id === activeTab)!;
     const sectionDirection = useTabDirection(activeTab, sections.flatMap(section => section.items.map(item => item.id)));
+    const access = {isAdmin,instanceAdmin:instanceRole === 'instance_admin',modules};
+    // A link to one card (#email-setup) brings it into view once its tab has drawn it.
+    useEffect(() => {
+        let timer = 0;
+        let clear = 0;
+        const reveal = () => {
+            window.clearInterval(timer);
+            const id = decodeURIComponent(window.location.hash.slice(1));
+            if (!id) return;
+            let tries = 0;
+            timer = window.setInterval(() => {
+                const card = document.getElementById(id);
+                if (!card && ++tries < 40) return;
+                window.clearInterval(timer);
+                if (!card) return;
+                card.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                card.dataset.found = '';
+                clear = window.setTimeout(() => { delete card.dataset.found; }, 1800);
+            }, 60);
+        };
+        reveal();
+        window.addEventListener('hashchange', reveal);
+        return () => { window.removeEventListener('hashchange', reveal); window.clearInterval(timer); window.clearTimeout(clear); };
+    }, [searchParams]);
     const setActiveTab = (tab:SettingsTab) => {
         const params = new URLSearchParams(searchParams.toString()); params.set('tab',tab);
         router.push(`${pathname}?${params}`,{scroll:false});
@@ -165,17 +189,18 @@ export default function SettingsClient({
         <div className="mx-auto min-w-0 max-w-[1440px] @container space-y-6">
             <PageHeader title={t("page.title")} description={t("page.description")} />
             {isAdmin && <SampleDataCard />}
-            <div className="grid min-w-0 gap-6 @min-[640px]:grid-cols-[184px_minmax(0,1fr)] @min-[900px]:grid-cols-[200px_minmax(0,1fr)]">
-                <aside className="min-w-0">
+            <div className="grid min-w-0 gap-x-6 gap-y-4 @min-[640px]:grid-cols-[190px_minmax(0,1fr)] @min-[1000px]:grid-cols-[220px_minmax(0,1fr)] @min-[1000px]:gap-8">
+                <aside className="relative z-20 min-w-0 space-y-4 @min-[640px]:sticky @min-[640px]:top-0 @min-[640px]:max-h-[calc(100dvh-3rem)] @min-[640px]:self-start @min-[640px]:space-y-5">
+                    <SettingsSearch access={access} />
                     <label className="block space-y-2 @min-[640px]:hidden"><span className="text-sm font-medium">{t("page.section")}</span><Select aria-label={t("page.section")} value={activeTab} onChange={event => setActiveTab(event.target.value as SettingsTab)} className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base">{sections.map(section => <optgroup key={section.id} label={tSettings(`sections.${section.id}`)}>{section.items.map(item => <option key={item.id} value={item.id}>{tSettings(`items.${settingsItemKey(item.id)}`)}</option>)}</optgroup>)}</Select></label>
-                    <nav aria-label={t("page.sections")} className="hidden space-y-5 @min-[640px]:block">
-                        {sections.map(section => <div key={section.id}><p className="mb-3 flex items-center gap-3 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground"><span>{tSettings(`sections.${section.id}`)}</span><span aria-hidden="true" className="h-px flex-1 bg-border" /></p><div className="space-y-1">{section.items.map(item => <Link key={item.id} href={`${pathname}?tab=${item.id}`} scroll={false} aria-current={activeTab === item.id ? 'page' : undefined} className={cn('relative isolate flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',activeTab === item.id ? 'text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>{activeTab === item.id && <SegmentPill layoutId="settings-section" radius={12} className="bg-primary/10" />}{tSettings(`items.${settingsItemKey(item.id)}`)}</Link>)}</div></div>)}
+                    <nav aria-label={t("page.sections")} className="hidden max-h-[calc(100dvh-7.5rem)] space-y-4 overflow-y-auto pb-6 @min-[640px]:block">
+                        {sections.map(section => <div key={section.id}><p className="mb-1.5 flex items-center gap-3 px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground"><span>{tSettings(`sections.${section.id}`)}</span><span aria-hidden="true" className="h-px flex-1 bg-border" /></p><div className="space-y-0.5">{section.items.map(item => <Link key={item.id} href={`${pathname}?tab=${item.id}`} scroll={false} aria-current={activeTab === item.id ? 'page' : undefined} className={cn('relative isolate flex min-h-11 items-center rounded-xl px-3 py-1.5 md:min-h-9 text-sm font-medium leading-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',activeTab === item.id ? 'text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>{activeTab === item.id && <SegmentPill layoutId="settings-section" radius={12} className="bg-primary/10" />}{tSettings(`items.${settingsItemKey(item.id)}`)}</Link>)}</div></div>)}
                         {isPlatformAdmin && <Link href="/ops" className="flex min-h-11 items-center rounded-xl border-t border-border px-3 text-sm text-muted-foreground hover:text-foreground">{t("page.platformOps")}</Link>}
                     </nav>
                 </aside>
                 <div className="min-w-0" aria-label={tSettings(`items.${settingsItemKey(currentSection.id)}`)}>
                     <Swap id={activeTab} direction={sectionDirection}>
-                    <div className="space-y-5">
+                    <div className="@container space-y-5">
                     <p className="text-sm leading-6 text-muted-foreground">{tSettings(`items.${settingsItemKey(currentSection.id)}Description`)}</p>
             {activeTab === "profile" && (
                 <ProfileTab
@@ -211,12 +236,8 @@ export default function SettingsClient({
                 <ApprovalSettingsTab />
             )}
 
-            {activeTab === "runtime-hosts" && isAdmin && (
-                <RuntimeHostsTab />
-            )}
-
             {activeTab === "notifications" && (
-                <NotificationSettingsTab />
+                <NotificationSettingsTab isAdmin={isAdmin} instanceAdmin={instanceRole === "instance_admin"} />
             )}
 
             {activeTab === "general" && isAdmin && <GeneralSettingsTab />}
@@ -346,8 +367,8 @@ function InstanceSettingsTab() {
                     {t("intro")}
                 </p>
 
-                <div className="mt-6 space-y-4">
-                    <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 p-4">
+                <div className="mt-6 grid gap-4 @min-[760px]:grid-cols-2">
+                    <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4">
                         <div>
                             <h3 className="font-medium text-foreground">{t("registrationMode")}</h3>
                             <p className="mt-1 text-sm text-muted-foreground">

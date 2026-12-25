@@ -1286,6 +1286,66 @@ details > summary svg {
 .ec-crew { animation: ec-crew-in var(--duration-spring) var(--ease-spring) calc(var(--ec-crew, 0) * 60ms) backwards; }
 .ec-wake { animation: ec-wake var(--duration-spring) var(--ease-spring) backwards; }
 
+/* A settings card someone searched for: it glows once so the eye lands on it. */
+@keyframes ec-found { 0%, 45% { box-shadow: 0 0 0 2px var(--primary), 0 0 0 7px color-mix(in oklab, var(--primary) 22%, transparent); } 100% { box-shadow: 0 0 0 2px transparent, 0 0 0 7px transparent; } }
+[data-found] { animation: ec-found 1.7s ease-out; }
+
+/* The guided tour: the page steps back, and what it talks about stays lit. */
+.ec-tour-scrim { background: rgb(8 12 24 / 0.55); }
+.ec-tour-ring { box-shadow: 0 0 0 2px var(--primary), 0 0 0 7px color-mix(in oklab, var(--primary) 28%, transparent), 0 0 0 200vmax rgb(8 12 24 / 0.55); }
+
+/* The launch of a first team, drawn as a morning (setup-launch-stage.tsx).
+   --ec-light goes from 0 (everyone asleep) to 1 (everyone online). Only
+   opacity and transform move, so the scene stays on the compositor. */
+.ec-dawn { background: linear-gradient(180deg, #060a18 0%, #0d1738 55%, #1b2150 100%); }
+.ec-dawn > .ec-dawn-stars,
+.ec-dawn > .ec-dawn-glow { position: absolute; inset: 0; transition: opacity 1400ms ease-out; }
+.ec-dawn > .ec-dawn-stars {
+  opacity: calc(1 - var(--ec-light) * 0.85);
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 24% 46%, #cfe3ff, transparent),
+    radial-gradient(1.2px 1.2px at 36% 14%, #fff, transparent), radial-gradient(1px 1px at 49% 30%, #ffe9c7, transparent),
+    radial-gradient(1.5px 1.5px at 63% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 38%, #cfe3ff, transparent),
+    radial-gradient(1.3px 1.3px at 84% 20%, #fff, transparent), radial-gradient(1px 1px at 93% 44%, #fff, transparent),
+    radial-gradient(1px 1px at 6% 58%, #ffe9c7, transparent);
+}
+.ec-dawn > .ec-dawn-glow {
+  opacity: calc(0.18 + var(--ec-light) * 0.82);
+  background:
+    radial-gradient(70% 85% at 50% 104%, rgb(251 191 36 / 0.62), rgb(244 114 82 / 0.42) 38%, rgb(168 85 247 / 0.2) 66%, transparent 88%),
+    linear-gradient(180deg, rgb(56 130 246 / 0.28), transparent 70%);
+}
+.ec-dawn > .ec-dawn-sun {
+  position: absolute; left: 50%; bottom: 2.6rem; width: 11rem; height: 11rem; border-radius: 999px;
+  background: radial-gradient(circle, rgb(255 244 214 / 0.85), rgb(253 186 80 / 0.5) 45%, transparent 70%);
+  opacity: calc(0.15 + var(--ec-light) * 0.65);
+  /* It stops at the horizon: names and states above it stay readable. */
+  transform: translate(-50%, calc(66% + (1 - var(--ec-light)) * 34%));
+  transition: opacity 1400ms ease-out, transform 1400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes ec-breathe { 50% { transform: translateY(2px) scale(1.018, 0.982); } }
+@keyframes ec-zzz { 0% { opacity: 0; transform: translate(-6px, 8px) scale(0.6); } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px) scale(1.15); } }
+@keyframes ec-orbit { to { rotate: 1turn; } }
+@keyframes ec-hello { 0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.7); } 9%, 88% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
+@keyframes ec-dawn-bar { 50% { opacity: 0.55; } }
+.ec-breathe { transform-origin: 50% 100%; animation: ec-breathe 3.8s ease-in-out calc(var(--ec-crew, 0) * -700ms) infinite; }
+.ec-zzz { display: inline-flex; gap: 1px; font-size: 0.75rem; }
+.ec-zzz i { font-style: normal; animation: ec-zzz 3.6s ease-out calc(var(--ec-crew, 0) * -500ms) infinite both; }
+.ec-zzz i:nth-child(2) { animation-delay: calc(var(--ec-crew, 0) * -500ms + 700ms); }
+.ec-zzz i:nth-child(3) { animation-delay: calc(var(--ec-crew, 0) * -500ms + 1400ms); }
+.ec-orbit { overflow: hidden; padding: 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ec-orbit::before { content: ""; position: absolute; inset: -40%; background: conic-gradient(transparent 0 62%, rgb(253 224 150 / 0.95)); animation: ec-orbit 1.8s linear infinite; }
+.ec-hello { animation: ec-hello 5s var(--ease-spring-snappy) both; transform-origin: 20% 100%; }
+.ec-dawn-bar { animation: ec-dawn-bar 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-breathe, .ec-dawn-bar, .ec-orbit::before { animation: none; }
+  .ec-orbit::before { background: rgb(253 224 150 / 0.7); }
+  .ec-zzz i { animation: none; opacity: 0.8; }
+  .ec-hello { animation: none; transform: translateX(-50%); }
+  .ec-dawn > * { transition-duration: 1ms !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ec-step-forward,
   .ec-step-back,

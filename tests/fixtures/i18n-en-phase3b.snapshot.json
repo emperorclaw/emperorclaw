@@ -93,7 +93,8 @@
     "tabs": {
       "label": "Inbox sections",
       "inbox": "Inbox",
-      "history": "Approval history"
+      "history": "Approval history",
+      "rules": "Who approves what"
     }
   },
   "tasks": {
@@ -124,6 +125,9 @@
     },
     "lanes": {
       "showMore": "Show {count} more"
+    },
+    "form": {
+      "whoApproves": "See who approves"
     }
   },
   "timeline": {
@@ -292,7 +296,26 @@
       "queuedBusyElsewhere": "Queued. {name} is busy with other work; it will pick this up next."
     },
     "attachFilesHint": "Attach files or paste images (Ctrl+V)",
-    "callAgent": "Call {name}"
+    "callAgent": "Call {name}",
+    "hello": {
+      "title": "Hi, I'm {name}. What are we working on?",
+      "body": "Ask me anything, or hand me something to do. Write it the way you'd say it.",
+      "offline": "{name} is offline right now. Leave a message and it answers when it's back.",
+      "openers": {
+        "meet": {
+          "label": "What can you do?",
+          "text": "Hi! What can you do for me, and what do you need from me to start?"
+        },
+        "plan": {
+          "label": "Help me plan something",
+          "text": "Help me plan this and turn it into tasks: "
+        },
+        "week": {
+          "label": "What should I look at first?",
+          "text": "What is the team working on, and what needs my attention first?"
+        }
+      }
+    }
   },
   "agents": {
     "roles": {
@@ -365,7 +388,8 @@
       },
       "team": {
         "orgChartManual": "This team is not on the organization chart yet. Add it in Organization so its agents know whom they report to."
-      }
+      },
+      "placeOnChart": "Next: <link>place them on the org chart</link>, so everyone knows who they report to."
     },
     "health": {
       "reasons": {
@@ -432,7 +456,10 @@
         "updated": "Updated {ago}",
         "showValue": "Show value",
         "hideValue": "Hide value"
-      }
+      },
+      "orgChart": "Org chart",
+      "changeBudget": "Change",
+      "seeBudgets": "All budgets"
     },
     "actions": {
       "catalog": {
@@ -453,6 +480,9 @@
     },
     "create": {
       "guides": "Setup guides:"
+    },
+    "list": {
+      "computers": "Computers"
     }
   },
   "messagingHub": {
@@ -470,6 +500,18 @@
     },
     "connect": {
       "localhostWarning": "This command uses a localhost address, so it only works when you run it on this same machine. To use another machine, open EmperorClaw at an address that machine can reach (your domain or network IP) and copy the command from there."
+    },
+    "picker": {
+      "connect": "Connect a computer",
+      "connectHint": "A Linux server, VPS or computer. It takes one command."
+    },
+    "setupBanner": {
+      "openComputers": "Check or restart the computer"
+    },
+    "tab": {
+      "eyebrow": "Team",
+      "backToAgents": "Agents",
+      "addAgent": "Add an agent"
     }
   },
   "apiErrors": {
@@ -562,6 +604,13 @@
     "notification": {
       "open": "Open in EmperorClaw",
       "footer": "You can change which notifications you get by email in Settings → Notifications."
+    },
+    "test": {
+      "subject": "EmperorClaw can send email",
+      "eyebrow": "Test email",
+      "title": "It works",
+      "intro": "This is the test you asked for from Settings.",
+      "body": "Alerts, invitations and password resets will arrive from this address."
     }
   },
   "activity": {
@@ -790,7 +839,7 @@
       "pricing": "Model prices",
       "pricingDescription": "What each model costs. Spend and budgets are estimated from it.",
       "general": "General",
-      "generalDescription": "Your company’s name, what every agent should know about it, and your team channel.",
+      "generalDescription": "Your company’s name and what every agent should know about it.",
       "apps": "Claude, ChatGPT & other apps",
       "appsDescription": "Use your company’s agents, tasks and knowledge from the AI app you already have."
     },
@@ -806,9 +855,9 @@
       "cancel": "Cancel",
       "teamsTitle": "Team approvers",
       "teamsIntro": "Who approves requests from the agents in each org chart team, unless an agent has its own approvers.",
-      "noTeams": "No teams on the org chart yet. Add teams in Agents → Organization.",
+      "noTeams": "No teams on the org chart yet. <link>Add teams</link>",
       "teamAuto": "Automatic (each agent's manager)",
-      "agentHint": "To choose approvers for one agent, open that agent's Actions tab.",
+      "agentHint": "To choose approvers for one agent, open it in <link>Agents</link> and go to Access & actions.",
       "cleared": "Removed approvers were cleared. Save each team to keep the change.",
       "decidersTitle": "Who can decide approvals",
       "decidersIntro": "Owners, admins and an agent's owner can always decide its requests, and each request's approvers can decide it. Pick other members who may decide any approval they can see.",
@@ -832,13 +881,19 @@
       }
     },
     "profile": {
-      "mobileApps": "Connect iPhone and Apple Watch"
+      "mobileApps": "Connect iPhone and Apple Watch",
+      "mobileTitle": "On your phone",
+      "mobileIntro": "Answer agents and approve work from the phone app."
     },
     "modules": {
       "items": {
         "collections": {
           "label": "Collections",
           "description": "Your own typed lists (deals, contacts, invoices…) with tables, boards and packs like CRM."
+        },
+        "products": {
+          "label": "Products",
+          "description": "The products you build and run, each with its projects, knowledge, files and views. For SaaS and app companies."
         }
       }
     },
@@ -849,7 +904,8 @@
         "doctrine": "Playbook updates",
         "viewTransferred": "View handovers",
         "agentTransferred": "Agent handovers"
-      }
+      },
+      "emailOffAdmin": "Email isn’t set up yet, so these start working once it is. <setup>Set up email</setup>"
     },
     "tokens": {
       "createIntro": "For your own scripts and other platforms. Agents and displays get theirs automatically, and <link>Claude and ChatGPT</link> just sign in.",
@@ -888,7 +944,10 @@
       "notesLong": "Put the most important things first: some connections read only the first {count, number} characters.",
       "saved": "Company saved",
       "saveFailed": "Could not save. Try again.",
-      "loadFailed": "Could not load your company."
+      "loadFailed": "Could not load your company.",
+      "edit": "Edit",
+      "preview": "How it reads",
+      "formatHint": "# makes a heading, - a list item and **two stars** bold."
     },
     "apps": {
       "connectTitle": "Connect an app",
@@ -938,6 +997,168 @@
       "confirmDisconnect": "Confirm disconnect",
       "disconnected": "App disconnected",
       "disconnectFailed": "Could not disconnect the app"
+    },
+    "routines": {
+      "otherSchedules": "For anything else on a schedule, use <link>Automations</link>."
+    },
+    "search": {
+      "label": "Search settings",
+      "placeholder": "Search settings",
+      "clear": "Clear search",
+      "results": "Matching settings",
+      "none": "No setting matches “{q}”. Try another word.",
+      "elsewhere": "Opens its own page",
+      "entries": {
+        "name": {
+          "label": "Your name and role",
+          "words": "display name job title profile who am i"
+        },
+        "password": {
+          "label": "Change your password",
+          "words": "password login sign in security"
+        },
+        "twoStep": {
+          "label": "Two-factor authentication",
+          "words": "2fa mfa two factor authenticator code recovery security"
+        },
+        "devices": {
+          "label": "Where you’re signed in",
+          "words": "devices sessions sign out log out browser"
+        },
+        "history": {
+          "label": "Sign-in history",
+          "words": "security activity log logins"
+        },
+        "language": {
+          "label": "Language",
+          "words": "language english chinese translation locale"
+        },
+        "phone": {
+          "label": "Phone app",
+          "words": "mobile iphone android app connect qr"
+        },
+        "company": {
+          "label": "Company name",
+          "words": "rename company business name"
+        },
+        "companyInfo": {
+          "label": "What agents should know",
+          "words": "company info handbook notes context instructions about"
+        },
+        "emailAlerts": {
+          "label": "Email alerts",
+          "words": "email me notifications mentions approvals alerts mail"
+        },
+        "teamChannel": {
+          "label": "Slack or Discord channel",
+          "words": "slack discord webhook team channel notifications"
+        },
+        "emailSetup": {
+          "label": "Email setup",
+          "words": "smtp mail server send email gmail outlook sender"
+        },
+        "clientsProducts": {
+          "label": "Clients, products and other modules",
+          "words": "modules clients products saas turn off hide features menu"
+        },
+        "whoApproves": {
+          "label": "Who approves what",
+          "words": "approvals approver decide permission rules escalate"
+        },
+        "privateChats": {
+          "label": "Shared or private chats",
+          "words": "private shared chats conversations several chats"
+        },
+        "dailyReview": {
+          "label": "Daily review",
+          "words": "daily routine morning schedule time timezone"
+        },
+        "stalled": {
+          "label": "Stalled task reminders",
+          "words": "stuck tasks nudge reminder"
+        },
+        "claude": {
+          "label": "Connect Claude or ChatGPT",
+          "words": "claude chatgpt codex mcp connector ai app"
+        },
+        "token": {
+          "label": "Create an API token",
+          "words": "api key token script integration developer"
+        },
+        "display": {
+          "label": "Connect a display",
+          "words": "screen tv matrix pixel display"
+        },
+        "updates": {
+          "label": "Update EmperorClaw",
+          "words": "version upgrade update release new"
+        },
+        "prices": {
+          "label": "Model prices",
+          "words": "cost price tokens model pricing"
+        },
+        "signups": {
+          "label": "Sign-ups and installation name",
+          "words": "registration register invite only instance name"
+        },
+        "computers": {
+          "label": "Computers",
+          "words": "computer server machine host vps connect"
+        },
+        "invite": {
+          "label": "Invite people",
+          "words": "people members team invite role access"
+        },
+        "budgets": {
+          "label": "Budgets",
+          "words": "budget spend limit money cost"
+        }
+      }
+    },
+    "emailSetup": {
+      "title": "Email setup",
+      "intro": "The account every email is sent from: alerts, invitations and password resets, for everyone here.",
+      "loadFailed": "Couldn’t load the email setup.",
+      "sendsFrom": "Email works. It is sent from {from}",
+      "through": "Through {host}",
+      "fromServer": "Through {host}, set in the server’s own configuration. Saving here takes over from it.",
+      "test": "Send me a test",
+      "testing": "Sending…",
+      "testSent": "Sent to {email}. If it isn’t there in a minute, look in spam.",
+      "change": "Change",
+      "confirmRemove": "Remove and stop using it",
+      "service": "Your email service",
+      "providers": {
+        "gmail": "Gmail",
+        "microsoft": "Microsoft 365",
+        "resend": "Resend",
+        "brevo": "Brevo",
+        "postmark": "Postmark"
+      },
+      "gmailHint": "Gmail needs an app password, not your normal one. Create it in your Google account under Security → App passwords.",
+      "host": "Mail server",
+      "port": "Port",
+      "user": "User name",
+      "password": "Password or key",
+      "passwordKept": "Saved. Leave empty to keep it",
+      "from": "Send as",
+      "fromHint": "The name and address people see. It must be one your email service lets you send from.",
+      "save": "Check and save",
+      "checking": "Checking the connection…",
+      "saved": "Email is ready. Send yourself a test to be sure.",
+      "problems": {
+        "host": "That doesn’t look like a mail server name. It is usually something like smtp.example.com.",
+        "port": "The port must be a number, usually 465 or 587.",
+        "from": "Enter an address to send from, like hello@acme.com.",
+        "password": "Enter the password for this server and user name.",
+        "secret": "The password can’t be stored safely yet: this server has no master key (EMPEROR_CLAW_MASTER_KEY). Add one, restart, and come back.",
+        "auth": "The mail server didn’t accept that user name and password. Nothing was saved.",
+        "connect": "Couldn’t reach that mail server. Check its name and port; some hosting providers also block email ports. Nothing was changed.",
+        "rejected": "The mail server refused. Check the details and the address you send as.",
+        "rate": "Too many tries. Wait a few minutes and try again.",
+        "unreachable": "Couldn’t reach EmperorClaw. Check your connection and try again."
+      },
+      "fromExample": "hello@acme.com"
     }
   },
   "updatePanel": {
@@ -1043,8 +1264,6 @@
       "what": "An automation is work an agent repeats: a weekly report, a daily lead check, a sync. Agents register them here with their steps and schedule, and report every run.",
       "howTitle": "To add one, ask an agent, for example:",
       "example": "Set up an automation that every Monday at 9:00 summarizes last week's leads for our client and reports each run here.",
-      "copy": "Copy prompt",
-      "copied": "Prompt copied",
       "then": "Then you can see who runs it and when it runs next, run it now, pause it, and open the task of every run."
     },
     "edit": {
@@ -1171,32 +1390,72 @@
         "failedTitle": "Your team didn't start",
         "failedBody": "Nothing was created, so it's safe to try again. If this server can't run agents, run them on this machine or another one instead.",
         "tryAgain": "Try again",
-        "next": "Up next",
+        "next": "Asleep",
         "documented": "{name} wrote your company handbook",
         "dockerDown": "Docker isn't answering on this computer, so your agents are saved but can't start. Check that Docker is running, then try again.",
         "someFailed": "{names} couldn't start. Everything is saved, so it's safe to try again.",
-        "details": "Details"
+        "details": "Details",
+        "wakingAgain": "Waking…",
+        "progressLabel": "Agents awake",
+        "awakeCount": "{awake} of {total} awake",
+        "hello1": "Good morning!",
+        "hello2": "Hi there!",
+        "hello3": "Ready!",
+        "hello4": "Let's go!",
+        "tips": {
+          "approve": "Your agents ask you before anything leaves the company.",
+          "own": "Every task has one owner, so you always know who is on it.",
+          "remember": "What you teach one agent, the whole team can look up later.",
+          "mention": "In a team chat, write @ and a name to ask someone directly.",
+          "phone": "You can follow along and approve from your phone."
+        }
       },
       "company": {
         "more": "House rules and handbook",
         "titleNamed": "What does {company} do?",
-        "changeName": "Change the company name"
+        "changeName": "Change the company name",
+        "worksForLabel": "Who do you do the work for?",
+        "worksForHint": "Tasks, files and notes are grouped this way. You can change it later in Settings.",
+        "worksFor": {
+          "client": "Our clients",
+          "product": "Our own products",
+          "both": "Both"
+        },
+        "products": "Your products",
+        "productsPlaceholder": "e.g. Acme CRM, Acme Analytics",
+        "productsHint": "Separate them with commas. Each one gets its own page."
       },
       "team": {
         "yourName": "What should they call you?",
         "yourNamePlaceholder": "Your name",
-        "yourNameHint": "With a name, you sit at the top of the org chart and agents come to you by name."
-      }
-    },
-    "interactiveTour": {
-      "steps": {
-        "collections": {
-          "title": "Collections: your own lists",
-          "body": "Deals, contacts, invoices: install a pack or let an agent design one. Agents keep the records current, a person approves stages like Won or Paid, and you choose who can see each list."
-        },
-        "inbox": {
-          "title": "Inbox: what needs you",
-          "body": "Approvals, blocked tasks and questions from your agents land here. Decide, unblock or reply, and the agent carries on. Past decisions are under Approval history."
+        "yourNameHint": "With a name, you sit at the top of the org chart and agents come to you by name.",
+        "addAgentHint": "Your own, or a specialist",
+        "edit": "Edit {name}",
+        "editShort": "Edit",
+        "unnamed": "No name yet",
+        "editor": {
+          "addTitle": "Who's missing?",
+          "addIntro": "Describe the teammate you need, or pick a ready-made specialist.",
+          "own": "Create your own",
+          "ownHint": "Give it a name and tell it, in your words, what to take care of.",
+          "ownTitle": "Your new teammate",
+          "specialists": "Ready-made specialists",
+          "editTitle": "Edit {name}",
+          "newLook": "New look",
+          "name": "Name",
+          "namePlaceholder": "e.g. Nora",
+          "role": "Job title",
+          "rolePlaceholder": "e.g. Event planner",
+          "brief": "What should it take care of?",
+          "briefPlaceholder": "e.g. Plan our monthly meetups: find venues, compare prices, keep the guest list up to date and remind speakers.",
+          "changeLater": "Write it as you would to a new colleague. You can change all of this later on the agent's page.",
+          "team": "Works with",
+          "noTeam": "No team chat",
+          "back": "Back",
+          "remove": "Remove",
+          "reset": "Undo my changes",
+          "add": "Add to the team",
+          "save": "Done"
         }
       }
     },
@@ -1204,6 +1463,76 @@
       "title": "Finish setting up your team",
       "body": "Your company has no agents yet, so no work will run. Pick up setup where you left off: connect an AI model or a computer, then choose your team.",
       "action": "Continue setup"
+    },
+    "interactiveTour": {
+      "skipStep": "Skip this",
+      "takeMe": "Take me there",
+      "goTo": "Open {place}",
+      "progress": "Stop {step} of {total}",
+      "fallbackGuide": "Your guide",
+      "welcome": {
+        "title": "{name, select, none {Hi, I'm {lead}.} other {Hi {name}, I'm {lead}.}}",
+        "body": "We're your team now, and we're happy you're here. Let me show you around. It takes about two minutes, and you'll have us working by the end.",
+        "start": "Show me around",
+        "later": "Maybe later",
+        "again": "You'll find the tour in your account menu whenever you want it."
+      },
+      "stops": {
+        "hello": {
+          "go": "This is where we talk. Every one of us has a chat with you, and each team has one too.",
+          "title": "Say hello",
+          "body": "Write to me like you would to a colleague. No special commands. Pick a line to start with, change it if you like, and press send.",
+          "opener1": "Hi! What can you and the team do for me?",
+          "opener2": "Hi! Here's what I'd like to get done this week: ",
+          "sentTitle": "Nice to meet you!",
+          "sentBody": "I've got your message and my answer will appear right here. You don't have to wait for it; I'll carry on while we look around."
+        },
+        "team": {
+          "go": "Come and see where we work.",
+          "title": "This is all of us",
+          "body": "Everyone has a place here. When someone is working, you see it live: who's on it, what they're doing, and whether they're stuck. Tap any of us to look closer."
+        },
+        "tasks": {
+          "go": "A chat is quick. For real work, we use tasks.",
+          "title": "Give us something to do",
+          "body": "Describe what you want and when it's good enough. One of us owns it until it's finished, and you can follow every step on this board."
+        },
+        "inbox": {
+          "go": "One more promise, and it's an important one.",
+          "title": "You always have the last word",
+          "body": "When we need your yes, or we're stuck, it waits for you here. Try it:"
+        },
+        "knowledge": {
+          "go": "Last stop: what we know about your company.",
+          "title": "Teach us once",
+          "body": "Your rules, your prices, how you like things written. Whatever is here, all of us read before we work. The more you tell us, the more we sound like you."
+        }
+      },
+      "practice": {
+        "label": "Practice, nothing is sent",
+        "request": "“Can I send the welcome email to our first customer?”",
+        "approve": "Approve",
+        "decline": "Not yet",
+        "approved": "Thank you! With a real one, I'd send it now and tell you when it's done.",
+        "declined": "Understood. With a real one, nothing goes out, and I'd ask what to change."
+      },
+      "finish": {
+        "title": "That's it. We're all yours.",
+        "body": "Thank you for giving us a place to work. We'll do our best for you. What would you like to do first?",
+        "task": {
+          "title": "Give us a first task",
+          "body": "Something small is a good way to get to know us."
+        },
+        "collections": {
+          "title": "Bring in your lists",
+          "body": "Clients, products, invoices. We'll keep them up to date."
+        },
+        "people": {
+          "title": "Invite a colleague",
+          "body": "People and agents work side by side here."
+        },
+        "done": "Start working"
+      }
     }
   },
   "approvalCard": {
@@ -1453,19 +1782,27 @@
     "end": "End call"
   },
   "nav": {
-    "collections": "Collections"
+    "collections": "Collections",
+    "products": "Products"
   },
   "navKeywords": {
-    "collections": "crm deals contacts invoices records lists tables pipeline"
+    "collections": "crm deals contacts invoices records lists tables pipeline",
+    "products": "products saas apps software"
   },
   "shell": {
     "palette": {
       "types": {
         "record": "Records"
+      },
+      "groups": {
+        "settings": "Settings"
       }
     },
     "livePill": {
       "connecting": "Connecting…"
+    },
+    "sidebar": {
+      "takeTour": "Take the tour"
     }
   },
   "collections": {
@@ -1503,13 +1840,13 @@
       "uninstallDescription": "{list}, the pack's dashboard and its rules note are archived and leave the menus and your agents' view. Nothing is deleted: install the pack again and everything comes back, records included.",
       "approvals": "A person approves: {list}",
       "tryAsking": "Try asking your agent",
-      "copy": "Copy",
       "area": {
         "sales": "Clients & sales",
         "finance": "Money",
         "people": "Team",
         "operations": "Compliance & IT",
-        "marketing": "Marketing"
+        "marketing": "Marketing",
+        "product": "Product"
       },
       "browse": "Browse packs",
       "browserTitle": "Packs",
@@ -1828,5 +2165,87 @@
     "errors": {
       "details": "details"
     }
+  },
+  "costs": {
+    "setPrices": "Set the missing model prices"
+  },
+  "account": {
+    "showAll": "Show all {count}"
+  },
+  "products": {
+    "created": "Product created.",
+    "createFailed": "Failed to create product.",
+    "notesSaved": "Notes saved.",
+    "notesFailed": "Failed to save notes.",
+    "eyebrow": "Business",
+    "title": "Products",
+    "description": "Every product you build and run, its projects, and what your agents should know about it.",
+    "add": "Add product",
+    "createTitle": "Create product",
+    "createIntro": "Add the product's name and anything your agents should know: what it does, who it is for, where it lives.",
+    "namePlaceholder": "Product name",
+    "notesPlaceholder": "Who they are, what they need, how they like to work…",
+    "nameFirst": "Enter the product's name first",
+    "creating": "Creating...",
+    "summary": {
+      "customers": "Products",
+      "customersHint": "Portfolio records",
+      "projects": "Projects",
+      "projectsHint": "Projects across products",
+      "tasks": "Tasks",
+      "tasksHint": "Open and closed work",
+      "blocked": "Blocked",
+      "blockedHint": "Tasks that can't move on",
+      "approvals": "Approvals",
+      "approvalsHint": "Pending human decisions"
+    },
+    "emptyTitle": "No products yet",
+    "emptyDescription": "Add a product to group its projects, files, notes and roadmap, and to record what your agents should know when they work on it.",
+    "searchPlaceholder": "Search products",
+    "rowCounts": "{projects, plural, one {# project} other {# projects}} · {tasks, plural, one {# task} other {# tasks}}",
+    "toCheckTitle": "Approvals, blocked tasks, incidents, or tasks in review; open the product to see them",
+    "toCheck": "{count} to check",
+    "noMatches": "No products match that search",
+    "clearSearch": "Clear the search",
+    "tags": {
+      "projects": "{count, plural, one {# project} other {# projects}}",
+      "tasks": "{count, plural, one {# task} other {# tasks}}",
+      "inReview": "{count} in review",
+      "blocked": "{count} blocked",
+      "approvals": "{count, plural, one {# approval} other {# approvals}}",
+      "incidents": "{count, plural, one {# incident} other {# incidents}}",
+      "pipelines": "{count, plural, one {# pipeline} other {# pipelines}}"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "hint": "Work for this product that is waiting on someone. Open an item to resolve it.",
+      "kinds": {
+        "approval": "Approval",
+        "blocked": "Blocked",
+        "incident": "Incident",
+        "review": "In review"
+      }
+    },
+    "projects": "Projects",
+    "projectRow": "{status} · {count, plural, one {# open task} other {# open tasks}}",
+    "descriptionLabel": "Description",
+    "save": "Save",
+    "descriptionPlaceholder": "# Target Audience\nDescribe who the team should optimize for...",
+    "descriptionHint": "Brief description and notes about this product. For reusable rules and SOPs, use the Knowledge base instead.",
+    "approvalRequested": "Approval requested",
+    "stoppedTask": "A task failed too many times and was stopped",
+    "stoppedTaskNamed": "“{title}” failed too many times and was stopped",
+    "records": {
+      "title": "Records",
+      "count": "{count, plural, one {# record} other {# records}}",
+      "untitled": "Untitled"
+    }
+  },
+  "askAgent": {
+    "button": "Ask an agent",
+    "who": "Who should do it?",
+    "loading": "Loading your agents…",
+    "failed": "Couldn’t load your agents. Close this and try again.",
+    "none": "Add your first agent"
   }
 }

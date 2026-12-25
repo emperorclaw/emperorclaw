@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewerPermissions } from "@/lib/use-viewer-permissions";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useModuleEnabled } from "@/components/modules-provider";
@@ -9,6 +10,7 @@ import { cn } from "@/lib/utils";
 export function InboxTabs({ active }: { active: "inbox" | "history" }) {
     const t = useTranslations("inbox.tabs");
     const history = useModuleEnabled("approvals");
+    const { canAdmin } = useViewerPermissions();
     if (!history) return null;
     const tab = (id: "inbox" | "history", href: string) => (
         <Link
@@ -26,6 +28,7 @@ export function InboxTabs({ active }: { active: "inbox" | "history" }) {
         <nav aria-label={t("label")} className="flex gap-5 border-b border-border">
             {tab("inbox", "/inbox")}
             {tab("history", "/approvals")}
+            {canAdmin && <Link href="/settings?tab=approvals" className="-mb-px ml-auto pb-2 text-sm text-muted-foreground hover:text-foreground hover:underline">{t("rules")}</Link>}
         </nav>
     );
 }

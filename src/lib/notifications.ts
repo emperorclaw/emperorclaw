@@ -141,7 +141,7 @@ export async function notify(companyId: string, userIds: string[], input: Notifi
 }
 
 async function deliverEmails(companyId: string, rows: (typeof notifications.$inferSelect)[]) {
-    if (!isEmailConfigured() || rows.length === 0) return;
+    if (!(await isEmailConfigured()) || rows.length === 0) return;
     const userIds = rows.map((r) => r.userId);
     const [people, prefs] = await Promise.all([
         db.select({ id: users.id, email: users.email, locale: users.locale }).from(users).where(inArray(users.id, userIds)),

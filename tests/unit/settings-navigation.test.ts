@@ -16,11 +16,12 @@ test('settings deep links recover from unknown or unauthorized destinations',()=
 
 test('old settings links keep working after the regrouping',()=>{
  const owner={isAdmin:true,instanceAdmin:true};
- for(const id of ['profile','notifications','routines','direct-chats','modules','approvals','tokens','pricing','runtime-hosts','displays','updates','instance']){
+ for(const id of ['profile','notifications','routines','direct-chats','modules','approvals','tokens','pricing','displays','updates','instance']){
   assert.equal(resolveSettingsTab(id,owner),id);
   assert.equal(movedSettingsTab(id),null);
  }
  assert.equal(movedSettingsTab('members'),'/people');
+ assert.equal(movedSettingsTab('runtime-hosts'),'/agents/computers');
  assert.equal(movedSettingsTab('advanced'),'/agents?connect=1');
  assert.equal(movedSettingsTab('connections'),'/agents?connect=1');
  assert.equal(movedSettingsTab(undefined),null);

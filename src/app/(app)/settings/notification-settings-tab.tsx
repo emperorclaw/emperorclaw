@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { IconBell, IconCheck, IconMail } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
+import { EmailSetupCard } from "./email-setup-card";
+import { TeamChannelCard } from "./team-channel-card";
+import { cn } from "@/lib/utils";
 import { SettingsSwitch as Toggle } from "@/components/ui/settings-switch";
 
 type Kind = { kind: string; label: string };
 /**
- * Notifications: your own email choices. The company's Slack/Discord channel is in General (team-channel-card.tsx).
+ * Everything about being told: your own email choices, the company's Slack or
+ * Discord channel (admins), and the mail server it all is sent from (whoever runs the installation).
  * Everything always reaches the in-app inbox (the bell in the sidebar).
  */
-export function NotificationSettingsTab() {
+export function NotificationSettingsTab({ isAdmin, instanceAdmin }: { isAdmin: boolean; instanceAdmin: boolean }) {
     const t = useTranslations("settings.notifications");
     const tc = useTranslations("common");
     const [kinds, setKinds] = useState<Kind[]>([]);
@@ -59,8 +63,8 @@ export function NotificationSettingsTab() {
     };
 
     return (
-        <section id="notifications" className="max-w-2xl">
-            <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
+        <section id="notifications" className={cn("grid items-start gap-5", isAdmin && "@min-[860px]:grid-cols-2")}>
+            <article id="email-alerts" className="@container scroll-mt-6 emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
                 <div className="flex items-center gap-3">
                     <span className="grid h-9 w-9 place-items-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-primary"><IconMail className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
@@ -73,10 +77,10 @@ export function NotificationSettingsTab() {
                 {prefsError && <p role="alert" className="mt-4 text-sm text-destructive">{prefsError} {!prefsLoaded && <button type="button" onClick={() => void loadPrefs()} className="min-h-11 px-2 underline">{tc("retry")}</button>}</p>}
                 {!emailConfigured && (
                     <p className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-                        {t("emailNotConfigured")}
+                        {instanceAdmin ? t.rich("emailOffAdmin", { setup: (chunks) => <a href="#email-setup" className="font-medium underline">{chunks}</a> }) : t("emailNotConfigured")}
                     </p>
                 )}
-                <ul className="mt-4 divide-y divide-border">
+                <ul className="mt-4 divide-y divide-border @min-[580px]:grid @min-[580px]:grid-cols-2 @min-[580px]:gap-x-10 @min-[580px]:divide-y-0">
                     {kinds.map(({ kind, label }) => (
                         <li key={kind} className="flex items-center justify-between gap-3 py-2.5">
                             <span className="text-sm text-foreground">{label}</span>
@@ -90,6 +94,12 @@ export function NotificationSettingsTab() {
                     ))}
                 </ul>
             </article>
+            {isAdmin && (
+                <div className="@container min-w-0 space-y-5">
+                    {instanceAdmin && <EmailSetupCard onChanged={() => void loadPrefs()} />}
+                    <TeamChannelCard />
+                </div>
+            )}
         </section>
     );
 }

@@ -53,11 +53,6 @@
     "weeksShort": "{count} 周",
     "monthsShort": "{count} 个月"
   },
-  "versionBanner": {
-    "title": "有可用更新：v{version}",
-    "body": "当前运行的是 v{version}。管理员可在“设置 → 更新”中更新。",
-    "releaseNotes": "发布说明"
-  },
   "nav": {
     "home": "首页",
     "inbox": "收件箱",
@@ -76,7 +71,8 @@
     "activity": "审计日志",
     "ops": "运维",
     "settings": "设置",
-    "collections": "数据集"
+    "collections": "数据集",
+    "products": "产品"
   },
   "navSections": {
     "work": "工作",
@@ -102,7 +98,8 @@
     "activity": "动态 审计 日志 历史 谁修改了",
     "ops": "运维 平台 运行时 公司 用户 存储 错误",
     "settings": "设置 工作区 偏好 令牌 通知",
-    "collections": "crm 商机 联系人 发票 记录 列表 表格 销售漏斗"
+    "collections": "crm 商机 联系人 发票 记录 列表 表格 销售漏斗",
+    "products": "产品 软件 SaaS 应用"
   },
   "shell": {
     "sidebar": {
@@ -125,7 +122,8 @@
       "logout": "退出登录",
       "documentation": "文档",
       "expandSidebar": "展开侧边栏",
-      "collapseSidebar": "收起侧边栏"
+      "collapseSidebar": "收起侧边栏",
+      "takeTour": "参加导览"
     },
     "mobileTabs": {
       "primary": "主导航",
@@ -153,7 +151,8 @@
         "tasks": "任务",
         "recentTasks": "最近的任务",
         "matches": "匹配结果",
-        "search": "搜索"
+        "search": "搜索",
+        "settings": "设置"
       },
       "actions": {
         "openInbox": "打开收件箱",
@@ -760,7 +759,8 @@
     "tabs": {
       "label": "收件箱分区",
       "inbox": "收件箱",
-      "history": "审批历史"
+      "history": "审批历史",
+      "rules": "谁来审批"
     }
   },
   "settings": {
@@ -774,9 +774,9 @@
       "profile": "个人资料",
       "profileDescription": "你的姓名和角色可以帮助智能体知道该联系谁。",
       "notifications": "通知",
-      "notificationsDescription": "选择哪些更新也通过电子邮件发送给你。",
+      "notificationsDescription": "哪些内容通过电子邮件通知你、哪些发到团队渠道，以及邮件如何发送。",
       "general": "常规",
-      "generalDescription": "公司名称、每个智能体都应了解的公司信息，以及你的团队渠道。",
+      "generalDescription": "公司名称，以及每个智能体都应了解的公司信息。",
       "routines": "每日回顾与提醒",
       "routinesDescription": "智能体每天何时回顾工作，以及停滞的任务何时收到提醒。",
       "apps": "Claude、ChatGPT 和其他应用",
@@ -787,8 +787,6 @@
       "modulesDescription": "为此公司开启或关闭 EmperorClaw 的部分功能。数据会保留。",
       "tokens": "API 令牌",
       "tokensDescription": "让智能体、屏幕和你自己的脚本访问 Emperor 的密钥。",
-      "runtimeHosts": "电脑",
-      "runtimeHostsDescription": "运行智能体的电脑和服务器：连接、检查和重启。",
       "displays": "显示屏",
       "displaysDescription": "将实体显示屏连接到智能体实时动态。",
       "updates": "更新",
@@ -816,7 +814,9 @@
       "save": "保存个人资料",
       "updated": "个人资料已更新",
       "saveFailed": "保存个人资料失败",
-      "loadFailed": "无法加载你的个人资料"
+      "loadFailed": "无法加载你的个人资料",
+      "mobileTitle": "在手机上使用",
+      "mobileIntro": "通过手机应用回复智能体并审批工作。"
     },
     "language": {
       "title": "语言",
@@ -891,6 +891,10 @@
         "displays": {
           "label": "显示屏幕",
           "description": "展示智能体实时动态的实体屏幕。"
+        },
+        "products": {
+          "label": "产品",
+          "description": "你们开发和运营的产品，每个产品都有自己的项目、知识、文件和视图。适合 SaaS 和应用公司。"
         }
       },
       "templates": {
@@ -900,7 +904,7 @@
         },
         "product": {
           "label": "产品 / 个人",
-          "description": "你打造自己的产品。除客户外全部启用。"
+          "description": "你们开发自己的产品。用“产品”代替“客户”。"
         },
         "operations": {
           "label": "运营",
@@ -951,7 +955,7 @@
       "emailIntro": "所有内容也会进入侧边栏中的 <bell></bell> 收件箱。",
       "saved": "已保存",
       "loadingPrefs": "正在加载偏好设置……",
-      "emailNotConfigured": "此服务器未配置邮件（SMTP_HOST, SMTP_USER, SMTP_FROM），因此这些设置只有在配置完成后才会生效。应用内收件箱不受影响，始终可用。",
+      "emailNotConfigured": "此安装尚无法发送电子邮件。请联系管理员设置邮件。在此之前，所有内容仍会出现在这里的收件箱中。",
       "webhookTitle": "团队渠道",
       "webhookIntro": "将通知发布到 Slack、Discord 或任何接受 JSON 的 URL。",
       "loadingWebhook": "正在加载 webhook……",
@@ -964,7 +968,8 @@
       "replaceUrl": "替换为新的 webhook URL",
       "webhookUrl": "Webhook URL",
       "sendToChannel": "发送到渠道",
-      "sendTest": "发送测试"
+      "sendTest": "发送测试",
+      "emailOffAdmin": "邮件尚未设置，设置后这些选项才会生效。<setup>设置邮件</setup>"
     },
     "routines": {
       "saveFailed": "无法保存智能体例行任务",
@@ -997,7 +1002,8 @@
         "askQuestion": "遇到任何阻塞时，向某人提出一个具体问题",
         "replySummary": "回复摘要：已完成、进行中、已阻塞"
       },
-      "sendNow": "立即发送今日审核"
+      "sendNow": "立即发送今日审核",
+      "otherSchedules": "其他定时工作请使用<link>自动化</link>。"
     },
     "displays": {
       "steps": {
@@ -1324,9 +1330,9 @@
       "cancel": "取消",
       "teamsTitle": "团队审批人",
       "teamsIntro": "谁来审批组织架构中各团队智能体的请求（除非某个智能体有自己的审批人）。",
-      "noTeams": "组织架构中还没有团队。请在“智能体 → 组织”中添加团队。",
+      "noTeams": "组织架构图上还没有团队。<link>添加团队</link>",
       "teamAuto": "自动（各智能体的上级）",
-      "agentHint": "要为单个智能体选择审批人，请打开该智能体的“操作”标签页。",
+      "agentHint": "要为单个智能体选择审批人，请在<link>智能体</link>中打开它，并进入“访问与操作”。",
       "cleared": "已移除的审批人已清除。逐个保存团队以保留此更改。",
       "decidersTitle": "谁可以决定审批",
       "decidersIntro": "所有者、管理员以及智能体的所有者始终可以决定其请求，每个请求的审批人也可以决定。你可以选择其他成员，让他们决定自己能看到的任何审批。",
@@ -1344,7 +1350,10 @@
       "notesLong": "请把最重要的内容放在最前面：部分连接只读取前 {count, number} 个字符。",
       "saved": "公司信息已保存",
       "saveFailed": "无法保存。请重试。",
-      "loadFailed": "无法加载你的公司信息。"
+      "loadFailed": "无法加载你的公司信息。",
+      "edit": "编辑",
+      "preview": "显示效果",
+      "formatHint": "# 表示标题，- 表示列表项，**两个星号**表示加粗。"
     },
     "apps": {
       "connectTitle": "连接应用",
@@ -1394,6 +1403,165 @@
       "confirmDisconnect": "确认断开",
       "disconnected": "应用已断开连接",
       "disconnectFailed": "无法断开该应用"
+    },
+    "search": {
+      "label": "搜索设置",
+      "placeholder": "搜索设置",
+      "clear": "清除搜索",
+      "results": "匹配的设置",
+      "none": "没有与“{q}”匹配的设置。换个词试试。",
+      "elsewhere": "打开单独的页面",
+      "entries": {
+        "name": {
+          "label": "你的姓名和角色",
+          "words": "显示名称 职位 头衔 个人资料"
+        },
+        "password": {
+          "label": "更改密码",
+          "words": "密码 登录 安全"
+        },
+        "twoStep": {
+          "label": "双重验证",
+          "words": "双重验证 验证码 恢复码 安全"
+        },
+        "devices": {
+          "label": "已登录的设备",
+          "words": "会话 退出登录 浏览器"
+        },
+        "history": {
+          "label": "登录记录",
+          "words": "安全 活动 日志"
+        },
+        "language": {
+          "label": "语言",
+          "words": "中文 英文 翻译"
+        },
+        "phone": {
+          "label": "手机应用",
+          "words": "移动 苹果 安卓 二维码"
+        },
+        "company": {
+          "label": "公司名称",
+          "words": "重命名 企业"
+        },
+        "companyInfo": {
+          "label": "智能体应了解的信息",
+          "words": "公司信息 手册 说明 背景"
+        },
+        "emailAlerts": {
+          "label": "邮件提醒",
+          "words": "通知 提及 审批 邮箱"
+        },
+        "teamChannel": {
+          "label": "Slack 或 Discord 渠道",
+          "words": "团队渠道 通知 网络钩子"
+        },
+        "emailSetup": {
+          "label": "邮件设置",
+          "words": "发件 邮件服务器 邮箱 发送"
+        },
+        "clientsProducts": {
+          "label": "客户、产品和其他模块",
+          "words": "功能 关闭 隐藏 菜单"
+        },
+        "whoApproves": {
+          "label": "谁来审批",
+          "words": "审批人 决定 权限 规则"
+        },
+        "privateChats": {
+          "label": "共享或私密聊天",
+          "words": "私聊 对话 多个聊天"
+        },
+        "dailyReview": {
+          "label": "每日回顾",
+          "words": "日程 早晨 时间 时区"
+        },
+        "stalled": {
+          "label": "停滞任务提醒",
+          "words": "卡住 催促"
+        },
+        "claude": {
+          "label": "连接 Claude 或 ChatGPT",
+          "words": "连接器 应用"
+        },
+        "token": {
+          "label": "创建 API 令牌",
+          "words": "密钥 脚本 集成 开发"
+        },
+        "display": {
+          "label": "连接显示屏",
+          "words": "屏幕 电视"
+        },
+        "updates": {
+          "label": "更新 EmperorClaw",
+          "words": "版本 升级 发布"
+        },
+        "prices": {
+          "label": "模型价格",
+          "words": "成本 费用"
+        },
+        "signups": {
+          "label": "注册与安装名称",
+          "words": "注册 仅限邀请 实例"
+        },
+        "computers": {
+          "label": "电脑",
+          "words": "服务器 主机 连接"
+        },
+        "invite": {
+          "label": "邀请成员",
+          "words": "人员 团队 角色 权限"
+        },
+        "budgets": {
+          "label": "预算",
+          "words": "支出 限额 费用"
+        }
+      }
+    },
+    "emailSetup": {
+      "title": "邮件设置",
+      "intro": "所有邮件的发件账户：提醒、邀请和密码重置，适用于这里的所有人。",
+      "loadFailed": "无法加载邮件设置。",
+      "sendsFrom": "邮件可用，发件人为 {from}",
+      "through": "通过 {host} 发送",
+      "fromServer": "通过 {host} 发送，在服务器自身的配置中设置。在此保存将取代它。",
+      "test": "给我发送测试邮件",
+      "testing": "正在发送…",
+      "testSent": "已发送至 {email}。如果一分钟内没有收到，请查看垃圾邮件。",
+      "change": "更改",
+      "confirmRemove": "移除并停止使用",
+      "service": "你的邮件服务",
+      "providers": {
+        "gmail": "Gmail",
+        "microsoft": "Microsoft 365",
+        "resend": "Resend",
+        "brevo": "Brevo",
+        "postmark": "Postmark"
+      },
+      "gmailHint": "Gmail 需要应用专用密码，而不是你的常规密码。请在 Google 账户的“安全性 → 应用专用密码”中创建。",
+      "host": "邮件服务器",
+      "port": "端口",
+      "user": "用户名",
+      "password": "密码或密钥",
+      "passwordKept": "已保存，留空则保持不变",
+      "from": "发件人",
+      "fromHint": "收件人看到的名称和地址，必须是你的邮件服务允许使用的发件地址。",
+      "save": "检查并保存",
+      "checking": "正在检查连接…",
+      "saved": "邮件已就绪。给自己发送一封测试邮件确认一下。",
+      "problems": {
+        "host": "这看起来不像邮件服务器名称，通常类似 smtp.example.com。",
+        "port": "端口必须是数字，通常为 465 或 587。",
+        "from": "请输入发件地址，例如 hello@acme.com。",
+        "password": "请输入此服务器和用户名对应的密码。",
+        "secret": "目前无法安全保存密码：此服务器没有主密钥（EMPEROR_CLAW_MASTER_KEY）。请添加后重启再试。",
+        "auth": "邮件服务器不接受该用户名和密码。未保存任何内容。",
+        "connect": "无法连接到该邮件服务器。请检查名称和端口；有些托管商也会屏蔽邮件端口。未做任何更改。",
+        "rejected": "邮件服务器拒绝了请求。请检查各项信息和发件地址。",
+        "rate": "尝试次数过多。请等几分钟再试。",
+        "unreachable": "无法连接到 EmperorClaw。请检查网络后重试。"
+      },
+      "fromExample": "hello@acme.com"
     }
   },
   "runtimeHosts": {
@@ -1418,8 +1586,8 @@
     "connect": {
       "createFailed": "无法创建代码",
       "copyFailed": "复制失败；请手动选中命令进行复制。",
-      "title": "连接一台运行智能体的机器",
-      "description": "在智能体要运行的 Linux 机器（需有 systemd）上运行：可以是这台服务器，也可以是另一台。请使用普通用户，而不是 root。它会安装 emperor-hermes {version}，校验其校验和并连接这台机器。已在那里运行的智能体会被自动发现。",
+      "title": "连接一台电脑",
+      "description": "在智能体要运行的 Linux 电脑上运行：可以是这台服务器，也可以是另一台。请使用普通用户，而不是 root。它会安装并校验 emperor-hermes {version}，然后连接。已在那里的智能体会被自动发现。",
       "connected": "{name} 已连接。",
       "connectedHint": "其智能体会在一分钟内显示在电脑卡片上。",
       "pairingCode": "配对代码 {code}",
@@ -1440,8 +1608,7 @@
     },
     "picker": {
       "loading": "正在加载电脑",
-      "noHosts": "未连接任何电脑，因此你需要自行设置此智能体（雇用后会出现相关步骤）。",
-      "connectHostHint": "或者 <link>连接一台电脑</link>，由 Emperor 在那里为你设置智能体。",
+      "noHosts": "如果没有已连接的电脑，你需要自行设置此智能体；添加后会显示步骤。",
       "host": "电脑",
       "hostSummary": "{free} 空闲 · 需要 {needs} · 浏览器 {browser, select, yes {是} other {否}} · {count, plural, other {# 个智能体}}",
       "sharedGatewaySuffix": " · 共享网关",
@@ -1450,7 +1617,9 @@
       "modelProvider": "模型提供商",
       "model": "模型",
       "keyHint": "将使用 {host} 上已有的 {provider} 密钥；它绝不会经过 Emperor。",
-      "sharedGatewayHint": "此电脑在一个共享网关上运行其智能体：新增一个智能体会在其他智能体空闲后重启该网关。"
+      "sharedGatewayHint": "此电脑在一个共享网关上运行其智能体：新增一个智能体会在其他智能体空闲后重启该网关。",
+      "connect": "连接一台电脑",
+      "connectHint": "Linux 服务器、VPS 或电脑，只需一条命令。"
     },
     "hire": {
       "settingUp": "正在 {host} 上设置 {agent}。你可以关闭此窗口：智能体页面也会显示进度。",
@@ -1473,8 +1642,9 @@
       "retryingButton": "正在重试…",
       "details": "详情",
       "askAdmin": "请让所有者或管理员重试或删除该智能体。",
-      "notConnected": "已在 {host} 上设置；当前未连接。设置 → 电脑会显示该电脑并可重启它。",
-      "notConnectedProfile": "已在 {host} 上以配置 {profile} 设置；当前未连接。设置 → 电脑会显示该电脑并可重启它。"
+      "notConnected": "已在 {host} 上设置；当前未连接。",
+      "notConnectedProfile": "已在 {host} 上以配置 {profile} 设置；当前未连接。",
+      "openComputers": "检查或重启该电脑"
     },
     "restart": {
       "allAgents": "全部 {count} 个智能体",
@@ -1595,13 +1765,16 @@
       "revoking": "撤销中…",
       "revokeHost": "撤销电脑",
       "title": "电脑",
-      "intro": "运行你的 Hermes 智能体的机器。连接一台即可查看其智能体、版本和资源，并可从此处重启智能体。",
+      "intro": "智能体运行所在的电脑和服务器。你也可以在添加智能体时连接。",
       "connectHost": "连接电脑",
       "localModeNote": "本地模式（此服务器上的 Docker）中的智能体不会在此处列出。API 密钥绝不会离开电脑：仅上报提供商名称。",
       "loadFailed": "无法加载你的电脑。",
       "emptyTitle": "尚未连接任何电脑",
       "emptyBody": "连接运行你的智能体的 PC 或 Raspberry Pi。只需一条命令即可完成。",
-      "revokedRecently": "最近 30 天内已撤销（{count}）"
+      "revokedRecently": "最近 30 天内已撤销（{count}）",
+      "eyebrow": "团队",
+      "backToAgents": "智能体",
+      "addAgent": "添加智能体"
     },
     "hireReasons": {
       "revoked": "此电脑已被撤销",
@@ -1764,7 +1937,6 @@
       "loading": "正在加载视图",
       "emptyTitle": "还没有视图",
       "emptyDescription": "视图是你的智能体构建并持续更新的仪表盘。询问智能体：“为我构建一个……的视图”，它就会创建页面、填入数据并按计划刷新。",
-      "openChat": "打开聊天",
       "quoted": "“{text}”",
       "examples": {
         "products": "为我构建一个本月电商产品的视图",
@@ -2196,7 +2368,8 @@
       "save": "保存任务",
       "create": "创建任务",
       "chooseProjectReason": "请为任务选择一个项目。",
-      "titleRequired": "请为任务填写标题。"
+      "titleRequired": "请为任务填写标题。",
+      "whoApproves": "查看由谁审批"
     },
     "archive": {
       "oneTitle": "归档任务？",
@@ -2401,7 +2574,8 @@
       "allAgents": "所有智能体",
       "selectAgent": "从列表中选择一个智能体以查看详情。",
       "active": "活跃",
-      "doneCount": "{count} 个已完成"
+      "doneCount": "{count} 个已完成",
+      "computers": "电脑"
     },
     "roles": {
       "leadYourTeam": "领导你的团队",
@@ -3001,7 +3175,8 @@
         "no_docker": "此安装需要挂载了套接字的 Docker 才能自动设置 Hermes。",
         "docker_unresponsive": "Docker 无响应。请重启 Docker 后重试。",
         "docker_access": "应用无法访问 Docker。请重新运行安装程序以修复套接字权限，然后重试。"
-      }
+      },
+      "placeOnChart": "下一步：<link>将其加入组织架构图</link>，让大家知道向谁汇报。"
     },
     "detail": {
       "customEndpoint": "自定义端点",
@@ -3119,7 +3294,10 @@
       "copyContainer": "复制容器名称",
       "sessionsTitle": "会话与操作",
       "noSessions": "尚无记录的运行或会话。",
-      "session": "会话"
+      "session": "会话",
+      "orgChart": "组织架构图",
+      "changeBudget": "更改",
+      "seeBudgets": "所有预算"
     },
     "setup": {
       "tokenFailed": "无法创建令牌",
@@ -3141,7 +3319,7 @@
       "stepDownload": "在电脑上下载并验证安装程序（带 systemd 的 Linux）：",
       "stepProfile": "创建配置文件：<code>{command}</code>，然后将此智能体的 Emperor URL、令牌和 id（及其 LLM 密钥）放入配置文件的 <file1>{file}</file1> 中。",
       "stepInstall": "安装此智能体：<code>{command}</code>",
-      "stepConnectHost": "然后在设置 → 电脑下连接该机器，以便从这里重启它。",
+      "stepConnectHost": "然后<link>连接该电脑</link>，以便从这里重启它。",
       "migration": "已在运行 0.3 bridge？请遵循 <guide>0.9 迁移指南</guide>（<full>完整设置</full>）。运行后，此智能体会自动在这里显示为 <online>在线</online>。",
       "quickConnect": "⚡ 快速连接命令",
       "generating": "正在生成…",
@@ -4161,7 +4339,8 @@
     "eyebrow": "管理",
     "title": "成本",
     "budgetsDescription": "为每个智能体设置每月限额。估算花费达到 80% 时提醒，达到 100% 时停止新的 Codex 和 Hermes 工作。正在进行的工作可能会略微超出。",
-    "description": "智能体运行的成本，按客户、项目、模型和智能体分类。已上报的成本来自运行时；估算的成本按你的模型定价表计价。"
+    "description": "智能体运行的成本，按客户、项目、模型和智能体分类。已上报的成本来自运行时；估算的成本按你的模型定价表计价。",
+    "setPrices": "设置缺少的模型价格"
   },
   "customers": {
     "created": "客户已创建。",
@@ -4304,8 +4483,6 @@
     "duplicate": "该提示词已处于活动或排队状态，不会重复发送。",
     "title": "直接对话",
     "loading": "正在加载直接对话…",
-    "emptyTitle": "还没有直接消息。",
-    "emptyBody": "在此发送指令，已连接的智能体会在这条私密话题中回复。",
     "loadingOlder": "正在加载…",
     "loadOlder": "加载更早的消息",
     "runtimeConfirmed": "运行状态已确认",
@@ -4427,7 +4604,26 @@
       "alreadyStarted": "这个聊天已用你的第一条消息开始。新内容没有发送，已放回输入框。",
       "queuedBusyElsewhere": "已排队。{name} 正在处理其他工作，接下来会处理这条。"
     },
-    "callAgent": "呼叫 {name}"
+    "callAgent": "呼叫 {name}",
+    "hello": {
+      "title": "你好，我是{name}。我们做点什么？",
+      "body": "随便问我，或者交给我一件事。怎么说就怎么写。",
+      "offline": "{name}现在离线。留言后，它上线就会回复。",
+      "openers": {
+        "meet": {
+          "label": "你能做什么？",
+          "text": "你好！你能帮我做什么？开始前需要我提供什么？"
+        },
+        "plan": {
+          "label": "帮我做个计划",
+          "text": "帮我规划这件事并拆成任务："
+        },
+        "week": {
+          "label": "我先看什么？",
+          "text": "团队正在做什么？我应该先关注什么？"
+        }
+      }
+    }
   },
   "docs": {
     "contentNotFound": "未找到内容。",
@@ -4911,7 +5107,17 @@
         "houseRulesHint": "（可选，每行一条）",
         "houseRulesPlaceholder": "未经审批不得报价\n用西班牙语回复客户",
         "documentIt": "让我的负责人智能体记录公司信息",
-        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}"
+        "documentItHint": "{website, select, yes {上线后，它会将这份资料和你的网站整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。} other {上线后，它会将这份资料整理成知识库笔记（概述、产品、客户、品牌调性），并询问你它未能找到的内容。你会亲眼看到整个过程。}}",
+        "worksForLabel": "你们的工作是为谁做的？",
+        "worksForHint": "任务、文件和笔记会按此分组。之后可以在设置中更改。",
+        "worksFor": {
+          "client": "我们的客户",
+          "product": "我们自己的产品",
+          "both": "两者都有"
+        },
+        "products": "你们的产品",
+        "productsPlaceholder": "例如：Acme CRM, Acme Analytics",
+        "productsHint": "用逗号分隔。每个产品都会有自己的页面。"
       },
       "model": {
         "title": "连接 AI 模型",
@@ -4946,18 +5152,44 @@
       "team": {
         "title": "这是你的团队",
         "suggested": "根据你的公司类型挑选。",
-        "intro": "可以给任何成员改名，或在下方调整组合。每个团队都有自己的聊天。",
+        "intro": "点开任意一位即可修改名字、形象或职责。缺人的话，也可以添加你自己的智能体。",
         "templatesLabel": "团队",
         "yourAgents": "你的智能体",
-        "addSpecialist": "添加专家",
-        "addAgent": "+ 添加智能体",
-        "nameLabel": "{role} 名称",
+        "addAgent": "添加智能体",
         "remove": "移除 {name}",
         "smallMachine": "每个智能体都在自己的运行时中运行。在小型机器（如树莓派、笔记本）上，先从 {count} 个或更少开始，之后再添加。",
         "noBoss": "没有老板时，请自行向每位专家分配工作。",
         "yourName": "他们该怎么称呼你？",
         "yourNamePlaceholder": "你的名字",
-        "yourNameHint": "填写名字后，你会位于组织架构图的顶端，智能体会用名字来找你。"
+        "yourNameHint": "填写名字后，你会位于组织架构图的顶端，智能体会用名字来找你。",
+        "addAgentHint": "自定义，或选择一位专家",
+        "edit": "编辑 {name}",
+        "editShort": "编辑",
+        "unnamed": "尚未命名",
+        "editor": {
+          "addTitle": "还缺谁？",
+          "addIntro": "描述你需要的队友，或选择一位现成的专家。",
+          "own": "创建你自己的智能体",
+          "ownHint": "给它起个名字，用你自己的话告诉它要负责什么。",
+          "ownTitle": "你的新队友",
+          "specialists": "现成的专家",
+          "editTitle": "编辑 {name}",
+          "newLook": "换个形象",
+          "name": "名字",
+          "namePlaceholder": "例如：小诺",
+          "role": "职位",
+          "rolePlaceholder": "例如：活动策划",
+          "brief": "它要负责什么？",
+          "briefPlaceholder": "例如：策划每月聚会：寻找场地、比较价格、更新嘉宾名单并提醒讲者。",
+          "changeLater": "就像写给新同事一样。之后都可以在智能体页面修改。",
+          "team": "所在团队",
+          "noTeam": "不加入团队聊天",
+          "back": "返回",
+          "remove": "移除",
+          "reset": "撤销我的更改",
+          "add": "加入团队",
+          "save": "完成"
+        }
       },
       "work": {
         "title": "私聊、每日回顾等更多选项",
@@ -4977,12 +5209,12 @@
       "launch": {
         "ready": "你的团队已就绪",
         "starting": "你的团队正在醒来",
-        "readyHint": "向你的负责人打个招呼吧，它已经有第一项工作了。",
-        "startingHint": "首次启动会设置每个智能体，可能需要一两分钟。",
-        "failed": "失败",
-        "online": "在线",
-        "retry": "重试",
-        "startingLabel": "启动中",
+        "readyHint": "他们很高兴来到这里。去打个招呼吧。",
+        "startingHint": "大家正在布置自己的工位。第一个早晨需要一两分钟。",
+        "failed": "未能启动",
+        "online": "已醒来",
+        "retry": "再次唤醒",
+        "startingLabel": "正在醒来",
         "groupsCreated": "团队聊天已创建",
         "groupWith": "与 {names} 和你的团队聊天",
         "groupNotReady": "尚未就绪；请创建缺失的资料或重试聊天",
@@ -5000,7 +5232,21 @@
         "dockerDown": "这台电脑上的 Docker 没有响应，你的智能体已保存但无法启动。请确认 Docker 正在运行，然后重试。",
         "someFailed": "{names} 未能启动。所有内容都已保存，可以放心重试。",
         "details": "详细信息",
-        "next": "即将启动"
+        "next": "睡眠中",
+        "wakingAgain": "正在唤醒……",
+        "progressLabel": "已醒来的智能体",
+        "awakeCount": "{awake} / {total} 已醒来",
+        "hello1": "早上好！",
+        "hello2": "你好呀！",
+        "hello3": "准备好了！",
+        "hello4": "开工吧！",
+        "tips": {
+          "approve": "任何内容离开公司之前，智能体都会先征求你的同意。",
+          "own": "每项任务都有一位负责人，你随时知道是谁在处理。",
+          "remember": "你教给一个智能体的内容，整个团队以后都能查到。",
+          "mention": "在团队聊天中，输入 @ 和名字即可直接询问某位成员。",
+          "phone": "你可以在手机上跟进进度并审批。"
+        }
       },
       "back": "返回",
       "getStarted": "开始使用",
@@ -5012,8 +5258,8 @@
       "goToDashboard": "前往仪表盘",
       "leadOffline": "{name} 尚未上线。它连接后会立即启用。",
       "yourLeadOffline": "你的负责人尚未上线。它连接后会立即启用。",
-      "openDirectChat": "打开私聊",
-      "openDirectChatWith": "打开与 {name} 的私聊",
+      "openDirectChat": "打个招呼",
+      "openDirectChatWith": "向 {name} 打招呼",
       "packs": {
         "title": "现成的列表",
         "installing": "正在添加 {name}…",
@@ -5045,34 +5291,74 @@
     "interactiveTour": {
       "close": "关闭导览",
       "back": "返回",
-      "skip": "跳过",
-      "done": "完成",
       "next": "下一步",
-      "steps": {
-        "dashboard": {
-          "title": "首页：正在发生什么",
-          "body": "哪些智能体在工作、哪些在推进、哪些卡住了。其他内容都可从菜单进入。"
+      "skipStep": "跳过这一步",
+      "takeMe": "带我去",
+      "goTo": "打开{place}",
+      "progress": "第 {step} 站，共 {total} 站",
+      "fallbackGuide": "你的向导",
+      "welcome": {
+        "title": "{name, select, none {你好，我是{lead}。} other {{name}，你好，我是{lead}。}}",
+        "body": "从现在起，我们就是你的团队，很高兴你来了。让我带你到处看看，大约两分钟，结束时我们就能开始工作。",
+        "start": "带我看看",
+        "later": "以后再说",
+        "again": "随时可以在账户菜单中找到这个导览。"
+      },
+      "stops": {
+        "hello": {
+          "go": "这里是我们交谈的地方。我们每一位都有和你的聊天，每个团队也有一个。",
+          "title": "打个招呼",
+          "body": "像对同事说话那样写给我就好，不需要特殊命令。选一句开头，随意修改，然后发送。",
+          "opener1": "你好！你和团队能帮我做什么？",
+          "opener2": "你好！这周我想完成这些事：",
+          "sentTitle": "很高兴认识你！",
+          "sentBody": "我收到你的消息了，回复会出现在这里。你不用等着，我们可以边逛边让我处理。"
+        },
+        "team": {
+          "go": "来看看我们工作的地方。",
+          "title": "这就是我们大家",
+          "body": "每个人在这里都有自己的位置。谁在工作、在做什么、有没有卡住，都能实时看到。点击任意一位查看详情。"
+        },
+        "tasks": {
+          "go": "聊天很方便；正式的工作，我们用任务来跟进。",
+          "title": "给我们派点活",
+          "body": "说明你想要什么、做到什么程度算完成。我们会有一位负责到底，你可以在看板上跟进每一步。"
         },
         "inbox": {
-          "title": "收件箱：需要你处理的事",
-          "body": "审批、受阻任务和智能体的提问都会出现在这里。做出决定、解除阻塞或回复后，智能体会继续工作。过往决定在“审批历史”中。"
+          "go": "还有一个承诺，非常重要。",
+          "title": "最终决定权始终在你",
+          "body": "当我们需要你同意，或者遇到困难时，都会在这里等你。试试看："
         },
-        "messages": {
-          "title": "消息：与智能体交流",
-          "body": "与所有人、某个团队或单个智能体私下聊天。在共享聊天中，@ 提及你需要的智能体。"
-        },
-        "projects": {
-          "title": "任务：工作本身",
-          "body": "智能体处理的每项任务，按项目分组。在看板上跟进进度，打开任务查看其经过，或切换到项目视图。"
+        "knowledge": {
+          "go": "最后一站：我们对你公司的了解。",
+          "title": "只需教我们一次",
+          "body": "你的规则、价格、写作风格。这里的内容，我们工作前都会先读。你告诉我们的越多，我们就越懂你。"
+        }
+      },
+      "practice": {
+        "label": "练习，不会真的发送",
+        "request": "“我可以把欢迎邮件发给我们的第一位客户吗？”",
+        "approve": "批准",
+        "decline": "先不要",
+        "approved": "谢谢！如果是真的请求，我现在就会发送，并在完成后告诉你。",
+        "declined": "明白了。如果是真的请求，什么都不会发出，我会问你要改哪里。"
+      },
+      "finish": {
+        "title": "就是这些。我们随时为你效力。",
+        "body": "谢谢你给我们一个工作的地方，我们会全力以赴。你想先做什么？",
+        "task": {
+          "title": "给我们第一项任务",
+          "body": "从小事开始，是了解我们的好办法。"
         },
         "collections": {
-          "title": "数据集：你自己的列表",
-          "body": "商机、联系人、发票：安装一个资源包，或让智能体设计一个。智能体保持记录更新，由人批准“赢单”或“已付款”等阶段，并由你决定谁能查看每个列表。"
+          "title": "带上你的列表",
+          "body": "客户、产品、发票，我们会随时更新。"
         },
-        "agents": {
-          "title": "智能体：你的团队",
-          "body": "添加智能体，设置角色和模型，并查看其健康状况。需要时，可在菜单中找到文件、自动化和知识库。"
-        }
+        "people": {
+          "title": "邀请一位同事",
+          "body": "人和智能体在这里并肩工作。"
+        },
+        "done": "开始工作"
       }
     },
     "resume": {
@@ -5482,8 +5768,6 @@
       "what": "自动化是智能体反复执行的工作：每周报告、每日线索检查、数据同步。智能体在这里登记自动化的步骤和计划，并上报每次运行。",
       "howTitle": "要添加一个，可以这样告诉智能体：",
       "example": "创建一个自动化：每周一 9:00 汇总我们客户上周的线索，并在这里上报每次运行。",
-      "copy": "复制提示词",
-      "copied": "提示词已复制",
       "then": "之后你可以看到由谁运行、下次何时运行，可以立即运行、暂停，并打开每次运行的任务。"
     },
     "edit": {
@@ -6040,6 +6324,13 @@
     "notification": {
       "open": "在 EmperorClaw 中打开",
       "footer": "你可以在“设置 → 通知”中更改通过电子邮件接收哪些通知。"
+    },
+    "test": {
+      "subject": "EmperorClaw 可以发送邮件",
+      "eyebrow": "测试邮件",
+      "title": "设置成功",
+      "intro": "这是你在“设置”中请求的测试邮件。",
+      "body": "提醒、邀请和密码重置邮件都将从此地址发出。"
     }
   },
   "contextMenu": {
@@ -6192,7 +6483,8 @@
       "INVALID_ORIGIN": "请刷新页面后重试。"
     },
     "createdAt": "账户创建时间",
-    "loginRateLimited": "登录尝试次数过多，请稍后重试。"
+    "loginRateLimited": "登录尝试次数过多，请稍后重试。",
+    "showAll": "显示全部 {count} 项"
   },
   "chatExperience": {
     "sending": "正在发送…",
@@ -6257,13 +6549,13 @@
       "uninstallDescription": "{list}、该包的看板和规则笔记将被归档，不再出现在菜单和智能体的视野中。不会删除任何内容：重新安装该包即可全部恢复，包括记录。",
       "approvals": "需要人工批准：{list}",
       "tryAsking": "试着这样问你的智能体",
-      "copy": "复制",
       "area": {
         "sales": "客户与销售",
         "marketing": "市场营销",
         "finance": "资金",
         "people": "团队",
-        "operations": "合规与 IT"
+        "operations": "合规与 IT",
+        "product": "产品"
       },
       "browse": "浏览模板包",
       "browserTitle": "模板包",
@@ -6514,5 +6806,81 @@
     "failed": "无法打开此文件，它可能已被移动或设为私有。",
     "tooLarge": "文件太大，无法在此预览。",
     "noPreview": "此类文件无法预览。"
+  },
+  "products": {
+    "created": "产品已创建。",
+    "createFailed": "创建产品失败。",
+    "notesSaved": "备注已保存。",
+    "notesFailed": "保存备注失败。",
+    "eyebrow": "业务",
+    "title": "产品",
+    "description": "你们开发和运营的每个产品、它的项目，以及智能体需要了解的信息。",
+    "add": "添加产品",
+    "createTitle": "创建产品",
+    "createIntro": "填写产品名称，以及智能体需要知道的信息：它做什么、面向谁、网址是什么。",
+    "namePlaceholder": "产品名称",
+    "notesPlaceholder": "他们是谁、需要什么、偏好的合作方式……",
+    "nameFirst": "请先输入产品名称",
+    "creating": "创建中……",
+    "summary": {
+      "customers": "产品",
+      "customersHint": "项目组合记录",
+      "projects": "项目",
+      "projectsHint": "所有产品的项目",
+      "tasks": "任务",
+      "tasksHint": "未完成和已关闭的工作",
+      "blocked": "已阻塞",
+      "blockedHint": "无法继续的任务",
+      "approvals": "审批",
+      "approvalsHint": "等待人工决策"
+    },
+    "emptyTitle": "暂无产品",
+    "emptyDescription": "添加一个产品，把它的项目、文件、笔记和路线图归在一起，并记录智能体处理它时需要了解的内容。",
+    "searchPlaceholder": "搜索产品",
+    "rowCounts": "{projects, plural, other {# 个项目}} · {tasks, plural, other {# 个任务}}",
+    "toCheckTitle": "审批、已阻塞任务、事件或审核中的任务；打开产品即可查看",
+    "toCheck": "{count} 项待处理",
+    "noMatches": "没有产品符合该搜索",
+    "clearSearch": "清除搜索",
+    "tags": {
+      "projects": "{count, plural, other {# 个项目}}",
+      "tasks": "{count, plural, other {# 个任务}}",
+      "inReview": "{count} 项审核中",
+      "blocked": "{count} 项已阻塞",
+      "approvals": "{count, plural, other {# 项审批}}",
+      "incidents": "{count, plural, other {# 个事件}}",
+      "pipelines": "{count, plural, other {# 条流水线}}"
+    },
+    "attention": {
+      "title": "需要关注",
+      "hint": "该产品有待他人处理的工作。打开某项即可解决。",
+      "kinds": {
+        "approval": "审批",
+        "blocked": "已阻塞",
+        "incident": "事件",
+        "review": "审核中"
+      }
+    },
+    "projects": "项目",
+    "projectRow": "{status} · {count, plural, other {# 个未完成任务}}",
+    "descriptionLabel": "描述",
+    "save": "保存",
+    "descriptionPlaceholder": "# 目标受众\n描述团队应针对谁进行优化……",
+    "descriptionHint": "关于此产品的简要描述和备注。如需可复用的规则和标准操作流程，请改用知识库。",
+    "approvalRequested": "已请求审批",
+    "stoppedTask": "有任务失败次数过多，已停止",
+    "stoppedTaskNamed": "“{title}”失败次数过多，已停止",
+    "records": {
+      "title": "记录",
+      "count": "{count} 条记录",
+      "untitled": "未命名"
+    }
+  },
+  "askAgent": {
+    "button": "询问智能体",
+    "who": "让谁来做？",
+    "loading": "正在加载智能体…",
+    "failed": "无法加载智能体。请关闭后重试。",
+    "none": "添加你的第一个智能体"
   }
 }

@@ -99,7 +99,7 @@ export function CreateAgentDialog({
     const accessPeople = useAccessPeople(step === "name");
     // "Another machine" with a connected runtime host (0.22): Emperor sets the agent up there.
     const wantsHosts = open && step === "name" && selectedProvider.id === "hermes" && deploymentMode === "remote";
-    const { hosts, forbidden: hostsForbidden } = useHireHosts(wantsHosts);
+    const { hosts, forbidden: hostsForbidden, reload: reloadHosts } = useHireHosts(wantsHosts);
     const [hostChoice, setHostChoice] = useState<HostChoice | null>(null);
     const [hostTouched, setHostTouched] = useState(false);
     const [hireProgress, setHireProgress] = useState<{ jobId: string; agentId: string; agentName: string; hostName: string } | null>(null);
@@ -396,7 +396,7 @@ export function CreateAgentDialog({
                                 </button>
                             </div>
                             {wantsHosts && (
-                                <HostPicker hosts={hosts} forbidden={hostsForbidden} value={hostChoice}
+                                <HostPicker hosts={hosts} forbidden={hostsForbidden} value={hostChoice} onConnected={reloadHosts}
                                     onChange={(choice) => { setHostTouched(true); setHostChoice(choice); }} />
                             )}
                         </div>

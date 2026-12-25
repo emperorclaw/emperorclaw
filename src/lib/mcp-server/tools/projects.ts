@@ -49,7 +49,7 @@ export function registerProjectTools(server: McpServer, companyId: string, calle
         inputSchema: {
             goal: z.string().min(1).describe("Project name shown on the board: 2-6 words, at most 60 characters, no dashes or explanations (\"Harbor Dental website relaunch\"). Longer names are split automatically and the rest is saved as a project note."),
             description: z.string().optional().describe("What the project is for, in one or two plain sentences: client, outcome, scope. Saved as a project note every agent on the project sees."),
-            customerId: z.string().optional(),
+            customerId: z.string().optional().describe("The client or the company's own product this project is for. Products are in the same list as clients, with kind \"product\"."),
             leadAgentId: z.string().optional(),
             requireApprovalForDone: z.boolean().optional(),
             maxActiveAgents: z.number().int().min(1).optional(),

@@ -599,7 +599,7 @@ export function auditTargetHref(targetType: string, targetId: string, payload: A
         case "organization": return "/agents/organization";
         case "pricing": return "/costs?tab=budgets";
         case "view": return `/views/${encodeURIComponent(targetId)}`;
-        case "runtime_host": return "/settings?tab=runtime-hosts";
+        case "runtime_host": return "/agents/computers";
         case "pipeline": return "/pipelines";
         default: return null;
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useModuleEnabled } from "@/components/modules-provider";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconCheck, IconSend, IconSunrise } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
@@ -17,6 +19,7 @@ type Routine = { enabled: boolean; stallRemindersEnabled: boolean; time: string;
 export function RoutineSettingsTab({ isAdmin }: { isAdmin: boolean }) {
     const t = useTranslations("settings.routines");
     const tc = useTranslations("common");
+    const automationsOn = useModuleEnabled("automations");
     const [routine, setRoutine] = useState<Routine | null>(null);
     const [configured, setConfigured] = useState(true);
     const [lastRunOn, setLastRunOn] = useState<string | null>(null);
@@ -94,8 +97,9 @@ export function RoutineSettingsTab({ isAdmin }: { isAdmin: boolean }) {
     const disabled = !isAdmin || saving;
 
     return (
-        <section className="grid gap-4 lg:grid-cols-2">
-            <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
+        <section className="grid items-start gap-5 @min-[860px]:grid-cols-2">
+            <div className="grid gap-5">
+            <article id="daily-review" className="scroll-mt-6 emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
                 <div className="flex items-center gap-3">
                     <span className="grid h-9 w-9 place-items-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-primary"><IconSunrise className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
@@ -137,14 +141,16 @@ export function RoutineSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                 </p>
             </article>
 
-            <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
+            <article id="stalled-tasks" className="emperor-panel scroll-mt-6 rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center justify-between gap-4"><h2 className="text-base font-semibold text-foreground">{t("stallTitle")}</h2><Toggle label={t("stallTitle")} checked={routine.stallRemindersEnabled} onChange={(on) => void save({ stallRemindersEnabled: on })} disabled={disabled} /></div>
                 <p className="mt-3 text-sm text-muted-foreground">{t("stallBody")}</p>
                 <p className="mt-3 text-xs text-muted-foreground">{t("stallOffNote")}</p>
             </article>
+            </div>
             <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
                 <h2 className="text-base font-semibold text-foreground">{t("whatTitle")}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">{t("whatIntro")}</p>
+                {automationsOn && <p className="mt-1 text-xs text-muted-foreground">{t.rich("otherSchedules", { link: (chunks) => <Link href="/pipelines" className="font-medium text-primary underline underline-offset-2">{chunks}</Link> })}</p>}
                 <ul className="mt-3 space-y-1.5 text-sm text-foreground">
                     {(["openTasks", "moveForward", "noteProgress", "closeWhenMet", "askQuestion", "replySummary"] as const).map((key) => <li key={key}>{"• "}{t(`what.${key}`)}</li>)}
                 </ul>

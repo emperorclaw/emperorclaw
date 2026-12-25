@@ -77,7 +77,7 @@ export function ModulesSettingsTab({ isAdmin }: { isAdmin: boolean }) {
 
     return (
         <section className="grid gap-4">
-            <article className="emperor-panel rounded-2xl p-4 sm:p-6">
+            <article id="modules" className="scroll-mt-6 emperor-panel rounded-2xl p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <h2 className="text-base font-semibold text-foreground">{t("title")}</h2>
@@ -86,9 +86,9 @@ export function ModulesSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                     {saved && <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"><IconCheck className="h-3.5 w-3.5" />{t("saved")}</span>}
                 </div>
 
-                <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+                <ul className="mt-4 grid gap-2 @min-[760px]:grid-cols-2">
                     {MODULES.map((m) => (
-                        <li key={m.key} className="flex items-center gap-3 px-4 py-2">
+                        <li key={m.key} className="flex items-center gap-3 rounded-xl border border-border px-4 py-2">
                             <div className="min-w-0 flex-1 py-1">
                                 <p className="text-sm font-medium text-foreground">{t(`items.${m.key}.label`)}</p>
                                 <p className="text-xs text-muted-foreground">{t(`items.${m.key}.description`)}</p>
@@ -110,7 +110,7 @@ export function ModulesSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                 <article className="emperor-panel rounded-2xl p-4 sm:p-6">
                     <h2 className="text-base font-semibold text-foreground">{t("templatesTitle")}</h2>
                     <p className="text-xs text-muted-foreground">{t("templatesIntro")}</p>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-4 grid gap-3 @min-[640px]:grid-cols-3">
                         {COMPANY_TEMPLATES.map((template) => {
                             const current = matching === template.id;
                             const confirming = confirmTemplate === template.id;

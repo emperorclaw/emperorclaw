@@ -847,7 +847,7 @@ export default function ProjectsClient({ initialTasks, projects, agents, custome
                         <button type="button" onClick={openCreateProject} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900/80 px-3 text-sm font-medium text-zinc-100 transition-colors hover:border-zinc-600 hover:bg-zinc-800">
                             <IconPlus className="h-4 w-4" aria-hidden="true" />{t("newProject")}
                         </button>
-                        <button type="button" onClick={() => openCreateTask()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+                        <button type="button" data-tour="new-task" onClick={() => openCreateTask()} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
                             <IconPlus className="h-4 w-4" aria-hidden="true" />{t("newTask")}
                         </button>
                     </>

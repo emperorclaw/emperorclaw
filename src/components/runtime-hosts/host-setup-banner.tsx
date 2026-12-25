@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { IconAlertTriangle, IconLoader2, IconRefresh } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -115,6 +116,7 @@ export function HostSetupBanner({ agentId, agentName, agentStatus, hostName, pro
         return (
             <div className="border-b border-amber-500/15 bg-amber-500/[0.04] px-4 py-2 text-[11px] text-amber-200/80">
                 {provisioning.profile ? t("notConnectedProfile", { host: hostName, profile: provisioning.profile }) : t("notConnected", { host: hostName })}
+                {canAdmin && <> <Link href="/agents/computers" className="font-medium underline underline-offset-2">{t("openComputers")}</Link></>}
             </div>
         );
     }

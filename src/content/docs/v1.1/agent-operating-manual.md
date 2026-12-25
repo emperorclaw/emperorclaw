@@ -120,7 +120,7 @@ GET    /projects/{id}
 POST   /projects               { name, customerId?, description? }
 GET    /projects/{id}/memory    — shared project memory
 POST   /projects/{id}/memory    { content, kind? }
-GET    /customers
+GET    /customers               clients and the company's own products; see `kind`
 POST   /customers               { name, email?, description? }
 GET    /customers/{id}
 ```

@@ -50,18 +50,19 @@ async function getModules(user: { userId: string; sessionId: string }) {
     return call(route.GET as never, "/api/settings/modules");
 }
 
-maybe("existing companies (nothing stored) have every module on, everywhere", async () => {
+maybe("existing companies (nothing stored) have every module on, everywhere, but Products (turned on by choice)", async () => {
     await resetDb();
     const { companyId, owner, builder } = await company();
-    const { ALL_MODULES_ON } = await import("@/lib/modules");
+    const { resolveModules } = await import("@/lib/modules");
+    const existing = resolveModules({});
     const { moduleEnabled } = await import("@/lib/modules-server");
     const db = await getDb();
     const { companies } = await getSchema();
     const { eq } = await import("drizzle-orm");
     const [row] = await db.select({ modulesJson: companies.modulesJson }).from(companies).where(eq(companies.id, companyId));
     assert.deepEqual(row.modulesJson, {}, "the migration default stores nothing");
-    assert.deepEqual((await getModules(owner)).json.modules, ALL_MODULES_ON);
-    for (const key of Object.keys(ALL_MODULES_ON)) assert.equal(await moduleEnabled(companyId, key as never), true, key);
+    assert.deepEqual((await getModules(owner)).json.modules, existing);
+    for (const key of Object.keys(existing)) assert.equal(await moduleEnabled(companyId, key as never), key !== "products", key);
     const tools = await (await mcp(companyId, builder.id)).tools();
     assert.ok(tools.includes("create_view") && tools.includes("request_approval"));
 });

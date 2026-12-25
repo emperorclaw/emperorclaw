@@ -130,7 +130,7 @@ type AgentDetailData = {
     };
     /** Set when the agent's latest runs failed on the model provider (it may still be online). */
     providerTrouble?: ProviderTrouble | null;
-    /** The paired runtime host it runs on (0.21, Settings -> Computers). */
+    /** The paired runtime host it runs on (0.21, Agents -> Computers). */
     runtimeHost?: { id: string; name: string; status: string; profile: string | null; topology: "standalone" | "shared" | "unknown"; sharedAgents?: number; commands?: string[] } | null;
     /** Its setup on a runtime host (0.22): the latest provision job. */
     provisioning?: ProvisioningView | null;
@@ -187,6 +187,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
     // to the status-based default below.
     const requestedTab = useSearchParams().get("tab");
     const timelineOn = useModuleEnabled("timeline");
+    const costsOn = useModuleEnabled("costs");
     const [data, setData] = useState<AgentDetailData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -437,8 +438,10 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                                 </span>
                             )}
                             {agent.provider === "hermes" && <BridgeBadge runtime={runtime} />}
-                            {data.runtimeHost && (
-                                <Link href="/settings?tab=runtime-hosts" title={t("hostTitle", { profile: data.runtimeHost.profile ?? "?", topology: data.runtimeHost.topology, status: data.runtimeHost.status })}
+                            <Link href="/agents/organization" className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground">{t("orgChart")}</Link>
+                            {data.runtimeHost && !canAdmin && <span className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{t("runsOn", { host: data.runtimeHost.name })}</span>}
+                            {data.runtimeHost && canAdmin && (
+                                <Link href="/agents/computers" title={t("hostTitle", { profile: data.runtimeHost.profile ?? "?", topology: data.runtimeHost.topology, status: data.runtimeHost.status })}
                                     className="rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground">
                                     {data.runtimeHost.status !== "online" ? t("runsOnStatus", { host: data.runtimeHost.name, status: data.runtimeHost.status }) : t("runsOn", { host: data.runtimeHost.name })}
                                 </Link>
@@ -738,6 +741,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                                         : "—"}
                                     {agent.budgetStatus === "paused" ? " ⏸️" : agent.budgetStatus === "warning" ? " ⚠️" : ""}
                                 </span>
+                                {costsOn && <Link href="/costs?tab=budgets" className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline md:min-h-0">{canAdmin ? t("changeBudget") : t("seeBudgets")}</Link>}
                             </div>
                         </div>
                     </section>
@@ -1174,7 +1178,7 @@ function SetupBanner({ agentId, agentName, agentRole, agentStatus, providerId, d
                         </li>
                         <li className="break-words">
                             {t.rich("stepInstall", { command: `~/.local/bin/emperor-hermes install --profile ${hermesProfileName(agentName)}`, code: (chunks) => <code className="text-amber-200 bg-amber-500/10 px-1 rounded">{chunks}</code> })}
-                            <span className="block text-amber-100/60">{t("stepConnectHost")}</span>
+                            <span className="block text-amber-100/60">{t.rich("stepConnectHost", { link: (chunks) => <Link href="/agents/computers" className="underline underline-offset-2">{chunks}</Link> })}</span>
                         </li>
                     </ol>
                     <p className="text-[10px] text-amber-100/60 mt-2">

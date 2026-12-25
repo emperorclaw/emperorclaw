@@ -155,7 +155,7 @@ test("people pack: probation end and warranty are calculated; leaving needs a pe
 test("every pack has an area, example requests for agents, and at least one approval gate", async () => {
     const { PACKS, packApprovals } = await import("../../src/lib/packs");
     for (const p of PACKS) {
-        assert.ok(["sales", "marketing", "finance", "people", "operations"].includes(p.area ?? ""), `${p.key}: area`);
+        assert.ok(["sales", "product", "marketing", "finance", "people", "operations"].includes(p.area ?? ""), `${p.key}: area`);
         assert.ok((p.tryAsking?.length ?? 0) >= 2, `${p.key}: tryAsking`);
         assert.ok(packApprovals(p).length >= 1, `${p.key}: approvals`);
         assert.ok(!/invoiceai/i.test(JSON.stringify(p)), `${p.key}: no private product names`);
@@ -264,6 +264,7 @@ test("every pack's stage hints survive parsing, and pack search finds packs by t
     assert.equal(searchPacks(cards, "pto")[0].key, "time");
     assert.equal(searchPacks(cards, "receipts")[0].key, "spend");
     assert.equal(searchPacks(cards, "ats")[0].key, "hiring");
+    assert.equal(searchPacks(cards, "roadmap")[0].key, "product");
     assert.equal(searchPacks(cards, "pipeline")[0].key, "crm");
     assert.deepEqual(searchPacks(cards, "zzzz"), []);
     assert.equal(searchPacks(cards, "").length, PACKS.length);

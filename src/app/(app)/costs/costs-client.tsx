@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewerPermissions } from "@/lib/use-viewer-permissions";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
@@ -79,6 +80,7 @@ export function CostsClient({
     clearFilterHref: string;
     restricted: boolean;
 }) {
+    const { canAdmin } = useViewerPermissions();
     const t = useTranslations("costs");
     const format = useFormatter();
     const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "costCents", desc: true });
@@ -129,6 +131,8 @@ export function CostsClient({
                 <Stat label={t("stats.estimated")} value={`${Math.round(estimatedShare(total) * 100)}%`}
                     detail={unpricedRuns > 0 ? t("stats.unpriced", { count: unpricedRuns, runs: format.number(unpricedRuns), tokens: formatTokens(total.unpricedTokens) }) : t("stats.priced")} />
             </div>
+
+            {unpricedRuns > 0 && canAdmin && <p className="text-sm text-muted-foreground"><Link href="/settings?tab=pricing" className="font-medium text-primary underline underline-offset-2">{t("setPrices")}</Link></p>}
 
             <DailyChart series={series} />
 

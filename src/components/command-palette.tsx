@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
-    IconArrowRight, IconBook, IconBuildingStore, IconCommand, IconFileText, IconFolder, IconInbox, IconKeyboard, IconListCheck, IconMessage, IconMessagePlus, IconPlus, IconRobot, IconDatabase,
-    IconSearch, IconUserPlus,
+    IconArrowRight, IconBook, IconBox, IconBuildingStore, IconCommand, IconFileText, IconFolder, IconInbox, IconKeyboard, IconListCheck, IconMessage, IconMessagePlus, IconPlus, IconRobot, IconDatabase,
+    IconSearch, IconSettings, IconUserPlus,
 } from "@tabler/icons-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CHORD_TIMEOUT_MS, GO_CHORDS, isPlainKey, isTypingTarget, matchesQuery } from "@/lib/keyboard-shortcuts";
@@ -14,6 +14,8 @@ import { pathEnabled } from "@/lib/modules";
 import type { PaletteData } from "@/lib/palette";
 import { snippetParts, type SearchResult, type SearchType } from "@/lib/search-query";
 import { cn } from "@/lib/utils";
+import { useSettingsDestinations } from "@/components/use-settings-destinations";
+import { matchSettings } from "@/lib/settings-search";
 import { shortRole } from "@/lib/short-role";
 
 const OPEN_EVENT = "emperor:open-palette";
@@ -28,7 +30,10 @@ export function openShortcutSheet() {
     window.dispatchEvent(new Event(SHORTCUTS_EVENT));
 }
 
-type PaletteGroup = "actions" | "pages" | "agents" | "projects" | "customers" | "tasks" | "recentTasks" | "matches" | "search";
+/** A client or product, opened on its page. */
+const workHref = (c: { id: string; kind: string }) => `${c.kind === "product" ? "/products" : "/customers"}?open=${c.id}`;
+
+type PaletteGroup = "actions" | "pages" | "settings" | "agents" | "projects" | "customers" | "tasks" | "recentTasks" | "matches" | "search";
 
 type Option = {
     id: string;
@@ -60,7 +65,8 @@ function isMac() {
     return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
-export function CommandPalette({ access, canAct }: { access: NavAccess; canAct: boolean }) {
+export function CommandPalette({ access, canAct, instanceAdmin }: { access: NavAccess; canAct: boolean; instanceAdmin: boolean }) {
+    const settings = useSettingsDestinations({ isAdmin: Boolean(access.isCompanyAdmin), instanceAdmin, modules: access.modules });
     const t = useTranslations("shell.palette");
     const tNav = useTranslations("nav");
     const tKeywords = useTranslations("navKeywords");
@@ -177,7 +183,7 @@ export function CommandPalette({ access, canAct }: { access: NavAccess; canAct: 
         const records: Option[] = [
             ...data.agents.map((a) => ({ id: `agent:${a.id}`, group: "agents" as const, label: a.name, hint: shortRole(a.role), href: `/agents?agent=${a.id}`, icon: IconRobot })),
             ...data.projects.map((p) => ({ id: `project:${p.id}`, group: "projects" as const, label: p.name, hint: p.customerName, href: `/projects?project=${p.id}`, icon: IconFolder })),
-            ...(pathEnabled("/customers", access.modules) ? data.customers : []).map((c) => ({ id: `customer:${c.id}`, group: "customers" as const, label: c.name, href: "/customers", icon: IconBuildingStore })),
+            ...data.customers.filter((c) => pathEnabled(workHref(c), access.modules)).map((c) => ({ id: `customer:${c.id}`, group: "customers" as const, label: c.name, href: workHref(c), icon: c.kind === "product" ? IconBox : IconBuildingStore })),
         ];
         const tasks = q ? (found?.q === q ? found.tasks : []) : data.tasks;
         const taskOptions: Option[] = tasks.map((task) => ({ id: `task:${task.id}`, group: "tasks", label: task.title, hint: task.projectName, href: `/projects?project=${task.projectId}&task=${task.id}`, icon: IconListCheck }));
@@ -194,7 +200,8 @@ export function CommandPalette({ access, canAct }: { access: NavAccess; canAct: 
             });
         };
         // Tasks were already matched on the server.
-        const listed = limit([...actions.filter(hit), ...pages.filter(hit), ...records.filter(hit), ...taskOptions]);
+        const settingsHits: Option[] = matchSettings(q, settings).map((s) => ({ id: `setting:${s.key}`, group: "settings", label: s.label, hint: s.hint, href: s.href, icon: IconSettings }));
+        const listed = limit([...actions.filter(hit), ...pages.filter(hit), ...settingsHits.slice(0, 4), ...records.filter(hit), ...taskOptions]);
         // Full-text hits (tasks, notes, messages, knowledge, files…), minus what is already listed.
         const listedIds = new Set(listed.map((o) => o.id));
         const matches: Option[] = (found?.q === q ? found.matches : [])
@@ -205,7 +212,7 @@ export function CommandPalette({ access, canAct }: { access: NavAccess; canAct: 
             }));
         const searchRow: Option = { id: "search:all", group: "search", label: t("searchFor", { query: q }), href: `/search?q=${encodeURIComponent(q)}`, icon: IconSearch };
         return [...listed, ...matches, searchRow];
-    }, [query, data, found, access, canAct, t, tNav, tKeywords]);
+    }, [query, data, found, access, canAct, settings, t, tNav, tKeywords]);
 
     const groups = useMemo(() => {
         const out: { name: PaletteGroup; options: { option: Option; index: number }[] }[] = [];

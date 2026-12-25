@@ -18,7 +18,7 @@ export async function GET(_req: NextRequest) {
                 isBootstrap: false,
                 registrationMode: "open",
                 deploymentMode: "cloud",
-                emailConfigured: isEmailConfigured(),
+                emailConfigured: await isEmailConfigured(),
             });
         }
 
@@ -35,7 +35,7 @@ export async function GET(_req: NextRequest) {
                 isBootstrap: true,
                 registrationMode: "invite-only",
                 deploymentMode: "self-hosted",
-                emailConfigured: isEmailConfigured(),
+                emailConfigured: await isEmailConfigured(),
             });
         }
 
@@ -45,7 +45,7 @@ export async function GET(_req: NextRequest) {
             isBootstrap: false,
             registrationMode,
             deploymentMode: "self-hosted",
-            emailConfigured: isEmailConfigured(),
+            emailConfigured: await isEmailConfigured(),
         });
     } catch (err) {
         console.error("Register-state error:", err);
@@ -53,7 +53,7 @@ export async function GET(_req: NextRequest) {
             isBootstrap: false,
             registrationMode: "invite-only",
             deploymentMode: "self-hosted",
-            emailConfigured: isEmailConfigured(),
+            emailConfigured: await isEmailConfigured().catch(() => false),
         }, { status: 200 });
     }
 }

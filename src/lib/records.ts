@@ -974,7 +974,7 @@ export async function recordPageNames(companyId: string, ctx: { userId: string; 
     const customerIds = getScopedCustomerIds(ctx.scope);
     const projectIds = await memberVisibleProjectIds(companyId, ctx.scope);
     const [customerRows, projectRows, userRows, agentRows] = await Promise.all([
-        customerIds && customerIds.length === 0 ? Promise.resolve([]) : db.select({ id: customers.id, name: customers.name }).from(customers)
+        customerIds && customerIds.length === 0 ? Promise.resolve([]) : db.select({ id: customers.id, name: customers.name, kind: customers.kind }).from(customers)
             .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt), customerIds ? inArray(customers.id, customerIds) : undefined))
             .orderBy(asc(customers.name)).limit(500),
         projectIds && projectIds.size === 0 ? Promise.resolve([]) : db.select({ id: projects.id, goal: projects.goal }).from(projects)
@@ -990,7 +990,7 @@ export async function recordPageNames(companyId: string, ctx: { userId: string; 
         for (const [id, label] of labels) recordsMap[id] = label;
     }
     return {
-        customers: customerRows.map((c) => ({ id: c.id, name: c.name })),
+        customers: customerRows.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
         projects: projectRows.map((p) => ({ id: p.id, name: splitProjectTitle(p.goal).name })),
         people: [
             ...userRows.map((u) => ({ type: "user" as const, id: u.id, name: u.name || u.email.split("@")[0] })),

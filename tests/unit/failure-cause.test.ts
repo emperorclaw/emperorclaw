@@ -128,14 +128,14 @@ test("fixes: provider keys, budgets and scope are owner/admin only", () => {
         assert.equal(failureFix(cause, { ...ctx, audience: "member" }), null, cause);
         assert.ok(failureFix(cause, { ...ctx, audience: "admin" }), cause);
     }
-    assert.deepEqual(failureFix("provider_credits", { ...ctx, audience: "admin" }), { label: "Open provider settings", labelCopy: { key: "failures.fixes.openProviderSettings" }, action: { kind: "link", href: "/agents?agent=a1" } });
+    assert.deepEqual(failureFix("provider_credits", { ...ctx, audience: "admin" }), { label: "Open provider settings", labelCopy: { key: "failures.fixes.openProviderSettings" }, action: { kind: "link", href: "/agents?agent=a1&tab=config" } });
     assert.deepEqual(failureFix("provider_auth", { ...ctx, audience: "admin" }), { label: "Update key", labelCopy: { key: "failures.fixes.updateKey" }, action: { kind: "link", href: PROVIDER_KEY_DOC_HREF } });
-    assert.deepEqual(failureFix("budget", { ...ctx, audience: "admin" }), { label: "Raise budget", labelCopy: { key: "failures.fixes.raiseBudget" }, action: { kind: "link", href: "/budgets" } });
-    assert.deepEqual(failureFix("scope_denied", { ...ctx, audience: "admin" }), { label: "Open agent scope", labelCopy: { key: "failures.fixes.openAgentScope" }, action: { kind: "link", href: "/agents?agent=a1&tab=scope" } });
+    assert.deepEqual(failureFix("budget", { ...ctx, audience: "admin" }), { label: "Raise budget", labelCopy: { key: "failures.fixes.raiseBudget" }, action: { kind: "link", href: "/costs?tab=budgets" } });
+    assert.deepEqual(failureFix("scope_denied", { ...ctx, audience: "admin" }), { label: "Open agent scope", labelCopy: { key: "failures.fixes.openAgentScope" }, action: { kind: "link", href: "/agents?agent=a1&tab=access" } });
 });
 
 test("fixes: what members can act on", () => {
-    assert.deepEqual(failureFix("model_unavailable", { audience: "member", agentId: "a1" }), { label: "Choose a model", labelCopy: { key: "failures.fixes.chooseModel" }, action: { kind: "link", href: "/agents?agent=a1" } });
+    assert.deepEqual(failureFix("model_unavailable", { audience: "member", agentId: "a1" }), { label: "Choose a model", labelCopy: { key: "failures.fixes.chooseModel" }, action: { kind: "link", href: "/agents?agent=a1&tab=config" } });
     assert.deepEqual(failureFix("runtime_offline", { audience: "member", agentId: "a1", canRestartRuntime: true }), { label: "Reconnect runtime", labelCopy: { key: "failures.fixes.reconnectRuntime" }, action: { kind: "restart_runtime", agentId: "a1" } });
     assert.deepEqual(failureFix("runtime_offline", { audience: "member", agentId: "a1" }), { label: "Reconnect runtime", labelCopy: { key: "failures.fixes.reconnectRuntime" }, action: { kind: "link", href: "/agents?agent=a1" } });
     assert.deepEqual(failureFix("stalled", { audience: "member", agentId: "a1", taskId: "t1" }), { label: "Nudge", labelCopy: { key: "failures.fixes.nudge" }, action: { kind: "message_agent", agentId: "a1", taskId: "t1", mode: "nudge" } });
@@ -146,7 +146,7 @@ test("fixes: what members can act on", () => {
 });
 
 test("fixes: an unreachable provider is a settings link for admins and Retry for members", () => {
-    assert.deepEqual(failureFix("provider_unreachable", { audience: "admin", agentId: "a1", retryMessageId: "m1" }), { label: "Check provider settings", labelCopy: { key: "failures.fixes.checkProviderSettings" }, action: { kind: "link", href: "/agents?agent=a1" } });
+    assert.deepEqual(failureFix("provider_unreachable", { audience: "admin", agentId: "a1", retryMessageId: "m1" }), { label: "Check provider settings", labelCopy: { key: "failures.fixes.checkProviderSettings" }, action: { kind: "link", href: "/agents?agent=a1&tab=config" } });
     assert.deepEqual(failureFix("provider_unreachable", { audience: "member", agentId: "a1", retryMessageId: "m1" }), { label: "Retry", labelCopy: { key: "failures.fixes.retry" }, action: { kind: "retry_message", messageId: "m1" } });
     const view = describeFailure({ texts: ["provider_unreachable"], runStatus: "failed" }, { audience: "member", agentId: "a1" });
     assert.equal(view.headline, "Can't reach the model provider");
@@ -177,7 +177,7 @@ test("fixes: Nudge and task Retry go to the task's current assignee, else the ru
     // Unassigned: the agent that ran it is the only one left to ask.
     assert.deepEqual(failureFix("stalled", { ...ctx, taskAssigneeId: null }), { label: "Nudge", labelCopy: { key: "failures.fixes.nudge" }, action: { kind: "message_agent", agentId: "runner", taskId: "t1", mode: "nudge" } });
     // Fixes about the agent itself still point at the agent that failed.
-    assert.deepEqual(failureFix("model_unavailable", { ...ctx, taskAssigneeId: "current" }), { label: "Choose a model", labelCopy: { key: "failures.fixes.chooseModel" }, action: { kind: "link", href: "/agents?agent=runner" } });
+    assert.deepEqual(failureFix("model_unavailable", { ...ctx, taskAssigneeId: "current" }), { label: "Choose a model", labelCopy: { key: "failures.fixes.chooseModel" }, action: { kind: "link", href: "/agents?agent=runner&tab=config" } });
 });
 
 // Real-looking provider and runtime errors that quote credentials back.

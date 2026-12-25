@@ -40,6 +40,7 @@ import { refreshNavBadges } from "@/components/use-nav-badges";
 import { toast } from "sonner";
 import { readLastChat, rememberableSelection, rememberLastChat, resolveDirectSelection, type DirectSelection } from "@/lib/chat-selection";
 import { hasChatDraft } from "@/lib/chat-draft";
+import { OPEN_CHAT_EVENT } from "@/lib/tour";
 import { shortRole } from "@/lib/short-role";
 
 type Agent = {
@@ -445,6 +446,15 @@ export function MessagingHub({
         }
         return false;
     };
+
+    // The guided tour opens a chat in the page that is already on screen.
+    const openMessagesHrefRef = useRef(openMessagesHref);
+    useEffect(() => { openMessagesHrefRef.current = openMessagesHref; });
+    useEffect(() => {
+        const open = (event: Event) => { openMessagesHrefRef.current((event as CustomEvent<{ href: string }>).detail.href); };
+        window.addEventListener(OPEN_CHAT_EVENT, open);
+        return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+    }, []);
 
     /** The agent's row: the chat last viewed with it, else its main chat. */
     const openDirectThread = (agentId: string) => {

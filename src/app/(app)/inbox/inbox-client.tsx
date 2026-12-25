@@ -273,7 +273,7 @@ export function InboxClient({ entries, archived, otherApprovals = [], isOwnerOrA
             <InboxTabs active="inbox" />
 
             {/* Phone: four equal cells, count over label (never overflows). Desktop: one row, FYI set apart. */}
-            <div role="toolbar" aria-label={t("filterToolbar")} className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:inline-flex sm:w-max dark:bg-white/[0.02]">
+            <div role="toolbar" data-tour="inbox" aria-label={t("filterToolbar")} className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-muted/40 p-1 sm:inline-flex sm:w-max dark:bg-white/[0.02]">
                 {FILTERS.map((id) => {
                     const active = filter === id;
                     const n = filterCount(id);

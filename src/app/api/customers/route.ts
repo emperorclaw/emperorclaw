@@ -6,6 +6,7 @@ import { customers } from "@/db/schema";
 import { companyRouteAccess } from "@/lib/company-access";
 import { memberCustomerCondition, memberMaySeeCustomer } from "@/lib/member-scope";
 import { humanActor, recordAudit } from "@/lib/audit";
+import { newWorkKind } from "@/lib/modules-server";
 import { lengthError, NAME_MAX } from "@/lib/input-limits";
 
 export async function GET() {
@@ -13,7 +14,7 @@ export async function GET() {
     if (access.response) return access.response;
     const companyId = access.ctx.companyId;
 
-    const rows = await db.select({ id: customers.id, name: customers.name })
+    const rows = await db.select({ id: customers.id, name: customers.name, kind: customers.kind })
         .from(customers)
         .where(and(eq(customers.companyId, companyId), isNull(customers.deletedAt), memberCustomerCondition(access.ctx.scope, customers.id)))
         .orderBy(desc(customers.createdAt));
@@ -52,10 +53,11 @@ export async function POST(req: NextRequest) {
         const [customer] = await db.insert(customers).values({
             id: randomUUID(),
             companyId,
+            kind: await newWorkKind(companyId, body.kind),
             name: name.trim(),
             notes: typeof notes === "string" ? notes : null,
         }).returning();
-        await recordAudit({ companyId, actor: humanActor(access.ctx.userId), action: "customer.created", target: { type: "customer", id: customer.id }, after: { name: customer.name } });
+        await recordAudit({ companyId, actor: humanActor(access.ctx.userId), action: "customer.created", target: { type: "customer", id: customer.id }, after: { name: customer.name, kind: customer.kind } });
 
         return NextResponse.json({ customer }, { status: 201 });
     } catch (error) {

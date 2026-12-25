@@ -1,0 +1,544 @@
+{
+    "key": "product",
+    "version": 1,
+    "name": "Product",
+    "description": "What users ask for, what you build next, what you released and how each product is doing. Agents keep it current; promising a feature and publishing a release stay a person's call.",
+    "tagline": "Ideas, roadmap, releases and monthly numbers",
+    "keywords": [
+        "saas",
+        "app",
+        "software",
+        "roadmap",
+        "feature requests",
+        "changelog",
+        "releases",
+        "mrr",
+        "churn",
+        "product management",
+        "backlog"
+    ],
+    "area": "product",
+    "tryAsking": [
+        "Log this user email as an idea, or add a vote if we already have it.",
+        "What do users ask for most that is not on the roadmap?",
+        "Draft the release notes from what we shipped since the last release."
+    ],
+    "collections": [
+        {
+            "key": "idea",
+            "name": "Idea",
+            "pluralName": "Ideas",
+            "icon": "bulb",
+            "description": "Something a user asked for, complained about or praised, once per idea, so the same ask from many people adds up.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                {
+                    "key": "name",
+                    "label": "Idea",
+                    "type": "text",
+                    "required": true,
+                    "description": "The need in one line, e.g. \"Export reports to Excel\""
+                },
+                {
+                    "key": "product",
+                    "label": "Product",
+                    "type": "customer",
+                    "scopes": true
+                },
+                {
+                    "key": "kind",
+                    "label": "Kind",
+                    "type": "select",
+                    "options": [
+                        "New feature",
+                        "Improvement",
+                        "Problem",
+                        "Praise"
+                    ]
+                },
+                {
+                    "key": "votes",
+                    "label": "Times asked",
+                    "type": "number",
+                    "description": "How many people asked, counting the first"
+                },
+                {
+                    "key": "asked_by",
+                    "label": "Asked by",
+                    "type": "longtext",
+                    "description": "One line per person or account who asked, with the date"
+                },
+                {
+                    "key": "channel",
+                    "label": "Where it came from",
+                    "type": "select",
+                    "options": [
+                        "Email",
+                        "Chat",
+                        "Call",
+                        "In the app",
+                        "Review",
+                        "Social",
+                        "Our own idea",
+                        "Other"
+                    ]
+                },
+                {
+                    "key": "status",
+                    "label": "Status",
+                    "type": "stage",
+                    "options": [
+                        {
+                            "value": "new",
+                            "label": "New",
+                            "color": "slate"
+                        },
+                        {
+                            "value": "considering",
+                            "label": "Considering",
+                            "color": "amber"
+                        },
+                        {
+                            "value": "on_roadmap",
+                            "label": "On the roadmap",
+                            "color": "blue"
+                        },
+                        {
+                            "value": "shipped",
+                            "label": "Shipped",
+                            "color": "green",
+                            "terminal": true
+                        },
+                        {
+                            "value": "declined",
+                            "label": "Declined",
+                            "color": "red",
+                            "terminal": true,
+                            "requiresApproval": true
+                        }
+                    ]
+                },
+                {
+                    "key": "told",
+                    "label": "People told",
+                    "type": "boolean",
+                    "description": "Yes once everyone who asked has heard the outcome",
+                    "showWhen": {
+                        "field": "status",
+                        "in": [
+                            "shipped",
+                            "declined"
+                        ]
+                    }
+                },
+                {
+                    "key": "notes",
+                    "label": "Notes",
+                    "type": "longtext"
+                }
+            ]
+        },
+        {
+            "key": "release",
+            "name": "Release",
+            "pluralName": "Releases",
+            "icon": "rocket",
+            "description": "One version you put in users' hands, with the notes they read.",
+            "titleField": "name",
+            "stageField": "status",
+            "fields": [
+                {
+                    "key": "name",
+                    "label": "Release",
+                    "type": "text",
+                    "required": true,
+                    "description": "Version or name, e.g. \"2.4\" or \"Autumn update\""
+                },
+                {
+                    "key": "product",
+                    "label": "Product",
+                    "type": "customer",
+                    "scopes": true
+                },
+                {
+                    "key": "status",
+                    "label": "Status",
+                    "type": "stage",
+                    "options": [
+                        {
+                            "value": "planned",
+                            "label": "Planned",
+                            "color": "slate"
+                        },
+                        {
+                            "value": "testing",
+                            "label": "Testing",
+                            "color": "amber"
+                        },
+                        {
+                            "value": "published",
+                            "label": "Published",
+                            "color": "green",
+                            "terminal": true,
+                            "requiresApproval": true
+                        },
+                        {
+                            "value": "cancelled",
+                            "label": "Cancelled",
+                            "color": "red",
+                            "terminal": true
+                        }
+                    ]
+                },
+                {
+                    "key": "release_date",
+                    "label": "Date",
+                    "type": "date"
+                },
+                {
+                    "key": "owner_person",
+                    "label": "Owner",
+                    "type": "person"
+                },
+                {
+                    "key": "notes",
+                    "label": "Release notes",
+                    "type": "longtext",
+                    "description": "Written for users: what changed and why it helps them"
+                },
+                {
+                    "key": "link",
+                    "label": "Link",
+                    "type": "url"
+                }
+            ]
+        },
+        {
+            "key": "feature",
+            "name": "Roadmap item",
+            "pluralName": "Roadmap",
+            "icon": "map",
+            "description": "One thing you decided to build, and how far it is. The work itself is done in tasks.",
+            "titleField": "name",
+            "stageField": "stage",
+            "fields": [
+                {
+                    "key": "name",
+                    "label": "Title",
+                    "type": "text",
+                    "required": true
+                },
+                {
+                    "key": "product",
+                    "label": "Product",
+                    "type": "customer",
+                    "scopes": true
+                },
+                {
+                    "key": "outcome",
+                    "label": "What it changes for users",
+                    "type": "longtext"
+                },
+                {
+                    "key": "idea",
+                    "label": "From idea",
+                    "type": "record",
+                    "target": "idea"
+                },
+                {
+                    "key": "stage",
+                    "label": "Stage",
+                    "type": "stage",
+                    "options": [
+                        {
+                            "value": "later",
+                            "label": "Later",
+                            "color": "slate"
+                        },
+                        {
+                            "value": "next",
+                            "label": "Next",
+                            "color": "blue",
+                            "requiresApproval": true
+                        },
+                        {
+                            "value": "building",
+                            "label": "Building",
+                            "color": "violet"
+                        },
+                        {
+                            "value": "testing",
+                            "label": "Testing",
+                            "color": "amber"
+                        },
+                        {
+                            "value": "shipped",
+                            "label": "Shipped",
+                            "color": "green",
+                            "terminal": true
+                        },
+                        {
+                            "value": "dropped",
+                            "label": "Dropped",
+                            "color": "red",
+                            "terminal": true
+                        }
+                    ]
+                },
+                {
+                    "key": "size",
+                    "label": "Size",
+                    "type": "select",
+                    "options": [
+                        "Small",
+                        "Medium",
+                        "Large"
+                    ]
+                },
+                {
+                    "key": "project",
+                    "label": "Project",
+                    "type": "project",
+                    "description": "Where its tasks are"
+                },
+                {
+                    "key": "release",
+                    "label": "Release",
+                    "type": "record",
+                    "target": "release"
+                },
+                {
+                    "key": "target_date",
+                    "label": "Target date",
+                    "type": "date"
+                },
+                {
+                    "key": "owner_person",
+                    "label": "Owner",
+                    "type": "person"
+                },
+                {
+                    "key": "spec_url",
+                    "label": "Spec or design",
+                    "type": "url"
+                }
+            ]
+        },
+        {
+            "key": "product_month",
+            "name": "Monthly numbers",
+            "pluralName": "Monthly numbers",
+            "icon": "chart-line",
+            "description": "How one product did in one month: one record per product per month.",
+            "titleField": "label",
+            "fields": [
+                {
+                    "key": "label",
+                    "label": "Title",
+                    "type": "text",
+                    "required": true,
+                    "description": "Product and month, e.g. \"Acme CRM · 2026-11\""
+                },
+                {
+                    "key": "product",
+                    "label": "Product",
+                    "type": "customer",
+                    "scopes": true
+                },
+                {
+                    "key": "month",
+                    "label": "Month",
+                    "type": "date",
+                    "required": true,
+                    "description": "The first day of the month"
+                },
+                {
+                    "key": "mrr",
+                    "label": "Monthly recurring revenue",
+                    "type": "currency",
+                    "currency": "EUR"
+                },
+                {
+                    "key": "paying",
+                    "label": "Paying customers",
+                    "type": "number"
+                },
+                {
+                    "key": "new_customers",
+                    "label": "New",
+                    "type": "number"
+                },
+                {
+                    "key": "lost_customers",
+                    "label": "Lost",
+                    "type": "number"
+                },
+                {
+                    "key": "signups",
+                    "label": "Sign-ups",
+                    "type": "number"
+                },
+                {
+                    "key": "active_users",
+                    "label": "Active users",
+                    "type": "number"
+                },
+                {
+                    "key": "source",
+                    "label": "Where the numbers come from",
+                    "type": "text"
+                },
+                {
+                    "key": "notes",
+                    "label": "What happened",
+                    "type": "longtext"
+                }
+            ]
+        }
+    ],
+    "views": [
+        {
+            "title": "Products",
+            "description": "Live from Roadmap, Ideas, Releases and Monthly numbers.",
+            "panels": [
+                {
+                    "id": "building",
+                    "type": "table",
+                    "title": "Being built",
+                    "w": 12,
+                    "h": 3,
+                    "data": {
+                        "source": {
+                            "collection": "feature",
+                            "where": [
+                                {
+                                    "field": "stage",
+                                    "op": "in",
+                                    "value": [
+                                        "next",
+                                        "building",
+                                        "testing"
+                                    ]
+                                }
+                            ],
+                            "fields": [
+                                "name",
+                                "product",
+                                "stage",
+                                "owner_person",
+                                "target_date"
+                            ],
+                            "sort": [
+                                {
+                                    "field": "target_date"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "top-ideas",
+                    "type": "table",
+                    "title": "Most asked for",
+                    "w": 6,
+                    "h": 3,
+                    "data": {
+                        "source": {
+                            "collection": "idea",
+                            "where": [
+                                {
+                                    "field": "status",
+                                    "op": "in",
+                                    "value": [
+                                        "new",
+                                        "considering"
+                                    ]
+                                }
+                            ],
+                            "fields": [
+                                "name",
+                                "product",
+                                "votes",
+                                "kind"
+                            ],
+                            "sort": [
+                                {
+                                    "field": "votes",
+                                    "dir": "desc"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "releases",
+                    "type": "table",
+                    "title": "Releases on the way",
+                    "w": 6,
+                    "h": 3,
+                    "data": {
+                        "source": {
+                            "collection": "release",
+                            "where": [
+                                {
+                                    "field": "status",
+                                    "op": "in",
+                                    "value": [
+                                        "planned",
+                                        "testing"
+                                    ]
+                                }
+                            ],
+                            "fields": [
+                                "name",
+                                "product",
+                                "status",
+                                "release_date"
+                            ],
+                            "sort": [
+                                {
+                                    "field": "release_date"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "id": "numbers",
+                    "type": "table",
+                    "title": "Numbers by month",
+                    "w": 12,
+                    "h": 3,
+                    "data": {
+                        "source": {
+                            "collection": "product_month",
+                            "fields": [
+                                "product",
+                                "month",
+                                "mrr",
+                                "paying",
+                                "new_customers",
+                                "lost_customers"
+                            ],
+                            "sort": [
+                                {
+                                    "field": "month",
+                                    "dir": "desc"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "knowledgeNotes": [
+        {
+            "name": "How we run our products",
+            "folder": "Products",
+            "inject": "index",
+            "content": "# How we run our products\n\nEach product we build is an entry under **Products**; its projects, files and notes hang off it. **Ideas**, **Roadmap**, **Releases** and **Monthly numbers** (Product pack) hold where things stand. This note is how we work.\n\n## Ideas\n- Anything a user asks for, complains about or praises becomes an idea the same day, on the right product.\n- Search first. If it exists, raise Times asked and add the person to Asked by.\n- Declining an idea needs a person's approval. When one ships or is declined, tell everyone who asked, then set People told.\n\n## Roadmap\n- Moving something to Next is a promise, so a person approves it.\n- The work happens in tasks: link the project, and move the item when the tasks move.\n- When it ships, link its release and set the idea it came from to Shipped.\n\n## Releases\n- Write release notes for users: what changed and why it helps them.\n- Publishing needs a person's approval.\n\n## Monthly numbers\n- In the first days of a month, record last month for every product, once per product.\n- Only write numbers read from a real source, and name it. Leave a field empty rather than guess.\n\nEdit this note to match how you work."
+        }
+    ]
+}

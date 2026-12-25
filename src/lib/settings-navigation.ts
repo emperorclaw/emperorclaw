@@ -8,10 +8,10 @@ import type { ModuleState } from "@/lib/modules";
 export const SETTINGS_SECTIONS = [
     { id: 'personal', label: 'You', items: [
         { id:'profile', label:'Your profile', description:'Your name and role help agents know who to contact.' },
-        { id:'notifications', label:'Notifications', description:'Choose which updates also reach you by email.' },
     ] },
     { id: 'workspace', label: 'Company', items: [
-        { id:'general', label:'General', description:'Your company’s name, what every agent should know about it, and your team channel.', admin:true },
+        { id:'general', label:'General', description:'Your company’s name and what every agent should know about it.', admin:true },
+        { id:'notifications', label:'Notifications', description:'What reaches you by email, what goes to your team channel, and how email is sent.' },
         { id:'modules', label:'Modules', description:'Turn parts of EmperorClaw on or off for this company. Data is kept.', admin:true },
         { id:'approvals', label:'Approvals', description:'Who decides what agents ask for, and when an undecided request moves up.', admin:true },
         { id:'direct-chats', label:'Agent chats', description:'Choose whether one-to-one chats with agents are shared or private.', admin:true },
@@ -19,7 +19,6 @@ export const SETTINGS_SECTIONS = [
     ] },
     { id: 'connections', label: 'Connections', items: [
         { id:'apps', label:'Claude, ChatGPT & other apps', description:'Use your company’s agents, tasks and knowledge from the AI app you already have.', admin:true },
-        { id:'runtime-hosts', label:'Computers', description:'The computers and servers that run your agents: connect, check and restart.', admin:true },
         { id:'displays', label:'Displays', description:'Connect a physical display to your live agent feed.', admin:true, module:'displays' },
         { id:'tokens', label:'API tokens', description:'Keys that let agents, screens and your own scripts reach Emperor.', admin:true },
     ] },
@@ -39,7 +38,7 @@ export type SettingsItemKey = CamelCase<SettingsTab>;
 export function settingsItemKey(id: SettingsTab): SettingsItemKey {
     return id.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()) as SettingsItemKey;
 }
-type SettingsAccess = {isAdmin:boolean;instanceAdmin:boolean;modules?:ModuleState|null};
+export type SettingsAccess = {isAdmin:boolean;instanceAdmin:boolean;modules?:ModuleState|null};
 export function settingsSections({isAdmin,instanceAdmin,modules}:SettingsAccess) {
     return SETTINGS_SECTIONS.map(section => ({...section,items:section.items.filter(item => (!('admin' in item) || isAdmin) && (!('instanceAdmin' in item) || instanceAdmin) && (!('module' in item) || !modules || modules[item.module]))})).filter(section => section.items.length);
 }
@@ -50,6 +49,8 @@ export function resolveSettingsTab(value:string|null, access:SettingsAccess):Set
 /** Old ?tab= links whose page is no longer part of Settings. The settings page redirects them. */
 const MOVED_TABS: Record<string, string> = {
     members: '/people',
+    // The computers agents run on sit with the agents.
+    'runtime-hosts': '/agents/computers',
     // Advanced setup (and the older Agent connections) held the steps for an agent you already run: they are in Add agent.
     advanced: '/agents?connect=1',
     connections: '/agents?connect=1',

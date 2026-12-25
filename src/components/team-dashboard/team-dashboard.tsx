@@ -1,5 +1,6 @@
 "use client";
 
+import { useModuleEnabled } from "@/components/modules-provider";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -62,6 +63,8 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, heade
     isOwnerOrAdmin: boolean;
 }) {
     const t = useTranslations("home.dashboard");
+    const costsOn = useModuleEnabled("costs");
+    const timelineOn = useModuleEnabled("timeline");
     const scene = useSceneCopy();
     const [chosenView, setChosenView] = useState<"scene" | "pulse" | "list" | "teams" | null>(null);
     const setView = (nextView: "scene" | "pulse" | "list" | "teams") => {
@@ -157,11 +160,11 @@ export function TeamDashboard({ data, initialView, canAct, isOwnerOrAdmin, heade
             </header>
 
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_21.5rem] xl:grid-rows-[auto_1fr]">
-                <div className="min-w-0 space-y-4">
+                <div className="min-w-0 space-y-4" data-tour="team">
                     <KpiRow counts={counts} active={kpi} onToggle={toggleKpi} />
                     <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm text-muted-foreground">
-                        <Link href="/costs" className="hover:text-foreground hover:underline">{t("costsLink")}</Link>
-                        <Link href="/timeline" className="hover:text-foreground hover:underline">{t("timelineLink")}</Link>
+                        {costsOn && <Link href="/costs" className="hover:text-foreground hover:underline">{t("costsLink")}</Link>}
+                        {timelineOn && <Link href="/timeline" className="hover:text-foreground hover:underline">{t("timelineLink")}</Link>}
                     </p>
 
                     {(kpi || zoneFilter) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm">

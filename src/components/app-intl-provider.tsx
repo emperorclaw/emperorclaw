@@ -4,6 +4,8 @@ import { useEffect, type ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import { appMessages } from "@/i18n/app-messages";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import { withWorkTerms } from "@/i18n/work-terms";
+import type { WorkTerms } from "@/lib/modules";
 import { handleIntlError, intlMessageFallback } from "@/i18n/fallback";
 
 /**
@@ -13,14 +15,16 @@ import { handleIntlError, intlMessageFallback } from "@/i18n/fallback";
  * saved preference (`syncLocale`), the cookie mirror is refreshed in the
  * background.
  */
-export function AppIntlProvider({ locale, timeZone, now, syncLocale, children }: {
+export function AppIntlProvider({ locale, timeZone, now, syncLocale, terms = "client", children }: {
     locale: Locale;
     timeZone: string;
     now: Date;
     syncLocale: boolean;
+    /** Whether this company says client, product or both. */
+    terms?: WorkTerms;
     children: ReactNode;
 }) {
-    const messages = appMessages(isLocale(locale) ? locale : DEFAULT_LOCALE);
+    const messages = withWorkTerms(appMessages(isLocale(locale) ? locale : DEFAULT_LOCALE), terms);
     useEffect(() => {
         document.documentElement.lang = locale;
         return () => { document.documentElement.lang = DEFAULT_LOCALE; };

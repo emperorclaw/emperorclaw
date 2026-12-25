@@ -282,12 +282,11 @@ test("connect command: current bridge version, checksum verified, safe origin an
     assert.ok(hostConnectCommand("https://x.example", "$(id)").endsWith("<code>"));
 });
 
-test("settings: Runtime hosts is an admin tab", async () => {
-    const { settingsSections, resolveSettingsTab } = await import("../../src/lib/settings-navigation");
+test("Computers sit with the agents; old settings links lead there", async () => {
+    const { settingsSections, movedSettingsTab } = await import("../../src/lib/settings-navigation");
     const ids = (access: { isAdmin: boolean; instanceAdmin: boolean }) => settingsSections(access).flatMap((s) => s.items.map((i) => i.id as string));
-    assert.ok(ids({ isAdmin: true, instanceAdmin: false }).includes("runtime-hosts"));
-    assert.ok(!ids({ isAdmin: false, instanceAdmin: false }).includes("runtime-hosts"));
-    assert.equal(resolveSettingsTab("runtime-hosts", { isAdmin: false, instanceAdmin: false }), "profile");
+    assert.ok(!ids({ isAdmin: true, instanceAdmin: true }).includes("runtime-hosts"));
+    assert.equal(movedSettingsTab("runtime-hosts"), "/agents/computers");
 });
 
 test("connect command: plain http needs --insecure unless localhost or a literal private address", async () => {

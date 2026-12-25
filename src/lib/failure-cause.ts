@@ -258,18 +258,18 @@ export function failureFix(cause: FailureCause, ctx: FixContext): FailureFix | n
     const agentId = ctx.agentId ?? null;
     switch (cause) {
         case "provider_credits":
-            return agentId ? fixOf("openProviderSettings", { kind: "link", href: agentHref(agentId) }) : null;
+            return agentId ? fixOf("openProviderSettings", { kind: "link", href: agentHref(agentId, "config") }) : null;
         case "provider_auth":
             return fixOf("updateKey", { kind: "link", href: PROVIDER_KEY_DOC_HREF });
         case "budget":
-            return fixOf("raiseBudget", { kind: "link", href: "/budgets" });
+            return fixOf("raiseBudget", { kind: "link", href: "/costs?tab=budgets" });
         case "scope_denied":
-            return agentId ? fixOf("openAgentScope", { kind: "link", href: agentHref(agentId, "scope") }) : null;
+            return agentId ? fixOf("openAgentScope", { kind: "link", href: agentHref(agentId, "access") }) : null;
         case "model_unavailable":
-            return agentId ? fixOf("chooseModel", { kind: "link", href: agentHref(agentId) }) : null;
+            return agentId ? fixOf("chooseModel", { kind: "link", href: agentHref(agentId, "config") }) : null;
         case "provider_unreachable":
             // Admins can fix the endpoint or provider; anyone can try again once it is back.
-            if (ctx.audience === "admin" && agentId) return fixOf("checkProviderSettings", { kind: "link", href: agentHref(agentId) });
+            if (ctx.audience === "admin" && agentId) return fixOf("checkProviderSettings", { kind: "link", href: agentHref(agentId, "config") });
             return retryFix(ctx);
         case "runtime_offline":
             if (!agentId) return null;

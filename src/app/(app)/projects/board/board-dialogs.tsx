@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PROJECT_NAME_MAX, projectTitle } from "@/lib/project-title";
@@ -215,6 +216,7 @@ export function TaskFormDialog({ mode, form, setForm, projects, defaultProject =
                     <div className="flex flex-wrap gap-x-5 rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-1.5 text-sm text-zinc-300">
                         <CheckboxRow label={t("proofRequired")} checked={form.proofRequired} onChange={(checked) => setForm((prev) => ({ ...prev, proofRequired: checked }))} />
                         <CheckboxRow label={t("humanApprovalRequired")} checked={form.humanApprovalRequired} onChange={(checked) => setForm((prev) => ({ ...prev, humanApprovalRequired: checked }))} />
+                        {form.humanApprovalRequired && <p className="w-full pb-1.5 text-xs text-muted-foreground"><Link href="/settings?tab=approvals" target="_blank" className="underline underline-offset-2 hover:text-foreground">{t("whoApproves")}</Link></p>}
                     </div>
                     {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
                     <DialogActions onCancel={onClose} onSubmit={onSubmit} disabled={busy || (!form.projectId && !defaultProject) || !String(form.title || "").trim()} busy={busy} label={mode === "edit" ? t("save") : t("create")} reason={!form.projectId && !defaultProject ? t("chooseProjectReason") : t("titleRequired")} />

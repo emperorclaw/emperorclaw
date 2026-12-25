@@ -701,7 +701,7 @@ export default function ResourcesClient({
         description={t("description")}
         actions={isAdmin ? <StarterNotesButton /> : undefined}
       />
-      <div className="min-h-0 flex-1 overflow-visible rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/20 lg:overflow-hidden">
+      <div data-tour="knowledge" className="min-h-0 flex-1 overflow-visible rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/20 lg:overflow-hidden">
       <div className="flex min-h-[360px] sm:min-h-[500px] flex-col lg:h-full">
         {/* Three panes need ~1280px of content; on narrower desktops the graph and properties sit under the editor. */}
         <div className="grid grid-cols-1 border-b border-zinc-800 bg-zinc-950/95 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_360px]">

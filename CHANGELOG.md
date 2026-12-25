@@ -11,6 +11,25 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+- Setup: open any suggested agent to change its name, look, job title and what it takes care of, or add your own.
+- Products: for companies that build products instead of working for clients. Pick clients, products or both during setup, or later in Settings → Modules. Each product has its own page, projects, files and notes, and the new Product pack adds ideas, features, releases and monthly numbers.
+- Settings → Notifications → Email setup: connect Gmail, Microsoft 365, Resend, Brevo, Postmark or any mail server from the browser. Emperor checks it before saving and can send you a test.
+- Search in Settings (press /), also from ⌘K.
+- An empty chat now greets you, says what the agent does and offers a first line.
+
+### Changed
+- The tour is new: your lead agent shows you around, page by page, and you try things as you go. It starts on whichever page you land on first.
+- The launch screen shows your team waking up, one by one, as each agent really comes online.
+- The Development team is a lead and a developer who tests their own work. QA is still there as a specialist to add.
+- Settings uses the full width, and Your profile is about four times shorter. Email alerts, email setup and the team channel are together in Notifications.
+- What agents should know about your company is shown formatted, with Edit and a live preview.
+- Computers moved from Settings to Agents → Computers, and you can connect one while adding an agent. Old links still work.
+- More links between related pages: approvals to who decides them, failures to the setting that fixes them, empty pages to an agent that can fill them.
+
+### Removed
+- The second "new version" banner. The one that opens Settings → Updates stays.
+
 ## [0.44.1] - 2026-12-25
 
 ### Fixed
