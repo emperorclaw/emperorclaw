@@ -68,7 +68,7 @@ maybe("webhook delivery re-checks a stored URL and refuses a private address wit
     const { postWebhook, setWebhookDeliveryForTests } = await import("@/lib/notifications");
     // A row written before the guard existed (or by direct DB access).
     const [hook] = await db.insert(companyNotificationWebhooks).values({
-        companyId: w.companyId, encryptedUrl: encryptSecretPayload({ url: "http://127.0.0.1:3000/api/health" })!.encryptedSecret,
+        companyId: w.companyId, encryptedUrl: encryptSecretPayload({ url: "https://127.0.0.1/api/health" })!.encryptedSecret,
         urlHint: "127.0.0.1", format: "generic", kinds: ["decision"], enabled: true,
     }).returning();
 
