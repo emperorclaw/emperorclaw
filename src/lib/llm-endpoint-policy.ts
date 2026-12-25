@@ -252,11 +252,18 @@ export async function checkLlmEndpointForSave(
 const PINNED_MAX_BODY_BYTES = 1024 * 1024;
 
 /**
- * GET `url`, connecting only to `target` (an address checkLlmEndpointHost
+ * One request to `url`, connecting only to `target` (an address the host check
  * accepted). The Host header and TLS server name stay the URL's host name; no
- * redirect is followed; the body is capped at 1 MB.
+ * redirect is followed; the response body is capped at 1 MB.
  */
-export function pinnedGet(url: string, target: ResolvedAddress, headers: Record<string, string>, timeoutMs: number): Promise<{ status: number; body: string }> {
+function pinnedRequest(
+    url: string,
+    target: ResolvedAddress,
+    method: string,
+    headers: Record<string, string>,
+    body: string | null,
+    timeoutMs: number,
+): Promise<{ status: number; body: string }> {
     return new Promise((resolve, reject) => {
         const parsed = new URL(url);
         const transport = parsed.protocol === "https:" ? https : http;
@@ -265,7 +272,7 @@ export function pinnedGet(url: string, target: ResolvedAddress, headers: Record<
             if ((options as dns.LookupOptions | undefined)?.all) cb(null, [{ address: target.address, family: target.family }]);
             else cb(null, target.address, target.family);
         };
-        const req = transport.request(parsed, { method: "GET", headers, lookup, agent: false, timeout: timeoutMs }, (res) => {
+        const req = transport.request(parsed, { method, headers, lookup, agent: false, timeout: timeoutMs }, (res) => {
             const chunks: Buffer[] = [];
             let size = 0;
             res.on("data", (chunk: Buffer) => {
@@ -281,6 +288,46 @@ export function pinnedGet(url: string, target: ResolvedAddress, headers: Record<
         });
         req.on("timeout", () => req.destroy(new Error("timeout")));
         req.on("error", reject);
-        req.end();
+        req.end(body ?? undefined);
     });
+}
+
+/**
+ * GET `url`, connecting only to `target` (an address checkLlmEndpointHost
+ * accepted). The Host header and TLS server name stay the URL's host name; no
+ * redirect is followed; the body is capped at 1 MB.
+ */
+export function pinnedGet(url: string, target: ResolvedAddress, headers: Record<string, string>, timeoutMs: number): Promise<{ status: number; body: string }> {
+    return pinnedRequest(url, target, "GET", headers, null, timeoutMs);
+}
+
+/** POST `url` with a body, connecting only to `target`; same rules as pinnedGet. */
+export function pinnedPost(url: string, target: ResolvedAddress, headers: Record<string, string>, body: string, timeoutMs: number): Promise<{ status: number; body: string }> {
+    return pinnedRequest(url, target, "POST", headers, body, timeoutMs);
+}
+
+const WEBHOOK_ADDRESS_ERROR = "Webhook URLs must point at a public internet address: not localhost, a private or link-local address, cloud metadata, or one of this app's own services.";
+
+/**
+ * Policy for a company-supplied notification webhook URL. The server makes
+ * this request for them, so on every install (cloud and self-hosted alike)
+ * the URL must be https and its host must resolve to a public address.
+ * Called when saving (`PUT /api/notifications/webhook`) and again before each
+ * delivery, which then connects to the checked address itself (pinnedPost),
+ * so a DNS answer that changes in between cannot redirect the request.
+ */
+export async function checkWebhookTarget(
+    webhookUrl: string,
+    options: { lookup?: LookupAll } = {},
+): Promise<{ ok: true; url: URL; hostname: string; addresses: ResolvedAddress[] } | { ok: false; error: string }> {
+    let url: URL;
+    try {
+        url = new URL(webhookUrl);
+    } catch {
+        return { ok: false, error: "That isn't a valid URL" };
+    }
+    if (url.protocol !== "https:") return { ok: false, error: "Webhook URLs must use https" };
+    const checked = await checkLlmEndpointHost(webhookUrl, { mode: "cloud", lookup: options.lookup });
+    if (!checked.ok) return { ok: false, error: checked.reason === "unresolved" ? UNRESOLVED_ERROR : WEBHOOK_ADDRESS_ERROR };
+    return { ok: true, url, hostname: checked.hostname, addresses: checked.addresses };
 }
