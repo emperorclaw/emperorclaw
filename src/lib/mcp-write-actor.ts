@@ -24,7 +24,7 @@ export const AGENT_ID_REQUIRED_ERROR = "agentId required: a company-wide token m
 /** The same, for routes that read the acting agent from the JSON body. */
 export const AGENT_ID_REQUIRED_BODY_ERROR = "agentId required: a company-wide token must say which agent is acting (\"agentId\" in the request body)";
 /** An MCP server connection whose token names no agent and records no person. */
-export const NO_PERSON_ON_TOKEN_ERROR = "This connection acts as no agent and its token records no person, so Emperor cannot say who made this change. Create a new access token in Settings → Access tokens (it is recorded as yours), or use an agent's own token.";
+export const NO_PERSON_ON_TOKEN_ERROR = "This connection acts as no agent and its token records no person, so Emperor cannot say who made this change. Create a new access token in Settings → API tokens (it is recorded as yours), or use an agent's own token.";
 
 export type McpWriteChannel = "rest" | "mcp_server";
 

@@ -7,6 +7,7 @@ import { IconArchive, IconArrowLeft, IconArrowRight, IconCheck, IconChevronDown,
 import { buildResourceChildPath, buildResourceFolderTree, normalizeResourcePath, resourcePathAncestors, type ResourceFolderNode } from "@/lib/resource-paths";
 import { ExpandablePanel } from "@/components/expandable-panel";
 import { PageHeader } from "@/components/page-header";
+import { StarterNotesButton } from "./starter-notes-button";
 import { EmptyState as SharedEmptyState } from "@/components/ui/empty-state";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -153,12 +154,15 @@ export default function ResourcesClient({
   customers,
   projects,
   agents,
+  isAdmin = false,
 }: {
   initialResources: ResourceRecord[];
   requestedResource?: string;
   customers: ScopeOption[];
   projects: ScopeOption[];
   agents: ScopeOption[];
+  /** Owners and admins can update the starter notes. */
+  isAdmin?: boolean;
 }) {
   const t = useTranslations("resources");
   const scopeLabel = useScopeLabel();
@@ -695,6 +699,7 @@ export default function ResourcesClient({
         eyebrow={t("eyebrow")}
         title={t("title")}
         description={t("description")}
+        actions={isAdmin ? <StarterNotesButton /> : undefined}
       />
       <div className="min-h-0 flex-1 overflow-visible rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/20 lg:overflow-hidden">
       <div className="flex min-h-[360px] sm:min-h-[500px] flex-col lg:h-full">

@@ -62,7 +62,7 @@ test("capability gating: a 0.21 daemon (no commands in hello) runs restart and r
     const refused = planHostCommand("provision_agent", queued, { hostCommands: legacy });
     assert.equal(refused.ok, false);
     assert.equal((refused as { status: number }).status, 409);
-    assert.match((refused as { error: string }).error, /Update this host/);
+    assert.match((refused as { error: string }).error, /Update this computer/);
     assert.ok(planHostCommand("restart_agent", { profile: "viktor" }, { hostCommands: legacy }).ok);
     const current = hostCommandsFrom(["provision_agent", "refresh_inventory", "remove_agent", "restart_agent", "rm_rf"]);
     assert.deepEqual([...current].sort(), ["provision_agent", "refresh_inventory", "remove_agent", "restart_agent"], "unknown names are ignored");
@@ -135,7 +135,7 @@ test("hire readiness: online, updated, a provider key and enough memory", () => 
     assert.equal(hireReadiness(host({ revoked: true })).code, "revoked");
     const legacy = hireReadiness(host({ commands: ["restart_agent", "refresh_inventory"] }));
     assert.equal(legacy.code, "update");
-    assert.equal(legacy.reason, "Update this host to hire here");
+    assert.equal(legacy.reason, "Update this computer to hire here");
     assert.equal(hireReadiness(host({ llmProviders: ["firecrawl"] })).code, "no_provider");
     const low = hireReadiness(host({ memAvailMiB: 300 }));
     assert.equal(low.code, "memory");

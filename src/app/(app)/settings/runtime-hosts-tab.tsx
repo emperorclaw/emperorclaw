@@ -319,7 +319,7 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
     );
 }
 
-/** Settings → Runtime hosts (owners and admins): paired machines, their agents, restarts, connect and revoke. */
+/** Settings → Computers (owners and admins): paired machines, their agents, restarts, connect and revoke. */
 export function RuntimeHostsTab() {
     const t = useTranslations("runtimeHosts.tab");
     const tc = useTranslations("common");

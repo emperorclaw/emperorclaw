@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { IconBook, IconCheck, IconSend, IconSunrise } from "@tabler/icons-react";
+import { IconCheck, IconSend, IconSunrise } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { SettingsSwitch as Toggle } from "@/components/ui/settings-switch";
@@ -89,24 +89,6 @@ export function RoutineSettingsTab({ isAdmin }: { isAdmin: boolean }) {
         }
     };
 
-    const [doctrineBusy, setDoctrineBusy] = useState(false);
-    const [doctrineMessage, setDoctrineMessage] = useState<{ ok: boolean; text: string } | null>(null);
-    const runDoctrineUpgrade = async () => {
-        setDoctrineBusy(true);
-        setDoctrineMessage(null);
-        try {
-        const res = await fetch("/api/settings/starter-doctrine", { method: "POST" });
-        const data = await res.json().catch(() => ({}));
-        setDoctrineMessage(res.ok
-            ? { ok: true, text: t("doctrineUpdated", { updated: data.updated, created: data.created, suggestions: data.suggestions }) }
-            : { ok: false, text: data.error || t("doctrineRejected") });
-        } catch {
-            setDoctrineMessage({ ok: false, text: t("doctrineFailed") });
-        } finally {
-            setDoctrineBusy(false);
-        }
-    };
-
     if (loadError && !routine) return <div className="emperor-panel rounded-2xl p-6" role="alert"><p className="text-sm text-destructive">{t("loadFailed")}</p><button type="button" onClick={() => void loadRoutine()} className="mt-3 min-h-11 rounded-lg border border-border px-4 text-sm">{tc("retry")}</button></div>;
     if (!routine) return <div className="emperor-panel h-40 animate-pulse rounded-3xl" />;
     const disabled = !isAdmin || saving;
@@ -175,25 +157,6 @@ export function RoutineSettingsTab({ isAdmin }: { isAdmin: boolean }) {
                 {message && <p role="status" className={cn("mt-3 text-xs", message.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>{message.text}</p>}
             </article>
 
-            {isAdmin && (
-                <article className="emperor-panel rounded-2xl p-4 sm:rounded-2xl sm:p-6">
-                    <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-xl border border-cyan-400/25 bg-cyan-400/10 text-primary"><IconBook className="h-4 w-4" /></span>
-                        <div className="min-w-0 flex-1">
-                            <h2 className="text-base font-semibold text-foreground">{t("doctrineTitle")}</h2>
-                            <p className="text-xs text-muted-foreground">{t("doctrineIntro")}</p>
-                        </div>
-                    </div>
-                    <p className="mt-3 text-sm text-foreground">
-                        {t("doctrineBody")}
-                    </p>
-                    <button type="button" onClick={() => void runDoctrineUpgrade()} disabled={doctrineBusy}
-                        className="mt-5 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-foreground hover:border-cyan-400/40 hover:text-primary disabled:opacity-50">
-                        <IconSend className="h-3.5 w-3.5" />{t("doctrineButton")}
-                    </button>
-                    {doctrineMessage && <p role="status" className={cn("mt-3 text-xs", doctrineMessage.ok ? "text-emerald-700 dark:text-emerald-400" : "text-destructive")}>{doctrineMessage.text}</p>}
-                </article>
-            )}
         </section>
     );
 }

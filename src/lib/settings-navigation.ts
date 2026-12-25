@@ -6,26 +6,27 @@ import type { ModuleState } from "@/lib/modules";
  * (settingsItemKey) from messages, kept equal to these by tests/unit/i18n-parity.test.ts.
  */
 export const SETTINGS_SECTIONS = [
-    { id: 'personal', label: 'Personal', items: [
+    { id: 'personal', label: 'You', items: [
         { id:'profile', label:'Your profile', description:'Your name and role help agents know who to contact.' },
-        { id:'notifications', label:'Notifications', description:'Choose when and where you receive updates.' },
+        { id:'notifications', label:'Notifications', description:'Choose which updates also reach you by email.' },
     ] },
     { id: 'workspace', label: 'Company', items: [
-        { id:'routines', label:'Agent routines', description:'Set the daily review and maintain shared operating rules.' },
-        { id:'direct-chats', label:'Direct chats', description:'Choose whether direct chats with agents are shared or private.', admin:true },
+        { id:'general', label:'General', description:'Your company’s name, what every agent should know about it, and your team channel.', admin:true },
         { id:'modules', label:'Modules', description:'Turn parts of EmperorClaw on or off for this company. Data is kept.', admin:true },
         { id:'approvals', label:'Approvals', description:'Who decides what agents ask for, and when an undecided request moves up.', admin:true },
+        { id:'direct-chats', label:'Agent chats', description:'Choose whether one-to-one chats with agents are shared or private.', admin:true },
+        { id:'routines', label:'Daily review & reminders', description:'When agents review their work each day, and when stalled tasks get a nudge.' },
     ] },
     { id: 'connections', label: 'Connections', items: [
-        { id:'tokens', label:'Access tokens', description:'Manage credentials for agents and external connections.' },
-        { id:'pricing', label:'Model pricing', description:'What each model costs. Spend and budgets are estimated from it.', admin:true },
-        { id:'runtime-hosts', label:'Runtime hosts', description:'Machines that run your Hermes agents: connect, check and restart.', admin:true },
+        { id:'apps', label:'Claude, ChatGPT & other apps', description:'Use your company’s agents, tasks and knowledge from the AI app you already have.', admin:true },
+        { id:'runtime-hosts', label:'Computers', description:'The computers and servers that run your agents: connect, check and restart.', admin:true },
         { id:'displays', label:'Displays', description:'Connect a physical display to your live agent feed.', admin:true, module:'displays' },
+        { id:'tokens', label:'API tokens', description:'Keys that let agents, screens and your own scripts reach Emperor.', admin:true },
     ] },
-    { id: 'system', label: 'System', items: [
-        { id:'updates', label:'Updates', description:'Check and manage the installed application version.' },
-        { id:'advanced', label:'Advanced setup', description:'Connect a runtime by hand, setup prompts and diagnostics.' },
-        { id:'instance', label:'Instance', description:'Settings for the entire self-hosted installation.', instanceAdmin:true },
+    { id: 'system', label: 'Installation', items: [
+        { id:'updates', label:'Updates', description:'Check and manage the installed version.' },
+        { id:'pricing', label:'Model prices', description:'What each model costs. Spend and budgets are estimated from it.', admin:true },
+        { id:'instance', label:'Sign-ups & name', description:'Who can create an account here, and what this installation is called.', instanceAdmin:true },
     ] },
 ] as const;
 export type SettingsTab = typeof SETTINGS_SECTIONS[number]['items'][number]['id'];
@@ -42,9 +43,17 @@ type SettingsAccess = {isAdmin:boolean;instanceAdmin:boolean;modules?:ModuleStat
 export function settingsSections({isAdmin,instanceAdmin,modules}:SettingsAccess) {
     return SETTINGS_SECTIONS.map(section => ({...section,items:section.items.filter(item => (!('admin' in item) || isAdmin) && (!('instanceAdmin' in item) || instanceAdmin) && (!('module' in item) || !modules || modules[item.module]))})).filter(section => section.items.length);
 }
-/** Old ?tab= links that moved: Agent connections became part of Advanced setup. */
-const LEGACY_TABS: Record<string, SettingsTab> = { connections: 'advanced' };
 export function resolveSettingsTab(value:string|null, access:SettingsAccess):SettingsTab {
-    const wanted = value && LEGACY_TABS[value] ? LEGACY_TABS[value] : value;
-    return settingsSections(access).flatMap(section=>section.items).find(item=>item.id===wanted)?.id ?? 'profile';
+    return settingsSections(access).flatMap(section=>section.items).find(item=>item.id===value)?.id ?? 'profile';
+}
+
+/** Old ?tab= links whose page is no longer part of Settings. The settings page redirects them. */
+const MOVED_TABS: Record<string, string> = {
+    members: '/people',
+    // Advanced setup (and the older Agent connections) held the steps for an agent you already run: they are in Add agent.
+    advanced: '/agents?connect=1',
+    connections: '/agents?connect=1',
+};
+export function movedSettingsTab(value: string | undefined): string | null {
+    return value && Object.hasOwn(MOVED_TABS, value) ? MOVED_TABS[value] : null;
 }

@@ -24,6 +24,8 @@ Repeats collapse: a busy thread produces at most one notification of a kind per 
 
 ### Team channel webhook
 
+Owners and admins set this up in **Settings → General → Team channel**.
+
 Admins can post notifications to **Slack**, **Discord**, or any URL that accepts JSON, and choose which kinds go there (by default: decisions, approvals, agent failures, agents down, incidents). The format is detected from the URL. **Send test** checks the connection.
 
 A webhook URL is a credential (anyone with it can post to your channel), so it is stored **encrypted** with `EMPEROR_CLAW_MASTER_KEY` and never shown again after saving. Setting a webhook requires that key; the installer generates one.
@@ -73,7 +75,7 @@ Each morning Emperor posts a short review in every agent's direct chat, addresse
 
 The agent's reply lands in that chat, so the review doubles as a morning stand-up you can read. Agents without open tasks get nothing, so idle agents cost no tokens.
 
-**Settings → Routines** sets the time and timezone (09:00 UTC on weekdays by default; **Use my timezone** picks your browser's), turns weekends on or off, or turns the review off. Admins can **Send today's review now**. Each company gets one review per local day, even with several server instances.
+**Settings → Daily review & reminders** sets the time and timezone (09:00 UTC on weekdays by default; **Use my timezone** picks your browser's), turns weekends on or off, or turns the review off. Admins can **Send today's review now**. Each company gets one review per local day, even with several server instances.
 
 ## Approvals
 

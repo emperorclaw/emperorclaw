@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { companyTokens } from "@/db/schema";
 import { randomBytes, createHash } from "crypto";
-import { and, desc, eq, isNull } from "drizzle-orm";
 import { requireRole, AuthError, roleGte } from "@/lib/roles";
 import { broadcastMcpEvent } from "@/lib/pubsub";
+import { listCompanyTokens } from "@/lib/company-token-list";
 import { isCompanyTokenScope, resolveIncludeAgentThoughts, resolveIncludePrivateChats, serializeCompanyToken } from "@/lib/mcp";
 import { prepareCallbackUrl } from "@/lib/agent-requests";
 
@@ -22,14 +22,7 @@ export async function GET() {
     const companyId = ctx.companyId;
 
     try {
-        const tokens = await db.select().from(companyTokens)
-            .where(and(
-                eq(companyTokens.companyId, companyId),
-                isNull(companyTokens.revokedAt),
-            ))
-            .orderBy(desc(companyTokens.createdAt));
-
-        return NextResponse.json({ tokens: tokens.map(serializeCompanyToken) });
+        return NextResponse.json({ tokens: await listCompanyTokens(companyId) });
     } catch (err) {
         console.error("Error fetching tokens:", err);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

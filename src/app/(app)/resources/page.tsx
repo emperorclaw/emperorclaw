@@ -5,6 +5,8 @@ import { agents, customers, projects } from "@/db/schema";
 import { getCompanyId, getValidatedServerSession } from "@/lib/auth";
 import { getMemberScopeForSession, getScopedAgentIds, getScopedCustomerIds } from "@/lib/member-scope";
 import { listScopedResources, resolveResourceScope } from "@/lib/resources";
+import { requireRole } from "@/lib/roles";
+import { canAdmin } from "@/lib/role-matrix";
 import ResourcesClient from "./resources-client";
 import { splitProjectTitle } from "@/lib/project-title";
 
@@ -16,6 +18,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
     if (!companyId) redirect("/login");
 
     const session = await getValidatedServerSession();
+    const guard = await requireRole("viewer")().catch(() => null);
     const scope = session ? await getMemberScopeForSession(session) : null;
     const scopedAgentIds = getScopedAgentIds(scope);
     const scopedCustomerIds = getScopedCustomerIds(scope);
@@ -41,6 +44,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
             customers={customerRows}
             projects={projectRows.map((project) => ({ id: project.id, name: splitProjectTitle(project.goal).name }))}
             agents={agentRows}
+            isAdmin={guard !== null && canAdmin(guard.role)}
         />
     );
 }

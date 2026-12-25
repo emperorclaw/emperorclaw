@@ -26,6 +26,13 @@ const providers = getAvailableProviders();
 
 type PricingOption = { provider: string; model: string; label: string; inputPricePer1k: number; outputPricePer1k: number };
 
+/** Setup guides for a runtime the person already runs. Product names, not copy. */
+const SETUP_GUIDES = [
+    { name: "Hermes", href: "/docs/v1.1/hermes-runtime" },
+    { name: "OpenClaw", href: "/docs/v1.1/openclaw-agents" },
+    { name: "MCP", href: "/docs/v1.1/mcp" },
+];
+
 /** Product names, not copy. */
 const LLM_PROVIDER_OPTIONS = [
     { value: "openai", label: "OpenAI" },
@@ -322,6 +329,10 @@ export function CreateAgentDialog({
                                 </div>
                             </button>
                         ))}
+                        <p className="flex flex-wrap items-center gap-x-4 text-xs text-zinc-400">
+                            {t("guides")}
+                            {SETUP_GUIDES.map((guide) => <a key={guide.href} href={guide.href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-cyan-400 underline underline-offset-2 hover:text-cyan-300">{guide.name}</a>)}
+                        </p>
                     </div>
                 )}
 

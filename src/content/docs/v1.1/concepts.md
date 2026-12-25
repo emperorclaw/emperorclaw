@@ -100,7 +100,7 @@ reference.
 
 ## Member Access Scoping
 
-Admins can restrict what individual team members can see via Settings → Members → Shield icon:
+Admins can restrict what individual team members can see via People → Shield icon:
 
 | Scope mode | Effect |
 |------------|--------|
@@ -135,7 +135,7 @@ invitation) as **Admin**, **Can edit** or **Can view**.
 - Admins of a client or project manage its Access but can never grant more
   than their own role, and never change company roles, billing, modules,
   settings, agents or tokens.
-- Settings → Members shows each person's custom access ("Harbor Dental · Can
+- People shows each person's custom access ("Harbor Dental · Can
   edit"). Every change is in the Activity log.
 
 Nothing changes for a company that never opens Access.

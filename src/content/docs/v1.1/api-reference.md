@@ -720,7 +720,7 @@ Each message carries `threadType` (`team`, `direct`, `group`, …) and `threadTi
 
 ## Requests From Other Platforms
 
-Hand work to one agent from another system (a "send to agent" button). Use a **Requests only** token from Settings → Access Tokens; it can call nothing else.
+Hand work to one agent from another system (a "send to agent" button). Use an **Only send work to agents** token from Settings → API tokens; it can call nothing else.
 
 | Endpoint | Method | Purpose |
 |---|---|---|
@@ -732,7 +732,7 @@ Signed status callbacks and examples: [Send Work From Your Platform](./external-
 
 ## Live Agent Feed
 
-A small, read-only snapshot of what every agent is doing, for screens and dashboards (for example a desk display). Use a **Read only** token from Settings → Access Tokens: it can call this endpoint and nothing else — every other endpoint, the MCP server, and the realtime socket refuse it with `403`, and it never writes anything. Agent access and secret leasing tokens may call it too; a **Requests only** token may not. Read only tokens expire after 365 days (`EMPEROR_CLAW_READ_ONLY_TOKEN_TTL_DAYS`).
+A small, read-only snapshot of what every agent is doing, for screens and dashboards (for example a desk display). Use an **Only see what agents are doing** token from Settings → API tokens: it can call this endpoint and nothing else — every other endpoint, the MCP server, and the realtime socket refuse it with `403`, and it never writes anything. Agent access and secret leasing tokens may call it too; a **Requests only** token may not. Read only tokens expire after 365 days (`EMPEROR_CLAW_READ_ONLY_TOKEN_TTL_DAYS`).
 
 **Include my private chats.** When you create a Read only token you can tick **Include my private chats** (API: `POST /api/settings/tokens` with `{ "name", "scope": "read_only", "includePrivateChats": true }`; sending `true` with any other scope is a `400`). The feed then also carries *your own* direct conversations with each agent in `dm`. It never includes anyone else's: agent chats are shared by the whole company, so only messages you wrote and the agent's replies to you are sent. Every new token records who created it; `dm` is filled only while that person is still a member of the company (remove them and the screen falls back to `"dm": []`). Anyone who can see the screen can read these messages, so use it only on a screen you control. The token list shows such tokens with **+ my private chats**; the flag can't be changed later — revoke and recreate the token instead.
 

@@ -94,7 +94,8 @@ test("People has one door: the Team menu, at /people", () => {
   const navigation = read("src/lib/navigation.ts");
   assertContains(navigation, 'href: "/people"', "People lives in the Team menu");
   assert(!read("src/lib/settings-navigation.ts").includes("id:'members'"), "Settings no longer repeats People");
-  assertContains(read("src/app/(app)/settings/page.tsx"), 'redirect("/people")', "old ?tab=members links reach People");
+  assertContains(read("src/app/(app)/settings/page.tsx"), "redirect(moved)", "moved settings tabs redirect");
+  assertContains(read("src/lib/settings-navigation.ts"), "members: '/people'", "old ?tab=members links reach People");
 });
 
 // ── T-7.1: Role-based UI visibility ───────────────────────────────────────

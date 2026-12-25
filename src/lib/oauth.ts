@@ -96,7 +96,7 @@ export async function createAuthorizationCode(input: {
 // Verifies the authorization code + PKCE, then mints a REAL company_tokens
 // row — the exact same token type /mcp already accepts via verifyMcpToken,
 // and the exact same mint shape as src/app/api/settings/tokens/route.ts, so
-// the result shows up in Settings -> Tokens and is revocable there with no
+// the result shows up in Settings -> API tokens and is revocable there with no
 // new UI. This function is the entire reason the OAuth flow exists.
 
 export async function exchangeCodeForToken(input: {

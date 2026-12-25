@@ -742,7 +742,7 @@ export function SetupWizard({ initialCompanyName, initialBusinessType = "", prof
                                                 <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t("model.connectComputerHint")}</span>
                                             </span>
                                         </button>
-                                        <Link href="/settings?tab=advanced" className="flex items-start gap-4 rounded-2xl border border-border bg-muted/20 p-4 transition-colors hover:border-input">
+                                        <Link href="/agents?connect=1" className="flex items-start gap-4 rounded-2xl border border-border bg-muted/20 p-4 transition-colors hover:border-input">
                                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted/50"><IconPlugConnected className="h-5 w-5 text-muted-foreground" /></span>
                                             <span>
                                                 <span className="block text-sm font-medium text-foreground">{t("model.connectExisting")}</span>

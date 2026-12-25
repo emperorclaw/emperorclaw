@@ -130,7 +130,7 @@ type AgentDetailData = {
     };
     /** Set when the agent's latest runs failed on the model provider (it may still be online). */
     providerTrouble?: ProviderTrouble | null;
-    /** The paired runtime host it runs on (0.21, Settings -> Runtime hosts). */
+    /** The paired runtime host it runs on (0.21, Settings -> Computers). */
     runtimeHost?: { id: string; name: string; status: string; profile: string | null; topology: "standalone" | "shared" | "unknown"; sharedAgents?: number; commands?: string[] } | null;
     /** Its setup on a runtime host (0.22): the latest provision job. */
     provisioning?: ProvisioningView | null;
@@ -1298,7 +1298,7 @@ function SetupBanner({ agentId, agentName, agentRole, agentStatus, providerId, d
                                 const baseUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
                                 const env = [
                                     `EMPEROR_CLAW_API_URL="${baseUrl}"`,
-                                    `EMPEROR_CLAW_API_TOKEN="${genToken ?? "<generate in Settings > Access Tokens>"}"`,
+                                    `EMPEROR_CLAW_API_TOKEN="${genToken ?? "<generate in Settings > API tokens>"}"`,
                                     `EMPEROR_CLAW_AGENT_NAME="${agentName}"`,
                                     `EMPEROR_CLAW_AGENT_ID="${agentId}"`,
                                     `EMPEROR_CLAW_AGENT_ROLE="${agentRole}"`,

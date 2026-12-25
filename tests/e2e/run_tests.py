@@ -5,7 +5,7 @@ import json, time, urllib.request, uuid, sys, os
 BASE = os.environ.get("EC_URL", "http://localhost:3000")
 TOKEN = os.environ.get("EC_TOKEN", "")
 if not TOKEN:
-    sys.exit("Set EC_TOKEN (a company MCP token from Settings > Access Tokens). Never hardcode tokens.")
+    sys.exit("Set EC_TOKEN (a company MCP token from Settings > API tokens). Never hardcode tokens.")
 P, F = "\u2705", "\u274c"
 
 def api(method, path, body=None, hdrs=None):

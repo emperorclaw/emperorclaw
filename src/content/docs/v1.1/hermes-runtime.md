@@ -120,9 +120,9 @@ Stopping a turn from Emperor interrupts it in about a second. If the network dro
 
 ## Connect a host
 
-Connecting the machine lets Emperor show it under **Settings → Runtime hosts** (owners and admins): its agents, free memory and disk, model providers (names only, never keys), whether a browser is installed, and the bridge and Hermes versions with an "Update available" badge. From there, and from an agent's panel (the "Runs on" badge), you can restart an agent's bridge or gateway and watch the progress live.
+Connecting the machine lets Emperor show it under **Settings → Computers** (owners and admins): its agents, free memory and disk, model providers (names only, never keys), whether a browser is installed, and the bridge and Hermes versions with an "Update available" badge. From there, and from an agent's panel (the "Runs on" badge), you can restart an agent's bridge or gateway and watch the progress live.
 
-1. In Emperor, open **Settings → Runtime hosts → Connect a host**. You get a one-time code, valid for 10 minutes, and a command.
+1. In Emperor, open **Settings → Computers → Connect a computer**. You get a one-time code, valid for 10 minutes, and a command.
 2. Paste the command on the machine, as the user that runs the agents (not root). It downloads `emperor-hermes.sh` and its `.sha256` for the current bridge version, checks the checksum, and runs:
 
    ```bash
@@ -146,7 +146,7 @@ The host key is separate from the agents' tokens and works only for the host con
 With a connected host (host daemon 0.22 or later), owners and admins hire agents onto it from Emperor; nothing has to be typed on the machine.
 
 1. **Agents → Hire Agent**, pick a role and **Hermes**, then **Another machine**.
-2. Pick the host. Each one shows its free memory against what a new agent needs, whether a browser is installed and how many agents it runs. A host that is offline, short of memory, without a model provider key, or still on the 0.21 daemon ("Update this host to hire here") cannot be picked.
+2. Pick the host. Each one shows its free memory against what a new agent needs, whether a browser is installed and how many agents it runs. A host that is offline, short of memory, without a model provider key, or still on the 0.21 daemon ("Update this computer to hire here") cannot be picked.
 3. Choose the model provider (only the providers that host has a key for) and the model (the provider's default is filled in), and who can use the agent.
 4. **Hire and set up** shows the setup live until the agent is online, with a link to chat with it.
 
@@ -160,7 +160,7 @@ If the setup fails, the agent's page says **Setup failed** with the reason and o
 
 ### Remove an agent from a host
 
-Deleting an agent that runs on a host (its page, or its row under **Settings → Runtime hosts**) offers **Also remove it from `<host>`**, on by default for owners and admins. The agent is deleted in Emperor and its tokens are revoked at once, so it can no longer act. Then the host runs `emperor-hermes remove --profile <p> --purge --yes`, only after checking that the profile's `.env` names that same agent. When the host is offline the removal waits until it is back (the host card lists it under **Pending removals**); revoking the host cancels it. A host still on the 0.21 daemon keeps the removal pending until it is updated. A removal that fails stays on the host card with **Retry removal** and **Dismiss**; a pending one can be canceled there (its profile then stays on the machine). Revoking a host with removals pending lists the profiles left on it. Without the option, or for an agent with no host link, the profile stays on the machine: remove it there with `emperor-hermes remove --profile <p>`.
+Deleting an agent that runs on a host (its page, or its row under **Settings → Computers**) offers **Also remove it from `<host>`**, on by default for owners and admins. The agent is deleted in Emperor and its tokens are revoked at once, so it can no longer act. Then the host runs `emperor-hermes remove --profile <p> --purge --yes`, only after checking that the profile's `.env` names that same agent. When the host is offline the removal waits until it is back (the host card lists it under **Pending removals**); revoking the host cancels it. A host still on the 0.21 daemon keeps the removal pending until it is updated. A removal that fails stays on the host card with **Retry removal** and **Dismiss**; a pending one can be canceled there (its profile then stays on the machine). Revoking a host with removals pending lists the profiles left on it. Without the option, or for an agent with no host link, the profile stays on the machine: remove it there with `emperor-hermes remove --profile <p>`.
 
 ## The Emperor Hermes Plugin
 

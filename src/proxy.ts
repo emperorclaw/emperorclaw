@@ -33,7 +33,7 @@ export const config = {
     //   /api/oauth/register  — RFC 7591 dynamic client registration (no session yet)
     //   /api/oauth/token     — RFC 6749 token exchange, called server-to-server (no session)
     //   /.well-known/*       — RFC 8414/9728 OAuth discovery metadata
-    //   (/authorize and /api/oauth/authorize deliberately stay PROTECTED —
+    //   (/authorize and /authorize/decision deliberately stay PROTECTED —
     //   the consent step needs a real logged-in user, see src/app/authorize/page.tsx)
     //   /api/webhook/*       — webhook endpoints
     //   /api/skills/*        — public skill registry

@@ -75,13 +75,14 @@ work only within the reader's permissions.
 
 ## Connect machines and clients
 
-Settings → Runtime hosts provides a one-use pairing command for a Linux host.
+Settings → Computers provides a one-use pairing command for a Linux host.
 Capacity and provider names are reported; provider keys stay on that host.
 Admins can hire there and request bridge/gateway restarts using a fixed command
 set. A shared gateway restart can affect multiple agents. Remote removal can
 wait for an offline host to reconnect.
 
-Settings → Access Tokens provides Claude and Codex setup. MCP clients can use
+Settings → Claude, ChatGPT & other apps connects an AI app: copy one address and
+sign in. It also lists the connected apps, with Disconnect. MCP clients can use
 `send_message`, `wait_for_reply` (up to 25 seconds per call) and `read_thread`
 for conversations. Connections do not automatically gain private-chat access;
 their identity and scope still apply. Agent scripts using company tokens must

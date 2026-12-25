@@ -274,7 +274,7 @@ export function planHostCommand(command: unknown, args: unknown, opts: { hostCom
     const validated = validateCommandArgs(command, args, { stage: "queue" });
     if (!validated.ok) return { ok: false, status: 400, error: validated.error };
     if (opts.hostCommands && !hostSupports(opts.hostCommands, command)) {
-        return { ok: false, status: 409, error: "Update this host to use this (its host daemon is older than 0.22)" };
+        return { ok: false, status: 409, error: "Update this computer to use this (its Emperor service is older than 0.22)" };
     }
     return { ok: true, command, args: validated.args, deadlineSec: COMMAND_DEADLINE_SEC[command] };
 }

@@ -109,7 +109,7 @@ In private mode you can keep more than one chat with the same agent, each with i
 - **Stop.** Stop inside a chat stops that chat only; your other chats keep running. On an older runtime that cannot stop a single chat, Stop warns you that it stops all of the agent's chats. Stop on the agent page is agent-wide.
 - **Parallel work.** An agent works in a limited number of chats at once (its runtime's parallel turn limit). Messages in other chats queue, and the chat shows why.
 
-Owners and admins control this in **Settings → Direct chats**: **Allow new chats** (on by default), **Open chats per person and agent** (1 to 50), and **Archive idle chats after** (7 to 90 days, or Never). Turning new chats off keeps existing chats usable; only new chats and restores are blocked. In shared mode each agent has one chat. Settings changes and auto-archive runs appear in Activity, without chat titles or content.
+Owners and admins control this in **Settings → Agent chats**: **Allow new chats** (on by default), **Open chats per person and agent** (1 to 50), and **Archive idle chats after** (7 to 90 days, or Never). Turning new chats off keeps existing chats usable; only new chats and restores are blocked. In shared mode each agent has one chat. Settings changes and auto-archive runs appear in Activity, without chat titles or content.
 
 ## Inbox Behavior
 

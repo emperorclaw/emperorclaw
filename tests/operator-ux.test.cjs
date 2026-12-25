@@ -23,17 +23,19 @@ function assertNotContains(source, needle, message) {
   assert.equal(source.includes(needle), false, message || `Expected source not to contain ${needle}`);
 }
 
-test("Settings is runtime-neutral for operators and hides dangerous details behind Advanced", () => {
+test("Settings is runtime-neutral, names tokens plainly and keeps AI apps apart from them", () => {
   const source = readUi("src/app/(app)/settings/settings-client.tsx");
   const navigation = read("src/lib/settings-navigation.ts");
-  ["Settings", "Agent connections", "Access tokens", "Advanced", "Hermes agents", "OpenClaw agents"].forEach((needle) => {
+  ["Settings", "Claude, ChatGPT & other apps", "API tokens", "Computers", "General"].forEach((needle) => {
     assertContains(source + navigation, needle, `settings should include ${needle}`);
   });
   assertNotContains(source, "authenticate your OpenClaw workforce", "settings should not frame the whole workspace as OpenClaw-only");
   assertNotContains(source, "OpenClaw Manager CLI", "token placeholder should be runtime-neutral");
-  assertContains(source, "Show token scope internals", "dangerous token internals should be progressively disclosed");
-  assertContains(source, "Agent access", "raw token scope should have a human label");
-  assertContains(source, "Secret leasing", "privileged token scope should have a human label");
+  assertNotContains(navigation, "id:'advanced'", "Advanced setup is part of Add agent");
+  const tokens = readUi("src/app/(app)/settings/api-tokens-tab.tsx");
+  assertContains(tokens, "Everything an agent can do", "raw token scope should have a human label");
+  assertContains(tokens, "Everything, plus read stored secrets", "privileged token scope should have a human label");
+  assertContains(tokens, "canLeaseSecrets &&", "only owners are offered the privileged token scope");
 });
 
 test("Operator navigation and docs expose the right pages without hiding key manuals", () => {

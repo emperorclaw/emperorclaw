@@ -360,7 +360,7 @@ maybe("delete: no host link, a revoked host, or a member deleting only deletes i
     }
 });
 
-maybe("a 0.21 daemon: no hiring there (Update this host), its removals wait until it is updated", async () => {
+maybe("a 0.21 daemon: no hiring there (Update this computer), its removals wait until it is updated", async () => {
     const s = await world();
     const h = await harness();
     try {
@@ -373,7 +373,7 @@ maybe("a 0.21 daemon: no hiring there (Update this host), its removals wait unti
         assert.deepEqual([...card.commands].sort(), ["refresh_inventory", "restart_agent"]);
         const refused = await hire({ name: "New one", runtimeHostId: hostId, llmProvider: "deepseek" });
         assert.equal(refused.status, 409);
-        assert.match(refused.json.error, /Update this host to hire here/);
+        assert.match(refused.json.error, /Update this computer to hire here/);
 
         // Restarts keep working on a 0.21 daemon.
         const jobsRoute = await import("@/app/api/runtime-hosts/[id]/jobs/route");

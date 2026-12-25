@@ -334,7 +334,7 @@ const VERBS: Record<string, string> = {
 export const AUDIT_SENTENCE_ACTIONS: readonly string[] = Object.keys(VERBS);
 
 const SETTING_LABELS: Record<string, string> = {
-    directChatMode: "direct chat mode", contextNotes: "company context", agentRoutine: "daily agent routine", instance: "instance settings", modules: "modules", approvals: "approval routing", multiChat: "multiple chats",
+    directChatMode: "direct chat mode", contextNotes: "company context", companyName: "company name", agentRoutine: "daily agent routine", instance: "instance settings", modules: "modules", approvals: "approval routing", multiChat: "multiple chats",
 };
 
 /** Why a chat was archived (thread.archived meta.reason, lib/multi-chat.ts ARCHIVE_REASONS). */

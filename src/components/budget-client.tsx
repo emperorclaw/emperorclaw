@@ -106,7 +106,7 @@ function ModelCell({ agent, options, updateAgent, canEdit }: { agent: AgentRow; 
 
 /* ============ MAIN ============ */
 
-/** Per-agent budgets and models. Model prices are edited in Settings → Model pricing. */
+/** Per-agent budgets and models. Model prices are edited in Settings → Model prices. */
 export function BudgetClient({ initialAgents, initialPricing, initialWeeklyCost, canEdit = true }: {
     initialAgents: AgentRow[]; initialPricing: PricingRow[]; initialWeeklyCost: number;
     /** member and up: budgets, models, reactivation (viewers only read). */

@@ -51,6 +51,8 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
     const linkedId = searchParams.get("agent");
     // `?hire=1` (the command palette's Hire agent) opens the hiring dialog.
     const hireRequested = searchParams.get("hire") === "1";
+    // `?connect=1` (setup, and old links to Settings → Advanced setup) opens "Connect an agent you already run".
+    const connectRequested = searchParams.get("connect") === "1";
     const [selectedId, setSelectedId] = useState((linkedId && agents.some((a) => a.id === linkedId) ? linkedId : agents[0]?.id) || "");
     const [mobileView, setMobileView] = useState<"list" | "detail">(linkedId ? "detail" : "list");
     // A later `?agent=` on this page (a context menu's "Scopes", "Memory"…) selects that agent too.
@@ -62,7 +64,7 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
             setMobileView("detail");
         }
     }
-    const [advancedDialogOpen, setAdvancedDialogOpen] = useState(false);
+    const [advancedDialogOpen, setAdvancedDialogOpen] = useState(connectRequested);
     const router = useRouter();
     // A freshly hired agent is not instantly reachable: the runtime has to boot
     // and check in. Track it here and drop the operator into its direct chat as

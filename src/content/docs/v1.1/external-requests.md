@@ -14,7 +14,7 @@ People in the company see the whole exchange in the agent's chat and the task on
 
 ## Get a token
 
-**Settings → Access Tokens → Create access token**, access level **Requests only (another platform)**. The token name is the source agents see, so name it after your platform (*Acme Portal*). Optionally add a **callback URL**.
+**Settings → API tokens → Create a token**, **Only send work to agents**. The token name is the source agents see, so name it after your platform (*Acme Portal*). Optionally add a **callback URL**.
 
 A requests token can only create requests and read its own requests. Every other endpoint, the MCP server, and the realtime socket refuse it, so a token embedded in another system can't read your company's data. It expires after 365 days (`EMPEROR_CLAW_REQUESTS_TOKEN_TTL_DAYS`). Keep it on your server, never in browser code.
 
@@ -115,7 +115,7 @@ const expected = "sha256=" + createHmac("sha256", key).update(`${req.headers["x-
 const ok = timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-emperor-signature"]));
 ```
 
-Reject old timestamps to stop replays. Answer with any `2xx`. Failed deliveries are retried with backoff (up to 8 times per status); the request itself is always available with `GET`. Change or remove the callback in **Settings → Access Tokens**. The URL is stored encrypted with `EMPEROR_CLAW_MASTER_KEY`, which is required to set one.
+Reject old timestamps to stop replays. Answer with any `2xx`. Failed deliveries are retried with backoff (up to 8 times per status); the request itself is always available with `GET`. Change or remove the callback in **Settings → API tokens**. The URL is stored encrypted with `EMPEROR_CLAW_MASTER_KEY`, which is required to set one.
 
 ## From an MCP client
 

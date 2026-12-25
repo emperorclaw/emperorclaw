@@ -39,7 +39,7 @@ With **Include my private chats**, the display also shows your own direct conver
 
 ## Without Chrome or Edge
 
-Hold the screen for 5 seconds. The display opens its own Wi-Fi network, **EmperorClaw-Display**, protected by a random password (like `k7mp-x3qa-9fhd`) shown on the screen. Join it from a phone or laptop, pick your Wi-Fi from the list and paste a **Read only** token created under **Settings → Access Tokens**. If you change the server URL there, paste a new token too: the saved one is erased.
+Hold the screen for 5 seconds. The display opens its own Wi-Fi network, **EmperorClaw-Display**, protected by a random password (like `k7mp-x3qa-9fhd`) shown on the screen. Join it from a phone or laptop, pick your Wi-Fi from the list and paste a **Read only** token created under **Settings → API tokens**. If you change the server URL there, paste a new token too: the saved one is erased.
 
 ## Secure connection
 

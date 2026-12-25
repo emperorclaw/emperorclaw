@@ -11,6 +11,22 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+- Settings → Claude, ChatGPT & other apps: pick your app, copy one address and sign in. Connected apps are listed there with Disconnect.
+- Settings → General: change your company's name and what every agent should know about it.
+
+### Changed
+- Settings is grouped as You, Company, Connections and Installation. Runtime hosts is now Computers, Access tokens is API tokens, Agent routines is Daily review & reminders, Direct chats is Agent chats, Model pricing is Model prices and Instance is Sign-ups & name. Old links still work.
+- API tokens are grouped by what uses them (agents, apps, screens, made by hand), and unused ones are marked. Only owners and admins see the page.
+- The Slack/Discord channel is in General, and updating the starter notes is in Knowledge base.
+
+### Fixed
+- Approving Claude, ChatGPT or another app works in Chrome again. After Approve, the browser blocked the way back to the app, so the connection never finished.
+- Someone who may not connect apps is told so before pressing Approve.
+
+### Removed
+- Settings → Advanced setup. Connecting an agent you already run is in Add agent, and each agent's page has its commands and setup prompt.
+
 ## [0.43.25] - 2026-12-23
 
 ### Fixed

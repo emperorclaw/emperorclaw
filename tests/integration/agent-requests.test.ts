@@ -8,7 +8,7 @@ const maybe = dbAvailable ? test : test.skip;
 
 process.env.EMPEROR_CLAW_MASTER_KEY ??= "test-master-key-for-request-callbacks";
 
-/** A requests-only token, as Settings → Access Tokens creates it. */
+/** A requests-only token, as Settings → API tokens creates it. */
 async function seedRequestsToken(companyId: string, name = "Acme Portal", callbackUrl?: string) {
     const db = await getDb();
     const { companyTokens } = await getSchema();

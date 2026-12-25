@@ -6,6 +6,12 @@ import { eq } from "drizzle-orm";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { humanActor, recordAudit } from "@/lib/audit";
 
+/** Generous: agents read a shortened version past their own limit. */
+const MAX_NOTES_CHARS = 20_000;
+/** The line onboarding writes (api/onboarding/profile). */
+const COMPANY_LINE = /^- \*\*Company:\*\* .*$/m;
+
+/** Rename the company and/or change what every agent reads about it. */
 export async function PATCH(req: NextRequest) {
     try {
         // contextNotes is injected into every agent's MCP instructions block, so
@@ -14,13 +20,44 @@ export async function PATCH(req: NextRequest) {
         const ctx = await requireRole("admin")();
         const userId = ctx.userId;
 
-        const { contextNotes } = await req.json();
+        const body = (await req.json().catch(() => ({}))) as { name?: unknown; contextNotes?: unknown };
+        const [current] = await db.select({ name: companies.name, contextNotes: companies.contextNotes })
+            .from(companies).where(eq(companies.id, ctx.companyId)).limit(1);
+        if (!current) return NextResponse.json({ error: "Company not found" }, { status: 404 });
+
+        let name = current.name;
+        if (body.name !== undefined) {
+            name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
+            if (name.length < 2 || name.length > 120) {
+                return NextResponse.json({ error: "Company name must be between 2 and 120 characters." }, { status: 400 });
+            }
+        }
+        let contextNotes = current.contextNotes;
+        if (body.contextNotes !== undefined) {
+            if (body.contextNotes !== null && typeof body.contextNotes !== "string") {
+                return NextResponse.json({ error: "contextNotes must be text" }, { status: 400 });
+            }
+            contextNotes = body.contextNotes;
+            if (contextNotes && contextNotes.length > MAX_NOTES_CHARS) {
+                return NextResponse.json({ error: `Company notes can be at most ${MAX_NOTES_CHARS} characters.` }, { status: 400 });
+            }
+        }
+        // Setup wrote the name into the notes agents read: a rename must not leave the old one there.
+        if (name !== current.name && contextNotes) {
+            contextNotes = contextNotes.replace(COMPANY_LINE, () => `- **Company:** ${name}`);
+        }
 
         const [updatedCompany] = await db.update(companies)
-            .set({ contextNotes })
+            .set({ name, contextNotes })
             .where(eq(companies.id, ctx.companyId))
             .returning();
-        await recordAudit({ companyId: ctx.companyId, actor: humanActor(userId), action: "company.settings_changed", target: { type: "company", id: ctx.companyId }, meta: { setting: "contextNotes" } });
+        const changed = [
+            ...(name !== current.name ? ["companyName"] : []),
+            ...(body.contextNotes !== undefined ? ["contextNotes"] : []),
+        ];
+        for (const setting of changed) {
+            await recordAudit({ companyId: ctx.companyId, actor: humanActor(userId), action: "company.settings_changed", target: { type: "company", id: ctx.companyId }, meta: { setting } });
+        }
 
         await broadcastMcpEvent(ctx.companyId, {
             type: "company_context_updated",

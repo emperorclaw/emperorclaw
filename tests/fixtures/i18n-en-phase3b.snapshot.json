@@ -450,6 +450,9 @@
         "record_gated_stage": "Move records into stages that need approval",
         "draft_invoice": "Draft invoices from billable work"
       }
+    },
+    "create": {
+      "guides": "Setup guides:"
     }
   },
   "messagingHub": {
@@ -458,10 +461,10 @@
   },
   "runtimeHosts": {
     "hireReasons": {
-      "revoked": "This host was revoked",
+      "revoked": "This computer was revoked",
       "offline": "Offline",
-      "update": "Update this host to hire here",
-      "no_provider": "No model provider key on this host (add one to ~/.hermes/.env)",
+      "update": "Update this computer to hire here",
+      "no_provider": "No model provider key on this computer (add one to ~/.hermes/.env)",
       "memory": "Not enough free memory ({free} MB free, a new agent needs {need} MB)",
       "memoryReserved": "Not enough free memory ({left} MB left after the {reserved} MB the setups already queued need; a new agent needs {need} MB)"
     },
@@ -781,20 +784,15 @@
     }
   },
   "settings": {
-    "tokens": {
-      "claudeCode": "Claude Code",
-      "claudeCodeHint": "Run this once in a terminal. Add --scope user to use it in every project; /mcp inside Claude Code shows whether it connected.",
-      "codex": "Codex (CLI and IDE extension)",
-      "codexHint": "Add this to ~/.codex/config.toml and set EMPEROR_CLAW_TOKEN to your token in the environment Codex starts from. Or run the command below, which writes the same entry.",
-      "claudeWebToken": "To use a token instead, choose No sign in and add a request header named Authorization with the value Bearer followed by your token.",
-      "talkTitle": "Talking to an agent",
-      "talkBody": "The same tools work in every client. Ask Claude or Codex to message an agent: it calls send_message, then wait_for_reply until the answer arrives, and read_thread for the whole conversation. Use send_agent_request for work you want tracked as a task."
-    },
     "items": {
       "approvals": "Approvals",
       "approvalsDescription": "Who decides what agents ask for, and when an undecided request moves up.",
-      "pricing": "Model pricing",
-      "pricingDescription": "What each model costs. Spend and budgets are estimated from it."
+      "pricing": "Model prices",
+      "pricingDescription": "What each model costs. Spend and budgets are estimated from it.",
+      "general": "General",
+      "generalDescription": "Your company’s name, what every agent should know about it, and your team channel.",
+      "apps": "Claude, ChatGPT & other apps",
+      "appsDescription": "Use your company’s agents, tasks and knowledge from the AI app you already have."
     },
     "approvals": {
       "title": "Approvals",
@@ -852,6 +850,94 @@
         "viewTransferred": "View handovers",
         "agentTransferred": "Agent handovers"
       }
+    },
+    "tokens": {
+      "createIntro": "For your own scripts and other platforms. Agents and displays get theirs automatically, and <link>Claude and ChatGPT</link> just sign in.",
+      "createdOn": "Created {date}",
+      "expiresOn": "Expires {date}",
+      "idleBadge": "Not used for 2 months",
+      "neverUsedBadge": "Never used",
+      "agentRemoved": "Agent removed",
+      "groups": {
+        "agent": {
+          "title": "Agents",
+          "hint": "Made automatically for each agent. Revoking one takes that agent offline."
+        },
+        "app": {
+          "title": "Apps",
+          "hint": "Claude, ChatGPT and other apps someone signed in with."
+        },
+        "screen": {
+          "title": "Screens",
+          "hint": "Displays and dashboards. They can only look."
+        },
+        "other": {
+          "title": "Made by hand",
+          "hint": "Tokens someone created here. Check what uses one before revoking it."
+        }
+      }
+    },
+    "general": {
+      "title": "Your company",
+      "intro": "Agents read this before they start working.",
+      "name": "Company name",
+      "nameTooShort": "Use at least 2 characters.",
+      "notes": "What agents should know",
+      "notesHint": "What you do, who you serve and the rules everyone follows. Every agent reads this, so keep it short and leave out passwords.",
+      "notesPlaceholder": "We help small restaurants fill their tables. Always answer in the client’s language.",
+      "notesLong": "Put the most important things first: some connections read only the first {count, number} characters.",
+      "saved": "Company saved",
+      "saveFailed": "Could not save. Try again.",
+      "loadFailed": "Could not load your company."
+    },
+    "apps": {
+      "connectTitle": "Connect an app",
+      "connectIntro": "The app can then read your company’s work, message your agents and create tasks, all as you.",
+      "chooseApp": "App to connect",
+      "otherApp": "Another app",
+      "address": "Emperor address",
+      "command": "Command",
+      "header": "Header",
+      "yourToken": "your token",
+      "needsHttps": "{app} connects from the internet, so it cannot reach this address. Emperor needs a public address that starts with https://.",
+      "approve": "Emperor opens and asks you to approve. Approve it, and you’re done.",
+      "claude": {
+        "open": "In Claude, open <strong>Customize → Connectors</strong>, choose <strong>+ Add</strong>, then <strong>Add custom connector</strong>.",
+        "paste": "Paste this address and leave sign-in on.",
+        "privateTitle": "Emperor is only on my own network",
+        "privateBody": "Claude Desktop can still connect from your computer. It needs Node.js and <link>an API token</link>. In Claude Desktop open Settings → Developer → Edit Config, add this, then restart Claude."
+      },
+      "chatgpt": {
+        "open": "In ChatGPT on the web, open <strong>Plugins</strong>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>.",
+        "paste": "Name it Emperor, paste this address and choose OAuth sign-in.",
+        "plans": "OpenAI offers this on ChatGPT Business, Enterprise and Edu. On those plans a workspace admin may have to add it."
+      },
+      "claudeCode": {
+        "run": "Run this once in a terminal.",
+        "sign": "Start Claude Code, type <code>/mcp</code>, choose emperorclaw and sign in."
+      },
+      "codex": {
+        "run": "Run this once in a terminal.",
+        "sign": "Then sign in.",
+        "token": "Create <link>an API token</link>, put it in the environment as <code>EMPEROR_CLAW_TOKEN</code>, then run this."
+      },
+      "other": {
+        "paste": "In any app that supports MCP, add a server with this address.",
+        "token": "If the app cannot sign in, create <link>an API token</link> and send it as a header."
+      },
+      "tokenInstead": "Use a token instead of signing in",
+      "tokenInsteadBody": "For a machine without a browser. Create <link>an API token</link> and put it in this command.",
+      "connectedTitle": "Connected apps",
+      "connectedIntro": "Apps someone in your company signed in with. Disconnecting stops an app right away.",
+      "none": "No apps connected yet.",
+      "connectedBy": "Connected by {name}",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Not used yet",
+      "disconnect": "Disconnect",
+      "disconnecting": "Disconnecting…",
+      "confirmDisconnect": "Confirm disconnect",
+      "disconnected": "App disconnected",
+      "disconnectFailed": "Could not disconnect the app"
     }
   },
   "updatePanel": {
@@ -1062,7 +1148,7 @@
         "connectComputer": "Run agents on this machine or another",
         "connectComputerHint": "Run one command where the agents should live: this same server is fine. It installs Hermes, connects back here, and new agents run there.",
         "connectExisting": "Connect an agent you already run",
-        "connectExistingHint": "Hermes, OpenClaw or another MCP client. Opens Settings → Advanced with the connection details.",
+        "connectExistingHint": "Hermes, OpenClaw or another MCP client. Opens Agents with the steps.",
         "whyNoAgents": "Why isn't this automatic?",
         "titleConnect": "Connect your agents"
       },
@@ -1160,7 +1246,8 @@
     }
   },
   "common": {
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "copyFailed": "Could not copy. Select the text and copy it yourself."
   },
   "contextMenu": {
     "openDetails": "Open details",
@@ -1708,12 +1795,29 @@
   },
   "resources": {
     "graph": "Link graph",
-    "graphLinks": "{count, plural, =0 {no links} one {# link} other {# links}}"
+    "graphLinks": "{count, plural, =0 {no links} one {# link} other {# links}}",
+    "starterNotes": {
+      "trigger": "Update starter notes",
+      "title": "Update starter notes?",
+      "body": "Adds the newest playbooks and templates and refreshes the starter notes you haven’t changed. Notes you edited stay as they are and get a suggestion instead.",
+      "confirm": "Update notes",
+      "updating": "Updating…",
+      "updated": "Updated {updated, plural, one {# note} other {# notes}}, added {created}, kept {suggestions, plural, one {# edited note} other {# edited notes}}.",
+      "failed": "Could not update the notes"
+    }
   },
   "auth": {
     "signup": {
       "showPassword": "Show password",
       "hidePassword": "Hide password"
+    },
+    "authorize": {
+      "errors": {
+        "adminOnly": "Only owners and admins can connect an app. Ask one of them to do it."
+      },
+      "goingBack": "Going back to {app}…",
+      "goingBackToApp": "Going back to the app…",
+      "continueLink": "Continue if nothing happens"
     }
   },
   "hermesImage": {

@@ -28,7 +28,7 @@ Set these in the Emperor server's `.env`:
 | `EMPEROR_CLAW_READ_ONLY_TOKEN_TTL_DAYS` | `365` | Lifetime of **Read only** tokens used by screens and dashboards to read the live agent feed. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | — | Email delivery for account emails and notification emails. Without it, notifications stay in the in-app inbox. |
 
-Per-company settings in the app: **Settings → Routines** sets the daily agent review (time, timezone, weekdays only, on/off; see [Daily review](./notifications-health#daily-review)). Platform-admin tools (Ops) open from the **Ops** link in Settings.
+Per-company settings in the app: **Settings → Daily review & reminders** sets the daily agent review (time, timezone, weekdays only, on/off; see [Daily review](./notifications-health#daily-review)). Platform-admin tools (Ops) open from the **Ops** link in Settings.
 
 Hermes bridge settings that change behavior with these features:
 

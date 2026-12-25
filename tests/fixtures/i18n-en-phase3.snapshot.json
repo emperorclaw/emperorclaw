@@ -576,12 +576,12 @@
         "unknownClient": "Unknown client_id — this app hasn't registered with EmperorClaw.",
         "redirectMismatch": "redirect_uri does not match what this client registered."
       },
-      "noHttps": "This instance isn't served over HTTPS. OAuth requires TLS on every step — claude.ai will likely fail to complete this even if you approve below. Put a reverse proxy (Caddy, nginx, Cloudflare Tunnel) in front with a real certificate, or use a manually-created Bearer token instead (Settings → Tokens) — that works over plain HTTP fine.",
+      "noHttps": "Claude and ChatGPT need Emperor at an address that starts with https://, so this may not finish. On your own network, use an API token instead (Settings → API tokens).",
       "cantConnect": "Can't connect this app",
       "wantsToConnect": "{app} wants to connect",
       "anAppWantsToConnect": "An app wants to connect",
       "yourCompany": "your company",
-      "grants": "This grants access to agents, tasks, projects, the knowledge base and messaging for this company: the same access a manually created agent access token has. You can revoke it any time from Settings → Access tokens.",
+      "grants": "This lets the app use this company's agents, tasks, projects, knowledge base and messages, acting as you. You can disconnect it any time in Settings → Claude, ChatGPT & other apps.",
       "approve": "Approve",
       "deny": "Deny"
     }
@@ -650,7 +650,7 @@
     "exhaustedTitle": "Budget exhausted. Click to reactivate.",
     "nearingTitle": "Nearing limit. Click to dismiss.",
     "noAgents": "No agents found.",
-    "pricingTitle": "Model pricing",
+    "pricingTitle": "Model prices",
     "pricingEditHint": "Prices used to estimate spend. Click a price to change it; ✓ turns a model off.",
     "pricingReadHint": "Prices used to estimate costs (USD per 1M tokens).",
     "pricingColumns": {

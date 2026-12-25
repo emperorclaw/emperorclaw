@@ -9,7 +9,7 @@ import { getOAuthIssuerUrl } from "@/lib/env";
 // distinct from the legacy bespoke JSON-RPC sync endpoint at /api/mcp, and
 // from the plain REST API under /api/mcp/**. Point Claude Desktop/Codex/any
 // MCP client here with `Authorization: Bearer <company token>` (minted by
-// hand in Settings -> Tokens, or automatically via the OAuth flow — see
+// hand in Settings -> API tokens, or automatically via the OAuth flow — see
 // src/lib/oauth.ts — both produce the exact same token type).
 //
 // Stateless: a fresh McpServer + transport is built per request

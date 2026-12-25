@@ -397,7 +397,7 @@ export async function GET(
         .orderBy(desc(agentRuns.startedAt)).limit(PROVIDER_TROUBLE_RUNS)
         .catch(() => []);
 
-    // The paired runtime host it runs on (0.21): Settings -> Runtime hosts.
+    // The paired runtime host it runs on (0.21): Settings -> Computers.
     const [runtimeHost] = agent.runtimeHostId
         ? await db.select({ id: runtimeHosts.id, name: runtimeHosts.name, status: runtimeHosts.status, inventoryJson: runtimeHosts.inventoryJson })
             .from(runtimeHosts).where(and(eq(runtimeHosts.id, agent.runtimeHostId), eq(runtimeHosts.companyId, companyId), isNull(runtimeHosts.revokedAt))).limit(1)

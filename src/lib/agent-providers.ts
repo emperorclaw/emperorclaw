@@ -170,7 +170,7 @@ Key endpoints:
 
 You manage your own runtime. Emperor provides the durable state, task leasing, and context.`,
         postInstallChecklist: [
-            "Get a Bearer token from Emperor Settings → Access Tokens",
+            "Get a Bearer token from Emperor Settings → API tokens",
             "Configure your MCP client to point to {url}/api/mcp",
             "Register your agent via POST /api/mcp/runtime/register",
             "Start sending heartbeats to POST /api/mcp/agents/heartbeat",

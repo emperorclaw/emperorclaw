@@ -46,11 +46,11 @@ export function hireReadiness(host: HireHostFacts): HireReadiness {
     const needMiB = PROVISION_MEMORY_MIB[gateway];
     const providers = HOST_LLM_PROVIDERS.filter((p) => host.llmProviders.includes(p));
     const base = { gateway, needMiB, skipBrowser: !host.browser, providers };
-    if (host.revoked) return { ...base, ok: false, code: "revoked", reason: "This host was revoked" };
+    if (host.revoked) return { ...base, ok: false, code: "revoked", reason: "This computer was revoked" };
     if (host.status !== "online") return { ...base, ok: false, code: "offline", reason: "Offline" };
-    if (!hostSupports(host.commands, "provision_agent")) return { ...base, ok: false, code: "update", reason: "Update this host to hire here" };
+    if (!hostSupports(host.commands, "provision_agent")) return { ...base, ok: false, code: "update", reason: "Update this computer to hire here" };
     if (providers.length === 0) {
-        return { ...base, ok: false, code: "no_provider", reason: "No model provider key on this host (add one to ~/.hermes/.env)" };
+        return { ...base, ok: false, code: "no_provider", reason: "No model provider key on this computer (add one to ~/.hermes/.env)" };
     }
     const reserved = host.reservedMiB ?? 0;
     if (host.memAvailMiB != null && host.memAvailMiB - reserved < needMiB) {

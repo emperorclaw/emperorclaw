@@ -23,7 +23,7 @@ API_TOKEN = os.environ.get("EMPEROR_CLAW_API_TOKEN", "")
 
 if not API_TOKEN:
     print("ERROR: Set EMPEROR_CLAW_API_TOKEN environment variable")
-    print("Get a token from Settings > Access Tokens in EmperorClaw")
+    print("Get a token from Settings > API tokens in EmperorClaw")
     sys.exit(1)
 
 TEST_PREFIX = f"test-{uuid.uuid4().hex[:8]}"

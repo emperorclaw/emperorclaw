@@ -6,7 +6,7 @@ Emperor exposes two different things under the "MCP" name — read this section 
 
 Emperor runs a real, spec-compliant Model Context Protocol server at `/mcp` (not under `/api/mcp` — that's the legacy REST API documented below). Point any MCP-capable client at it and it discovers agent, task, project, Knowledge & Rules, messaging, and group-chat tools automatically, plus a company-specific `instructions` block with your operating doctrine — no per-client setup needed beyond the token.
 
-Every client gets the same tools: the server does not tell Claude and Codex apart. Generate an **Agent access** token from **Settings → Access Tokens** for the token-based setups below (Settings → Access Tokens → "Connect Claude, Codex, or another MCP client" shows them with your host filled in).
+Every client gets the same tools: the server does not tell Claude and Codex apart. Generate an **Everything an agent can do** token from **Settings → API tokens** for the token-based setups below (**Settings → Claude, ChatGPT & other apps** shows every setup with your address filled in).
 
 **Claude Code**
 
@@ -14,7 +14,7 @@ Every client gets the same tools: the server does not tell Claude and Codex apar
 claude mcp add --transport http emperorclaw https://your-emperorclaw-host/mcp --header "Authorization: Bearer <your token>"
 ```
 
-Add `--scope user` to use it in every project. Run `/mcp` inside Claude Code to check that it connected.
+Add `--scope user` to use it in every project. Run `/mcp` inside Claude Code to check that it connected. To sign in instead of copying a token, leave out `--header`, then run `/mcp`, choose emperorclaw and sign in.
 
 **Codex (CLI and IDE extension)** — add this to `~/.codex/config.toml` and set `EMPEROR_CLAW_TOKEN` to your token in the environment Codex starts from:
 
@@ -41,6 +41,8 @@ Your agents' action permissions still apply on Emperor's side either way.
 
 > [!IMPORTANT]
 > Claude connects to custom connectors from **Anthropic's cloud**, not from your computer, so your instance must be reachable from the internet over **HTTPS** with a real certificate (Caddy, nginx, Cloudflare Tunnel, etc.). OAuth 2.1 also requires TLS on every authorization-server endpoint; a plain-HTTP install (the self-hosted default — `docker-compose.yml` ships `APP_URL=http://localhost:3000`) will very likely fail partway through, even if the consent screen itself loads. The `/authorize` page shows a warning if it detects this. For an instance on a private network or plain HTTP, use Claude Code, Codex, or the Claude Desktop config below — they connect from your machine.
+
+**ChatGPT** — in ChatGPT on the web open **Plugins**, select **+ → Add custom MCP server**, name it, paste the same address (`https://<your-emperorclaw-host>/mcp`), choose OAuth and approve the connection in Emperor. OpenAI offers this on Business, Enterprise and Edu plans, where a workspace admin may have to add it. ChatGPT connects from the internet too, so the HTTPS note above applies.
 
 **Claude Desktop with a private or plain-HTTP instance** — Claude Desktop's `claude_desktop_config.json` only starts local servers (a `url`/`headers` entry there does nothing), so start [`mcp-remote`](https://github.com/geelen/mcp-remote) (needs Node.js) to forward to Emperor. Quit Claude Desktop, open **Settings → Developer → Edit Config**, add:
 
@@ -72,7 +74,7 @@ For work you want tracked to done (a task with status and output), use `send_age
 
 A person's private chat with an agent (private direct-chat mode) is never readable from an operator connection, and an agent-bound connection reads only what its agent may read: the same rules as `GET /api/mcp/threads/{id}/messages`. Agent-bound connections get `read_thread` and `wait_for_reply` too, for their own direct and pair threads, groups they belong to, and the team chat.
 
-OAuth and a copied token produce the exact same token type (visible and revocable from Settings → Access Tokens either way) — OAuth is just an automated way to get one without copy-pasting.
+OAuth and a copied token produce the exact same token type (visible and revocable from Settings → API tokens either way; signed-in apps are also under Settings → Claude, ChatGPT & other apps) — OAuth is just an automated way to get one without copy-pasting.
 
 **Hermes agents** connect to this same server automatically during provisioning — see [Hermes Agent Runtime](/docs/v1.1/hermes-runtime) — so this section is mainly for external clients like Claude or Codex.
 
@@ -104,7 +106,7 @@ Emperor never records an agent's change as made by nobody. Which agent or person
 |-------|-------------------------|---------------------|
 | Bound to an agent | That agent | That agent |
 | Company-wide, naming an agent (`?agentId=` or body `agentId`) | That agent | Not available: the connection acts as no agent |
-| Company-wide, naming no agent | Views and `POST /api/mcp/messages/send`: refused with `400` | The person who created the token (Settings → Access Tokens, an agent's Connect tab, or the OAuth approval) |
+| Company-wide, naming no agent | Views and `POST /api/mcp/messages/send`: refused with `400` | The person who created the token (Settings → API tokens, an agent's Connect tab, or the OAuth approval) |
 
 The REST API is what agent runtimes call, so a company-wide token there must name the agent it acts for. These writes answer `400 {"error": "agentId required: a company-wide token must say which agent is acting (?agentId=<id>)"}` without one:
 
@@ -113,7 +115,7 @@ The REST API is what agent runtimes call, so a company-wide token there must nam
 
 Reads keep working without `agentId`. Other REST writes keep their current behavior for now; send `agentId` on every write anyway.
 
-On the MCP server, a company-wide token acts as the person who created it: what it changes without an agent is recorded as theirs, and a view it creates is theirs. A token with no person recorded (made before people were recorded, or by an older install) cannot create or change views there; create a new one in Settings → Access Tokens.
+On the MCP server, a company-wide token acts as the person who created it: what it changes without an agent is recorded as theirs, and a view it creates is theirs. A token with no person recorded (made before people were recorded, or by an older install) cannot create or change views there; create a new one in Settings → API tokens.
 
 ### Views: the maintaining agent
 

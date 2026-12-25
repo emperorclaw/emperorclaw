@@ -54,7 +54,7 @@ Most agent platforms put every agent on one prompt and one skills folder, and sh
 
 ### 👥 Member visibility is a scope, not a permission flag
 
-Restrict any member to **specific agents and specific clients** in Settings → Members → Access Scope. The server applies that scope to everything the member can read — agents, projects, tasks, approvals, files, views, costs, threads — so a restricted member cannot reach another client's work by guessing a link. Owners and admins are never restricted, and an empty scope grants nothing: it fails closed instead of widening to "everything".
+Restrict any member to **specific agents and specific clients** in People → Access Scope. The server applies that scope to everything the member can read — agents, projects, tasks, approvals, files, views, costs, threads — so a restricted member cannot reach another client's work by guessing a link. Owners and admins are never restricted, and an empty scope grants nothing: it fails closed instead of widening to "everything".
 
 > **What that buys you:** give a client or contractor access to only the agents that work for them. They sign in to the same install, see their own agents and their own client's work, and never see the rest.
 
@@ -66,12 +66,12 @@ Every knowledge note carries a scope: the whole company, one client (customer), 
 
 ### 🔌 The Company Brain is an MCP server, not just injected context
 
-EmperorClaw runs a spec-compliant **MCP server at `/mcp`**. Claude Code, Codex, Claude Desktop and any other MCP client connect to it — with **OAuth 2.1 + PKCE** (sign in and approve, nothing to copy) or an access token from Settings → Access Tokens — and read the scoped knowledge, tasks, projects, customers, agents and files that connection may see. Writes follow the same rules and stay attributable to the person or token that made them.
+EmperorClaw runs a spec-compliant **MCP server at `/mcp`**. Claude Code, Codex, Claude Desktop and any other MCP client connect to it — with **OAuth 2.1 + PKCE** (sign in and approve, nothing to copy) or an access token from Settings → API tokens — and read the scoped knowledge, tasks, projects, customers, agents and files that connection may see. Writes follow the same rules and stay attributable to the person or token that made them.
 
 > **Why "we speak MCP" usually means less:** many tools only push context *into* the agents running inside their own platform. Emperor also lets an outside AI **query the company**. Connect Claude Desktop or Codex and ask it questions about one client without giving it access to the others.
 
 ```bash
-# Claude Code — token from Settings → Access Tokens
+# Claude Code — token from Settings → API tokens
 claude mcp add --transport http emperorclaw https://your-emperorclaw-host/mcp \
   --header "Authorization: Bearer $EMPEROR_CLAW_TOKEN"
 
@@ -176,7 +176,7 @@ EmperorClaw is a server, not a terminal script. A Next.js panel, a WebSocket con
 
 **One container per agent.** Hiring with *Local: this machine* creates a sibling Docker container (`emperor-<agent>-<id8>`, restart policy `unless-stopped`) on the app's network, with its own API token and a named volume at `/home/hermes/.hermes/profiles` holding model configuration, `SOUL.md`, sessions (`state.db`), memory and skills. *Recreate Runtime* stops, removes and re-provisions that container — the same primitive used for image updates and key rotations — and the profile volume means the agent comes back as itself.
 
-**Agents can live elsewhere.** *Settings → Runtime hosts* connects another machine over SSH; the host reports free memory and disk against what a new agent needs, whether a browser is installed, and how many agents it runs. Hosted deployments without Docker socket access keep the workers on another machine.
+**Agents can live elsewhere.** *Settings → Computers* connects another machine over SSH; the host reports free memory and disk against what a new agent needs, whether a browser is installed, and how many agents it runs. Hosted deployments without Docker socket access keep the workers on another machine.
 
 **State survives a restart.** Tasks, notes, approvals, messages, run records and costs are in PostgreSQL. Claiming a task sets `lease_owner`/`lease_until` and a watchdog reclaims expired leases, so a crashed agent cannot freeze an item and two agents cannot own the same task. Assignments queue a wake in the database, coalesced into one message per burst and retried up to `max_wake_attempts` (3), with `last_heartbeat_at` and `last_wake_at` per agent. Agent containers come back with Docker; app, database and Caddy restart with the daemon.
 

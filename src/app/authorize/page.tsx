@@ -1,5 +1,7 @@
 import { getOAuthClient, validateRedirectUri } from "@/lib/oauth";
 import { getValidatedServerSession, getCompanyId } from "@/lib/auth";
+import { getCurrentUserEffectiveRole } from "@/lib/roles";
+import { canAdmin } from "@/lib/role-matrix";
 import { getAppUrl } from "@/lib/env";
 import { db } from "@/db";
 import { companies } from "@/db/schema";
@@ -34,6 +36,9 @@ export default async function AuthorizePage({
     if (client && !validateRedirectUri(client, redirectUri)) {
         errors.push(t("errors.redirectMismatch"));
     }
+    // The same rule as the form's target, said before anyone presses Approve.
+    const member = await getCurrentUserEffectiveRole();
+    if (!member || !canAdmin(member.role)) errors.push(t("errors.adminOnly"));
 
     // Non-blocking, not a hard error: a reverse proxy terminating TLS in
     // front of a plain-HTTP app container would correctly report https via
@@ -78,7 +83,7 @@ export default async function AuthorizePage({
                         <div className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 text-sm text-zinc-400">
                             {t("grants")}
                         </div>
-                        <form method="POST" action="/api/oauth/authorize" className="mt-6 space-y-3">
+                        <form method="POST" action="/authorize/decision" className="mt-6 space-y-3">
                             <input type="hidden" name="client_id" value={clientId} />
                             <input type="hidden" name="redirect_uri" value={redirectUri} />
                             <input type="hidden" name="code_challenge" value={codeChallenge} />
