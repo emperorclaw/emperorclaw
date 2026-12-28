@@ -1064,3 +1064,70 @@ maybe("one removed collection stays removed through a pack update, its dashboard
     const other = { kind: "member" as const, userId: w.restricted.userId, scope: null, role: "member" as const };
     assert.equal((await listCollectionNames(w.companyId, other)).some((c) => c.key === "idea"), false);
 });
+
+maybe("a person's own connection removes and brings back collections and packs, after approval, and only owners and admins may", async () => {
+    const w = await world();
+    const { resolveApproval } = await import("@/lib/approvals");
+    const { getDb: db0 } = await import("./_helper");
+    const db = await db0();
+    const { companies, records } = await getSchema();
+    const { count, eq } = await import("drizzle-orm");
+    const claude = await mcpClientFor(w.companyId, null, w.owner.userId);
+    const keys = async (includeArchived = false) => parse(await claude.tool("list_collections", { includeArchived })).collections
+        .filter((c: { archived: boolean }) => c.archived === includeArchived).map((c: { key: string }) => c.key).sort();
+    const packs = async () => Object.fromEntries(parse(await claude.tool("list_packs", {})).packs.map((p: { key: string; installed: boolean }) => [p.key, p.installed]));
+    /** The first call asks and does nothing; the same call after a person's yes runs. */
+    const approved = async (name: string, args: Record<string, unknown>) => {
+        const asked = await claude.tool(name, args);
+        assert.equal(asked.isError, true);
+        const ask = parse(asked);
+        assert.equal(ask.status, "approval_pending", asked.text);
+        await resolveApproval({ companyId: w.companyId, approvalId: ask.approvalId, resolverUserId: w.owner.userId, status: "approved" });
+        const done = await claude.tool(name, args);
+        assert.equal(done.isError, false, done.text);
+        return parse(done);
+    };
+
+    const made = await claude.tool("create_record", { collection: "contact", data: { name: "Ada" } });
+    assert.equal(made.isError, false, made.text);
+    assert.equal((await claude.tool("archive_collection", { collection: "contact" })).isError, true);
+    assert.deepEqual(await keys(), ["contact", "deal"], "asking changes nothing");
+    const removed = await approved("archive_collection", { collection: "contact" });
+    assert.equal(removed.collection.archived, true);
+    assert.deepEqual(await keys(), ["deal"]);
+    assert.deepEqual(await keys(true), ["contact"]);
+    await approved("archive_collection", { collection: "contact", archived: false });
+    assert.deepEqual(await keys(), ["contact", "deal"]);
+
+    assert.equal((await packs()).support, false);
+    await approved("install_pack", { pack: "support" });
+    assert.equal((await packs()).support, true);
+    await approved("remove_pack", { pack: "support" });
+    assert.equal((await packs()).support, false);
+    await approved("remove_pack", { pack: "crm" });
+    assert.deepEqual(await keys(), []);
+    const [{ n }] = await db.select({ n: count() }).from(records).where(eq(records.companyId, w.companyId));
+    assert.equal(Number(n), 1, "records are kept");
+    await approved("install_pack", { pack: "crm" });
+    assert.deepEqual(await keys(), ["contact", "deal"]);
+
+    // With approvals switched off for these actions, the person's role still decides.
+    await db.update(companies).set({ actionPoliciesJson: { archive_collection: "allowed", install_pack: "allowed", remove_pack: "allowed" } }).where(eq(companies.id, w.companyId));
+    const member = await seedHuman(w.companyId, "member");
+    const outsider = await mcpClientFor(w.companyId, null, randomUUID());
+    const bot = await mcpClientFor(w.companyId, w.seller.id);
+    const theirs = await mcpClientFor(w.companyId, null, member.userId);
+    for (const client of [theirs, outsider]) {
+        for (const [name, args] of [["archive_collection", { collection: "deal" }], ["install_pack", { pack: "support" }], ["remove_pack", { pack: "crm" }]] as const) {
+            const res = await client.tool(name, args);
+            assert.equal(res.isError, true, name);
+            assert.match(res.text, /Only owners and admins/);
+        }
+    }
+    // An agent may remove a collection when allowed to, but never a pack.
+    assert.match((await bot.tool("remove_pack", { pack: "crm" })).text, /own connection/);
+    assert.equal((await bot.tool("archive_collection", { collection: "nope" })).isError, true);
+    assert.deepEqual(await keys(), ["contact", "deal"]);
+    assert.equal((await bot.tool("archive_collection", { collection: "deal" })).isError, false);
+    assert.deepEqual(await keys(), ["contact"]);
+});

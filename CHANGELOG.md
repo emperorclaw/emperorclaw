@@ -11,6 +11,11 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.46.3] - 2026-12-28
+
+### Added
+- Connected apps such as Claude can remove a collection or bring it back, and list, install and remove packs (archive_collection, list_packs, install_pack, remove_pack). Changes ask a person first by default, and packs need an owner's or admin's own connection.
+
 ## [0.46.2] - 2026-12-28
 
 ### Added

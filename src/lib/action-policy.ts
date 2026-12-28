@@ -76,6 +76,9 @@ const EMPEROR_ACTIONS: readonly ActionCatalogEntry[] = [
  */
 const EMPEROR_ASK_ACTIONS: readonly ActionCatalogEntry[] = [
     { key: "define_collection", label: "Create and change collections", group: "emperor", defaultMode: "ask" },
+    { key: "archive_collection", label: "Remove collections and bring them back", group: "emperor", defaultMode: "ask" },
+    { key: "install_pack", label: "Install and update packs", group: "emperor", defaultMode: "ask" },
+    { key: "remove_pack", label: "Remove packs", group: "emperor", defaultMode: "ask" },
     { key: "define_area_type", label: "Change what work is organized by", group: "emperor", defaultMode: "ask" },
     { key: "create_automation", label: "Create automations", group: "emperor", defaultMode: "ask" },
     { key: "record_gated_stage", label: "Move records into stages that need approval", group: "emperor", defaultMode: "ask" },

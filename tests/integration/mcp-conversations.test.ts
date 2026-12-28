@@ -62,7 +62,7 @@ const SHARED_TOOLS = [
     // Approval routing: a boss agent's asks to decide.
     "decide_approval", "list_pending_approvals",
     // Collections (typed records).
-    "list_collections", "get_collection", "define_collection", "list_records", "get_record", "summarize_records",
+    "list_collections", "get_collection", "define_collection", "archive_collection", "list_packs", "install_pack", "remove_pack", "list_records", "get_record", "summarize_records",
     "create_record", "update_record", "archive_record", "prepare_invoice", "draft_invoice",
 ];
 

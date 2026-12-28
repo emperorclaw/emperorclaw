@@ -4,10 +4,12 @@ import { jsonResult, errorResult } from "../result";
 import { mcpAccessForAgent } from "@/lib/mcp-access";
 import { mcpActor } from "@/lib/audit";
 import {
-    createRecords, defineCollection, getCollection, getRecord, listCollections, listRecords, setRecordArchived, summarizeRecords, updateRecord,
+    createRecords, defineCollection, getCollection, getRecord, listCollections, listRecords, setCollectionArchived, setRecordArchived, summarizeRecords, updateRecord,
     RecordRefusedError, RECORDS_BULK_MAX, type RecordCaller,
 } from "@/lib/records";
-import { collectionGroup } from "@/lib/packs";
+import { applyPack, collectionGroup, listPacks, packApprovals, removePack } from "@/lib/packs";
+import { companyPersonRole } from "@/lib/company-person";
+import { canAdmin } from "@/lib/role-matrix";
 import { describeFields, FIELD_TYPES, COLLECTION_SCOPE_TYPES } from "@/lib/record-schema";
 import { FILTER_OPS, MEASURE_OPS } from "@/lib/record-query";
 import { createInvoiceDraft, previewBilling } from "@/lib/client-billing";
@@ -120,6 +122,85 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
                 url: `/collections/${result.collection.key}`,
                 collection: result.collection,
             });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    /** Removing collections and changing packs is for owners and admins, also through their own connection. */
+    const adminPerson = async () => {
+        if (!operatorUserId) throw new RecordRefusedError("Only a person's own connection can install or remove packs. Ask an owner or admin to do it on the Collections page, or build the collection with define_collection.");
+        const role = await companyPersonRole(companyId, operatorUserId);
+        if (!role || !canAdmin(role)) throw new RecordRefusedError("Only owners and admins can do this");
+        return { userId: operatorUserId, role };
+    };
+
+    server.registerTool("archive_collection", {
+        title: "Remove Or Bring Back Collection",
+        description: "Remove a collection the company does not use (it leaves the menu, dashboards and lists), or bring a removed one back with archived: false. Nothing is deleted: its records come back with it. By default a person approves it first. To see removed ones, call list_collections with includeArchived: true.",
+        inputSchema: {
+            collection: z.string().describe("Collection key or id"),
+            archived: z.boolean().optional().describe("true removes it (default), false brings it back"),
+        },
+    }, async ({ collection, archived }) => {
+        try {
+            if (operatorUserId) await adminPerson();
+            const who = await caller();
+            const remove = archived ?? true;
+            const all = await listCollections(companyId, who, { includeArchived: true });
+            const matches = all.filter((c) => c.id === collection.trim() || c.key === collection.trim());
+            // Several removed ones can share a key: the latest comes back. One already as asked changes nothing.
+            const target = matches.filter((c) => c.archived !== remove).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+                ?? matches[0] ?? await getCollection(companyId, who, collection, { includeArchived: true });
+            const result = await setCollectionArchived(companyId, who, target.id, remove);
+            return jsonResult({
+                message: remove ? `${result.pluralName} removed. Its records are kept; bring it back with archived: false.` : `${result.pluralName} is back, records included.`,
+                collection: { id: result.id, key: result.key, pluralName: result.pluralName, archived: result.archived, records: matches.find((c) => c.id === result.id)?.recordCount ?? 0 },
+            });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("list_packs", {
+        title: "List Packs",
+        description: "The ready-made sets the company can install (CRM, Invoice tracking, Time & leave…): what each adds, where a person decides, and whether it is installed. Look here before designing collections with define_collection.",
+        inputSchema: {},
+    }, async () => {
+        try {
+            const packs = await listPacks(companyId);
+            return jsonResult({
+                packs: packs.map((p) => ({
+                    key: p.key, name: p.name, description: p.description, group: p.area ?? null, installed: p.installedVersion !== null,
+                    updateAvailable: p.installedVersion !== null && p.installedVersion < p.version,
+                    collections: p.collections.map((c) => ({ key: c.key, name: c.pluralName ?? c.name })),
+                    dashboards: (p.views ?? []).map((v) => v.title), needsApprovalAt: packApprovals(p), requires: p.requires ?? [],
+                })),
+            });
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("install_pack", {
+        title: "Install Pack",
+        description: "Install a pack from list_packs, or update an installed one: its collections, a dashboard and a note with the rules agents follow, plus any pack it requires. Safe to repeat; it never takes away what the company changed. Needs an owner's or admin's own connection, and by default an approval first.",
+        inputSchema: { pack: z.string().describe("Pack key from list_packs, e.g. \"crm\"") },
+    }, async ({ pack }) => {
+        try {
+            return jsonResult(await applyPack(companyId, await adminPerson(), pack.trim()));
+        } catch (e) {
+            return fail(e);
+        }
+    });
+
+    server.registerTool("remove_pack", {
+        title: "Remove Pack",
+        description: "Remove an installed pack: its collections, dashboard and note leave the app. Nothing is deleted; installing it again brings everything back, records included. To remove one collection only, use archive_collection. Needs an owner's or admin's own connection, and by default an approval first.",
+        inputSchema: { pack: z.string().describe("Pack key from list_packs") },
+    }, async ({ pack }) => {
+        try {
+            return jsonResult(await removePack(companyId, await adminPerson(), pack.trim()));
         } catch (e) {
             return fail(e);
         }
