@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.46.4] - 2026-12-28
+
 ### Added
 - Sort a collection's table by clicking a column heading: up, down, then back to the default order. Amounts sort by amount, dates by date, stages in their own order, and linked clients, projects, people and records by name; empty values come last. The order covers every record, not only the ones shown, and this browser remembers it for each collection.
 - The search box on a collection has a clear button, the page shows how many records match, and Export CSV follows the order on screen.
