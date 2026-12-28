@@ -266,8 +266,9 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     # A hung test used to burn the 6h job default and end as "cancelled" with no
-    # failing step. Fail fast instead: the suite takes ~4 min on CI.
-    timeout-minutes: 30
+    # failing step. Fail fast instead. The suite takes 25-30 min on CI, and a
+    # 30 min cap cancelled the v0.46.4 tag run twice, which blocked its images.
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:16-alpine

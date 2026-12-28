@@ -11,7 +11,9 @@ ships in the release notes.
 
 ## [Unreleased]
 
-## [0.46.4] - 2026-12-28
+## [0.46.5] - 2026-12-28
+
+Includes everything prepared for 0.46.4, which was tagged but never published.
 
 ### Added
 - Sort a collection's table by clicking a column heading: up, down, then back to the default order. Amounts sort by amount, dates by date, stages in their own order, and linked clients, projects, people and records by name; empty values come last. The order covers every record, not only the ones shown, and this browser remembers it for each collection.
