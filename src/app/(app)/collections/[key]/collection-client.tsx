@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUp, IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconSelector, IconTable, IconTrash, IconUpload, IconUsers, IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { CollectionAccessDialog, type CollectionAccessValue } from "@/components/collections/collection-access";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,6 +19,7 @@ import { FieldValue, OptionBadge, type RefNames } from "@/components/collections
 import { RecordDialog } from "@/components/collections/record-dialog";
 import { BillClientDialog } from "@/components/collections/bill-client-dialog";
 import type { FieldDef, RecordData } from "@/lib/record-schema";
+import { isSortable, nextSort, OWNER_COLUMN, readStoredSort, storeSort, tableColumns, validSort, type TableSort } from "@/lib/collection-table";
 import { cn } from "@/lib/utils";
 
 export type PageRecord = { id: string; title: string; stage: string | null; data: RecordData; owner: { name: string | null }; updatedAt: string; archived: boolean };
@@ -33,21 +34,30 @@ export type PageCollection = {
 
 const BOARD_LIMIT_NOTE = 200;
 
-/** The URL holds the view: ?view=board&q=&stage=&archived=1&record=<id>. */
+/** The URL holds the view: ?view=board&q=&stage=&archived=1&sort=<field>&dir=asc|desc&record=<id>. */
 function useUrlState() {
     const router = useRouter();
     const pathname = usePathname();
     const params = useSearchParams();
+    const [loading, startTransition] = useTransition();
+    // What the URL is about to be: a second change made before the first one
+    // lands builds on it, so a search and a sort never undo each other.
+    const latest = useRef(params.toString());
+    useEffect(() => { latest.current = params.toString(); }, [params]);
     const set = (patch: Record<string, string | null>) => {
-        const next = new URLSearchParams(params.toString());
+        const next = new URLSearchParams(latest.current);
         for (const [k, v] of Object.entries(patch)) {
             if (v === null || v === "") next.delete(k);
             else next.set(k, v);
         }
         const qs = next.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+        latest.current = qs;
+        const go = () => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+        // Opening or closing a record leaves the list as it is: nothing to wait for.
+        if (Object.keys(patch).every((k) => k === "record")) go();
+        else startTransition(go);
     };
-    return { params, set };
+    return { params, set, loading };
 }
 
 export function CollectionView({ collection, records, total, names, canEdit, canAdmin, access, collectionKeys, groups }: {
@@ -63,10 +73,13 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     groups: string[];
 }) {
     const t = useTranslations("collections.page");
-    const { params, set } = useUrlState();
+    const { params, set, loading } = useUrlState();
     const view = params.get("view") === "board" && collection.stageField ? "board" : "table";
     const stageField = collection.stageField ? collection.fields.find((f) => f.key === collection.stageField) : undefined;
+    const sort = view === "table" ? validSort(collection.fields, params.get("sort"), params.get("dir")) : null;
+    const filtered = Boolean(params.get("q") || params.get("stage"));
     const [query, setQuery] = useState(params.get("q") ?? "");
+    const searchRef = useRef<HTMLInputElement>(null);
     const [editing, setEditing] = useState(false);
     const [importing, setImporting] = useState(false);
     const [billing, setBilling] = useState(false);
@@ -92,19 +105,48 @@ export function CollectionView({ collection, records, total, names, canEdit, can
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [query]);
 
+    // No sort in the URL: the one chosen here before, if its column still exists.
+    useEffect(() => {
+        if (view !== "table" || sort) return;
+        const saved = readStoredSort(collection.key, collection.fields);
+        if (saved) set({ sort: saved.field, dir: saved.dir });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [params, view, collection.key]);
+
+    function sortBy(field: string) {
+        const next = nextSort(sort, field);
+        storeSort(collection.key, next);
+        set({ sort: next?.field ?? null, dir: next?.dir ?? null });
+    }
+
+    function clearSearch() {
+        setQuery("");
+        searchRef.current?.focus();
+    }
+
+    const sortField = sort?.field;
+    const sortDir = sort?.dir;
     const exportHref = useMemo(() => {
         const qs = new URLSearchParams();
         if (params.get("q")) qs.set("search", params.get("q")!);
         if (params.get("stage") && stageField) qs.set("where", JSON.stringify([{ field: stageField.key, op: "eq", value: params.get("stage") }]));
+        if (sortField) qs.set("sort", JSON.stringify([{ field: sortField, dir: sortDir }]));
         return `/api/collections/${encodeURIComponent(collection.key)}/export${qs.toString() ? `?${qs}` : ""}`;
-    }, [params, stageField, collection.key]);
+    }, [params, stageField, collection.key, sortField, sortDir]);
 
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-48 flex-1">
                     <IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                    <Input className="pl-9" value={query} placeholder={t("search", { name: collection.pluralName.toLowerCase() })} aria-label={t("searchLabel")} onChange={(e) => setQuery(e.target.value)} />
+                    <Input ref={searchRef} className="px-9" value={query} enterKeyHint="search" autoComplete="off" placeholder={t("search", { name: collection.pluralName.toLowerCase() })} aria-label={t("searchLabel")} onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Escape" && query) { e.preventDefault(); clearSearch(); } }} />
+                    {query && (
+                        <button type="button" onClick={clearSearch} aria-label={t("clearSearch")} title={t("clearSearch")}
+                            className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                            <IconX className="size-4" aria-hidden />
+                        </button>
+                    )}
                 </div>
                 {stageField && view === "table" && (
                     <Select className="w-44" value={params.get("stage") ?? ""} aria-label={stageField.label} onChange={(e) => set({ stage: e.target.value })}>
@@ -155,16 +197,21 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                 </div>
             </div>
 
+            {/* Always there, so a screen reader hears the count change. */}
+            <p role="status" className="text-xs text-muted-foreground">
+                {total > records.length ? t("showing", { shown: records.length, total }) : total > 0 ? t(filtered ? "results" : "count", { count: total }) : ""}
+            </p>
+
             {records.length === 0 ? (
-                <EmptyState icon={IconTable} title={params.get("q") || params.get("stage") ? t("noMatches") : t("emptyTitle", { name: collection.pluralName.toLowerCase() })}
-                    description={params.get("q") || params.get("stage") ? t("noMatchesHint") : t("emptyDescription")}
-                    action={!params.get("q") && !params.get("stage") && collection.tryAsking?.length ? <div className="w-full max-w-md text-left"><TryAsking prompts={collection.tryAsking} /></div> : undefined} />
+                <EmptyState icon={IconTable} title={filtered ? t("noMatches") : t("emptyTitle", { name: collection.pluralName.toLowerCase() })}
+                    description={filtered ? t("noMatchesHint") : t("emptyDescription")}
+                    action={filtered ? <Button size="sm" variant="outline" onClick={() => { setQuery(""); set({ q: null, stage: null }); }}><IconX />{t("clearFilters")}</Button>
+                        : collection.tryAsking?.length ? <div className="w-full max-w-md text-left"><TryAsking prompts={collection.tryAsking} /></div> : undefined} />
             ) : view === "board" && stageField ? (
                 <Board collection={collection} stageField={stageField} records={records} names={names} canEdit={canEdit} onOpen={(id) => set({ record: id })} />
             ) : (
-                <RecordTable collection={collection} records={records} names={names} onOpen={(id) => set({ record: id })} />
+                <RecordTable collection={collection} records={records} names={names} sort={sort} loading={loading} onSort={sortBy} onOpen={(id) => set({ record: id })} />
             )}
-            {total > records.length && <p className="text-xs text-muted-foreground">{t("showing", { shown: records.length, total })}</p>}
 
             <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} canAdmin={canAdmin} onClose={() => set({ record: null })} />
             {canAdmin && editing && (
@@ -184,16 +231,35 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     );
 }
 
-function RecordTable({ collection, records, names, onOpen }: { collection: PageCollection; records: PageRecord[]; names: RefNames; onOpen: (id: string) => void }) {
+/** A column heading; a sortable one is a button that goes ascending, descending, default. */
+function ColumnHeader({ field, label, sortable, sort, onSort }: { field: string; label: string; sortable: boolean; sort: TableSort | null; onSort: (field: string) => void }) {
     const t = useTranslations("collections.page");
-    const columns = collection.fields.filter((f) => !f.hidden && f.type !== "longtext").slice(0, 7);
+    if (!sortable) return <th scope="col" className="px-3 py-2 font-medium">{label}</th>;
+    const dir = sort?.field === field ? sort.dir : null;
+    const Icon = dir === "asc" ? IconArrowUp : dir === "desc" ? IconArrowDown : IconSelector;
     return (
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <th scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"} className="p-0 font-medium">
+            <button type="button" onClick={() => onSort(field)} title={t(dir === "asc" ? "sortDesc" : dir === "desc" ? "sortDefault" : "sortAsc", { label })}
+                className={cn("group flex w-full items-center gap-1 whitespace-nowrap px-3 py-2 text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", dir && "text-foreground")}>
+                {label}
+                <Icon className={cn("size-3.5 shrink-0", !dir && "opacity-40 group-hover:opacity-100 group-focus-visible:opacity-100")} aria-hidden />
+            </button>
+        </th>
+    );
+}
+
+function RecordTable({ collection, records, names, sort, loading, onSort, onOpen }: {
+    collection: PageCollection; records: PageRecord[]; names: RefNames; sort: TableSort | null; loading: boolean; onSort: (field: string) => void; onOpen: (id: string) => void;
+}) {
+    const t = useTranslations("collections.page");
+    const columns = tableColumns(collection.fields);
+    return (
+        <div aria-busy={loading} className={cn("overflow-x-auto rounded-2xl border border-border transition-opacity", loading && "opacity-60")}>
             <table className="w-full min-w-[640px] text-sm">
                 <thead className="bg-muted/30 text-left text-xs text-muted-foreground">
                     <tr>
-                        {columns.map((f) => <th key={f.key} scope="col" className="px-3 py-2 font-medium">{f.label}</th>)}
-                        <th scope="col" className="px-3 py-2 font-medium">{t("owner")}</th>
+                        {columns.map((f) => <ColumnHeader key={f.key} field={f.key} label={f.label} sortable={isSortable(f)} sort={sort} onSort={onSort} />)}
+                        <ColumnHeader field={OWNER_COLUMN} label={t("owner")} sortable sort={sort} onSort={onSort} />
                     </tr>
                 </thead>
                 <tbody>

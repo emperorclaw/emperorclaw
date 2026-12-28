@@ -77,10 +77,33 @@ test("pseudo-fields: owner, created_at", () => {
 
 test("search and order", () => {
     const q = render(compileWhere(deal, [], "acme_100%"));
-    assert.deepEqual(q.params, ["%acme\\_100\\%%", "%acme\\_100\\%%"]);
+    assert.ok(q.params.includes("%acme\\_100\\%%"));
     const o = render(compileOrder(deal, [{ field: "close_date", dir: "asc" }]));
     assert.match(o.sql, /\("records"\."data_json"->>\$1\) ASC NULLS LAST, "records"\."updated_at" DESC, "records"\."id" ASC/);
     assert.throws(() => compileOrder(deal, [{ field: "tags" }]), /cannot be sorted/);
+});
+
+test("sort by type: options in their defined order, text without case, money by amount, empty last", () => {
+    const stage = render(compileOrder(deal, [{ field: "stage", dir: "desc" }]));
+    assert.match(stage.sql, /^\(\$1::jsonb->>"records"\."stage"::text\)::int DESC NULLS LAST, /);
+    assert.deepEqual(JSON.parse(String(stage.params[0])), { lead: 0, proposal: 1 });
+    assert.match(render(compileOrder(deal, [{ field: "name" }])).sql, /^lower\(NULLIF\("records"\."title", ''\)\) ASC NULLS LAST, /);
+    assert.match(render(compileOrder(deal, [{ field: "value" }])).sql, /->>'amount'\)::numeric ASC NULLS LAST/);
+    const id = "11111111-2222-4333-8444-555555555555";
+    const person = render(compileOrder(deal, [{ field: "lead_owner" }], { lead_owner: { [id]: 0 } }));
+    assert.deepEqual(JSON.parse(String(person.params[0])), { [id]: 0 });
+});
+
+test("search covers what people see: values, option labels and matched names, never field keys or hidden fields", () => {
+    const params = (search: string, matches = {}) => render(compileWhere(deal, [], search, matches)).params;
+    assert.ok(params("Propos").includes("proposal"), "a stage by its label");
+    assert.ok(params("hot").includes("hot"), "a tag by its label");
+    assert.ok(!params("acme").includes("secret_old"));
+    assert.doesNotMatch(render(compileWhere(deal, [], "amount")).sql, /data_json"::text/);
+    const id = "11111111-2222-4333-8444-555555555555";
+    assert.ok(params("ada", { lead_owner: [id] }).includes(id));
+    assert.match(render(compileWhere(deal, [], id)).sql, /data_json"::text ILIKE/, "a full id still finds the records holding it");
+    assert.equal(compileWhere(deal, [], "   "), undefined);
 });
 
 test("summaries group money by currency and group dates by month", () => {

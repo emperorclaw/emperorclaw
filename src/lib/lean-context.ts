@@ -18,14 +18,14 @@ import { listCollections } from "@/lib/records";
 /**
  * One line under the knowledge index naming the collections this agent can
  * see, so it knows the current deals and invoices live there, not in notes.
- * Names only (no counts): the index hash should not change with every record.
+ * Names and keys (the tools take the key), no counts: the index hash should not change with every record.
  */
 async function collectionsLine(companyId: string, agentId: string | null): Promise<string> {
   if (!agentId || !(await loadCompanyModules(companyId)).collections) return "";
   const access = await mcpAccessForAgent(companyId, agentId);
   const visible = await listCollections(companyId, { kind: "agent", access, actor: { type: "agent", id: agentId }, channel: "rest", tokenId: null }).catch(() => []);
   if (visible.length === 0) return "";
-  return `Collections (typed lists; the current state lives here, the rules in the notes above): ${visible.map((c) => c.pluralName).join(", ")}. Look up items with search_knowledge or list_records / get_record.`;
+  return `Collections (typed lists; the current state lives here, the rules in the notes above): ${visible.map((c) => `${c.pluralName} (${c.key})`).join(", ")}. Look up items with search_knowledge or list_records / get_record, passing the key in brackets as collection.`;
 }
 
 export const LEAN_CONTEXT_VERSION = 1;

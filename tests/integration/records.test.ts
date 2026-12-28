@@ -1131,3 +1131,145 @@ maybe("a person's own connection removes and brings back collections and packs, 
     assert.equal((await bot.tool("archive_collection", { collection: "deal" })).isError, false);
     assert.deepEqual(await keys(), ["contact"]);
 });
+
+/** One MCP client over the real /mcp route with a real token, connected once and never again. */
+async function connectOverHttp(rawToken: string) {
+    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+    const { NextRequest } = await import("next/server");
+    const route = await import("@/app/mcp/route");
+    const client = new Client({ name: "stays-connected", version: "1.0.0" });
+    await client.connect(new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), {
+        requestInit: { headers: bearer(rawToken) },
+        fetch: async (url, init) => ((init?.method ?? "GET") === "POST" ? route.POST(new NextRequest(new Request(url, init))) : route.GET()),
+    }));
+    return {
+        toolNames: async () => (await client.listTools()).tools.map((t) => t.name).sort(),
+        tool: async (name: string, args: Record<string, unknown>) => {
+            const result = await client.callTool({ name, arguments: args });
+            const text = (result.content as { text: string }[])[0]?.text ?? "";
+            assert.ok(!result.isError, `${name}: ${text}`);
+            return JSON.parse(text);
+        },
+    };
+}
+
+maybe("a collection enabled while agents and people are connected can be found, read and written at once, with no reconnect", async () => {
+    const w = await world();
+    const db = await getDb();
+    const { companyTokens, companies } = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    await db.update(companies).set({ actionPoliciesJson: { define_collection: "allowed" } }).where(eq(companies.id, w.companyId));
+    const personToken = await seedMcpToken(w.companyId, null);
+    await db.update(companyTokens).set({ createdByUserId: w.owner.userId }).where(eq(companyTokens.companyId, w.companyId));
+    const agentToken = await seedMcpToken(w.companyId, w.seller.id);
+    const clients = {
+        person: await connectOverHttp(personToken),
+        agent: await connectOverHttp(agentToken),
+        scopedAgent: await connectOverHttp(await seedMcpToken(w.companyId, w.scopedAgent.id)),
+    };
+    const toolsBefore = await clients.agent.toolNames();
+
+    const { applyPack } = await import("@/lib/packs");
+    const enable: Record<string, () => Promise<unknown>> = {
+        // The Collections page and a pack install.
+        invoice: () => applyPack(w.companyId, { userId: w.owner.userId, role: "owner" }, "invoices"),
+        bill: async () => {
+            actAs(w.owner);
+            try {
+                const route = await import("@/app/api/collections/route");
+                const res = await call(route.POST as never, "/api/collections", { method: "POST", body: { key: "bill", name: "Bill", pluralName: "Invoices to pay", fields: [{ key: "name", label: "Name", type: "text" }] } });
+                assert.ok(res.status < 300, res.text);
+            } finally {
+                actAs(null);
+            }
+        },
+        // Over MCP, by an agent.
+        asset: () => clients.agent.tool("define_collection", { key: "asset", name: "Asset", fields: [{ key: "name", label: "Name", type: "text" }] }),
+    };
+    const { buildLeanContext } = await import("@/lib/lean-context");
+    const rest = await import("@/app/api/mcp/records/[tool]/route");
+    for (const [key, run] of Object.entries(enable)) {
+        const before = await buildLeanContext({ companyId: w.companyId, agentId: w.seller.id });
+        await run();
+        for (const [who, mcp] of Object.entries(clients)) {
+            const listed = (await mcp.tool("list_collections", {})).collections.map((c: { key: string }) => c.key);
+            assert.ok(listed.includes(key), `${who} finds ${key}`);
+            const { collection } = await mcp.tool("get_collection", { collection: key });
+            const { record } = await mcp.tool("create_record", { collection: key, data: { [collection.titleField]: `From ${who}`, ...(key === "invoice" ? { customer: w.customerIn.id, amount: 100 } : {}) } });
+            await mcp.tool("update_record", { recordId: record.id, note: "Checked" });
+            const found = await mcp.tool("list_records", { collection: key, search: `from ${who}` });
+            assert.deepEqual(found.records.map((r: { id: string }) => r.id), [record.id]);
+            assert.ok((await mcp.tool("summarize_records", { collection: key })).rows[0].values.count >= 1);
+        }
+        // The bridge's agents: the REST twin, and a context that names it by the key the tools take.
+        const listed = await call(rest.POST, "/api/mcp/records/list_records", { method: "POST", headers: bearer(agentToken), body: { collection: key }, params: { tool: "list_records" } });
+        assert.equal(listed.json.total, 3, listed.text);
+        const after = await buildLeanContext({ companyId: w.companyId, agentId: w.seller.id });
+        assert.ok(after.knowledgeIndex.includes(`(${key})`), after.knowledgeIndex);
+        assert.notEqual(after.hash, before.hash, "a changed hash is what makes a bridge fetch it again");
+    }
+    assert.deepEqual(await clients.agent.toolNames(), toolsBefore, "the tools take the key, so a client's cached tool list stays right");
+});
+
+maybe("sort and search cover every record by what people read, and never by names the caller may not see", async () => {
+    const w = await world();
+    const { createRecords, defineCollection, listRecords, memberRecordCaller, setCollectionAccess } = await import("@/lib/records");
+    const owner = memberRecordCaller({ userId: w.owner.userId, scope: null, role: "owner" });
+    const text = { key: "name", label: "Name", type: "text" };
+    await defineCollection(w.companyId, owner, { key: "vendor", name: "Vendor", fields: [text] } as never);
+    const [zeta, alpha] = await createRecords(w.companyId, owner, "vendor", [{ data: { name: "Zeta" } }, { data: { name: "alpha" } }]);
+    await defineCollection(w.companyId, owner, {
+        key: "bill", name: "Bill", fields: [text,
+            { key: "status", label: "Status", type: "stage", options: ["Received", "Approved", "Paid"] },
+            { key: "total", label: "Total", type: "currency", currency: "EUR" },
+            { key: "due", label: "Due", type: "date" },
+            { key: "vendor", label: "Vendor", type: "record", target: "vendor" },
+            { key: "customer", label: "Customer", type: "customer" },
+            { key: "handler", label: "Handler", type: "person" }],
+    } as never);
+    const seller = { type: "agent", id: w.seller.id };
+    await createRecords(w.companyId, owner, "bill", [
+        { data: { name: "b", status: "paid", total: 900, due: "2027-01-10", vendor: zeta.id, customer: w.customerOut.id } },
+        { data: { name: "A", status: "received", total: 10000, due: "2026-12-31", vendor: alpha.id, handler: seller } },
+        { data: { name: "c", status: "approved", total: 85.5, customer: w.customerIn.id } },
+        { data: { name: "d" } },
+    ]);
+    const names = async (input: Record<string, unknown>, caller = owner) => (await listRecords(w.companyId, caller, { collection: "bill", ...input })).records.map((r) => r.title).join("");
+    const sorted = (field: string, dir: string) => names({ sort: [{ field, dir }] });
+    assert.equal(await sorted("name", "asc"), "Abcd");
+    assert.equal(await sorted("name", "desc"), "dcbA");
+    assert.equal(await sorted("status", "asc"), "Acbd", "stages in their defined order, empty last");
+    assert.equal(await sorted("status", "desc"), "bcAd");
+    assert.equal(await sorted("total", "asc"), "cbAd", "by amount, not as text");
+    assert.equal(await sorted("total", "desc"), "Abcd");
+    assert.equal((await sorted("due", "asc")).slice(0, 2), "Ab");
+    assert.equal((await sorted("due", "desc")).slice(0, 2), "bA");
+    assert.equal((await sorted("vendor", "asc")).slice(0, 2), "Ab", "linked records by name");
+    assert.equal((await sorted("vendor", "desc")).slice(0, 2), "bA");
+    assert.equal((await sorted("customer", "asc")).slice(0, 2), "cb");
+    assert.equal((await sorted("handler", "desc")).slice(0, 1), "A");
+
+    const found = async (search: string, caller = owner) => [...await names({ search }, caller)].sort().join("");
+    assert.equal(await found("zeta"), "b", "a linked record's name");
+    assert.equal(await found("customer in"), "c");
+    assert.equal(await found("Seller"), "A", "a person's name");
+    assert.equal(await found("RECEIVED"), "A", "a stage's label");
+    assert.equal(await found("10000"), "A");
+    assert.equal(await found("amount"), "", "the JSON behind a value never matches");
+    assert.equal(await found("nothing like this"), "");
+
+    // Past the first page: the order runs through every record.
+    await createRecords(w.companyId, owner, "bill", Array.from({ length: 9 }, (_, i) => ({ data: { name: `p${i}`, total: 100 + i } })));
+    const first = await listRecords(w.companyId, owner, { collection: "bill", sort: [{ field: "total", dir: "desc" }], limit: 5 });
+    const second = await listRecords(w.companyId, owner, { collection: "bill", sort: [{ field: "total", dir: "desc" }], limit: 5, cursor: first.nextCursor });
+    assert.deepEqual([...first.records, ...second.records].map((r) => r.title), ["A", "b", "p8", "p7", "p6", "p5", "p4", "p3", "p2", "p1"]);
+
+    // Vendors shared with nobody: a member can neither search nor order by their names.
+    await setCollectionAccess(w.companyId, owner, "vendor", { users: [], agents: [], groups: [] });
+    const member = await seedHuman(w.companyId, "member");
+    const outsider = memberRecordCaller({ userId: member.userId, scope: null, role: "member" });
+    assert.equal(await found("zeta", outsider), "");
+    assert.equal(await names({ sort: [{ field: "vendor", dir: "asc" }] }, outsider), await names({ sort: [{ field: "vendor", dir: "desc" }] }, outsider));
+    assert.equal(await found("zeta"), "b");
+});

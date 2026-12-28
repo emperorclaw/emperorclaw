@@ -31,7 +31,7 @@ import {
     type CollectionInput, type CollectionScopeType, type FieldDef, type RecordData,
 } from "@/lib/record-schema";
 import {
-    clampLimit, compileOrder, compileSummary, compileWhere, decodeCursor, encodeCursor, RecordQueryError, type QueryCollection,
+    clampLimit, compileOrder, compileSummary, compileWhere, decodeCursor, encodeCursor, fieldIds, holdsIds, RecordQueryError, searchText, sortSpecs, type NameMatches, type QueryCollection, type SortRanks,
 } from "@/lib/record-query";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -476,6 +476,58 @@ function queryCollection(c: Collection): QueryCollection {
     return { key: c.key, fields: c.fields, titleField: c.titleField, stageField: c.stageField };
 }
 
+/**
+ * The names behind an id field ("owner" or a customer, project, record or
+ * person field) in the rows `condition` selects, so lists sort and search by
+ * what people read. Only names the caller may see: a hidden one is left out.
+ */
+async function namesHeld(companyId: string, caller: RecordCaller, collection: Collection, key: string, condition: SQL | undefined): Promise<Map<string, string>> {
+    const field = collection.fields.find((f) => f.key === key);
+    let ids: string[];
+    if (key === "owner" && !field) {
+        ids = (await db.selectDistinct({ id: records.ownerId }).from(records).where(condition)).flatMap((r) => (r.id ? [r.id] : []));
+    } else {
+        const held = fieldIds(key);
+        const result = await db.execute(sql`SELECT DISTINCT ${held.id} AS id FROM ${records} CROSS JOIN LATERAL ${held.from} WHERE ${condition}`);
+        ids = ((result as unknown as { rows: { id: string | null }[] }).rows ?? []).flatMap((r) => (r.id ? [r.id] : []));
+    }
+    if (ids.length === 0) return new Map();
+    if (!field || field.type === "person") {
+        const names = await nameMaps(companyId, ids, ids);
+        return new Map([...names.users, ...names.agents]);
+    }
+    const labels = await linkLabels(companyId, caller, ids.map((id) => ({ type: field.type, id })));
+    return new Map(ids.flatMap((id) => {
+        const label = labels.get(`${field.type}:${id}`);
+        return label ? [[id, label] as const] : [];
+    }));
+}
+
+/** Which owners and linked customers, projects, records and people have a name matching the search. */
+async function searchMatches(companyId: string, caller: RecordCaller, collection: Collection, search: unknown, condition: SQL | undefined): Promise<NameMatches> {
+    const text = searchText(search).toLowerCase();
+    if (!text) return {};
+    const keys = ["owner", ...collection.fields.filter((f) => !f.hidden && holdsIds(f) && f.key !== "owner").map((f) => f.key)];
+    return Object.fromEntries(await Promise.all(keys.map(async (key) => {
+        const names = await namesHeld(companyId, caller, collection, key, condition);
+        return [key, [...names].filter(([, name]) => name.toLowerCase().includes(text)).map(([id]) => id)] as const;
+    })));
+}
+
+/** The alphabetical position of the names behind each sorted id field. */
+async function sortRanks(companyId: string, caller: RecordCaller, collection: Collection, sort: unknown, condition: SQL | undefined): Promise<SortRanks> {
+    const ranks: SortRanks = {};
+    for (const { field: key } of sortSpecs(sort).filter(Boolean)) {
+        const field = collection.fields.find((f) => f.key === key);
+        if (field ? !holdsIds(field) || field.multiple : key !== "owner") continue;
+        const names = await namesHeld(companyId, caller, collection, key, condition);
+        const order = [...new Set(names.values())].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true }));
+        const position = new Map(order.map((name, i) => [name, i]));
+        ranks[key] = Object.fromEntries([...names].map(([id, name]) => [id, position.get(name)!]));
+    }
+    return ranks;
+}
+
 export type ListRecordsInput = {
     collection: string;
     where?: unknown;
@@ -491,15 +543,20 @@ export async function listRecords(companyId: string, caller: RecordCaller, input
     const qc = queryCollection(collection);
     const limit = clampLimit(input.limit);
     const offset = decodeCursor(input.cursor);
-    const condition = and(
+    const base = and(
         eq(records.companyId, companyId),
         eq(records.collectionId, collection.id),
         input.includeArchived ? undefined : isNull(records.archivedAt),
         await recordCondition(companyId, caller),
-        compileWhere(qc, input.where, input.search),
+        compileWhere(qc, input.where),
     );
+    const [matches, ranks] = await Promise.all([
+        searchMatches(companyId, caller, collection, input.search, base),
+        sortRanks(companyId, caller, collection, input.sort, base),
+    ]);
+    const condition = and(base, compileWhere(qc, undefined, input.search, matches));
     const [rows, [{ n }]] = await Promise.all([
-        db.select().from(records).where(condition).orderBy(compileOrder(qc, input.sort)).limit(limit + 1).offset(offset),
+        db.select().from(records).where(condition).orderBy(compileOrder(qc, input.sort, ranks)).limit(limit + 1).offset(offset),
         db.select({ n: count() }).from(records).where(condition),
     ]);
     const page = rows.slice(0, limit);
@@ -517,13 +574,14 @@ export async function summarizeRecords(companyId: string, caller: RecordCaller, 
     const collection = await getCollection(companyId, caller, input.collection);
     const qc = queryCollection(collection);
     const plan = compileSummary(qc, input.groupBy, input.measures);
-    const where = and(
+    const base = and(
         eq(records.companyId, companyId),
         eq(records.collectionId, collection.id),
         isNull(records.archivedAt),
         await recordCondition(companyId, caller),
-        compileWhere(qc, input.where, input.search),
+        compileWhere(qc, input.where),
     );
+    const where = and(base, compileWhere(qc, undefined, input.search, await searchMatches(companyId, caller, collection, input.search, base)));
     const query = sql`SELECT ${plan.select} FROM ${records} WHERE ${where}${plan.groupBy ? sql` GROUP BY ${plan.groupBy} ORDER BY 1 NULLS LAST` : sql``} LIMIT 500`;
     const result = await db.execute(query);
     const raw = (result as unknown as { rows: Record<string, unknown>[] }).rows ?? [];

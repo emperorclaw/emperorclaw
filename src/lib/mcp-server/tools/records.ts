@@ -212,8 +212,8 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
         inputSchema: {
             collection: z.string().describe("Collection key or id"),
             where: z.array(filterInput).max(20).optional().describe(FILTERS_DESCRIPTION),
-            search: z.string().optional().describe("Words to find in the title or any value"),
-            sort: z.array(z.object({ field: z.string(), dir: z.enum(["asc", "desc"]).optional() })).max(3).optional(),
+            search: z.string().optional().describe("Text to find in the title, any value, an option's label, or the name of the owner or a linked customer, project, person or record"),
+            sort: z.array(z.object({ field: z.string(), dir: z.enum(["asc", "desc"]).optional() })).max(3).optional().describe("Options and stages sort in their defined order, linked customers, projects, people and records by name; empty values last"),
             limit: z.number().int().min(1).max(200).optional().describe("Default 50"),
             cursor: z.string().optional().describe("nextCursor from the previous page"),
             includeArchived: z.boolean().optional(),

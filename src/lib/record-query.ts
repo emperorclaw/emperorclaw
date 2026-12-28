@@ -220,31 +220,100 @@ export function compileFilter(collection: QueryCollection, filter: Filter): SQL 
     }
 }
 
+/** A field that holds ids (customer, project, record, person): people read the names behind them. */
+export function holdsIds(field: FieldDef): boolean {
+    return field.type === "customer" || field.type === "project" || field.type === "record" || field.type === "person";
+}
+
+/** The ids one id field holds, one per row, whether it takes a single value or several: a FROM item and the id in it. */
+export function fieldIds(key: string): { from: SQL; id: SQL } {
+    const value = sql`${records.dataJson}->${key}`;
+    return {
+        from: sql`jsonb_array_elements(CASE jsonb_typeof(${value}) WHEN 'array' THEN ${value} ELSE jsonb_build_array(${value}) END) AS held(v)`,
+        id: sql`(CASE jsonb_typeof(held.v) WHEN 'object' THEN held.v->>'id' ELSE held.v #>> '{}' END)`,
+    };
+}
+
+/** Ids per id field (and "owner") whose name matches the search; looked up by lib/records.ts for this caller. */
+export type NameMatches = Record<string, string[]>;
+
+/**
+ * Text search over what people see in a record: its title, visible values,
+ * option labels, and the names in `matches`. Field keys and other JSON
+ * plumbing never match. A full id still finds the records that hold it.
+ */
+function compileSearch(collection: QueryCollection, text: string, matches: NameMatches): SQL {
+    const term = `%${likeEscape(text)}%`;
+    const lower = text.toLowerCase();
+    const list = (values: string[]) => sql`ARRAY[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::text[]`;
+    const parts: SQL[] = [sql`${records.title} ILIKE ${term}`];
+    if (matches.owner?.length) parts.push(sql`${records.ownerId}::text = ANY(${list(matches.owner)})`);
+    for (const field of collection.fields) {
+        if (field.hidden || field.key === collection.titleField || field.type === "boolean") continue;
+        const { key } = field;
+        if (holdsIds(field)) {
+            if (!matches[key]?.length) continue;
+            const { from, id } = fieldIds(key);
+            parts.push(sql`EXISTS (SELECT 1 FROM ${from} WHERE ${id} = ANY(${list(matches[key])}))`);
+        } else if (field.options) {
+            const values = field.options.filter((o) => o.label.toLowerCase().includes(lower) || o.value.toLowerCase().includes(lower)).map((o) => o.value);
+            if (values.length === 0) continue;
+            parts.push(field.type === "multiselect" ? sql`${records.dataJson}->${key} ?| ${list(values)}` : sql`${records.dataJson}->>${key} = ANY(${list(values)})`);
+        } else if (field.type === "currency") {
+            parts.push(sql`concat_ws(' ', ${records.dataJson}->${key}->>'amount', ${records.dataJson}->${key}->>'currency') ILIKE ${term}`);
+        } else {
+            parts.push(sql`${records.dataJson}->>${key} ILIKE ${term}`);
+        }
+    }
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) parts.push(sql`${records.dataJson}::text ILIKE ${term}`);
+    return sql`(${sql.join(parts, sql` OR `)})`;
+}
+
+/** The search text as it is used, or "" for none. */
+export function searchText(search: unknown): string {
+    return typeof search === "string" ? search.trim().slice(0, 200) : "";
+}
+
 /** All filters ANDed, plus optional text search over title and values. */
-export function compileWhere(collection: QueryCollection, where: unknown, search?: unknown): SQL | undefined {
+export function compileWhere(collection: QueryCollection, where: unknown, search?: unknown, matches: NameMatches = {}): SQL | undefined {
     const filters = where === undefined || where === null ? [] : where;
     if (!Array.isArray(filters)) throw new RecordQueryError("where must be a list of {field, op, value}");
     if (filters.length > MAX_FILTERS) throw new RecordQueryError(`at most ${MAX_FILTERS} filters`);
     const parts = filters.map((f) => compileFilter(collection, f as Filter));
-    if (typeof search === "string" && search.trim()) {
-        const term = `%${likeEscape(search.trim().slice(0, 200))}%`;
-        parts.push(sql`(${records.title} ILIKE ${term} OR ${records.dataJson}::text ILIKE ${term})`);
-    }
+    const text = searchText(search);
+    if (text) parts.push(compileSearch(collection, text, matches));
     if (parts.length === 0) return undefined;
     return sql.join(parts, sql` AND `);
 }
 
-/** ORDER BY: the requested fields, then newest first, then id for a stable page. */
-export function compileOrder(collection: QueryCollection, sort: unknown): SQL {
+/** The requested sort as a list, checked for shape only. */
+export function sortSpecs(sort: unknown): SortSpec[] {
     const specs = sort === undefined || sort === null ? [] : Array.isArray(sort) ? sort : [sort];
     if (specs.length > 3) throw new RecordQueryError("sort by at most 3 fields");
+    return specs as SortSpec[];
+}
+
+/** Position of each stored value, for fields whose stored value is not what people read (options, ids). */
+export type SortRanks = Record<string, Record<string, number>>;
+
+/**
+ * ORDER BY: the requested fields, then newest first, then id for a stable
+ * page. Empty values come last in both directions. Options sort in their
+ * defined order (a stage runs from first to last), text ignores case, and id
+ * fields use `ranks` (names looked up by lib/records.ts for this caller).
+ */
+export function compileOrder(collection: QueryCollection, sort: unknown, ranks: SortRanks = {}): SQL {
     const parts: SQL[] = [];
-    for (const s of specs as SortSpec[]) {
+    for (const s of sortSpecs(sort)) {
         const { field, key } = fieldOf(collection, s?.field);
         const kind = kindOf(field, key);
         if (kind === "list") throw new RecordQueryError(`${key}: a list field cannot be sorted`);
         const dir = s.dir === "desc" ? sql`DESC NULLS LAST` : sql`ASC NULLS LAST`;
-        parts.push(sql`${expr(collection, field, key)} ${dir}`);
+        const e = expr(collection, field, key);
+        const rank = ranks[key] ?? (field?.options ? Object.fromEntries(field.options.map((o, i) => [o.value, i])) : undefined);
+        if (rank) parts.push(sql`(${JSON.stringify(rank)}::jsonb->>${e}::text)::int ${dir}`);
+        else if (kind === "text" || kind === "column_text") parts.push(sql`lower(NULLIF(${e}, '')) ${dir}`);
+        else parts.push(sql`${e} ${dir}`);
     }
     parts.push(sql`${records.updatedAt} DESC`, sql`${records.id} ASC`);
     return sql.join(parts, sql`, `);

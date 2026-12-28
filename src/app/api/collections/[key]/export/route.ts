@@ -6,21 +6,22 @@ import { recordsToCsv } from "@/lib/record-csv";
 
 const EXPORT_MAX = 10_000;
 
-/** The records the person can see (same filters as the list), as CSV. */
+/** The records the person can see (same filters and order as the list), as CSV. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ key: string }> }) {
     const access = await companyRouteAccess("viewer", { module: "collections" });
     if (access.response) return access.response;
     try {
         const q = req.nextUrl.searchParams;
         const where = parseJsonParam(q.get("where"));
-        if (where === "__invalid__") return NextResponse.json({ error: "where must be JSON" }, { status: 400 });
+        const sort = parseJsonParam(q.get("sort"));
+        if (where === "__invalid__" || sort === "__invalid__") return NextResponse.json({ error: "where and sort must be JSON" }, { status: 400 });
         const caller = memberRecordCaller(access.ctx);
         const key = (await params).key;
         const all: RecordView[] = [];
         let cursor: string | undefined;
         let collection;
         do {
-            const page = await listRecords(access.ctx.companyId, caller, { collection: key, where, search: q.get("search") ?? undefined, limit: 200, cursor });
+            const page = await listRecords(access.ctx.companyId, caller, { collection: key, where, sort, search: q.get("search") ?? undefined, limit: 200, cursor });
             collection = page.collection;
             all.push(...page.records);
             cursor = page.nextCursor ?? undefined;
