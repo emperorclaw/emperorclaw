@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconUpload, IconUsers } from "@tabler/icons-react";
+import { IconDots, IconDownload, IconFileInvoice, IconLayoutKanban, IconLock, IconPencil, IconPlus, IconSearch, IconTable, IconTrash, IconUpload, IconUsers } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { CollectionAccessDialog, type CollectionAccessValue } from "@/components/collections/collection-access";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, WIDE_DIALOG } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,6 +24,8 @@ import { cn } from "@/lib/utils";
 export type PageRecord = { id: string; title: string; stage: string | null; data: RecordData; owner: { name: string | null }; updatedAt: string; archived: boolean };
 export type PageCollection = {
     key: string; name: string; pluralName: string; description: string; fields: FieldDef[];
+    /** The fields as saved, for the field editor. */
+    editorFields: FieldDef[]; group: string;
     titleField: string; stageField: string | null; packKey: string | null;
     /** The pack's example requests for an agent, shown while the collection is empty. */
     tryAsking?: string[];
@@ -47,7 +50,7 @@ function useUrlState() {
     return { params, set };
 }
 
-export function CollectionView({ collection, records, total, names, canEdit, canAdmin, access, collectionKeys }: {
+export function CollectionView({ collection, records, total, names, canEdit, canAdmin, access, collectionKeys, groups }: {
     collection: PageCollection;
     records: PageRecord[];
     total: number;
@@ -57,6 +60,7 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     /** Owners/admins: who sees this collection, and the choices. */
     access?: { value: CollectionAccessValue; people: { id: string; name: string }[]; agents: { id: string; name: string }[]; groups: { id: string; name: string }[] } | null;
     collectionKeys: { key: string; name: string }[];
+    groups: string[];
 }) {
     const t = useTranslations("collections.page");
     const { params, set } = useUrlState();
@@ -67,10 +71,20 @@ export function CollectionView({ collection, records, total, names, canEdit, can
     const [importing, setImporting] = useState(false);
     const [billing, setBilling] = useState(false);
     const [sharing, setSharing] = useState(false);
+    const [removing, setRemoving] = useState(false);
     const tAccess = useTranslations("collections.access");
     const restricted = !!access && access.value !== null;
     const router = useRouter();
     const openRecord = params.get("record");
+
+    async function remove() {
+        setRemoving(false);
+        const res = await fetch(`/api/collections/${encodeURIComponent(collection.key)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ archived: true }) }).catch(() => null);
+        if (!res?.ok) return void toast.error((await res?.json().catch(() => null))?.error ?? t("removeFailed"));
+        toast.success(t("removed", { name: collection.pluralName }));
+        router.push("/collections");
+        router.refresh();
+    }
 
     useEffect(() => {
         const timer = setTimeout(() => { if ((params.get("q") ?? "") !== query) set({ q: query }); }, 300);
@@ -134,6 +148,8 @@ export function CollectionView({ collection, records, total, names, canEdit, can
                             {(access || canAdmin) && (canEdit || records.length > 0) && <DropdownMenuSeparator />}
                             {access && <DropdownMenuItem onClick={() => setSharing(true)}>{restricted ? <IconLock /> : <IconUsers />}{tAccess("button")}</DropdownMenuItem>}
                             {canAdmin && <DropdownMenuItem onClick={() => setEditing(true)}><IconPencil />{t("editFields")}</DropdownMenuItem>}
+                            {canAdmin && <DropdownMenuSeparator />}
+                            {canAdmin && <DropdownMenuItem onClick={() => setRemoving(true)}><IconTrash />{t("remove")}</DropdownMenuItem>}
                         </DropdownMenuContent>
                     </DropdownMenu>}
                 </div>
@@ -152,8 +168,10 @@ export function CollectionView({ collection, records, total, names, canEdit, can
 
             <RecordDialog recordId={openRecord} collection={collection} names={names} canEdit={canEdit} canAdmin={canAdmin} onClose={() => set({ record: null })} />
             {canAdmin && editing && (
-                <CollectionEditor open={editing} onOpenChange={setEditing} collection={collection} collectionKeys={collectionKeys} />
+                <CollectionEditor open={editing} onOpenChange={setEditing} collection={{ ...collection, fields: collection.editorFields }} collectionKeys={collectionKeys} groups={groups} />
             )}
+            <ConfirmDialog open={removing} title={t("removeTitle", { name: collection.pluralName })} description={t("removeDescription")} confirmLabel={t("remove")}
+                onConfirm={() => void remove()} onCancel={() => setRemoving(false)} />
             {access && sharing && (
                 <CollectionAccessDialog collectionKey={collection.key} collectionName={collection.pluralName} access={access.value} people={access.people} agents={access.agents} groups={access.groups} onClose={() => setSharing(false)} />
             )}

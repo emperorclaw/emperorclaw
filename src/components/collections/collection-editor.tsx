@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { COLLECTION_GROUPS, GROUP_MAX_CHARS, isBuiltInGroup, OTHER_GROUP } from "@/lib/collection-groups";
+import { useGroupLabel } from "@/components/collections/use-group-label";
 import { FIELD_TYPES, type FieldDef, type FieldOption, type FieldType } from "@/lib/record-schema";
 
 /** A field as the editor holds it: options as plain lines, `isNew` until saved. */
@@ -22,7 +24,12 @@ export type EditableCollection = {
     pluralName: string | null;
     description: string | null;
     fields: FieldDef[];
+    /** The group it sits under now. */
+    group?: string;
 };
+
+/** The select value that asks for a new group name. */
+const NEW_GROUP = "__new";
 
 const OPTION_TYPES: FieldType[] = ["select", "multiselect", "stage"];
 const RELATION_TYPES: FieldType[] = ["record"];
@@ -43,13 +50,15 @@ function uniqueKey(base: string, used: Set<string>): string {
  * a removed field is hidden, never deleted, so its values come back if it is
  * added again; option keys stay stable when a label is renamed.
  */
-export function CollectionEditor({ open, onOpenChange, collection, collectionKeys }: {
+export function CollectionEditor({ open, onOpenChange, collection, collectionKeys, groups = [] }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** null = a new collection. */
     collection: EditableCollection | null;
     /** Other collections, for relation fields. */
     collectionKeys: { key: string; name: string }[];
+    /** Groups in use, so the company's own can be picked again. */
+    groups?: string[];
 }) {
     const t = useTranslations("collections.editor");
     const tTypes = useTranslations("collections.fieldTypes");
@@ -58,6 +67,10 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
     const [pluralName, setPluralName] = useState(collection?.pluralName ?? "");
     const [description, setDescription] = useState(collection?.description ?? "");
     const [fields, setFields] = useState<DraftField[]>(() => ((collection?.fields ?? [{ key: "name", label: "Name", type: "text", required: true, isNew: true }]) as DraftField[]).filter((f) => !f.hidden));
+    const groupLabel = useGroupLabel();
+    const [group, setGroup] = useState(collection?.group ?? OTHER_GROUP);
+    const [newGroup, setNewGroup] = useState("");
+    const ownGroups = [...new Set(groups)].filter((g) => !isBuiltInGroup(g)).sort((a, b) => a.localeCompare(b));
     const [saving, setSaving] = useState(false);
 
     const update = (index: number, patch: Partial<DraftField>) => setFields((list) => list.map((f, i) => (i === index ? { ...f, ...patch } : f)));
@@ -93,8 +106,9 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
             return { ...rest, key };
         });
         setSaving(true);
+        const chosen = group === NEW_GROUP ? newGroup.trim() : group;
         try {
-            const body = { key: collection?.key ?? slug(name), name, pluralName: pluralName || undefined, description: description || undefined, fields: payloadFields };
+            const body = { ...(chosen && chosen !== (collection?.group ?? OTHER_GROUP) ? { category: chosen } : {}), key: collection?.key ?? slug(name), name, pluralName: pluralName || undefined, description: description || undefined, fields: payloadFields };
             const res = await fetch(collection ? `/api/collections/${encodeURIComponent(collection.key)}` : "/api/collections", {
                 method: collection ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
@@ -136,6 +150,21 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
                         <Label htmlFor="col-desc">{t("purpose")}</Label>
                         <Textarea id="col-desc" rows={2} maxLength={1000} value={description} placeholder={t("purposePlaceholder")} onChange={(e) => setDescription(e.target.value)} />
                         <p className="text-xs text-muted-foreground">{t("purposeHint")}</p>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="col-group">{t("group")}</Label>
+                            <Select id="col-group" className="w-full" value={group} onChange={(e) => setGroup(e.target.value)}>
+                                {[...COLLECTION_GROUPS, ...ownGroups, OTHER_GROUP].map((g) => <option key={g} value={g}>{groupLabel(g)}</option>)}
+                                <option value={NEW_GROUP}>{t("newGroup")}</option>
+                            </Select>
+                        </div>
+                        {group === NEW_GROUP && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="col-new-group">{t("newGroupName")}</Label>
+                                <Input id="col-new-group" value={newGroup} maxLength={GROUP_MAX_CHARS} autoFocus onChange={(e) => setNewGroup(e.target.value)} />
+                            </div>
+                        )}
                     </div>
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -209,7 +238,7 @@ export function CollectionEditor({ open, onOpenChange, collection, collectionKey
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-                    <Button type="button" disabled={saving || !name.trim() || fields.some((f) => !f.label.trim())} onClick={save}>{saving ? t("saving") : t("save")}</Button>
+                    <Button type="button" disabled={saving || !name.trim() || (group === NEW_GROUP && !newGroup.trim()) || fields.some((f) => !f.label.trim())} onClick={save}>{saving ? t("saving") : t("save")}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

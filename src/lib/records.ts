@@ -144,6 +144,8 @@ export type Collection = {
     scopeId: string | null;
     packKey: string | null;
     packVersion: number | null;
+    /** The menu group chosen for it; null = its pack's group, else Other. */
+    category: string | null;
     /** null = everyone its scope allows; else owners/admins plus these (lib/collection-access.ts). */
     access: CollectionAccess | null;
     version: number;
@@ -167,6 +169,7 @@ function toCollection(row: CollectionRow): Collection {
         scopeId: row.scopeId,
         packKey: row.packKey,
         packVersion: row.packVersion,
+        category: row.category,
         access: storedCollectionAccess(row.accessJson),
         version: row.version,
         archived: Boolean(row.archivedAt),
@@ -253,6 +256,26 @@ export async function listCollections(companyId: string, caller: RecordCaller, o
 }
 
 /** One collection by key or id, or RecordNotFoundError. */
+/** The collections this person can open, for the menu: names and pack only, no counts. */
+export async function listCollectionNames(companyId: string, caller: RecordCaller): Promise<{ key: string; pluralName: string; packKey: string | null; category: string | null }[]> {
+    const rows = await db.select({
+        key: collections.key, pluralName: collections.pluralName, packKey: collections.packKey, category: collections.category,
+        scopeType: collections.scopeType, scopeId: collections.scopeId, accessJson: collections.accessJson,
+    }).from(collections).where(and(eq(collections.companyId, companyId), isNull(collections.archivedAt))).orderBy(asc(collections.pluralName));
+    if (rows.length === 0) return [];
+    const inScope = await collectionScopeChecker(companyId, caller);
+    return rows.filter(inScope).map(({ key, pluralName, packKey, category }) => ({ key, pluralName, packKey, category }));
+}
+
+/** Which of these keys belong to a collection that was removed (archived, with no live one using the key). */
+export async function removedCollectionKeys(companyId: string, keys: string[]): Promise<Set<string>> {
+    if (keys.length === 0) return new Set();
+    const rows = await db.select({ key: collections.key, archivedAt: collections.archivedAt }).from(collections)
+        .where(and(eq(collections.companyId, companyId), inArray(collections.key, [...new Set(keys)])));
+    const live = new Set(rows.filter((r) => !r.archivedAt).map((r) => r.key));
+    return new Set(rows.map((r) => r.key).filter((key) => !live.has(key)));
+}
+
 export async function getCollection(companyId: string, caller: RecordCaller, ref: string, options: { includeArchived?: boolean } = {}): Promise<Collection> {
     if (typeof ref !== "string" || !ref.trim()) throw new RecordNotFoundError("Collection");
     const value = ref.trim();
@@ -295,16 +318,18 @@ export async function defineCollection(
     if (!parsed.ok) throw new RecordInputError(parsed.error);
     const input = parsed.value;
     await checkCollectionScope(companyId, caller, input);
+    const [existing] = await db.select().from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.key, input.key), isNull(collections.archivedAt))).limit(1);
+    // A field that already points to a list keeps pointing to it after that list is removed, so it works again when the list comes back.
+    const pointsAlready = new Set((Array.isArray(existing?.fieldsJson) ? existing.fieldsJson as FieldDef[] : []).filter((f) => f.type === "record").map((f) => `${f.key}>${f.target}`));
     for (const f of input.fields) {
-        if (f.type === "record" && f.target !== input.key) {
+        if (f.type === "record" && f.target !== input.key && !pointsAlready.has(`${f.key}>${f.target}`)) {
             const [target] = await db.select({ id: collections.id }).from(collections)
                 .where(and(eq(collections.companyId, companyId), eq(collections.key, f.target!), isNull(collections.archivedAt))).limit(1);
             if (!target) throw new RecordInputError(`${f.key}: there is no collection "${f.target}" to point to. Define it first.`);
         }
     }
     const stamp = stampOf(caller);
-    const [existing] = await db.select().from(collections)
-        .where(and(eq(collections.companyId, companyId), eq(collections.key, input.key), isNull(collections.archivedAt))).limit(1);
 
     if (!existing) {
         const [{ n }] = await db.select({ n: count() }).from(collections).where(and(eq(collections.companyId, companyId), isNull(collections.archivedAt)));
@@ -313,7 +338,7 @@ export async function defineCollection(
             companyId, key: input.key, name: input.name, pluralName: input.pluralName, description: input.description, icon: input.icon,
             fieldsJson: input.fields, titleField: input.titleField, stageField: input.stageField,
             scopeType: input.scopeType, scopeId: input.scopeId,
-            packKey: options.pack?.key ?? null, packVersion: options.pack?.version ?? null,
+            packKey: options.pack?.key ?? null, packVersion: options.pack?.version ?? null, category: input.category ?? null,
             createdByType: stamp.type, createdById: stamp.id, updatedByType: stamp.type, updatedById: stamp.id,
         }).returning();
         const collection = toCollection(row);
@@ -341,6 +366,7 @@ export async function defineCollection(
     const titleChanged = before.titleField !== input.titleField;
     const stageChanged = before.stageField !== input.stageField;
     const metaChanged = before.name !== input.name || before.pluralName !== input.pluralName || before.description !== input.description || before.icon !== input.icon
+        || (input.category !== undefined && before.category !== input.category)
         || (options.pack && (before.packKey !== options.pack.key || (before.packVersion ?? 0) < options.pack.version));
     const changed = plan.value.changed || titleChanged || stageChanged || Boolean(metaChanged);
     if (!changed) return { collection: before, created: false, changed: false };
@@ -349,6 +375,7 @@ export async function defineCollection(
         name: input.name, pluralName: input.pluralName, description: input.description, icon: input.icon,
         fieldsJson: plan.value.fields, titleField: input.titleField, stageField: input.stageField,
         packKey: options.pack?.key ?? existing.packKey, packVersion: options.pack ? Math.max(options.pack.version, existing.packVersion ?? 0) : existing.packVersion,
+        ...(input.category === undefined ? {} : { category: input.category }),
         version: sql`${collections.version} + 1`, updatedByType: stamp.type, updatedById: stamp.id, updatedAt: new Date(),
     }).where(eq(collections.id, existing.id)).returning();
     // Title or stage now come from another field: copy the new values out.
@@ -705,6 +732,18 @@ async function checkLinkTarget(companyId: string, caller: RecordCaller, link: Li
     return { targetType, targetId: link.targetId.toLowerCase(), relation };
 }
 
+/**
+ * In an "own rows" list (holidays, expenses, invoices) people ask and someone
+ * else decides: a person who sees only their own rows cannot move one into a
+ * stage that needs approval. Owners, admins and people named on the list can.
+ */
+async function assertMayDecideStage(companyId: string, caller: RecordCaller, collection: Collection, stage: string | null) {
+    const option = stageOption(collection, stage);
+    if (caller.kind !== "member" || !option?.requiresApproval || !collection.access?.own) return;
+    const named = await namedChecker(companyId, accessPrincipalOf(caller));
+    if (!named(collection.access)) throw new RecordRefusedError(`Only an owner, an admin or someone named on this list can set "${option.label}"`);
+}
+
 export type CreateRecordInput = { data: unknown; owner?: OwnerInput; links?: LinkInput[] };
 
 /** Create 1-100 records, all or nothing (FR-9). */
@@ -723,6 +762,7 @@ export async function createRecords(companyId: string, caller: RecordCaller, col
         try {
             await checkRelationValues(companyId, caller, collection, check.data, Object.keys(check.data));
             await assertMayFile(companyId, caller, collection, cols);
+            await assertMayDecideStage(companyId, caller, collection, cols.stage);
         } catch (e) {
             throw e instanceof RecordInputError ? new RecordInputError(where + e.message) : e;
         }
@@ -835,6 +875,7 @@ export async function updateRecord(companyId: string, caller: RecordCaller, inpu
     let pendingStage: PendingStage | null = null;
     const fromStage = row.stage;
     const nextCols = deriveColumns(collection, data);
+    if (nextCols.stage !== fromStage) await assertMayDecideStage(companyId, caller, collection, nextCols.stage);
     if (collection.stageField && nextCols.stage !== fromStage && caller.kind === "agent" && stageOption(collection, nextCols.stage)?.requiresApproval) {
         const { enforceActionPolicy } = await import("@/lib/action-policy-server");
         const decision = await enforceActionPolicy({

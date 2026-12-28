@@ -12,6 +12,7 @@
  */
 
 import { areaPageHref, type AreaNavType } from "@/lib/area-links";
+import { groupCollections, type CollectionLink } from "@/lib/collection-groups";
 import { pathEnabled, type ModuleState } from "@/lib/modules";
 
 export type NavBadgeKey = "live" | "inbox" | "messages";
@@ -25,7 +26,7 @@ export type NavSectionTitleId = "work" | "clients" | "team" | "admin";
 
 export interface NavItem {
     /** "area:<type>" is a type the company added; it has no translation, only its own label. */
-    id: NavId | `area:${string}`;
+    id: NavId | `area:${string}` | `collection:${string}`;
     /** The company's own word for it, shown instead of the translated name. */
     label?: string;
     name: string;
@@ -35,6 +36,8 @@ export interface NavItem {
     badge?: NavBadgeKey;
     /** Extra words the command palette matches. */
     keywords?: string;
+    /** A submenu under the item, in groups (the company's collections). */
+    children?: { group: string; items: NavItem[] }[];
 }
 
 export interface NavSection {
@@ -54,6 +57,8 @@ export interface NavAccess {
     modules?: ModuleState | null;
     /** What the company organizes its work by; omitted = Clients and Products as they are. */
     areaTypes?: readonly AreaNavType[];
+    /** The collections this person can open, for the Collections submenu. */
+    collections?: readonly CollectionLink[];
 }
 
 /** What an item is called on screen: the company's word, else the translation. */
@@ -64,7 +69,7 @@ export function navLabel(item: NavItem, translate: (id: NavId) => string): strin
 /** Where collapsed sections are remembered (per browser). */
 export const NAV_SECTIONS_STORAGE_KEY = "emperor-sidebar-sections";
 
-export function navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes = [] }: NavAccess): NavSection[] {
+export function navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes = [], collections = [] }: NavAccess): NavSection[] {
     const ownWord = (key: string) => { const type = areaTypes.find((t) => t.key === key && t.named); return type ? { label: type.pluralName } : {}; };
     const admin: NavItem[] = [
         ...(isCompanyAdmin ? [
@@ -94,7 +99,7 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaType
                 { id: "customers", name: "Clients", href: "/customers", keywords: "customers clients accounts", ...ownWord("client") },
                 { id: "products", name: "Products", href: "/products", keywords: "products saas apps software", ...ownWord("product") },
                 ...areaTypes.filter((type) => type.key !== "client" && type.key !== "product").map((type) => ({ id: `area:${type.key}` as const, name: type.pluralName, label: type.pluralName, href: areaPageHref(type.key), keywords: type.name })),
-                { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline" },
+                { id: "collections", name: "Collections", href: "/collections", keywords: "crm deals contacts invoices records lists tables pipeline", ...(collections.length ? { children: collectionMenu(collections) } : {}) },
                 { id: "views", name: "Views", href: "/views", keywords: "dashboards panels reports charts metrics" },
                 { id: "knowledge", name: "Knowledge base", href: "/resources", keywords: "brain doctrine notes resources" },
             ],
@@ -117,6 +122,13 @@ export function navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaType
     return sections
         .map((section) => ({ ...section, items: withoutDisabledModules(section.items, modules) }))
         .filter((section) => section.items.length > 0);
+}
+
+function collectionMenu(collections: readonly CollectionLink[]): NonNullable<NavItem["children"]> {
+    return groupCollections(collections).map(({ group, items }) => ({
+        group,
+        items: items.map((c) => ({ id: `collection:${c.key}` as const, name: c.name, label: c.name, href: `/collections/${encodeURIComponent(c.key)}` })),
+    }));
 }
 
 /** Drop items (and activeFor aliases) whose page belongs to a module that is off. */

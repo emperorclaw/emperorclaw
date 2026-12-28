@@ -60,13 +60,14 @@ export function storedCollectionAccess(raw: unknown): CollectionAccess | null {
     return parsed.ok ? parsed.value : { users: [], agents: [], groups: [] };
 }
 
-const isAdminRole = (role: string) => role === "owner" || role === "admin";
+/** instance_admin: the person who runs the server; their session role replaces their company role. */
+const isAdminRole = (role: string) => role === "owner" || role === "admin" || role === "instance_admin";
 
 const openToAll = (raw: unknown) => { const access = storedCollectionAccess(raw); return !access || Boolean(access.own); };
 
 /** The person whose own rows are all they see in an "own rows" list; null = no such limit (admins, agents, system). */
 export async function ownRowsPerson(companyId: string, principal: AccessPrincipal): Promise<string | null> {
-    if (principal.kind === "member") return isAdminRole(principal.role) || principal.role === "instance_admin" ? null : principal.userId;
+    if (principal.kind === "member") return isAdminRole(principal.role) ? null : principal.userId;
     if (principal.kind !== "operator") return null;
     const [member] = await db.select({ role: companyMembers.role }).from(companyMembers)
         .where(and(eq(companyMembers.companyId, companyId), eq(companyMembers.userId, principal.userId))).limit(1);

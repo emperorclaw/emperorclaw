@@ -14,6 +14,7 @@ import { collections, records, scopedResources, views } from "@/db/schema";
 import { defineCollection, RecordRefusedError, setCollectionArchived, type RecordCaller } from "@/lib/records";
 import { createView, memberViewCaller, setViewArchived } from "@/lib/views";
 import { archiveScopedResource, createScopedResource } from "@/lib/resources";
+import { OTHER_GROUP } from "@/lib/collection-groups";
 import crm from "@/content/packs/crm.json";
 import invoices from "@/content/packs/invoices.json";
 import delivery from "@/content/packs/delivery.json";
@@ -49,6 +50,11 @@ export type PackManifest = {
 };
 
 export const PACKS: readonly PackManifest[] = [crm as PackManifest, product as PackManifest, invoices as PackManifest, delivery as PackManifest, time as PackManifest, vendors as PackManifest, support as PackManifest, people as PackManifest, hiring as PackManifest, spend as PackManifest, privacy as PackManifest, security as PackManifest, content as PackManifest];
+
+/** The group a collection sits under: the one chosen for it, else its pack's, else Other. */
+export function collectionGroup(c: { category: string | null; packKey: string | null }): string {
+    return c.category ?? (c.packKey ? packByKey(c.packKey)?.area : null) ?? OTHER_GROUP;
+}
 
 /** "Collection: Stage" for every stage that needs a person's approval. */
 export function packApprovals(p: PackManifest): string[] {
@@ -103,12 +109,18 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
         const inner = await applyPackInner(companyId, person, required, seen);
         if (inner.collections.some((c) => c.created)) result.requiredInstalled.push(required);
     }
+    // Updating a pack that is in use: a collection the company removed on its own stays removed.
+    const own = await db.select({ key: collections.key, archivedAt: collections.archivedAt }).from(collections)
+        .where(and(eq(collections.companyId, companyId), eq(collections.packKey, pack.key)));
+    const live = new Set(own.filter((c) => !c.archivedAt).map((c) => c.key));
+    const removed = new Set(live.size ? own.map((c) => c.key).filter((k) => !live.has(k)) : []);
     // In manifest order: a collection is defined before any that points to it.
     for (const c of pack.collections) {
+        if (removed.has(String(c.key))) continue;
         // Reinstalling after an uninstall brings the archived collection back, records and all.
         if (await restoreArchivedCollection(companyId, caller, pack.key, String(c.key))) result.restored.push(String(c.key));
         const { ownRows, ...definition } = c as Record<string, unknown> & { ownRows?: boolean };
-        const r = await defineCollection(companyId, caller, await keepLocalChanges(companyId, definition), { pack: { key: pack.key, version: pack.version } });
+        const r = await defineCollection(companyId, caller, await keepLocalChanges(companyId, definition, removed), { pack: { key: pack.key, version: pack.version } });
         // Hours, holidays and expenses are personal: from the start each person sees their own.
         if (ownRows && r.created) await db.update(collections).set({ accessJson: { users: [], agents: [], groups: [], own: true } }).where(and(eq(collections.companyId, companyId), eq(collections.key, r.collection.key)));
         result.collections.push({ key: r.collection.key, created: r.created, changed: r.changed });
@@ -156,12 +168,14 @@ async function applyPackInner(companyId: string, person: { userId: string; role:
  * from the company: fields it added stay where they are, and options it uses
  * that the new manifest dropped (a renamed provider, say) are kept.
  */
-async function keepLocalChanges(companyId: string, manifest: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function keepLocalChanges(companyId: string, manifest: Record<string, unknown>, removed: ReadonlySet<string>): Promise<Record<string, unknown>> {
     const [row] = await db.select({ fieldsJson: collections.fieldsJson }).from(collections)
         .where(and(eq(collections.companyId, companyId), eq(collections.key, String(manifest.key)), isNull(collections.archivedAt))).limit(1);
     if (!row) return manifest;
     const existing = (row.fieldsJson ?? []) as { key: string; hidden?: boolean; options?: { value: string; label: string }[] }[];
-    const fields = ((manifest.fields ?? []) as Record<string, unknown>[]).map((f) => {
+    // A new field pointing to a removed collection has nothing to point to.
+    const usable = ((manifest.fields ?? []) as Record<string, unknown>[]).filter((f) => !(f.type === "record" && removed.has(String(f.target)) && !existing.some((e) => e.key === f.key)));
+    const fields = usable.map((f) => {
         const before = existing.find((e) => e.key === f.key);
         if (!before?.options?.length || !Array.isArray(f.options)) return f;
         const values = new Set((f.options as unknown[]).map((o) => (typeof o === "string" ? o : String((o as { value?: string; label?: string }).value ?? (o as { label?: string }).label))));

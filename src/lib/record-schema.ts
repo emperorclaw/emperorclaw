@@ -6,6 +6,8 @@
 // a valid value is, so the MCP tools, REST routes, CSV import and packs all
 // accept exactly the same thing.
 
+import { parseCollectionCategory } from "@/lib/collection-groups";
+
 export const FIELD_TYPES = [
     "text", "longtext", "number", "currency", "percent",
     "date", "datetime", "boolean",
@@ -98,6 +100,8 @@ export type CollectionInput = {
     stageField: string | null;
     scopeType: CollectionScopeType;
     scopeId: string | null;
+    /** Menu group; undefined = leave as it is, null = the default. */
+    category?: string | null;
 };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -318,6 +322,7 @@ export function parseCollectionInput(raw: unknown): Result<CollectionInput> {
         description: (str(raw.description) ?? "").slice(0, DESCRIPTION_MAX_CHARS),
         icon: str(raw.icon)?.slice(0, 40) || null,
         fields, titleField, stageField, scopeType, scopeId,
+        ...(raw.category === undefined ? {} : { category: parseCollectionCategory(raw.category) }),
     });
 }
 

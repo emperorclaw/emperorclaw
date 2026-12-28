@@ -11,6 +11,20 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.46.2] - 2026-12-28
+
+### Added
+- Collections open as a submenu in the side menu, in groups such as Clients & sales, Product, Money and Team. The Collections page uses the same groups and has a box to find one. ⌘K opens a collection by name.
+- Each collection has a group you can change, or name yourself, in Edit fields.
+- Remove a single collection, from its ⋯ menu. Its records are kept, and an owner or admin can bring it back at the bottom of the Collections page.
+
+### Fixed
+- Updating a pack no longer brings back a collection you removed from it.
+- Dashboards skip the tables of a removed collection, and forms skip the fields that point to it, until it comes back.
+- The fields of a collection can be edited after one it points to was removed.
+- Limiting a list to nobody but owners also hid it from the person who runs the server. They now always see it.
+- In lists where each person sees only their own rows, people can no longer approve their own holiday, hours or expense. An owner, an admin or someone named on the list decides.
+
 ## [0.46.1] - 2026-12-25
 
 ### Added

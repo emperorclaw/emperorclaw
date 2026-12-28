@@ -175,9 +175,9 @@ export function CommandPalette({ access, canAct, instanceAdmin }: { access: NavA
             ] : []),
         ];
         const pages: Option[] = [
-            ...navSections(access).flatMap((section) => section.items).map((item) => ({
+            ...navSections(access).flatMap((section) => section.items).flatMap((item) => [item, ...(item.children ?? []).flatMap((g) => g.items)]).map((item) => ({
                 id: `page:${item.href}`, group: "pages" as const, label: navLabel(item, tNav), href: item.href, icon: IconArrowRight,
-                keywords: `${item.name} ${item.keywords ?? ""} ${item.id.startsWith("area:") ? "" : tKeywords(item.id as NavId)}`,
+                keywords: `${item.name} ${item.keywords ?? ""} ${item.id.includes(":") ? "" : tKeywords(item.id as NavId)}`,
             })),
             { id: "page:/approvals", group: "pages" as const, label: t("actions.approvalHistory"), href: "/approvals", icon: IconArrowRight, keywords: "approval history decisions decided" },
         ].filter((option) => pathEnabled(option.href, access.modules));

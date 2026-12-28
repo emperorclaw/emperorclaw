@@ -7,9 +7,9 @@
 import type { ViewCaller } from "@/lib/views";
 import type { RecordSource, TablePanelData, ViewPanelData } from "@/lib/view-spec";
 import { displayValue, type FieldDef } from "@/lib/record-schema";
-import { labelsForRelationValues, listRecords, summarizeRecords, type RecordCaller } from "@/lib/records";
+import { labelsForRelationValues, listRecords, removedCollectionKeys, summarizeRecords, type RecordCaller } from "@/lib/records";
 
-type Panel = { type: string; data: ViewPanelData | null };
+type Panel = { type: string; data: ViewPanelData | null; hidden?: boolean };
 
 function recordCallerOf(caller: ViewCaller): RecordCaller {
     return caller.kind === "agent" ? { ...caller, tokenId: null } : caller;
@@ -87,12 +87,18 @@ function measureLabel(label: string, fields: FieldDef[]): string {
     return `${word} ${field?.label ?? rest.join("_")}`.slice(0, 80);
 }
 
-/** Fill in every table panel that reads a collection; other panels pass through. */
+/**
+ * Fill in every table panel that reads a collection; other panels pass through.
+ * A panel whose collection was removed is marked hidden, so dashboards skip it
+ * until the collection comes back.
+ */
 export async function resolveRecordPanels<P extends Panel>(companyId: string, caller: ViewCaller, panels: P[]): Promise<P[]> {
     if (!panels.some((p) => p.type === "table" && (p.data as TablePanelData | null)?.source)) return panels;
+    const removed = await removedCollectionKeys(companyId, panels.flatMap((p) => (p.type === "table" && (p.data as TablePanelData | null)?.source ? [(p.data as TablePanelData).source!.collection] : [])));
     return Promise.all(panels.map(async (p) => {
         const source = p.type === "table" ? (p.data as TablePanelData | null)?.source : undefined;
         if (!source) return p;
+        if (removed.has(source.collection)) return { ...p, hidden: true, data: notice(source, "This collection was removed.") };
         return { ...p, data: await resolveRecordSource(companyId, caller, source) };
     }));
 }

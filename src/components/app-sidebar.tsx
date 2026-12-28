@@ -31,7 +31,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger, D
 import type { ModuleState } from "@/lib/modules";
 import { TOUR_START_EVENT } from "@/lib/tour";
 import type { AreaNavType } from "@/lib/area-links";
-import { activeNavHref, NAV_SECTIONS_STORAGE_KEY, navLabel, navSections, readCollapsedSections, type NavBadgeKey, type NavId, type NavItem, type NavSection } from "@/lib/navigation";
+import { MENU_FLAT_MAX, type CollectionLink } from "@/lib/collection-groups";
+import { useGroupLabel } from "@/components/collections/use-group-label";
+import { activeNavHref, pathMatches, NAV_SECTIONS_STORAGE_KEY, navLabel, navSections, readCollapsedSections, type NavBadgeKey, type NavId, type NavItem, type NavSection } from "@/lib/navigation";
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -107,11 +109,12 @@ function NavBadge({ badge }: { badge: NonNullable<ReturnType<typeof badgeFor>> }
     );
 }
 
-export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, canAct = true, appVersion, modules, areaTypes }: { isPlatformAdmin?: boolean; isCompanyAdmin?: boolean; canAct?: boolean; appVersion?: string; modules?: ModuleState | null; areaTypes?: readonly AreaNavType[] }) {
+export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, canAct = true, appVersion, modules, areaTypes, collections }: { isPlatformAdmin?: boolean; isCompanyAdmin?: boolean; canAct?: boolean; appVersion?: string; modules?: ModuleState | null; areaTypes?: readonly AreaNavType[]; collections?: readonly CollectionLink[] }) {
     const t = useTranslations("shell.sidebar");
     const tAccount = useTranslations("account");
     const tNav = useTranslations("nav");
     const tSections = useTranslations("navSections");
+    const groupLabel = useGroupLabel();
     const pathname = usePathname();
     const { data: session, update: updateSession } = useSession();
     useEffect(() => {
@@ -165,15 +168,27 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
 
     // docs/roadmap/product-decisions.md section 3: the attention cluster
     // first, then Work, Clients & knowledge, Team, a collapsed Admin, Settings.
-    const sections = navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes });
-    const allItems = sections.flatMap((section) => section.items);
+    const sections = navSections({ isCompanyAdmin, isPlatformAdmin, modules, areaTypes, collections });
+    const topItems = sections.flatMap((section) => section.items);
+    // A submenu is open on its own pages until folded, and anywhere once opened with its arrow.
+    const submenuOpen = (item: NavItem) => Boolean(item.children?.length) && !(folded[`menu:${item.id}`] ?? !pathMatches(pathname, item.href));
+    // The open submenu's rows can be the active one; closed (or on the icon rail), its parent is.
+    const allItems = topItems.flatMap((item) => [item, ...(!collapsed && submenuOpen(item) ? item.children!.flatMap((g) => g.items) : [])]);
     const activeHref = activeNavHref(pathname, allItems);
     const glideTarget = glideId ?? allItems.find((item) => item.href === activeHref)?.id ?? null;
     const isFolded = (id: string, defaultCollapsed = false) => {
         // The section holding the current page always shows it.
         const section = sections.find((s) => s.id === id);
-        if (section?.items.some((item) => item.href === activeHref)) return false;
+        if (section?.items.some((item) => item.href === activeHref || item.children?.some((g) => g.items.some((c) => c.href === activeHref)))) return false;
         return folded[id] ?? defaultCollapsed;
+    };
+    const setSubmenu = (item: NavItem, open: boolean | null) => {
+        setFolded((current) => {
+            const next = { ...current };
+            if (open === null) delete next[`menu:${item.id}`]; else next[`menu:${item.id}`] = !open;
+            try { localStorage.setItem(NAV_SECTIONS_STORAGE_KEY, JSON.stringify(next)); } catch { /* private mode: session only */ }
+            return next;
+        });
     };
     const toggleSection = (id: string, defaultCollapsed = false) => {
         setFolded((current) => {
@@ -183,9 +198,17 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
         });
     };
 
+    /** A short submenu is a plain list; a longer one gets a heading per group. */
+    const submenuGroups = (item: NavItem) => {
+        const groups = item.children ?? [];
+        const flat = groups.length < 2 || groups.reduce((n, g) => n + g.items.length, 0) <= MENU_FLAT_MAX;
+        return groups.map((g) => ({ ...g, heading: flat ? null : groupLabel(g.group) }));
+    };
+
     const sectionTitle = (id: NavSection["id"]) => (id === "attention" || id === "system" ? "" : tSections(id));
 
-    const renderLink = (link: NavItem) => {
+    const renderLink = (link: NavItem, sub = false) => {
+        const hasMenu = !collapsed && Boolean(link.children?.length);
         const Icon = NAV_ICONS[link.id as NavId] ?? IconStack2;
         const isActive = activeHref === link.href;
         const badge = badgeFor(link.badge, badges, t);
@@ -196,6 +219,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                 href={link.href}
                 data-tour={`nav-${link.id}`}
                 aria-current={isActive ? "page" : undefined}
+                onClick={hasMenu && folded[`menu:${link.id}`] ? () => setSubmenu(link, null) : undefined}
                 onMouseEnter={(e) => {
                     setGlideId(link.id);
                     if (!collapsed) return;
@@ -209,20 +233,50 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                 className={cn(
                     "relative isolate flex items-center rounded-lg px-2.5 py-1.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     collapsed ? "justify-center gap-0" : "gap-3",
+                    hasMenu && "pr-9",
+                    sub && "py-1 text-[13px]",
                     isActive ? "font-semibold text-foreground" : "font-medium text-muted-foreground hover:text-foreground"
                 )}
             >
                 {glideTarget === link.id && (
                     <motion.span layoutId="sidebar-glide" aria-hidden className={cn("absolute inset-0 -z-10", isActive ? GLIDE_FILL : GLIDE_HOVER_FILL)} style={{ borderRadius: 8 }} />
                 )}
-                <span className="relative shrink-0">
+                {!sub && <span className="relative shrink-0">
                     <Icon className={cn("h-4 w-4", isActive ? "text-primary" : "text-muted-foreground")} />
                     <PopPresence show={!!badge && collapsed} className={cn("absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full ring-2 ring-sidebar", badge && DOT_TONE[badge.tone])}>{null}</PopPresence>
-                </span>
+                </span>}
                 <span className={cn("hidden min-w-0 flex-1 truncate", collapsed ? "" : "md:inline")}>{name}</span>
                 <PopPresence show={!!badge && !collapsed} className="hidden md:inline-flex">{badge && <NavBadge badge={badge} />}</PopPresence>
                 {badge && collapsed && <span className="sr-only">{badge.label}</span>}
             </Link>
+        );
+    };
+
+    const renderItem = (link: NavItem) => {
+        if (collapsed || !link.children?.length) return renderLink(link);
+        const open = submenuOpen(link);
+        const name = navLabel(link, tNav);
+        const menuId = `nav-menu-${link.id}`;
+        return (
+            <div key={link.id}>
+                <div className="relative">
+                    {renderLink(link)}
+                    <button type="button" onClick={() => setSubmenu(link, !open)} aria-expanded={open} aria-controls={menuId} aria-label={open ? t("closeSubmenu", { name }) : t("openSubmenu", { name })}
+                        className="absolute inset-y-0 right-1 my-auto flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <IconChevronDown className={cn("size-3.5 transition-transform motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
+                    </button>
+                </div>
+                <Collapse open={open} snappy>
+                    <div id={menuId} className="mb-1 ml-[1.1rem] mt-0.5 border-l border-border pl-2">
+                        {submenuGroups(link).map(({ group, items, heading }) => (
+                            <div key={group} role="group" aria-label={heading ?? name} className="pb-1 last:pb-0">
+                                {heading && <p aria-hidden className="truncate px-2.5 pb-0.5 pt-1 text-[11px] text-muted-foreground/80">{heading}</p>}
+                                {items.map((item) => renderLink(item, true))}
+                            </div>
+                        ))}
+                    </div>
+                </Collapse>
+            </div>
         );
     };
 
@@ -255,13 +309,42 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                                     const Icon = NAV_ICONS[link.id as NavId] ?? IconStack2;
                                     const badge = badgeFor(link.badge, badges, t);
                                     const isActive = activeHref === link.href;
-                                    return (
+                                    const name = navLabel(link, tNav);
+                                    const open = submenuOpen(link);
+                                    const row = (
                                         <DialogClose asChild key={link.id}>
-                                            <Link href={link.href} aria-current={isActive ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-foreground", isActive && cn(GLIDE_FILL, "font-semibold"))}>
-                                                <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} /><span className="flex-1">{navLabel(link, tNav)}</span>
+                                            <Link href={link.href} aria-current={isActive ? "page" : undefined} className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-sm text-foreground", isActive && cn(GLIDE_FILL, "font-semibold"))}>
+                                                <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} /><span className="flex-1">{name}</span>
                                                 {badge && <NavBadge badge={badge} />}
                                             </Link>
                                         </DialogClose>
+                                    );
+                                    if (!link.children?.length) return row;
+                                    return (
+                                        <div key={link.id}>
+                                            <div className="flex items-center gap-1">
+                                                {row}
+                                                <button type="button" onClick={() => setSubmenu(link, !open)} aria-expanded={open} aria-label={open ? t("closeSubmenu", { name }) : t("openSubmenu", { name })}
+                                                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                                    <IconChevronDown className={cn("size-4 transition-transform motion-reduce:transition-none", !open && "-rotate-90")} aria-hidden />
+                                                </button>
+                                            </div>
+                                            {open && (
+                                                <div className="mb-1 ml-[1.35rem] border-l border-border pl-2">
+                                                    {submenuGroups(link).map(({ group, items, heading }) => (
+                                                        <div key={group} role="group" aria-label={heading ?? name}>
+                                                            {heading && <p aria-hidden className="px-3 pb-0.5 pt-2 text-xs text-muted-foreground">{heading}</p>}
+                                                            {items.map((item) => (
+                                                                <DialogClose asChild key={item.id}>
+                                                                    <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}
+                                                                        className={cn("flex min-h-11 items-center rounded-lg px-3 text-sm text-foreground", pathname === item.href && cn(GLIDE_FILL, "font-semibold"))}><span className="truncate">{item.name}</span></Link>
+                                                                </DialogClose>
+                                                            ))}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
                                     );
                                 })}
                             </div>)}
@@ -334,7 +417,7 @@ export function AppSidebar({ isPlatformAdmin = false, isCompanyAdmin = false, ca
                                 </button>
                             )}
                             {collapsed && section.title && <div className="mx-auto my-1.5 h-px w-6 bg-border" aria-hidden />}
-                            <Collapse open={!sectionFolded} snappy><div id={listId} className="space-y-0.5">{section.items.map(renderLink)}</div></Collapse>
+                            <Collapse open={!sectionFolded} snappy><div id={listId} className="space-y-0.5">{section.items.map(renderItem)}</div></Collapse>
                         </div>
                     );
                 })}

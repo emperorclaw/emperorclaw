@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { activeNavHref, MOBILE_TABS, navSections, readCollapsedSections } from "../../src/lib/navigation";
+import { parseCollectionCategory } from "../../src/lib/collection-groups";
 
 const APP_DIR = path.join(__dirname, "..", "..", "src", "app", "(app)");
 
@@ -70,4 +71,25 @@ test("stored section state tolerates junk", () => {
     assert.deepEqual(readCollapsedSections("not json"), {});
     assert.deepEqual(readCollapsedSections("[1,2]"), {});
     assert.deepEqual(readCollapsedSections('{"work":true,"team":"x","admin":false}'), { work: true, admin: false });
+});
+
+test("collections sit in groups under their menu item; the open one is active", () => {
+    const collections = [
+        { key: "timesheet", name: "Timesheets", group: "people" }, { key: "prospect", name: "Prospects", group: "sales" },
+        { key: "stock", name: "Stock", group: "Warehouse" }, { key: "misc", name: "Misc", group: "other" }, { key: "leave", name: "Leave", group: "people" },
+    ];
+    const items = navSections({ isCompanyAdmin: false, isPlatformAdmin: false, collections }).flatMap((s) => s.items);
+    const menu = items.find((i) => i.id === "collections")!.children!;
+    assert.deepEqual(menu.map((g) => [g.group, g.items.map((i) => i.name)]), [["sales", ["Prospects"]], ["people", ["Timesheets", "Leave"]], ["Warehouse", ["Stock"]], ["other", ["Misc"]]]);
+    assert.equal(activeNavHref("/collections/leave", [...items, ...menu.flatMap((g) => g.items)]), "/collections/leave");
+    assert.equal(activeNavHref("/collections/leave", items), "/collections", "a closed menu lights its parent");
+    assert.equal(navSections({ isCompanyAdmin: false, isPlatformAdmin: false }).flatMap((s) => s.items).find((i) => i.id === "collections")!.children, undefined);
+});
+
+test("a group name is a built-in key, the company's own word, or nothing", () => {
+    assert.equal(parseCollectionCategory(" Sales "), "sales");
+    assert.equal(parseCollectionCategory("  Our   warehouse "), "Our warehouse");
+    assert.equal(parseCollectionCategory("   "), null);
+    assert.equal(parseCollectionCategory(7), null);
+    assert.equal(parseCollectionCategory("x".repeat(80))!.length, 40);
 });

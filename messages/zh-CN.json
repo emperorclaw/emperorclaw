@@ -123,7 +123,9 @@
       "documentation": "文档",
       "expandSidebar": "展开侧边栏",
       "collapseSidebar": "收起侧边栏",
-      "takeTour": "参加导览"
+      "takeTour": "参加导览",
+      "openSubmenu": "展开{name}",
+      "closeSubmenu": "收起{name}"
     },
     "mobileTabs": {
       "primary": "主导航",
@@ -6666,7 +6668,14 @@
       "fromPack": "{pack} 模板包",
       "step1": "安装适合你工作的模板包。它会添加清单、实时视图以及智能体遵循的规则。",
       "step2": "在聊天或邮件中告诉智能体发生了什么，它会为你创建和更新记录。",
-      "step3": "由你批准重要操作：发送给客户、付款、签署、拒绝。"
+      "step3": "由你批准重要操作：发送给客户、付款、签署、拒绝。",
+      "find": "查找数据集",
+      "findNone": "没有匹配“{query}”的数据集",
+      "empty": "空",
+      "removed": "{count, plural, other {# 个已移除的数据集}}",
+      "bringBack": "恢复",
+      "broughtBack": "{name}已恢复",
+      "bringBackFailed": "无法恢复"
     },
     "packs": {
       "title": "模板包",
@@ -6745,7 +6754,12 @@
       "needsApproval": "智能体移入此阶段需要审批",
       "boardLimit": "看板显示最近更新的 {count} 条",
       "back": "集合",
-      "billClient": "为客户开票"
+      "billClient": "为客户开票",
+      "remove": "移除数据集",
+      "removeTitle": "移除{name}？",
+      "removeDescription": "它将从菜单、仪表板和智能体的视图中移除。不会删除任何内容：可在“数据集”页面恢复，包括其中的记录。",
+      "removed": "{name}已移除",
+      "removeFailed": "无法移除"
     },
     "record": {
       "newTitle": "新建{name}",
@@ -6855,7 +6869,10 @@
       "created": "数据集已创建",
       "saveFailed": "无法保存数据集",
       "locks": "锁定记录",
-      "locksHint": "处于此阶段的记录无法编辑或归档；所有者或管理员可将其移回以重新打开。"
+      "locksHint": "处于此阶段的记录无法编辑或归档；所有者或管理员可将其移回以重新打开。",
+      "group": "菜单分组",
+      "newGroup": "新建分组…",
+      "newGroupName": "新分组名称"
     },
     "import": {
       "title": "导入{name}",
@@ -6941,6 +6958,15 @@
       "creating": "正在创建…",
       "created": "发票草稿已创建。批准后即可开具。",
       "failed": "无法创建草稿"
+    },
+    "groups": {
+      "sales": "客户与销售",
+      "marketing": "市场营销",
+      "finance": "资金",
+      "people": "团队",
+      "operations": "合规与 IT",
+      "product": "产品",
+      "other": "其他"
     }
   },
   "quickLook": {

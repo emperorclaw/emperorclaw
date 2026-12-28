@@ -4,12 +4,12 @@ import { IconChevronLeft } from "@tabler/icons-react";
 import { getTranslations } from "next-intl/server";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { canAdmin, canWrite } from "@/lib/role-matrix";
-import { getCollection, listCollections, listRecords, memberRecordCaller, recordPageNames, RecordNotFoundError, type Collection, type RecordView } from "@/lib/records";
+import { getCollection, listCollections, listRecords, memberRecordCaller, recordPageNames, removedCollectionKeys, RecordNotFoundError, type Collection, type RecordView } from "@/lib/records";
 import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/lib/use-realtime";
 import { CollectionView } from "./collection-client";
 import { listGroups } from "@/lib/groups";
-import { packByKey } from "@/lib/packs";
+import { collectionGroup, packByKey } from "@/lib/packs";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +40,10 @@ export default async function CollectionPage({ params, searchParams }: { params:
         includeArchived: sp.archived === "1",
         sort: board ? [{ field: "updated_at", dir: "desc" }] : undefined,
     });
-    const [names, all] = await Promise.all([
+    const [names, all, removed] = await Promise.all([
         recordPageNames(access.companyId, access, collection, page.records),
         listCollections(access.companyId, caller),
+        removedCollectionKeys(access.companyId, collection.fields.flatMap((f) => (f.type === "record" && f.target ? [f.target] : []))),
     ]);
     const t = await getTranslations("collections.page");
     const slim = (r: RecordView) => ({ id: r.id, title: r.title, stage: r.stage, data: r.data, owner: { name: r.owner.name }, updatedAt: r.updatedAt, archived: r.archived });
@@ -61,7 +62,9 @@ export default async function CollectionPage({ params, searchParams }: { params:
             <CollectionView
                 collection={{
                     key: collection.key, name: collection.name, pluralName: collection.pluralName, description: collection.description,
-                    fields: collection.fields, titleField: collection.titleField, stageField: collection.stageField, packKey: collection.packKey,
+                    // A field pointing to a removed collection has nothing to choose from: out of the table and form, kept in the editor.
+                    fields: collection.fields.map((f) => (f.type === "record" && f.target && removed.has(f.target) ? { ...f, hidden: true } : f)),
+                    editorFields: collection.fields, group: collectionGroup(collection), titleField: collection.titleField, stageField: collection.stageField, packKey: collection.packKey,
                     tryAsking: collection.packKey ? packByKey(collection.packKey)?.tryAsking : undefined,
                 }}
                 records={page.records.map(slim)}
@@ -76,6 +79,7 @@ export default async function CollectionPage({ params, searchParams }: { params:
                     groups: (await listGroups(access.companyId)).map((g) => ({ id: g.id, name: g.title })),
                 } : null}
                 collectionKeys={all.map((c) => ({ key: c.key, name: c.name }))}
+                groups={all.map(collectionGroup)}
             />
             <RealtimeRefresh topics={[`collection:${collection.id}`]} />
         </div>

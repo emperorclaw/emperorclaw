@@ -22,6 +22,8 @@ export type ViewPanelView = ViewPanelLayout & {
     data: ViewPanelData | null;
     updatedAt: string | null;
     updatedBy: { type: string; id: string | null; name: string | null } | null;
+    /** Its collection was removed: skipped until it comes back. */
+    hidden?: boolean;
 };
 
 // Static class maps so Tailwind sees every span. Phones stack every panel.
@@ -59,7 +61,7 @@ export function useNowMs(): number {
     return now;
 }
 
-export function ViewGrid({ panels, emptyHint, refreshEveryMinutes = null, since, onAsk, onFocus }: {
+export function ViewGrid({ panels: all, emptyHint, refreshEveryMinutes = null, since, onAsk, onFocus }: {
     panels: ViewPanelView[];
     emptyHint?: React.ReactNode;
     /** The view's promised refresh interval: panels past 1.5x of it say they are overdue. */
@@ -73,6 +75,7 @@ export function ViewGrid({ panels, emptyHint, refreshEveryMinutes = null, since,
 }) {
     const t = useTranslations("views.panel");
     const now = useNowMs();
+    const panels = all.filter((p) => !p.hidden);
     if (panels.length === 0) {
         return (
             <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">

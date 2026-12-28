@@ -1013,3 +1013,54 @@ maybe("a customer's page lists its records from every collection, and a restrict
         actAs(null);
     }
 });
+
+maybe("one removed collection stays removed through a pack update, its dashboard tables are skipped, and it comes back whole", async () => {
+    const w = await world();
+    const person = { userId: w.owner.userId, role: "owner" as const };
+    const { applyPack, collectionGroup } = await import("@/lib/packs");
+    const { listCollectionNames, listCollections, getCollection } = await import("@/lib/records");
+    const { getDb: db0 } = await import("./_helper");
+    const db = await db0();
+    const { collections, views } = await getSchema();
+    const { and, eq } = await import("drizzle-orm");
+    await applyPack(w.companyId, person, "product");
+    const caller = { kind: "member" as const, userId: w.owner.userId, scope: null, role: "owner" as const };
+    actAs(w.owner);
+    const route = await import("@/app/api/collections/[key]/route");
+    const patch = (key: string, body: unknown) => call(route.PATCH as never, `/api/collections/${key}`, { method: "PATCH", body, params: { key } });
+
+    // Groups: the pack's by default, or the chosen one, which a pack update leaves alone.
+    assert.equal(collectionGroup(await getCollection(w.companyId, caller, "release")), "product");
+    assert.equal((await patch("release", { category: "Launches" })).status, 200);
+    assert.equal((await getCollection(w.companyId, caller, "release")).category, "Launches");
+
+    const idea = await getCollection(w.companyId, caller, "idea");
+    assert.equal((await patch("idea", { archived: true })).status, 200);
+    assert.equal((await listCollectionNames(w.companyId, caller)).some((c) => c.key === "idea"), false);
+
+    // An older installed version: the update runs, and does not bring Ideas back.
+    await db.update(collections).set({ packVersion: 0 }).where(and(eq(collections.companyId, w.companyId), eq(collections.packKey, "product")));
+    const updated = await applyPack(w.companyId, person, "product");
+    assert.equal(updated.collections.some((c) => c.key === "idea"), false);
+    assert.equal((await listCollections(w.companyId, caller)).some((c) => c.key === "idea"), false);
+    assert.equal((await getCollection(w.companyId, caller, "release")).category, "Launches");
+
+    // The roadmap still points to Ideas, and its fields can still be edited.
+    const roadmap = await getCollection(w.companyId, caller, "feature");
+    assert.equal(roadmap.fields.find((f) => f.key === "idea")?.hidden ?? false, false);
+    assert.equal((await patch("feature", { description: "What we build next" })).status, 200);
+
+    const { getView, memberViewCaller } = await import("@/lib/views");
+    const [row] = await db.select({ id: views.id }).from(views).where(and(eq(views.companyId, w.companyId), eq(views.title, "Products")));
+    const panels = async () => Object.fromEntries((await getView(w.companyId, memberViewCaller({ userId: w.owner.userId, scope: null, role: "owner" }), row.id)).panels.map((p) => [p.id, Boolean((p as { hidden?: boolean }).hidden)]));
+    assert.deepEqual(await panels(), { building: false, "top-ideas": true, releases: false, numbers: false });
+
+    assert.equal((await patch(idea.id, { archived: false })).status, 200);
+    assert.equal((await listCollectionNames(w.companyId, caller)).some((c) => c.key === "idea"), true);
+    assert.equal((await panels())["top-ideas"], false);
+
+    // A person sees only what they may open.
+    assert.equal((await patch("idea", { access: { users: [], agents: [], groups: [] } })).status, 200);
+    const other = { kind: "member" as const, userId: w.restricted.userId, scope: null, role: "member" as const };
+    assert.equal((await listCollectionNames(w.companyId, other)).some((c) => c.key === "idea"), false);
+});

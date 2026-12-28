@@ -1903,7 +1903,9 @@
       "connecting": "Connecting…"
     },
     "sidebar": {
-      "takeTour": "Take the tour"
+      "takeTour": "Take the tour",
+      "openSubmenu": "Show what is in {name}",
+      "closeSubmenu": "Hide what is in {name}"
     }
   },
   "collections": {
@@ -1920,7 +1922,14 @@
       "fromPack": "{pack} pack",
       "step1": "Install a pack that matches your work. It adds the lists, a live view and the rules your agents follow.",
       "step2": "Tell an agent what happened, in chat or by email. It creates and updates the records for you.",
-      "step3": "You approve the important moves: sending to a client, paying, signing, saying no."
+      "step3": "You approve the important moves: sending to a client, paying, signing, saying no.",
+      "find": "Find a collection",
+      "findNone": "No collection matches “{query}”",
+      "empty": "Empty",
+      "removed": "{count, plural, one {# removed collection} other {# removed collections}}",
+      "bringBack": "Bring back",
+      "broughtBack": "{name} is back",
+      "bringBackFailed": "Could not bring it back"
     },
     "packs": {
       "title": "Packs",
@@ -1999,7 +2008,12 @@
       "boardLimit": "The board shows the {count} most recently updated",
       "back": "Collections",
       "billClient": "Bill a client",
-      "more": "More actions"
+      "more": "More actions",
+      "remove": "Remove collection",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "It leaves the menu, dashboards and your agents' view. Nothing is deleted: bring it back from the Collections page, records included.",
+      "removed": "{name} removed",
+      "removeFailed": "Could not remove it"
     },
     "record": {
       "newTitle": "New {name}",
@@ -2109,7 +2123,10 @@
       "created": "Collection created",
       "saveFailed": "Could not save the collection",
       "locks": "Locks the record",
-      "locksHint": "A record here can't be edited or archived; an owner or admin can move it back to reopen it."
+      "locksHint": "A record here can't be edited or archived; an owner or admin can move it back to reopen it.",
+      "group": "Group in the menu",
+      "newGroup": "New group…",
+      "newGroupName": "Name of the new group"
     },
     "import": {
       "title": "Import {name}",
@@ -2195,6 +2212,15 @@
       "creating": "Creating…",
       "created": "Draft invoice created. Approve it to have it issued.",
       "failed": "Could not create the draft"
+    },
+    "groups": {
+      "sales": "Clients & sales",
+      "marketing": "Marketing",
+      "finance": "Money",
+      "people": "Team",
+      "operations": "Compliance & IT",
+      "product": "Product",
+      "other": "Other"
     }
   },
   "quickLook": {

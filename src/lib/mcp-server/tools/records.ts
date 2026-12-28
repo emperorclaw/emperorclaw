@@ -7,6 +7,7 @@ import {
     createRecords, defineCollection, getCollection, getRecord, listCollections, listRecords, setRecordArchived, summarizeRecords, updateRecord,
     RecordRefusedError, RECORDS_BULK_MAX, type RecordCaller,
 } from "@/lib/records";
+import { collectionGroup } from "@/lib/packs";
 import { describeFields, FIELD_TYPES, COLLECTION_SCOPE_TYPES } from "@/lib/record-schema";
 import { FILTER_OPS, MEASURE_OPS } from "@/lib/record-query";
 import { createInvoiceDraft, previewBilling } from "@/lib/client-billing";
@@ -68,7 +69,7 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
                 collections: list.map((c) => ({
                     key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount,
                     titleField: c.titleField, stageField: c.stageField, scope: c.scopeType === "company" ? "company" : `${c.scopeType}:${c.scopeId}`,
-                    pack: c.packKey, fields: c.fields.filter((f) => !f.hidden).map((f) => `${f.key}:${f.type}`).join(", "), archived: c.archived,
+                    pack: c.packKey, group: collectionGroup(c), fields: c.fields.filter((f) => !f.hidden).map((f) => `${f.key}:${f.type}`).join(", "), archived: c.archived,
                 })),
             });
         } catch (e) {
@@ -104,6 +105,7 @@ export function registerRecordTools(server: McpServer, companyId: string, caller
             pluralName: z.string().optional().describe("e.g. \"Deals\""),
             description: z.string().optional().describe("What this collection is for; shown to other agents"),
             icon: z.string().optional().describe("Icon name, e.g. briefcase, user, receipt"),
+            category: z.string().max(40).nullable().optional().describe("Menu group: sales, product, marketing, finance, people, operations, or your own short word. Omit to leave as is; null = the default."),
             fields: z.array(z.record(z.string(), z.unknown())).min(1).max(40).describe(FIELDS_DESCRIPTION),
             titleField: z.string().optional(),
             stageField: z.string().optional(),

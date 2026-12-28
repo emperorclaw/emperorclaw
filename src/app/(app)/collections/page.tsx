@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireCompanyAccess } from "@/lib/company-access";
 import { canAdmin } from "@/lib/role-matrix";
 import { listCollections, memberRecordCaller } from "@/lib/records";
-import { listPacks, packApprovals, type PackStatus } from "@/lib/packs";
+import { collectionGroup, listPacks, packApprovals, type PackStatus } from "@/lib/packs";
 import type { PackCard } from "@/components/collections/pack-browser";
 import { PageHeader } from "@/components/page-header";
 import { RealtimeRefresh } from "@/lib/use-realtime";
@@ -20,20 +20,26 @@ export const dynamic = "force-dynamic";
 export default async function CollectionsPage({ searchParams }: { searchParams: Promise<{ packs?: string }> }) {
     const access = await requireCompanyAccess("viewer").catch(() => null);
     if (!access) redirect("/login");
-    const [collections, packs] = await Promise.all([
-        listCollections(access.companyId, memberRecordCaller(access)),
+    const isAdmin = canAdmin(access.role);
+    const [all, packs] = await Promise.all([
+        listCollections(access.companyId, memberRecordCaller(access), { includeArchived: isAdmin }),
         listPacks(access.companyId),
     ]);
+    const collections = all.filter((c) => !c.archived);
+    // Removed ones can come back, unless another collection has taken the key; the latest wins.
+    const removed = [...new Map(all.filter((c) => c.archived && !collections.some((live) => live.key === c.key))
+        .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).map((c) => [c.key, c])).values()].sort((a, b) => a.pluralName.localeCompare(b.pluralName));
     const t = await getTranslations("collections.list");
     const { packs: browse } = await searchParams;
     return (
         <div className="mx-auto max-w-[1400px] space-y-6">
             <PageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
             <CollectionsHome
-                collections={collections.map((c) => ({ key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount, packKey: c.packKey, packName: packs.find((p) => p.key === c.packKey)?.name ?? null }))}
+                collections={collections.map((c) => ({ key: c.key, name: c.name, pluralName: c.pluralName, description: c.description, recordCount: c.recordCount, group: collectionGroup(c) }))}
+                removed={removed.map((c) => ({ id: c.id, name: c.pluralName, recordCount: c.recordCount }))}
                 packs={packs.map((p) => packCard(p, packs))}
                 initialBrowse={browse ?? null}
-                isAdmin={canAdmin(access.role)}
+                isAdmin={isAdmin}
             />
             <RealtimeRefresh topics={["collections"]} />
         </div>

@@ -1943,6 +1943,8 @@ export const collections = pgTable("collections", {
     scopeId: uuid("scope_id"),
     packKey: text("pack_key"),
     packVersion: integer("pack_version"),
+    /** The group it sits under in the menu (lib/collection-groups.ts); null = its pack's group, else Other. */
+    category: text("category"),
     /** Who may see it beyond owners/admins: null = everyone its scope allows; {users, agents, groups} = only those (lib/collection-access.ts). */
     accessJson: jsonb("access_json"),
     version: integer("version").default(1).notNull(),

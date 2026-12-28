@@ -254,3 +254,26 @@ maybe("a date coming up reminds once, and again only when the date moves", async
     await updateRecord(w.companyId, w.ownerCaller, { id: soon.id, data: { start_date: "2027-01-06" } });
     assert.equal(await runDateRules(now, w.companyId), 1);
 });
+
+maybe("a person asks and someone else decides in an own-rows list; the server's admin sees limited lists", async () => {
+    const w = await world();
+    const { applyPack } = await import("@/lib/packs");
+    const { createRecords, updateRecord, listCollections, setCollectionAccess } = await import("@/lib/records");
+    await applyPack(w.companyId, { userId: w.owner.userId, role: "owner" }, "time");
+    const dev = { kind: "member" as const, userId: w.outsider.userId, role: "member" as const, scope: null };
+    const data = { name: "Holiday", person: { type: "user", id: w.outsider.userId }, type: "holiday", start_date: "2027-01-04", end_date: "2027-01-05" };
+    await assert.rejects(createRecords(w.companyId, dev, "leave", [{ data: { ...data, status: "approved" } }]), /Only an owner/);
+    const [leave] = await createRecords(w.companyId, dev, "leave", [{ data: { ...data, status: "requested" } }]);
+    await assert.rejects(updateRecord(w.companyId, dev, { id: leave.id, data: { status: "approved" } }), /Only an owner/);
+    assert.equal((await updateRecord(w.companyId, w.ownerCaller, { id: leave.id, data: { status: "approved" } })).record.stage, "approved");
+    // A manager named on the list decides too.
+    await setCollectionAccess(w.companyId, w.ownerCaller, "leave", { own: true, users: [w.insider.userId] });
+    const [second] = await createRecords(w.companyId, dev, "leave", [{ data: { ...data, status: "requested" } }]);
+    const manager = { ...dev, userId: w.insider.userId };
+    assert.equal((await updateRecord(w.companyId, manager, { id: second.id, data: { status: "approved" } })).record.stage, "approved");
+
+    await setCollectionAccess(w.companyId, w.ownerCaller, "deal", { users: [] });
+    const keys = async (caller: Parameters<typeof listCollections>[1]) => (await listCollections(w.companyId, caller)).map((c) => c.key);
+    assert.ok((await keys({ ...w.ownerCaller, role: "instance_admin" })).includes("deal"), "the server's admin keeps limited lists");
+    assert.ok(!(await keys(dev)).includes("deal"));
+});
