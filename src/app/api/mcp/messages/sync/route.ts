@@ -11,6 +11,15 @@ import { progressTimestampsForThread } from "@/lib/control-plane";
 import { recordInterestingVerdicts, type VerdictRecord } from "@/lib/run-ledger";
 import { mcpActingAgentId, privateThreadsHiddenFromToken } from "@/lib/thread-access";
 import { BOUND_AGENT_MISMATCH, mcpAccessForAgent, mcpThreadIdCondition } from "@/lib/mcp-access";
+import { isPaused } from "@/lib/agent-operating-state";
+
+/** Whether a person has paused the agent this sync acts as. */
+async function syncingAgentPaused(companyId: string, agentId: string): Promise<boolean> {
+    const [row] = await db.select({ operatingState: agents.operatingState }).from(agents).where(and(
+        eq(agents.id, agentId), eq(agents.companyId, companyId), isNull(agents.deletedAt),
+    )).limit(1);
+    return isPaused(row);
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,12 +87,17 @@ export async function GET(req: NextRequest) {
         while (Date.now() - startTime < MAX_POLL_TIME_MS) {
             if (req.signal.aborted) break;
 
+            const paused = scopeAgentId ? await syncingAgentPaused(companyId, scopeAgentId) : false;
             const conditions: any[] = [
                 eq(threadMessages.companyId, companyId),
                 ne(threadMessages.deliveryState, 'cancelled'),
                 sql`NOT (${threadMessages.metadataJson} ? 'runtimeControl')`,
                 sql`NOT (${threadMessages.metadataJson} ? 'runtimeGoalRequest')`,
             ];
+            // While a person has paused the agent no new work is handed out: rows
+            // stay queued and no cursor advances past them, so resume delivers them
+            // in order. Runtime controls use /agents/control and still pass.
+            if (paused) conditions.push(sql`false`);
 
             if (senderTypeFilter) {
                 conditions.push(eq(threadMessages.senderType, senderTypeFilter));

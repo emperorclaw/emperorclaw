@@ -10,6 +10,7 @@ import {
     IconCopy,
     IconCircleCheck,
     IconPlayerPlay,
+    IconPlayerPause,
     IconLoader,
     IconAlertTriangle,
     IconPencil,
@@ -52,6 +53,7 @@ import { installerDownloadCommand } from "@/lib/runtime-hosts/connect-command";
 import { RestartAgentButton } from "@/components/runtime-hosts/restart-agent-button";
 import { HostSetupBanner, type ProvisioningView } from "@/components/runtime-hosts/host-setup-banner";
 import { Select } from "@/components/ui/select";
+import { isPaused } from "@/lib/agent-operating-state";
 
 
 /** A Hermes profile name suggestion for an agent: lowercase, dashes, no spaces. */
@@ -123,6 +125,7 @@ type AgentDetailData = {
         monthlyBudgetCents?: number;
         monthlyTokenUsage?: number;
         budgetStatus?: string;
+        operatingState?: string;
         containerId?: string | null;
         containerName?: string | null;
         createdAt?: string;
@@ -169,11 +172,15 @@ type AgentDetailData = {
     }>;
 };
 
-export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
+export function AgentDetailPanel({ agentId, agentName, runtime = null, operatingState, onOperatingStateChange }: {
     agentId: string;
     agentName: string;
     /** The agent's Hermes runtime (bridge version badge, shared gateway chip), from the activity poll. */
     runtime?: AgentRuntimeInfo | null;
+    /** The directory list's state, so a pause made there shows here at once. */
+    operatingState?: string | null;
+    /** Tells the directory list that the pause badge changed. */
+    onOperatingStateChange?: (id: string, state: string) => void;
 }) {
     const t = useTranslations("agents.detail");
     const tc = useTranslations("common");
@@ -224,7 +231,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
     const [editingDeployment, setEditingDeployment] = useState(false);
     const [editingLlm, setEditingLlm] = useState(false);
     // The model endpoint decides where the agent's key is sent: owners and admins only (the server enforces it too).
-    const { canAdmin } = useViewerPermissions();
+    const { canAdmin, canWrite } = useViewerPermissions();
     const [saving, setSaving] = useState(false);
     // The model endpoint editor's draft. The key is write-only: the saved one is never loaded or shown.
     const [llmDraft, setLlmDraft] = useState({ provider: "", baseUrl: "", apiKey: "", noKey: false, model: "", pendingModel: null as string | null });
@@ -277,7 +284,8 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
         );
     }
 
-    const { agent, sessions, runs, threads, directChatMode } = data;
+    const { sessions, runs, threads, directChatMode } = data;
+    const agent = { ...data.agent, operatingState: operatingState ?? data.agent.operatingState };
     // An agent that is not online needs setup first, so its configuration opens by default.
     const defaultTab = agent.status === "online" ? "overview" : "config";
     const initialTab = (requestedTab && TAB_ALIASES.get(requestedTab)) || defaultTab;
@@ -318,6 +326,17 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
         const error = await patchAgent(fields);
         if (error) toast.error(error);
         return !error;
+    };
+
+    const togglePaused = async () => {
+        const nextPaused = !isPaused(agent);
+        const error = await patchAgent({ operatingState: nextPaused ? "paused" : "active" });
+        if (error) {
+            toast.error(error);
+            return;
+        }
+        toast.success(nextPaused ? t("pausedToast") : t("resumedToast"));
+        onOperatingStateChange?.(agent.id, nextPaused ? "paused" : "active");
     };
 
     // Model endpoint editor: a provider or base URL change needs that endpoint's key in the same PATCH.
@@ -419,6 +438,9 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                             <span className="min-w-0 max-w-full truncate rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-xs font-medium text-zinc-400">
                                 {shortRole(agent.role) || t("operator")}
                             </span>
+                            {isPaused(agent) && (
+                                <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">{t("pausedBadge")}</span>
+                            )}
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
                             <StatusDot status={agent.status} />
@@ -494,6 +516,12 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null }: {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-44">
+                            {canWrite && agent.operatingState !== "deactivated" && (
+                                <DropdownMenuItem disabled={saving} onSelect={() => void togglePaused()}>
+                                    {isPaused(agent) ? <IconPlayerPlay /> : <IconPlayerPause />}
+                                    {isPaused(agent) ? t("resume") : t("pause")}
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
                                 <IconTrash />
                                 {tDelete("button")}

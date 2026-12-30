@@ -31,6 +31,7 @@ import { agentUseFor, loadAgentAccessInfo } from "@/lib/agent-access-server";
 import type { AgentUse } from "@/lib/agent-access";
 import { canAdmin } from "@/lib/role-matrix";
 import { humanActor, recordAgentChange } from "@/lib/audit";
+import { AgentLifecycleError, resolveOperatingPauseRequest, setAgentPaused } from "@/lib/agent-lifecycle";
 import { PROVIDER_TROUBLE_RUNS, providerTroubleFromRuns } from "@/lib/provider-trouble";
 import { HostJobError, provisionStateFor, queueAgentRemoval, type HostRemoval } from "@/lib/runtime-hosts/agent-jobs";
 import { hostCommandsFrom } from "@/lib/runtime-hosts/commands";
@@ -51,6 +52,7 @@ function agentMetadata(agent: typeof agents.$inferSelect) {
         id: agent.id, name: agent.name, role: agent.role, avatarUrl: agent.avatarUrl, avatarAppearance: agent.avatarAppearance,
         status: agent.status, lastSeenAt: agent.lastSeenAt, createdAt: agent.createdAt,
         monthlyCostCents: agent.monthlyCostCents, monthlyBudgetCents: agent.monthlyBudgetCents, budgetStatus: agent.budgetStatus,
+        operatingState: agent.operatingState,
         access: agent.access, ownerUserId: agent.ownerUserId,
     };
 }
@@ -194,6 +196,15 @@ export async function PATCH(
         }
     }
 
+    // Current row for budget compatibility and the change audit.
+    const [before] = await db.select().from(agents).where(and(eq(agents.id, id), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
+    if (!before) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+    // Pause/resume and the compatibility mapping live in lib/agent-lifecycle.ts:
+    // a person's pause is operating_state, never budget_status = 'paused'.
+    const pauseRequest = resolveOperatingPauseRequest({ operatingState: body.operatingState, budgetStatus: body.budgetStatus });
+    if ("error" in pauseRequest) return NextResponse.json({ error: pauseRequest.error }, { status: 400 });
+    const operatingPause = pauseRequest.paused;
+
     // Support updating doctrine_json, budget, provider, deployment mode, and other fields
     const updates: Record<string, unknown> = {};
     if (body.doctrineJson && typeof body.doctrineJson === "object") {
@@ -231,8 +242,8 @@ export async function PATCH(
     if (typeof body.monthlyTokenUsage === "number" && body.monthlyTokenUsage >= 0) {
         updates.monthlyTokenUsage = Math.round(body.monthlyTokenUsage);
     }
-    if (typeof body.budgetStatus === "string" && ["active", "warning", "paused"].includes(body.budgetStatus)) {
-        updates.budgetStatus = body.budgetStatus;
+    if (pauseRequest.budgetStatus) {
+        updates.budgetStatus = pauseRequest.budgetStatus;
     }
     if (body.scopeJson && typeof body.scopeJson === "object") {
         // An agent's data scope is a security boundary: only owners/admins set it.
@@ -289,23 +300,39 @@ export async function PATCH(
         llmAudit = change.audit;
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (Object.keys(updates).length === 0 && operatingPause === undefined) {
         return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
     }
 
-    const [before] = await db.select().from(agents).where(and(eq(agents.id, id), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
-    const [updated] = await db.update(agents)
-        .set(updates)
-        .where(and(eq(agents.id, id), eq(agents.companyId, companyId)))
-        .returning();
-
-    if (!updated) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
-    if (before) {
+    let afterOperating = before;
+    if (operatingPause !== undefined) {
+        try {
+            const result = await setAgentPaused({ companyId, agentId: id, actor: humanActor(access.ctx.userId), paused: operatingPause });
+            afterOperating = result.agent;
+        } catch (error) {
+            if (error instanceof AgentLifecycleError) {
+                return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+            }
+            throw error;
+        }
+    }
+    let updated = afterOperating;
+    if (Object.keys(updates).length > 0) {
+        const [row] = await db.update(agents)
+            .set(updates)
+            .where(and(eq(agents.id, id), eq(agents.companyId, companyId)))
+            .returning();
+        if (!row) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+        updated = row;
+    }
+    if (Object.keys(updates).length > 0) {
+        // setAgentPaused recorded the operating-state entry; align the snapshot
+        // so this generic change audit never emits a second pause/resume row.
         await recordAgentChange(
             companyId,
             humanActor(access.ctx.userId),
-            llmAudit ? { ...before, ...llmAudit.before } : before,
-            llmAudit ? { ...updated, ...llmAudit.after } : updated,
+            { ...before, operatingState: updated.operatingState, ...(llmAudit?.before ?? {}) },
+            { ...updated, ...(llmAudit?.after ?? {}) },
         );
     }
 

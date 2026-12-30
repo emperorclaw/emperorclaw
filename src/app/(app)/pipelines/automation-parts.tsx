@@ -15,6 +15,7 @@ import { taskHref } from "@/lib/task-story";
 import { pipelineRunDurationMs, pipelineRunOrigin } from "@/lib/pipelines";
 import { operatorFieldsOf } from "@/lib/pipeline-operator-edits";
 import { cn } from "@/lib/utils";
+import { agentStandstill } from "@/lib/agent-operating-state";
 
 export type AgentOption = {
   id: string;
@@ -22,6 +23,7 @@ export type AgentOption = {
   avatarUrl: string | null;
   avatarAppearance: unknown;
   budgetStatus: string;
+  operatingState: string;
 };
 
 export type ScheduleInfo = {
@@ -214,7 +216,7 @@ export function StatusToggle({ pipeline, disabled, onToggle }: { pipeline: Autom
 }
 
 function agentOptions(t: T, agents: AgentOption[]) {
-  return agents.map((agent) => ({ value: agent.id, label: agent.budgetStatus === "paused" ? t("runner.pausedOption", { name: agent.name }) : agent.name }));
+  return agents.map((agent) => ({ value: agent.id, label: agentStandstill(agent) ? t("runner.pausedOption", { name: agent.name }) : agent.name }));
 }
 
 /** Who runs it, who created it, when it runs and who keeps the schedule. */

@@ -134,7 +134,9 @@ export async function reviewCompany(companyId: string, now = new Date()): Promis
     const openTasks = await db.select({ id: tasks.id, state: tasks.state, inputJson: tasks.inputJson, taskType: tasks.taskType, slaDueAt: tasks.slaDueAt, priority: tasks.priority, assignedAgentId: tasks.assignedAgentId })
         .from(tasks)
         .innerJoin(agents, eq(agents.id, tasks.assignedAgentId))
-        .where(and(eq(tasks.companyId, companyId), inArray(tasks.state, [...SLA_TRACKED_TASK_STATES]), isNull(tasks.deletedAt), isNull(agents.deletedAt)));
+        .where(and(eq(tasks.companyId, companyId), inArray(tasks.state, [...SLA_TRACKED_TASK_STATES]), isNull(tasks.deletedAt), isNull(agents.deletedAt),
+            // A stopped agent gets no reviews: they would pile up and all arrive on resume.
+            eq(agents.operatingState, "active")));
     if (openTasks.length === 0) return 0;
 
     const pendingRows = await db.select({ taskId: approvalTaskLinks.taskId }).from(approvalTaskLinks)

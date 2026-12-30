@@ -26,6 +26,8 @@ export type AgentScopeContext = {
     projectHomes: Map<string, string | null> | null;
     /** Agents it may reach, always including itself; null = all agents. */
     allowedAgentIds: Set<string> | null;
+    /** The agent's operating state; realtime delivery withholds work while paused. */
+    operatingState: string | null;
 };
 
 /** The agent allow-list stored on an agent (always containing itself), or null for "all agents". */
@@ -168,9 +170,9 @@ async function loadProjectHomes(companyId: string, scope: AgentScope | null): Pr
 /** One call per request: resolves scope + both expanded allow-sets together. */
 export async function loadAgentScopeContext(companyId: string, resolvedAgentId: string | null): Promise<AgentScopeContext> {
     if (!resolvedAgentId) {
-        return { scope: null, allowedProjectIds: null, allowedCustomerIds: null, allowedAgentIds: null, projectHomes: null };
+        return { scope: null, allowedProjectIds: null, allowedCustomerIds: null, allowedAgentIds: null, projectHomes: null, operatingState: null };
     }
-    const [row] = await db.select({ id: agents.id, scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId }).from(agents).where(and(
+    const [row] = await db.select({ id: agents.id, scopeJson: agents.scopeJson, access: agents.access, ownerUserId: agents.ownerUserId, operatingState: agents.operatingState }).from(agents).where(and(
         eq(agents.id, resolvedAgentId), eq(agents.companyId, companyId), isNull(agents.deletedAt),
     )).limit(1);
     const { scope, raw } = await effectiveAgentScope(companyId, row);
@@ -178,7 +180,7 @@ export async function loadAgentScopeContext(companyId: string, resolvedAgentId: 
         getAllowedProjectIds(companyId, scope),
         loadProjectHomes(companyId, scope),
     ]);
-    return { scope, allowedProjectIds, allowedCustomerIds: getAllowedCustomerIds(scope), projectHomes, allowedAgentIds: agentAllowListFrom(raw, resolvedAgentId) };
+    return { scope, allowedProjectIds, allowedCustomerIds: getAllowedCustomerIds(scope), projectHomes, allowedAgentIds: agentAllowListFrom(raw, resolvedAgentId), operatingState: row?.operatingState ?? null };
 }
 
 /** null set = unrestricted (always allowed). Empty set = nothing is allowed. */

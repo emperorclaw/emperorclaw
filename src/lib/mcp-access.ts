@@ -302,7 +302,7 @@ export function mcpBoundAgentMismatch(): NextResponse {
  * scope, doctrine and deployment. An agent never sets these on itself.
  */
 export const OWNER_ONLY_AGENT_FIELDS = [
-    "monthlyBudgetCents", "monthlyCostCents", "monthlyTokenUsage", "budgetStatus",
+    "monthlyBudgetCents", "monthlyCostCents", "monthlyTokenUsage", "budgetStatus", "operatingState",
     "llmProvider", "llmModel", "modelPolicyJson", "concurrencyLimit",
     "scopeJson", "doctrineJson", "deploymentMode", "provider",
 ] as const;

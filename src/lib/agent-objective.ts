@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm
 import { db } from "@/db";
 import { agentObjectives, agents, messageThreads, threadMessages } from "@/db/schema";
 import { isCompanyOwnerOrAdmin } from "@/lib/groups";
+import { agentStandstill } from "@/lib/agent-operating-state";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 
 // Imported dynamically to avoid a static import cycle
@@ -166,12 +167,13 @@ async function latestObjectiveTx(tx: Tx, companyId: string, agentId: string): Pr
 
 /** Serialize every mutation for an agent on the same row lock. */
 async function lockAgentRow(tx: Tx, companyId: string, agentId: string) {
-    const [row] = await tx.select({ id: agents.id }).from(agents).where(and(
+    const [row] = await tx.select({ id: agents.id, operatingState: agents.operatingState }).from(agents).where(and(
         eq(agents.companyId, companyId),
         eq(agents.id, agentId),
         isNull(agents.deletedAt),
     )).limit(1).for("no key update");
     if (!row) throw new Error("Agent not found");
+    return row;
 }
 
 /**
@@ -547,7 +549,7 @@ async function runLockedObjectiveFollowups(now: Date): Promise<number> {
 async function processObjectiveTick(candidate: ObjectiveRow, now: Date): Promise<number> {
     return db.transaction(async (tx) => {
         // Serialize with human start/control and with the agent's own updates.
-        await lockAgentRow(tx, candidate.companyId, candidate.agentId);
+        const lockedAgent = await lockAgentRow(tx, candidate.companyId, candidate.agentId);
         const [objective] = await tx.select().from(agentObjectives).where(and(
             eq(agentObjectives.id, candidate.id),
             eq(agentObjectives.companyId, candidate.companyId),
@@ -555,6 +557,10 @@ async function processObjectiveTick(candidate: ObjectiveRow, now: Date): Promise
         )).limit(1);
         // Re-check under the lock: a pause/stop that won the race must win.
         if (!objective || objective.status !== "active") return 0;
+        // A paused agent gets no prompt and spends no allowance; nextRunAt stays
+        // due so the next sweep tries again after resume.
+        const standstill = agentStandstill(lockedAgent);
+        if (standstill === "paused" || standstill === "deactivated") return 0;
         if (objective.nextRunAt && objective.nextRunAt.getTime() > now.getTime()) return 0;
 
         if (objective.followupCount >= objective.maxFollowups) {

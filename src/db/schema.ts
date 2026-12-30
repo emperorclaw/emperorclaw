@@ -417,8 +417,14 @@ export const agents = pgTable("agents", {
     monthlyCostCents: doublePrecision("monthly_cost_cents").default(0).notNull(), // calculated spend in cents
     lastResetMonth: text("last_reset_month"), // "2026-07" — resets counters when month changes
     budgetStatus: text("budget_status").default("active").notNull(), // active | warning | paused
-    /** Meter version in force when the budget paused this agent (null = paused by a person). */
+    /** Budget meter version that paused this agent (null = the meter has not paused it). */
     budgetPausedMeterVersion: integer("budget_paused_meter_version"),
+    // A person's pause, kept apart from the budget meter (lib/agent-lifecycle.ts).
+    // deactivated is allowed now and driven by the next slice.
+    operatingState: text("operating_state").default("active").notNull(), // active | paused | deactivated
+    operatingStateChangedAt: timestamp("operating_state_changed_at"),
+    operatingStateChangedBy: uuid("operating_state_changed_by").references(() => users.id, { onDelete: 'set null' }),
+    operatingStateReason: text("operating_state_reason"),
     status: text("status").notNull().default('offline'),
     lastSeenAt: timestamp("last_seen_at"),
     currentLoad: integer("current_load").default(0).notNull(),
@@ -435,6 +441,7 @@ export const agents = pgTable("agents", {
     deletedAt: timestamp("deleted_at"),
 }, (table) => ({
     accessCheck: check("agents_access_check", sql`${table.access} IN ('everyone', 'people', 'owner')`),
+    operatingStateCheck: check("agents_operating_state_check", sql`${table.operatingState} IN ('active', 'paused', 'deactivated')`),
 }));
 
 // ---- LLM Pricing & Usage Tracking ----

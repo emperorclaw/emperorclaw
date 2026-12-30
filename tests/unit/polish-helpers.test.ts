@@ -9,9 +9,9 @@ import { SLA_TRACKED_TASK_STATES, TASK_STATES } from "../../src/lib/task-state";
 
 test("pauseSummary: all paused only when every agent is paused", () => {
     assert.deepEqual(pauseSummary([]), { total: 0, paused: 0, allPaused: false });
-    assert.deepEqual(pauseSummary([{ budgetStatus: "paused" }, { budgetStatus: "paused" }]), { total: 2, paused: 2, allPaused: true });
-    assert.deepEqual(pauseSummary([{ budgetStatus: "paused" }, { budgetStatus: "warning" }]), { total: 2, paused: 1, allPaused: false });
-    assert.deepEqual(pauseSummary([{ budgetStatus: null }, { budgetStatus: undefined }]), { total: 2, paused: 0, allPaused: false });
+    assert.deepEqual(pauseSummary([{ operatingState: "paused" }, { operatingState: "paused" }]), { total: 2, paused: 2, allPaused: true });
+    assert.deepEqual(pauseSummary([{ operatingState: "paused" }, { operatingState: "active" }]), { total: 2, paused: 1, allPaused: false });
+    assert.deepEqual(pauseSummary([{ operatingState: null }, { operatingState: undefined }]), { total: 2, paused: 0, allPaused: false });
 });
 
 test("parsePauseAllBody: only a boolean `paused` is accepted", () => {

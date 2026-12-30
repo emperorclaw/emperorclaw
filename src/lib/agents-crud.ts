@@ -4,6 +4,7 @@ import { inArray, and, desc, eq, isNull } from "drizzle-orm";
 import { writeAgentMemory } from "@/lib/control-plane";
 import { resolveAgentModelConfiguration } from "@/lib/agent-model-config";
 import { recordAgentChange, recordAudit, SYSTEM_ACTOR, type AuditActor } from "@/lib/audit";
+import { resolveOperatingPauseRequest, setAgentPaused } from "@/lib/agent-lifecycle";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { scheduleOrganizationNoteRefresh } from "@/lib/organization-note-schedule";
 import { legacyAvatarToAppearance, normalizeAppearance, resolveAvatarPhoto } from "@/lib/character/model";
@@ -144,6 +145,8 @@ export type UpdateAgentInput = {
     monthlyCostCents?: number;
     monthlyTokenUsage?: number;
     budgetStatus?: "active" | "warning" | "paused";
+    /** "active" | "paused" only; deactivation is a later slice. */
+    operatingState?: unknown;
     llmProvider?: string;
     llmModel?: string;
     /** Who made the change, for the activity log. */
@@ -157,6 +160,9 @@ export async function updateAgentForCompany(input: UpdateAgentInput) {
     }
 
     const hasLLM = typeof input.llmProvider === "string" || typeof input.llmModel === "string";
+    const pauseRequest = resolveOperatingPauseRequest({ operatingState: input.operatingState, budgetStatus: input.budgetStatus });
+    if ("error" in pauseRequest) throw new AgentInputError(pauseRequest.error);
+    const operatingPause = pauseRequest.paused;
 
     const updateData: Record<string, unknown> = {};
     if (input.name !== undefined) updateData.name = input.name;
@@ -181,7 +187,7 @@ export async function updateAgentForCompany(input: UpdateAgentInput) {
     if (typeof input.monthlyBudgetCents === "number" && input.monthlyBudgetCents >= 0) updateData.monthlyBudgetCents = Math.round(input.monthlyBudgetCents);
     if (typeof input.monthlyCostCents === "number" && input.monthlyCostCents >= 0) updateData.monthlyCostCents = Math.round(input.monthlyCostCents);
     if (typeof input.monthlyTokenUsage === "number" && input.monthlyTokenUsage >= 0) updateData.monthlyTokenUsage = Math.round(input.monthlyTokenUsage);
-    if (input.budgetStatus && ["active", "warning", "paused"].includes(input.budgetStatus)) updateData.budgetStatus = input.budgetStatus;
+    if (pauseRequest.budgetStatus) updateData.budgetStatus = pauseRequest.budgetStatus;
     if (hasLLM) {
         const model = checkedModel(input.llmModel);
         const pricing = await db.select({ provider: llmPricing.provider, model: llmPricing.model }).from(llmPricing);
@@ -204,11 +210,21 @@ export async function updateAgentForCompany(input: UpdateAgentInput) {
         updateData.llmModel = resolved.llmModel;
     }
 
-    if (Object.keys(updateData).length === 0) {
+    if (Object.keys(updateData).length === 0 && operatingPause === undefined) {
         throw new Error("NO_FIELDS_TO_UPDATE");
     }
 
-    const [updated] = await db.update(agents).set(updateData).where(eq(agents.id, input.agentId)).returning();
+    const actor = input.actor ?? SYSTEM_ACTOR;
+    let updated: typeof agents.$inferSelect | null = null;
+    if (operatingPause !== undefined) {
+        updated = (await setAgentPaused({ companyId: input.companyId, agentId: input.agentId, actor, paused: operatingPause })).agent;
+    }
+    const hasGenericUpdates = Object.keys(updateData).length > 0;
+    if (hasGenericUpdates) {
+        const [row] = await db.update(agents).set(updateData).where(eq(agents.id, input.agentId)).returning();
+        updated = row;
+    }
+    if (!updated) throw new Error("NO_FIELDS_TO_UPDATE");
 
     if (input.memory !== undefined) {
         await writeAgentMemory({
@@ -221,7 +237,10 @@ export async function updateAgentForCompany(input: UpdateAgentInput) {
         });
     }
 
-    await recordAgentChange(input.companyId, input.actor ?? SYSTEM_ACTOR, existing, updated);
+    if (hasGenericUpdates) {
+        // setAgentPaused already recorded its own entry (if the state changed).
+        await recordAgentChange(input.companyId, actor, { ...existing, operatingState: updated.operatingState }, updated);
+    }
     await broadcastMcpEvent(input.companyId, { type: "agent_updated", agent: updated });
     // The org chart note names agents with their roles.
     if (input.name !== undefined || input.role !== undefined) scheduleOrganizationNoteRefresh(input.companyId);

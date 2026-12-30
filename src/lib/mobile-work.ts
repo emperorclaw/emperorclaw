@@ -116,7 +116,10 @@ async function handler(method: string, path: string[]): Promise<Handler | null> 
         if (path[0] === "agents" && path[2] === "pause" && method === "PATCH") return async (r) => {
             const body = await r.json();
             if (typeof body.paused !== "boolean") return mobileJson({ error: "paused must be boolean" }, 400);
-            const narrowed = new NextRequest(r.url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ budgetStatus: body.paused ? "paused" : "active" }) });
+            // Pause is the person's operating state; resume lifts both a person's
+            // pause and a budget-meter pause (the design's compatibility rule).
+            const patch = body.paused ? { operatingState: "paused" } : { operatingState: "active", budgetStatus: "active" };
+            const narrowed = new NextRequest(r.url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
             return (await import("@/app/api/agents/[id]/route")).PATCH(narrowed, { params: Promise.resolve({ id: path[1] }) });
         };
         if (path[0] === "artifacts" && path[2] === "download" && method === "GET") return async (r) => (await import("@/app/api/ui/artifacts/[id]/download/route")).GET(r, { params: Promise.resolve({ id: path[1] }) });

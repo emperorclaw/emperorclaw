@@ -12,6 +12,7 @@ import { isActionApproval } from "./action-policy-rules";
 import { actionLabel, isActionKey, resolveActionMode } from "./action-policy";
 import { memberMaySeeApproval, memberVisibleProjectIds, resolveMemberScope } from "./member-scope";
 import { mcpAccessForAgent, mcpMayUseProject } from "./mcp-access";
+import { agentStandstill } from "./agent-operating-state";
 import { isOrganizationConfigured, loadOrganizationCached, organizationNames } from "./organization";
 import { organizationBriefing, pickChartManager } from "./organization-briefing";
 import { taskContextTeamIds } from "./organization-routing";
@@ -196,13 +197,13 @@ async function agentAuthorities(companyId: string, ask: RoutableAsk, candidateId
         return mayAgentApprove({ ...fact, explicit, mutualExplicit: explicit && isMutual(agentId) });
     };
     if (!candidateIds.length) return lookup;
-    const rows = await db.select({ id: agents.id, deletedAt: agents.deletedAt, budgetStatus: agents.budgetStatus, actionPolicies: agents.actionPoliciesJson })
+    const rows = await db.select({ id: agents.id, deletedAt: agents.deletedAt, budgetStatus: agents.budgetStatus, operatingState: agents.operatingState, actionPolicies: agents.actionPoliciesJson })
         .from(agents).where(and(eq(agents.companyId, companyId), inArray(agents.id, candidateIds)));
     // Fail closed: an action Emperor can't classify is decided by people only.
     const action = approvalActionKey(ask, isActionApproval({ metadataJson: ask.metadataJson ?? {} }), isActionKey);
     for (const id of candidateIds) {
         const row = rows.find((r) => r.id === id);
-        const live = Boolean(row && !row.deletedAt && row.budgetStatus !== "paused");
+        const live = Boolean(row && !row.deletedAt && agentStandstill(row) === null);
         const projectAccess = ask.projectId && live ? mcpMayUseProject(await mcpAccessForAgent(companyId, id), ask.projectId) : ask.projectId ? false : null;
         facts.set(id, {
             approverAgentId: id,

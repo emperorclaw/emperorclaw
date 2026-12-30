@@ -27,6 +27,8 @@ export type RealtimeSubject = {
 export type RealtimeSocket = {
     companyId?: string;
     agentId?: string | null;
+    /** The agent's operating state (refreshed with its scope), for withholding work while paused. */
+    operatingState?: string | null;
     allowedProjectIds?: ReadonlySet<string> | null;
     allowedCustomerIds?: ReadonlySet<string> | null;
     /** Customers of the projects in scope that are not in scope themselves. */
@@ -77,6 +79,24 @@ export function socketReceives(
     return socket.companyId === notification.companyId
         && socketMayReceive(notification.audience, socket)
         && socketMayReceiveSubject(notification.subject, socket);
+}
+
+/**
+ * While a person has paused an agent, its realtime socket withholds every thread
+ * message except runtime control commands. Messages for others and its own are
+ * withheld too: a runtime moves its sync cursor to the newest message it
+ * receives, so letting one through would skip the work waiting behind it.
+ */
+export function withholdsPausedWork(
+    notification: { payload?: unknown },
+    socket: RealtimeSocket,
+): boolean {
+    if (socket.operatingState !== "paused" && socket.operatingState !== "deactivated") return false;
+    if (!socket.agentId) return false;
+    const payload = notification.payload as { type?: unknown; message?: { metadataJson?: unknown } | null } | null | undefined;
+    if (payload?.type !== "thread_message") return false;
+    const meta = payload.message?.metadataJson;
+    return !(meta && typeof meta === "object" && "runtimeControl" in meta);
 }
 
 /**

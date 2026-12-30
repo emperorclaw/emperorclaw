@@ -26,8 +26,8 @@ async function statuses(ids: string[]) {
     const db = await getDb();
     const { agents } = await getSchema();
     const { inArray } = await import("drizzle-orm");
-    const rows = await db.select({ id: agents.id, budgetStatus: agents.budgetStatus }).from(agents).where(inArray(agents.id, ids));
-    return new Map(rows.map((row) => [row.id, row.budgetStatus]));
+    const rows = await db.select({ id: agents.id, operatingState: agents.operatingState }).from(agents).where(inArray(agents.id, ids));
+    return new Map(rows.map((row) => [row.id, row.operatingState]));
 }
 
 async function auditFor(companyId: string) {
@@ -45,7 +45,7 @@ maybe("pause-all: an owner pauses every agent of the company, one audit entry ea
     const theirs = await company("Theirs");
     const a = await seedAgent(mine, { name: "Atlas" });
     const b = await seedAgent(mine, { name: "Bea", budgetStatus: "warning" });
-    const already = await seedAgent(mine, { name: "Cal", budgetStatus: "paused" });
+    const already = await seedAgent(mine, { name: "Cal", operatingState: "paused" });
     const gone = await seedAgent(mine, { name: "Gone", deletedAt: new Date() });
     const other = await seedAgent(theirs, { name: "Other" });
     const owner = await seedHuman(mine, "owner");

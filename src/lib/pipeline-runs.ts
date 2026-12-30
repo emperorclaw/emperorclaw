@@ -18,6 +18,7 @@ import { DEFAULT_PROJECT_GOAL, ensureDefaultProject } from "@/lib/default-projec
 import { recordAudit, SYSTEM_ACTOR, type AuditActor } from "@/lib/audit";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { normalizeAgentRef, resolveAgentId } from "@/lib/mcp";
+import { agentStandstill } from "@/lib/agent-operating-state";
 import { linkTaskToRecord } from "@/lib/records";
 import { forEachOf, projectForItem, rulePersonId, runnerMaySee, startForEach } from "@/lib/automation-rules";
 import { splitProjectTitle } from "@/lib/project-title";
@@ -29,7 +30,7 @@ type PipelineRow = typeof pipelines.$inferSelect;
 type PipelineRunRow = typeof pipelineRuns.$inferSelect;
 
 export type PipelineRunErrorCode =
-    | "not_found" | "not_active" | "no_agent" | "agent_not_found" | "agent_inactive" | "already_running" | "project_denied" | "start_error";
+    | "not_found" | "not_active" | "no_agent" | "agent_not_found" | "agent_inactive" | "agent_paused" | "already_running" | "project_denied" | "start_error";
 
 /** A run that cannot start, with the HTTP status the routes answer and a plain reason. */
 export class PipelineRunError extends Error {
@@ -92,13 +93,16 @@ async function resolveRunner(companyId: string, pipeline: PipelineRow, agentRef?
     } catch {
         throw new PipelineRunError("agent_not_found", `Agent not found: ${ref}`, 404);
     }
-    const [agent] = await db.select({ id: agents.id, name: agents.name, budgetStatus: agents.budgetStatus, deletedAt: agents.deletedAt })
+    const [agent] = await db.select({ id: agents.id, name: agents.name, budgetStatus: agents.budgetStatus, operatingState: agents.operatingState, deletedAt: agents.deletedAt })
         .from(agents).where(and(eq(agents.id, agentId), eq(agents.companyId, companyId))).limit(1);
     if (!agent || agent.deletedAt) {
         throw new PipelineRunError("agent_not_found", "The agent that runs this automation no longer exists. Choose another agent.", 404);
     }
-    if (agent.budgetStatus === "paused") {
-        throw new PipelineRunError("agent_inactive", `${agent.name} is paused. Resume it or choose another agent.`, 422);
+    const standstill = agentStandstill(agent);
+    if (standstill) {
+        throw new PipelineRunError(standstill === "paused" ? "agent_paused" : "agent_inactive", standstill === "deactivated"
+            ? `${agent.name} is deactivated. Choose another agent.`
+            : `${agent.name} is paused. Resume it or choose another agent.`, 422);
     }
     return agent;
 }
@@ -489,6 +493,12 @@ async function startScheduledSlot(pipeline: PipelineRow, slot: Date, now: Date):
     } catch (error) {
         if (error instanceof PipelineRunError && error.code === "already_running") {
             await recordScheduleOutcome(pipeline, "skipped", "already_running", "Previous run still running", error.run?.agentId ?? pipeline.ownerAgentId, now);
+            return "skipped";
+        }
+        if (error instanceof PipelineRunError && error.code === "agent_paused") {
+            // A person's pause is temporary: the slot is skipped and never counts
+            // toward pausing the automation, so it runs again once they resume it.
+            await recordScheduleOutcome(pipeline, "skipped", "agent_paused", error.message, pipeline.ownerAgentId, now);
             return "skipped";
         }
         if (error instanceof PipelineRunError && (error.code === "not_active" || error.code === "not_found")) return "lost_claim";

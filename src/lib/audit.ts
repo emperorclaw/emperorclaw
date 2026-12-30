@@ -118,6 +118,8 @@ type AgentSnapshot = {
     concurrencyLimit?: number | null;
     monthlyBudgetCents?: number | null;
     budgetStatus?: string | null;
+    /** A person's operating state; kept apart from the budget meter's budgetStatus. */
+    operatingState?: string | null;
     scopeJson?: unknown;
 };
 
@@ -150,6 +152,11 @@ function agentChangeEntries(companyId: string, actor: AuditActor, before: AgentS
     const isPaused = after.budgetStatus === "paused";
     if (after.budgetStatus !== undefined && wasPaused !== isPaused) {
         entries.push({ companyId, actor, action: isPaused ? "agent.paused" : "agent.resumed", target, before: { budgetStatus: before.budgetStatus }, after: { budgetStatus: after.budgetStatus }, meta });
+    }
+    const wasOpPaused = before.operatingState === "paused";
+    const isOpPaused = after.operatingState === "paused";
+    if (after.operatingState !== undefined && wasOpPaused !== isOpPaused) {
+        entries.push({ companyId, actor, action: isOpPaused ? "agent.paused" : "agent.resumed", target, before: { operatingState: before.operatingState }, after: { operatingState: after.operatingState }, meta });
     }
     if (after.monthlyBudgetCents !== undefined && after.monthlyBudgetCents !== before.monthlyBudgetCents) {
         entries.push({ companyId, actor, action: "agent.budget_changed", target, before: { monthlyBudgetCents: before.monthlyBudgetCents ?? 0 }, after: { monthlyBudgetCents: after.monthlyBudgetCents }, meta });
