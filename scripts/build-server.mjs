@@ -77,3 +77,22 @@ await build({
 });
 
 console.log(`build-server: wrote ${outfile.slice(root.length + 1)}`);
+
+// Self-update helper: a short-lived container runs this from the new image
+// (`node /app/emperor-updater.js`). It must be self-contained CommonJS with no
+// next/drizzle/db imports, so it has its own bundle without externals.
+const updaterOutfile = join(standaloneDir, "emperor-updater.js");
+
+await build({
+    entryPoints: [join(root, "src/lib/self-update/helper-main.ts")],
+    outfile: updaterOutfile,
+    bundle: true,
+    platform: "node",
+    target: "node20",
+    format: "cjs",
+    tsconfig: join(root, "tsconfig.json"),
+    legalComments: "none",
+    logLevel: "warning",
+});
+
+console.log(`build-server: wrote ${updaterOutfile.slice(root.length + 1)}`);

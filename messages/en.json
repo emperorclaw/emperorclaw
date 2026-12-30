@@ -6218,6 +6218,27 @@
     "currentUnavailable": "Current: {label} — disabled or missing from pricing",
     "noMatches": "No active models match"
   },
+  "autoUpdate": {
+    "title": "Automatic updates",
+    "description": "Install each new version on its own, once a day at the hour you choose. The database is backed up first, and the previous version comes back if the new one does not start. Agents that EmperorClaw runs are updated too.",
+    "hour": "Update at",
+    "saveFailed": "Could not save automatic updates",
+    "unavailable": {
+      "no-docker": "Available only when EmperorClaw runs in Docker.",
+      "no-socket": "EmperorClaw cannot reach Docker, so it cannot replace itself.",
+      "pinned": "This installation is pinned to one version, so you choose each update.",
+      "watchtower": "Watchtower already updates this installation."
+    },
+    "last": {
+      "succeeded": "Last update: {from} to {to}.",
+      "rolled-back": "The update from {from} to {to} did not start, so {from} was restored.",
+      "failed": "The update from {from} to {to} failed."
+    },
+    "password": {
+      "title": "The database still uses the default password",
+      "description": "Run this from the installation folder to replace it. The app restarts and your data is kept."
+    }
+  },
   "updatePanel": {
     "checkFailed": "Failed to check for updates",
     "confirm": "Update EmperorClaw from v{current} to v{latest}? This will restart the server.",
@@ -6232,7 +6253,15 @@
       "pm2-restart": "Restarting server",
       "find-container": "Locating container",
       "inspect-container": "Capturing configuration",
+      "resolve-image": "Resolving target image",
+      "check-updater": "Checking for running updater",
+      "backup-db": "Backing up database",
+      "digest-before": "Recording current image",
+      "digest-after": "Recording pulled image",
+      "version-guard": "Checking image version",
       "pull-image": "Pulling latest image",
+      "already-up-to-date": "Already up to date",
+      "launch-helper": "Starting update helper",
       "create-container": "Creating replacement container",
       "stop-old": "Stopping old container",
       "start-new": "Starting new container",
@@ -6244,7 +6273,11 @@
     "checking": "Checking...",
     "check": "Check",
     "update": "Update",
-    "confirmTitle": "Update EmperorClaw?"
+    "confirmTitle": "Update EmperorClaw?",
+    "updateInProgress": "Update in progress…",
+    "updateSucceeded": "Update succeeded.",
+    "updateRolledBack": "Update rolled back: the previous version is running.",
+    "updateFailed": "Update failed."
   },
   "runTimeline": {
     "noSteps": "No steps recorded.",

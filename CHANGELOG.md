@@ -11,6 +11,16 @@ ships in the release notes.
 
 ## [Unreleased]
 
+### Added
+- Automatic updates, in Operations and in Settings → Updates: turn them on, choose the hour, and EmperorClaw installs each new version by itself. Off by default. Needs Docker with access to the Docker socket.
+- A script to change the database password: scripts/rotate-db-password.sh, or .ps1 on Windows. The Updates page warns when an installation still uses the old default password.
+
+### Changed
+- Agents that EmperorClaw runs have their own Docker network, so they can no longer reach the database container directly. Existing agents move by themselves, without a restart. An agent whose model runs in a container next to EmperorClaw stays where it is. On Docker Desktop an agent can still reach the published database port, so change the default password there.
+
+### Fixed
+- The Update button works again. It backs up the database, replaces the app and checks that it answers, and brings the previous version back if it does not. Installations on an older version need one more update by hand first (scripts/update.sh --docker).
+
 ## [0.46.5] - 2026-12-28
 
 Includes everything prepared for 0.46.4, which was tagged but never published.

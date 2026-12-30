@@ -25,6 +25,13 @@ import {
     type ContainerMount,
 } from "@/lib/docker";
 import { imageRetryDelayMs, prefetchHermesImage, pullHermesImage, type DockerPullRecord } from "@/lib/hermes-image-prefetch";
+import {
+    AGENT_APP_ALIAS,
+    ensureAgentNetwork,
+    findEndpointConflict,
+    moveExistingAgentsToAgentNetwork,
+    resolveAgentNetworkSetting,
+} from "@/lib/agent-network";
 
 export const HERMES_IMAGE_REPOSITORY = "ghcr.io/emperorclaw/emperorclaw-hermes";
 
@@ -274,7 +281,53 @@ export async function provisionHermesContainer(
 
         // 2. Reachability probe: prefer container-network hostname, fall back
         // to the public URL with a warning if the probe fails.
-        const { networkMode, appHostname, appPort } = await getOwnNetworkAndAppHostname();
+        const ownNetwork = await getOwnNetworkAndAppHostname();
+        let networkMode = ownNetwork.networkMode;
+        let appHostname = ownNetwork.appHostname;
+        const appPort = ownNetwork.appPort;
+
+        const networkSetting = resolveAgentNetworkSetting(process.env.EMPEROR_AGENT_NETWORK);
+        const dockerAvailable = isDocker() && fs.existsSync(DOCKER_SOCKET);
+        if (networkSetting.mode !== "legacy" && dockerAvailable) {
+            let stayOnAppNetwork = false;
+            if (customEndpoint) {
+                const endpointHost = llmEndpointHost(llmBaseUrl);
+                if (endpointHost) {
+                    const conflict = await findEndpointConflict(llmBaseUrl, ownNetwork.networkMode);
+                    if (conflict.conflict) {
+                        stayOnAppNetwork = true;
+                        const detail = conflict.checked && conflict.container
+                            ? `host "${endpointHost}" is container "${conflict.container}" on network "${ownNetwork.networkMode}"`
+                            : `could not verify host "${endpointHost}" against network "${ownNetwork.networkMode}"`;
+                        outputs.push({
+                            command: "resolve-agent-network",
+                            stdout: "",
+                            stderr: `Warning: custom LLM endpoint ${detail}; the agent stays on the app network`,
+                            exitCode: 0,
+                        });
+                    }
+                }
+            }
+            if (!stayOnAppNetwork) {
+                try {
+                    const agentNetwork = await ensureAgentNetwork();
+                    if (agentNetwork) {
+                        networkMode = agentNetwork;
+                        appHostname = AGENT_APP_ALIAS;
+                        outputs.push({ command: "resolve-agent-network", stdout: agentNetwork, stderr: "", exitCode: 0 });
+                    }
+                } catch (err) {
+                    const msg = err instanceof Error ? err.message : "Unknown error";
+                    outputs.push({
+                        command: "resolve-agent-network",
+                        stdout: "",
+                        stderr: `Warning: agent network unavailable (${msg}) — using the app network`,
+                        exitCode: 0,
+                    });
+                }
+            }
+        }
+
         let emperorUrl = `http://${appHostname}:${appPort}`;
         try {
             const res = await fetch(`${emperorUrl}/api/health`, { signal: AbortSignal.timeout(3000) });
@@ -582,6 +635,88 @@ export async function reconcileManagedHermesRuntimes(): Promise<ReconcileResult>
     }
     reconcileLog(`done: ${result.recreated} recreated, ${result.failed} failed, ${result.checked} checked`);
     return result;
+}
+
+async function managedAgentEndpointMap(): Promise<Record<string, string | null>> {
+    const rows = await db.select({
+        containerId: agents.containerId,
+        llmProvider: agents.llmProvider,
+        llmApiKeyEncrypted: agents.llmApiKeyEncrypted,
+    }).from(agents).where(and(
+        isNull(agents.deletedAt),
+        isNotNull(agents.containerId),
+        eq(agents.provider, "hermes"),
+        eq(agents.deploymentMode, "local"),
+    ));
+    const endpoints: Record<string, string | null> = {};
+    for (const row of rows) {
+        if (!row.containerId) continue;
+        if (row.llmProvider !== CUSTOM_LLM_PROVIDER) {
+            endpoints[row.containerId] = null;
+            continue;
+        }
+        let baseUrl: string | null = null;
+        if (row.llmApiKeyEncrypted) {
+            try {
+                baseUrl = parseLlmSecret(decryptSecretPayload(row.llmApiKeyEncrypted)).baseUrl;
+            } catch {
+                baseUrl = null;
+            }
+        }
+        endpoints[row.containerId] = baseUrl;
+    }
+    return endpoints;
+}
+
+/**
+ * Attach the app to its agents network on every boot, then move existing
+ * managed agents off the app's primary network. EMPEROR_CLAW_HERMES_RECONCILE=0
+ * still attaches the app but skips moving agents.
+ */
+export async function setupAgentNetworkOnBoot(): Promise<void> {
+    if (!isDocker() || !fs.existsSync(DOCKER_SOCKET)) return;
+    let network = await ensureAgentNetwork();
+    const automatic = resolveAgentNetworkSetting(process.env.EMPEROR_AGENT_NETWORK).mode !== "legacy";
+    // Agents already on that network are offline until the app is back on it.
+    for (const delayMs of automatic ? [5_000, 30_000, 120_000] : []) {
+        if (network) break;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        network = await ensureAgentNetwork();
+    }
+    if (!network) return;
+    if (process.env.EMPEROR_CLAW_HERMES_RECONCILE === "0") return;
+
+    let primaryNetwork: string;
+    try {
+        primaryNetwork = (await getOwnNetworkAndAppHostname()).networkMode;
+    } catch (err) {
+        console.warn(`[agent-network] cannot determine the app's primary network: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+    }
+    if (!primaryNetwork || primaryNetwork === network) return;
+
+    let endpoints: Record<string, string | null>;
+    try {
+        endpoints = await managedAgentEndpointMap();
+    } catch (err) {
+        console.warn(`[agent-network] skipping existing-agent move: cannot read managed agents: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+    }
+
+    const result = await moveExistingAgentsToAgentNetwork({ network, primaryNetwork, endpoints });
+    if (result.moved.length > 0 || result.failed.length > 0) {
+        console.log(`[agent-network] moved ${result.moved.length} agent(s) to ${network}; ${result.failed.length} failed`);
+    }
+}
+
+let agentNetworkBootStarted = false;
+
+export function startAgentNetworkBoot(): void {
+    if (agentNetworkBootStarted) return;
+    agentNetworkBootStarted = true;
+    void setupAgentNetworkOnBoot().catch((err) => {
+        console.warn(`[agent-network] boot setup failed: ${err instanceof Error ? err.message : String(err)}`);
+    });
 }
 
 /**

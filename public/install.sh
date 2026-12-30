@@ -107,7 +107,7 @@ cd "$INSTALL_DIR"
 BASE_URL="https://raw.githubusercontent.com/emperorclaw/emperorclaw/main"
 if [ ! -d .git ]; then
     echo "Downloading EmperorClaw into $INSTALL_DIR..."
-    for file in docker-compose.yml Caddyfile .env.example install.sh install.ps1 scripts/update.sh scripts/update.ps1 scripts/backup-db.sh scripts/backup-db.ps1 scripts/setup-docker.sh; do
+    for file in docker-compose.yml Caddyfile .env.example install.sh install.ps1 scripts/update.sh scripts/update.ps1 scripts/backup-db.sh scripts/backup-db.ps1 scripts/rotate-db-password.sh scripts/rotate-db-password.ps1 scripts/setup-docker.sh; do
         curl -fsSL --retry 3 --connect-timeout 15 "$BASE_URL/$file" -o "$file.download"
         mv "$file.download" "$file"
     done

@@ -1,92 +1,26 @@
 import { NextResponse } from "next/server";
 import { appVersion } from "@/lib/app-version";
+import { latestRelease } from "@/lib/latest-release";
 import { isVersionNewer as isNewer } from "@/lib/semver";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-interface GitHubRelease {
-    tag_name: string;
-    name: string;
-    body: string;
-    published_at: string;
-    html_url: string;
-}
-
-let cached: {
-    latestVersion: string;
-    changelog: string;
-    publishedAt: string;
-    downloadUrl: string;
-    fetchedAt: number;
-} | null = null;
-
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
-
 export async function GET() {
     const currentVersion = appVersion();
-
-    // Serve from cache if fresh
-    if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-        return NextResponse.json({
-            currentVersion,
-            latestVersion: cached.latestVersion,
-            isUpdateAvailable: isNewer(cached.latestVersion, currentVersion),
-            changelog: cached.changelog,
-            publishedAt: cached.publishedAt,
-            downloadUrl: cached.downloadUrl,
-        });
-    }
-
     try {
-        const res = await fetch(
-            "https://api.github.com/repos/emperorclaw/emperorclaw/releases/latest",
-            {
-                headers: {
-                    Accept: "application/vnd.github+json",
-                    "User-Agent": "emperorclaw-update-check/1.0",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                },
-                signal: AbortSignal.timeout(8000),
-            },
-        );
-
-        if (!res.ok) {
-            return NextResponse.json({
-                currentVersion,
-                latestVersion: currentVersion,
-                isUpdateAvailable: false,
-                error: `GitHub API returned ${res.status}`,
-            });
-        }
-
-        const release: GitHubRelease = await res.json();
-        const latestVersion = release.tag_name.replace(/^v/, "");
-
-        cached = {
-            latestVersion,
-            changelog: release.body || "",
-            publishedAt: release.published_at,
-            downloadUrl: release.html_url,
-            fetchedAt: Date.now(),
-        };
-
+        const release = await latestRelease();
         return NextResponse.json({
             currentVersion,
-            latestVersion,
-            isUpdateAvailable: isNewer(latestVersion, currentVersion),
-            changelog: cached.changelog,
-            publishedAt: cached.publishedAt,
-            downloadUrl: cached.downloadUrl,
+            latestVersion: release.version,
+            isUpdateAvailable: isNewer(release.version, currentVersion),
+            changelog: release.changelog,
+            publishedAt: release.publishedAt,
+            downloadUrl: release.downloadUrl,
         });
-    } catch {
+    } catch (error) {
         // Network error or timeout — don't bother the user
-        return NextResponse.json({
-            currentVersion,
-            latestVersion: currentVersion,
-            isUpdateAvailable: false,
-            error: "Could not reach GitHub API",
-        });
+        const message = error instanceof Error && error.message.startsWith("GitHub API") ? error.message : "Could not reach GitHub API";
+        return NextResponse.json({ currentVersion, latestVersion: currentVersion, isUpdateAvailable: false, error: message });
     }
 }
-
