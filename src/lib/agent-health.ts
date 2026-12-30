@@ -4,6 +4,7 @@ import { agents, messageThreads, tasks, threadMessages, threadParticipants } fro
 import { copy, type CodedCopy } from "@/lib/coded-copy";
 import { isCreditsFailureText } from "@/lib/failure-cause";
 import { mentionedAgentIds } from "@/lib/message-routing";
+import { agentStandstill } from "@/lib/agent-operating-state";
 import { SLA_TRACKED_TASK_STATES } from "@/lib/task-state";
 
 const OPEN_STATES = new Set<string>(SLA_TRACKED_TASK_STATES);
@@ -53,6 +54,8 @@ export interface AgentHealth {
     monthlyCostCents: number;
     monthlyTokens: number;
     budgetStatus: string;
+    /** A person's operating state; a paused agent is idle, never reported as broken. */
+    operatingState: string;
     /** A runtime-reported failure only an operator can fix (e.g. the LLM provider is out of credits), or null. */
     providerIssue: string | null;
     /** Requests answered per day, oldest first (sparkline). */
@@ -126,11 +129,15 @@ export function scoreAgent(input: {
     failed: number;
     overdueTasks: number;
     budgetStatus: string;
+    operatingState?: string | null;
     requests: number;
     replies: number;
     providerIssue?: string | null;
 }): { status: HealthStatus; reasons: string[]; reasonCopies: CodedCopy[] } {
     const reasons: Reason[] = [];
+    const standstill = agentStandstill(input);
+    // A person's pause (or deactivation) is intentional: not a budget problem or a failure.
+    if (standstill === "paused" || standstill === "deactivated") return result("idle", []);
     // The agent cannot answer anything until an operator fixes the provider.
     if (input.providerIssue) {
         if (input.failed > 0) reasons.push(failedReason(input.failed));
@@ -266,7 +273,12 @@ export async function computeCompanyHealth(companyId: string, options: { agentId
     // pending, no later reply from that agent answered it (older runtimes may
     // never advance the state), and it has waited past the threshold.
     const attention: AttentionItem[] = [];
+    const pausedAgentIds = new Set(agentRows.filter((a) => {
+        const standstill = agentStandstill(a);
+        return standstill === "paused" || standstill === "deactivated";
+    }).map((a) => a.id));
     for (const req of requests) {
+        if (pausedAgentIds.has(req.agentId)) continue;
         const s = stats.get(req.agentId)!;
         const item = { agentId: req.agentId, agentName: agentName.get(req.agentId) ?? "Agent", messageId: req.messageId, text: req.text, since: new Date(req.at).toISOString(), link: req.link };
         if (req.failed && !answered.has(req)) {
@@ -296,6 +308,7 @@ export async function computeCompanyHealth(companyId: string, options: { agentId
             failed: s.failed,
             overdueTasks,
             budgetStatus: a.budgetStatus,
+            operatingState: a.operatingState,
             requests: s.requests,
             replies: s.replies,
             providerIssue,
@@ -324,6 +337,7 @@ export async function computeCompanyHealth(companyId: string, options: { agentId
             monthlyCostCents: Number(a.monthlyCostCents) || 0,
             monthlyTokens: a.monthlyTokenUsage,
             budgetStatus: a.budgetStatus,
+            operatingState: a.operatingState,
             providerIssue,
             repliesByDay: s.repliesByDay,
         };

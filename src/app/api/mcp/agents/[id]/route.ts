@@ -8,6 +8,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { parseJsonBody, optionalString } from "@/lib/validation";
 import { readAgentBudget } from "@/lib/agent-budget";
 import { AgentInputError, updateAgentForCompany } from "@/lib/agents-crud";
+import { AgentLifecycleError } from "@/lib/agent-lifecycle";
 import { mcpActor, recordAudit } from "@/lib/audit";
 import { normalizeAppearance } from "@/lib/character/model";
 import { NAME_MAX } from "@/lib/input-limits";
@@ -22,6 +23,7 @@ const updateAgentSchema = z.object({
     memory: optionalString.optional(),
     modelPolicyJson: z.record(z.string(), z.unknown()).optional(),
     concurrencyLimit: z.number().int().min(0).optional(),
+    operatingState: z.unknown().optional(),
 }).loose();
 
 /** Runtime preflight: authoritative spend check and monthly rollover. */
@@ -82,8 +84,9 @@ export async function PATCH(
 
         // Ensure we actually have something to update
         const hasBudget = typeof body.monthlyBudgetCents === "number" || typeof body.monthlyCostCents === "number" || typeof body.monthlyTokenUsage === "number" || (typeof body.budgetStatus === "string" && ["active","warning","paused"].includes(body.budgetStatus));
+        const hasOperating = body.operatingState !== undefined;
         const hasLLM = typeof body.llmProvider === "string" || typeof body.llmModel === "string";
-        if (name === undefined && role === undefined && skillsJson === undefined && memory === undefined && modelPolicyJson === undefined && concurrencyLimit === undefined && avatarUrl === undefined && avatarAppearance === undefined && !hasBudget && !hasLLM) {
+        if (name === undefined && role === undefined && skillsJson === undefined && memory === undefined && modelPolicyJson === undefined && concurrencyLimit === undefined && avatarUrl === undefined && avatarAppearance === undefined && !hasBudget && !hasOperating && !hasLLM) {
             return NextResponse.json({ error: "At least one field to update must be provided" }, { status: 400 });
         }
 
@@ -93,6 +96,12 @@ export async function PATCH(
 
         if (!existing) {
             return NextResponse.json({ error: "Agent not found or unauthorized." }, { status: 404 });
+        }
+
+        // Runtimes share company-wide tokens, so a request cannot prove it comes from
+        // a person: only the app lifts a person's pause.
+        if (body.operatingState === "active" && existing.operatingState !== "active") {
+            return NextResponse.json({ error: "Only a person can resume this agent, in EmperorClaw." }, { status: 403 });
         }
 
         const updatedAgent = await updateAgentForCompany({
@@ -110,6 +119,7 @@ export async function PATCH(
             monthlyCostCents: typeof body.monthlyCostCents === "number" ? body.monthlyCostCents : undefined,
             monthlyTokenUsage: typeof body.monthlyTokenUsage === "number" ? body.monthlyTokenUsage : undefined,
             budgetStatus: typeof body.budgetStatus === "string" ? body.budgetStatus as "active" | "warning" | "paused" : undefined,
+            operatingState: body.operatingState,
             llmProvider: typeof body.llmProvider === "string" ? body.llmProvider : undefined,
             llmModel: typeof body.llmModel === "string" ? body.llmModel : undefined,
             actor: mcpActor(auth.companyToken!.agentId, auth.companyToken!.id),
@@ -121,6 +131,7 @@ export async function PATCH(
 
     } catch (err) {
         if (err instanceof AgentInputError) return NextResponse.json({ error: err.message }, { status: 400 });
+        if (err instanceof AgentLifecycleError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
         console.error(`Error updating agent ${agentId}:`, err);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
     }

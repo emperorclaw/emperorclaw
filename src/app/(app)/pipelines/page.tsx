@@ -51,7 +51,7 @@ export default async function PipelinesPage() {
     const now = new Date();
 
     const agentList = await db.select({
-        id: agents.id, name: agents.name, avatarUrl: agents.avatarUrl, avatarAppearance: agents.avatarAppearance, budgetStatus: agents.budgetStatus,
+        id: agents.id, name: agents.name, avatarUrl: agents.avatarUrl, avatarAppearance: agents.avatarAppearance, budgetStatus: agents.budgetStatus, operatingState: agents.operatingState,
     }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt), memberAgentCondition(scope, agents.id)));
     const projectList = await db.select({ id: projects.id, goal: projects.goal }).from(projects)
         .where(and(eq(projects.companyId, companyId), isNull(projects.deletedAt), memberProjectCondition(scope, { id: projects.id, customerId: projects.customerId })));

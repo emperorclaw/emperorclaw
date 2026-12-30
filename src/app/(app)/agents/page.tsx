@@ -75,6 +75,7 @@ export default async function AgentsPage() {
                     deadLetterCount: failures?.dead || 0,
                     failedCount: failures?.failed || 0,
                     access: agent.access,
+                    operatingState: agent.operatingState,
                     ownerName: agent.ownerUserId ? owners.get(agent.ownerUserId) ?? null : null,
                     use: metadata.has(agent.id) ? "metadata" as const : "full" as const,
                 };

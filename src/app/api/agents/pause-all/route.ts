@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /**
  * POST /api/agents/pause-all { paused: boolean } — pause (or resume) every
  * agent the caller can see, owners and admins only. Each agent goes through
- * the single-agent pause (budgetStatus) and gets its own activity entry.
+ * the single-agent pause (operating_state) and gets its own activity entry.
  * Returns { changed: id[], unchanged: id[] }.
  */
 export async function POST(req: NextRequest) {

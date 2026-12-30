@@ -20,6 +20,7 @@
  * signed URL back.
  */
 import { copy, type CodedCopy } from "@/lib/coded-copy";
+import { agentStandstill } from "@/lib/agent-operating-state";
 import { clipForRedaction, redactSensitive } from "@/lib/redact-sensitive";
 
 export type FailureCause =
@@ -115,6 +116,8 @@ export interface FailureSignal {
     runStatus?: string | null;
     /** The agent's budget status (agents.budget_status); "paused" blocks every turn. */
     budgetStatus?: string | null;
+    /** A person's operating state; a person's pause is never reported as a budget problem. */
+    operatingState?: string | null;
     /** The agent's runtime is not connected (no heartbeat, no open run). */
     offline?: boolean;
     /** The run is still open but has made no progress (stall signal). */
@@ -151,7 +154,7 @@ export function classifyFailure(signal: FailureSignal): FailureCause {
         if (OFFLINE_RE.test(text)) return "runtime_offline";
         if (TIMEOUT_RE.test(text)) return "stalled";
     }
-    if (signal.budgetStatus === "paused") return "budget";
+    if (agentStandstill({ operatingState: signal.operatingState, budgetStatus: signal.budgetStatus }) === "budget") return "budget";
     if (signal.runStatus === "lost" || signal.offline) return "runtime_offline";
     if (signal.runStatus === "timeout" || signal.stalled) return "stalled";
     return "unknown";

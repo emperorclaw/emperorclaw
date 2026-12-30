@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { agentAvatarSrc } from "@/lib/avatar";
 import { MotionItem, MotionList, Presence, Swap } from "@/components/ui/motion";
 import { AgentContextMenu } from "@/components/entity-context-menu";
+import { isPaused } from "@/lib/agent-operating-state";
 import { cn } from "@/lib/utils";
 import type { AgentNow } from "@/lib/agent-activity";
 import { shortRole } from "@/lib/short-role";
@@ -37,6 +38,8 @@ type AgentDirectoryItem = {
     ownerName?: string | null;
     /** "metadata": an owner/admin who may not use it sees a locked card. */
     use?: "full" | "metadata";
+    /** A person's pause (lib/agent-operating-state.ts). */
+    operatingState?: string | null;
 };
 
 /** Agent statuses with a label under agents.status (anything else shows as is). */
@@ -45,7 +48,7 @@ const AGENT_STATUSES = new Set(["online", "degraded", "offline"]);
 export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
     const t = useTranslations("agents.list");
     const tStatus = useTranslations("agents.status");
-    const { canAdmin } = useViewerPermissions();
+    const { canAdmin, canWrite } = useViewerPermissions();
     const [query, setQuery] = useState("");
     const [status, setStatus] = useState("all");
     // `?agent=<id>` opens that agent (old /agents/<id> links redirect here).
@@ -72,9 +75,24 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
     // and check in. Track it here and drop the operator into its direct chat as
     // soon as it is actually online, instead of leaving them on the directory.
     const [pendingId, setPendingId] = useState<string | null>(null);
+    // Pause / resume from the list or the detail panel updates the badge at once.
+    const [operatingOverrides, setOperatingOverrides] = useState<Record<string, string>>({});
+    // A server refresh brings the current state, including a change by someone else.
+    const [overridesFor, setOverridesFor] = useState(agents);
+    if (overridesFor !== agents) {
+        setOverridesFor(agents);
+        setOperatingOverrides({});
+    }
     const [pendingStalled, setPendingStalled] = useState(false);
     const [pendingRetrying, setPendingRetrying] = useState(false);
     const activity = useAgentActivity();
+    const shownAgents = useMemo(() => agents.map((agent) => ({
+        ...agent,
+        operatingState: operatingOverrides[agent.id] ?? agent.operatingState,
+    })), [agents, operatingOverrides]);
+    const rememberOperatingState = (id: string, state: string) => {
+        setOperatingOverrides((prev) => ({ ...prev, [id]: state }));
+    };
 
     const handleAgentCreated = (id: string) => {
         setSelectedId(id);
@@ -120,14 +138,14 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
 
     const filteredAgents = useMemo(() => {
         const normalized = query.trim().toLowerCase();
-        return agents.filter((agent) => {
+        return shownAgents.filter((agent) => {
             const matchesQuery = !normalized || `${agent.name} ${agent.role} ${agent.status}`.toLowerCase().includes(normalized);
             const matchesStatus = status === "all" || agent.status === status;
             return matchesQuery && matchesStatus;
         });
-    }, [agents, query, status]);
+    }, [shownAgents, query, status]);
 
-    const selectedAgent = agents.find((agent) => agent.id === selectedId) || filteredAgents[0] || agents[0] || null;
+    const selectedAgent = shownAgents.find((agent) => agent.id === selectedId) || filteredAgents[0] || shownAgents[0] || null;
 
     return (
         <div className="mx-auto max-w-[1800px] space-y-6">
@@ -174,7 +192,7 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                 </div>
             )}
 
-            {agents.length === 0 ? (
+            {shownAgents.length === 0 ? (
                 <EmptyState
                     icon={IconRobot}
                     title={t("emptyTitle")}
@@ -198,7 +216,7 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                             <MotionList>
                             {filteredAgents.map((agent) => (
                                 <MotionItem key={agent.id}>
-                                <AgentContextMenu agent={agent}>
+                                <AgentContextMenu agent={agent} canPause={canWrite && agent.use !== "metadata"} onOperatingStateChange={rememberOperatingState}>
                                 <button type="button" onClick={() => { setSelectedId(agent.id); setMobileView("detail"); window.scrollTo({ top: 0 }); document.querySelector("main")?.scrollTo({ top: 0 }); }} className={cn("flex min-w-0 w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors", selectedAgent?.id === agent.id ? "border-cyan-400/40 bg-cyan-400/10" : "border-zinc-800 bg-zinc-950/60 hover:border-zinc-700")}>
                                     <AgentAvatar agent={agent} size="sm" />
                                     <span className="min-w-0 flex-1">
@@ -214,6 +232,9 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                                         {/* The badges get their own line, so a long name never competes with them. */}
                                         <span className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
                                             <BridgeBadge runtime={activity[agent.id]?.runtime} compact />
+                                            {isPaused(agent) && (
+                                                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">{t("pausedBadge")}</span>
+                                            )}
                                             {agent.access && <AgentLockBadge access={agent.access} ownerName={agent.ownerName ?? null} />}
                                         </span>
                                     </span>
@@ -244,7 +265,7 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                             <Swap id={selectedAgent.id} className="space-y-4">
                                 <div className="space-y-4">
                                     {selectedAgent.use !== "metadata" && <AgentNowCard now={activity[selectedAgent.id]} />}
-                                    <AgentDetailPanel agentId={selectedAgent.id} agentName={selectedAgent.name} runtime={activity[selectedAgent.id]?.runtime ?? null} />
+                                    <AgentDetailPanel agentId={selectedAgent.id} agentName={selectedAgent.name} runtime={activity[selectedAgent.id]?.runtime ?? null} operatingState={selectedAgent.operatingState} onOperatingStateChange={rememberOperatingState} />
                                 </div>
                             </Swap>
                         </div>

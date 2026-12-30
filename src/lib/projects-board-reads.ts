@@ -63,7 +63,7 @@ export async function loadProjectsBoard(viewer: GuardContext) {
         // Explicit, safe columns: never keys, doctrine, memory or scope.
         db.select({
             id: agents.id, name: agents.name, role: agents.role, avatarUrl: agents.avatarUrl, avatarAppearance: agents.avatarAppearance,
-            status: agents.status, lastSeenAt: agents.lastSeenAt, provider: agents.provider, budgetStatus: agents.budgetStatus,
+            status: agents.status, lastSeenAt: agents.lastSeenAt, provider: agents.provider, budgetStatus: agents.budgetStatus, operatingState: agents.operatingState,
             currentLoad: agents.currentLoad, concurrencyLimit: agents.concurrencyLimit, createdAt: agents.createdAt,
         }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt),
             memberAgentCondition(scope, agents.id), usableAgentCondition(hidden, agents.id))),

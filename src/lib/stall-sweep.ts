@@ -224,6 +224,8 @@ async function runLockedStallSweep(now: Date): Promise<number> {
             eq(agents.id, tasks.assignedAgentId),
             eq(agents.companyId, tasks.companyId),
             isNull(agents.deletedAt),
+            // Tasks of an agent a person stopped are waiting on purpose, not stalled.
+            eq(agents.operatingState, "active"),
         ))
         .where(and(
             isNull(tasks.deletedAt),

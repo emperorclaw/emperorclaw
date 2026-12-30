@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { agents, llmPricing } from "@/db/schema";
 import { nextBudgetStatus, METER_VERSION, type BudgetStatus } from "@/lib/billing";
 import { reconcileFromLedger, sumReportedCostCents } from "@/lib/monthly-cost-reconcile";
+import { agentStandstill } from "@/lib/agent-operating-state";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -82,18 +83,23 @@ export async function readAgentBudget(companyId: string, agentId: string) {
         } else if (budgetStatus !== agent.budgetStatus) {
             await tx.update(agents).set({ budgetStatus }).where(eq(agents.id, agentId));
         }
+        // A person's pause and the budget meter stay separate causes. The meter
+        // never writes operating_state; only this read combines both.
+        const standstill = agentStandstill({ operatingState: agent.operatingState, budgetStatus });
         // Return only the fields needed by runtime guards, never credentials.
         return {
             id: agent.id, monthlyBudgetCents: agent.monthlyBudgetCents ?? 0,
             monthlyCostCents, monthlyTokenUsage: agent.monthlyTokenUsage,
             lastResetMonth: agent.lastResetMonth, budgetStatus,
-            executionAllowed: budgetStatus !== "paused" && ((agent.monthlyBudgetCents ?? 0) <= 0 || Boolean(pricing)),
-            budgetBlockReason: budgetStatus === "paused"
-                ? ((fromOlderMeter || agent.budgetPausedMeterVersion === METER_VERSION)
-                    ? "Budget exhausted (meter v2: month recomputed from the runtime cost ledger)"
-                    : "Budget exhausted")
-                :
-                (agent.monthlyBudgetCents ?? 0) > 0 && !pricing ? "Active model pricing required for capped agents" : null,
+            operatingState: agent.operatingState,
+            executionAllowed: standstill === null && ((agent.monthlyBudgetCents ?? 0) <= 0 || Boolean(pricing)),
+            budgetBlockReason: standstill === "deactivated" ? "Deactivated"
+                : standstill === "paused" ? "Paused by a person"
+                : standstill === "budget"
+                    ? ((fromOlderMeter || agent.budgetPausedMeterVersion === METER_VERSION)
+                        ? "Budget exhausted (meter v2: month recomputed from the runtime cost ledger)"
+                        : "Budget exhausted")
+                    : (agent.monthlyBudgetCents ?? 0) > 0 && !pricing ? "Active model pricing required for capped agents" : null,
         };
     });
 }

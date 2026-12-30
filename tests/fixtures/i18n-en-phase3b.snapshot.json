@@ -409,6 +409,13 @@
     },
     "detail": {
       "workLogUnread": "{count, plural, one {# unread message} other {# unread messages}}",
+      "pausedBadge": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pausedToast": "Agent paused",
+      "resumedToast": "Agent resumed",
+      "pauseFailed": "Could not pause the agent",
+      "resumeFailed": "Could not resume the agent",
       "configTitle": "Configuration",
       "configHelp": "Provider, deployment and model this agent runs on.",
       "budgetLabel": "Budget",
@@ -490,8 +497,12 @@
       "guides": "Setup guides:"
     },
     "list": {
-      "computers": "Computers"
+      "computers": "Computers",
+      "pausedBadge": "Paused"
     }
+  },
+  "budget": {
+    "pausedByPersonTitle": "Paused by a person. Saving a budget will keep it paused."
   },
   "messagingHub": {
     "markAllRead": "Mark all as read",
@@ -1697,6 +1708,12 @@
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
     "copyFailed": "Couldn't copy to the clipboard",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pausedToast": "Agent paused",
+    "resumedToast": "Agent resumed",
+    "pauseFailed": "Could not pause the agent",
+    "resumeFailed": "Could not resume the agent",
     "changeStatus": "Change status",
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",

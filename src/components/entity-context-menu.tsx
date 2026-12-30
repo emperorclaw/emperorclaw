@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
     IconArchive, IconArrowUpRight, IconBrain, IconClipboardText, IconCopy, IconHistory, IconLayoutKanban, IconLink, IconMail, IconMailOpened,
-    IconMessage, IconSettings, IconShieldLock, IconUser,
+    IconMessage, IconPlayerPause, IconPlayerPlay, IconSettings, IconShieldLock, IconUser,
 } from "@tabler/icons-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { useViewerPermissions } from "@/lib/use-viewer-permissions";
+import { isPaused } from "@/lib/agent-operating-state";
 
 type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -88,15 +90,45 @@ export function absoluteUrl(path: string): string {
  * directory's detail tabs via `?agent=<id>&tab=<tab>`, the agent's direct
  * chat in Messages). `canMessage` follows the same rule as the chat composer.
  */
-export function useAgentMenuEntries(agent: { id: string; name: string } | null | undefined, { canMessage = true, onMessage }: { canMessage?: boolean; onMessage?: () => void } = {}): EntityMenuEntry[] {
+export type AgentMenuTarget = { id: string; name: string; operatingState?: string | null };
+
+export function useAgentMenuEntries(agent: AgentMenuTarget | null | undefined, {
+    canMessage = true, onMessage, canPause, onOperatingStateChange,
+}: {
+    canMessage?: boolean;
+    onMessage?: () => void;
+    /** Override the viewer-permission default (e.g. false for a locked agent card). */
+    canPause?: boolean;
+    onOperatingStateChange?: (id: string, state: string) => void;
+} = {}): EntityMenuEntry[] {
     const t = useTranslations("contextMenu");
     const copy = useCopyToClipboard();
+    const { canWrite } = useViewerPermissions();
     if (!agent) return [];
     const detail = (tab?: string) => `/agents?agent=${encodeURIComponent(agent.id)}${tab ? `&tab=${tab}` : ""}`;
+    const paused = isPaused(agent);
+    const canTogglePause = (canPause ?? canWrite) && agent.operatingState !== undefined && agent.operatingState !== "deactivated";
+    const togglePause = async () => {
+        try {
+            const res = await fetch(`/api/agents/${agent.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ operatingState: paused ? "active" : "paused" }),
+            });
+            const data = await res.json().catch(() => ({})) as { error?: string; agent?: { operatingState?: string } };
+            if (!res.ok) throw new Error(data.error || t(paused ? "resumeFailed" : "pauseFailed"));
+            const next = data.agent?.operatingState ?? (paused ? "active" : "paused");
+            toast.success(paused ? t("resumedToast") : t("pausedToast"));
+            onOperatingStateChange?.(agent.id, next);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t(paused ? "resumeFailed" : "pauseFailed"));
+        }
+    };
     return [
         { key: "open", label: t("openDetails"), icon: IconUser, href: detail() },
         // On the Messages page itself the hub opens the chat in place (its `?agent=` deep link is read only on mount).
         ...(canMessage ? [onMessage ? { key: "message", label: t("message"), icon: IconMessage, onSelect: onMessage } : { key: "message", label: t("message"), icon: IconMessage, href: `/messages?agent=${encodeURIComponent(agent.id)}` }] : []),
+        ...(canTogglePause ? [{ key: paused ? "resume" : "pause", label: paused ? t("resume") : t("pause"), icon: paused ? IconPlayerPlay : IconPlayerPause, onSelect: () => void togglePause(), separated: true }] : []),
         { key: "scope", label: t("scopes"), icon: IconShieldLock, href: detail("scope"), separated: true },
         { key: "instructions", label: t("instructions"), icon: IconClipboardText, href: detail("instructions") },
         { key: "memory", label: t("memory"), icon: IconBrain, href: detail("memory") },
@@ -106,8 +138,8 @@ export function useAgentMenuEntries(agent: { id: string; name: string } | null |
 }
 
 /** Right-click menu for an agent wherever it appears (card, row, avatar). */
-export function AgentContextMenu({ ref, agent, canMessage, onMessage, children }: { ref?: Ref<HTMLElement>; agent: { id: string; name: string } | null | undefined; canMessage?: boolean; onMessage?: () => void; children: ReactNode }) {
-    const entries = useAgentMenuEntries(agent, { canMessage, onMessage });
+export function AgentContextMenu({ ref, agent, canMessage, onMessage, canPause, onOperatingStateChange, children }: { ref?: Ref<HTMLElement>; agent: AgentMenuTarget | null | undefined; canMessage?: boolean; onMessage?: () => void; canPause?: boolean; onOperatingStateChange?: (id: string, state: string) => void; children: ReactNode }) {
+    const entries = useAgentMenuEntries(agent, { canMessage, onMessage, canPause, onOperatingStateChange });
     return <EntityContextMenu ref={ref} entries={entries} label={agent?.name}>{children}</EntityContextMenu>;
 }
 

@@ -8,7 +8,7 @@ import { Pool, PoolClient } from 'pg';
 import { UTC_SESSION_OPTIONS } from "./src/db/pg-utc";
 import { resolveBoundAgentId, verifyMcpAuthorizationHeader } from './src/lib/mcp';
 import { recordOpsError, recordOpsEvent } from './src/lib/ops-events';
-import { humanSocketReceives, originMatchesHost, parseRealtimeNotification, socketReceives, socketsOverCap, type HumanViewer } from './src/lib/realtime-delivery';
+import { humanSocketReceives, originMatchesHost, parseRealtimeNotification, socketReceives, socketsOverCap, withholdsPausedWork, type HumanViewer } from './src/lib/realtime-delivery';
 import { eventTopicsFor } from './src/lib/realtime-topics';
 import { CLOSE_SESSION_INVALID, CLOSE_TOO_MANY_SOCKETS } from './src/lib/realtime-client';
 import { getValidatedSessionFromNodeRequest, isBrowserSessionActive } from './src/lib/auth';
@@ -60,12 +60,25 @@ type CompanySocket = WebSocket & {
   isAlive?: boolean;
   companyId?: string;
   agentId?: string | null;
+  /** The agent's operating state: paused withholds new work messages. */
+  operatingState?: string | null;
   allowedProjectIds?: Set<string> | null;
   allowedCustomerIds?: Set<string> | null;
   allowedAgentIds?: Set<string> | null;
   /** Customers of the projects in scope: events about those projects pass. */
   grantedProjectCustomerIds?: Set<string> | null;
 };
+
+/**
+ * Records an agent's operating state on its socket. Work withheld during a pause
+ * is not replayed here, so a resumed agent's socket is closed: the runtime
+ * reconnects and catches up through message sync.
+ */
+function applyOperatingState(socket: CompanySocket, next: string | null) {
+    const resumed = socket.operatingState === "paused" && next === "active";
+    socket.operatingState = next;
+    if (resumed) socket.close(1012, "Agent resumed");
+}
 const projectCustomers = (homes: Map<string, string | null> | null) => homes ? new Set([...homes.values()].filter((id): id is string => Boolean(id))) : null;
 const SOCKET_SCOPE_REFRESH_MS = 60_000;
 /** Protocol ping cadence; a socket that missed the previous pong is terminated. */
@@ -227,6 +240,7 @@ app.prepare().then(() => {
                 const companySocket = ws as CompanySocket;
                 companySocket.companyId = companyId;
                 companySocket.agentId = agentId;
+                companySocket.operatingState = initialScope.operatingState;
                 companySocket.allowedProjectIds = initialScope.allowedProjectIds;
                 companySocket.allowedCustomerIds = initialScope.allowedCustomerIds;
                 companySocket.allowedAgentIds = initialScope.allowedAgentIds;
@@ -234,6 +248,7 @@ app.prepare().then(() => {
                 if (agentId) {
                     const refresh = setInterval(() => {
                         loadAgentScopeContext(companyId, agentId).then((scope) => {
+                            applyOperatingState(companySocket, scope.operatingState);
                             companySocket.allowedProjectIds = scope.allowedProjectIds;
                             companySocket.allowedCustomerIds = scope.allowedCustomerIds;
                             companySocket.allowedAgentIds = scope.allowedAgentIds;
@@ -494,10 +509,21 @@ app.prepare().then(() => {
               enqueueHumanInvalidation(socket, topics);
             }
           });
+          // An agent update carries the new operating state: refresh the paused
+          // flag at once instead of waiting for the periodic scope refresh.
+          const agentUpdate = (notification.payload as { type?: unknown; agent?: { id?: unknown; operatingState?: unknown } } | null)?.agent;
+          const nextOperatingState = agentUpdate?.operatingState;
+          if ((notification.payload as { type?: unknown } | null)?.type === 'agent_updated'
+            && typeof agentUpdate?.id === 'string' && typeof nextOperatingState === 'string') {
+            agentWss.clients.forEach((ws) => {
+              const socket = ws as CompanySocket;
+              if (socket.agentId === agentUpdate.id) applyOperatingState(socket, nextOperatingState);
+            });
+          }
           agentWss.clients.forEach((ws) => {
             const socket = ws as CompanySocket;
             if (socket.readyState !== WebSocket.OPEN) return;
-            if (socketReceives(notification, socket)) {
+            if (socketReceives(notification, socket) && !withholdsPausedWork(notification, socket)) {
               socket.send(notification.message);
             }
           });

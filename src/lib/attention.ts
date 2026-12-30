@@ -28,6 +28,7 @@ import { getScopedAgentIds, getScopedCustomerIds, getScopedProjectIds } from "@/
 import { requireRole, type GuardContext } from "@/lib/roles";
 import { canAdmin, canWrite } from "@/lib/role-matrix";
 import { isMissingSchemaError } from "@/lib/schema-compat";
+import { agentStandstill } from "@/lib/agent-operating-state";
 import { TASK_STATES } from "@/lib/task-state";
 import { classifyIncident, filterPausedNotices, isIncidentStale, type AttentionEntry, type PausedNotice } from "@/lib/team-scene";
 import { loadStallSignals } from "@/lib/stall-signal-reads";
@@ -189,7 +190,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
 
     const scopedAgentIds = access.scope?.agentIds;
     const [agentRows, members, projectRows, customerRows, inProgress, decisions, openIncidents, typing, health, openRuns, recentRuns, blockedTasks, requestRows, mine, stalls, stateRows] = await Promise.all([
-        db.select({ id: agents.id, name: agents.name, role: agents.role, provider: agents.provider, deploymentMode: agents.deploymentMode })
+        db.select({ id: agents.id, name: agents.name, role: agents.role, provider: agents.provider, deploymentMode: agents.deploymentMode, operatingState: agents.operatingState })
             .from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt))),
         db.select({ id: companyMembers.id, displayName: users.displayName, email: users.email })
             .from(companyMembers).innerJoin(users, eq(users.id, companyMembers.userId))
@@ -232,6 +233,12 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
             : Promise.resolve([]),
     ]);
 
+    // A person's pause (or deactivation) is intentional: the inbox never reports
+    // it as a budget problem, a failure or a blocked agent.
+    const operatingStopped = new Set(agentRows.filter((a) => {
+        const standstill = agentStandstill(a);
+        return standstill === "paused" || standstill === "deactivated";
+    }).map((a) => a.id));
     const projectById = new Map(projectRows.map((p) => [p.id, p]));
     const customerName = new Map(customerRows.map((c) => [c.id, c.name]));
     const context = (projectId: string | null | undefined) => {
@@ -352,12 +359,12 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
     // in-progress tasks they hold but cannot be working on.
     // A paused budget blocks every turn, so it is listed even while connected.
     const holdsInProgress = new Set(inProgress.flatMap((t) => t.assignedAgentId ? [t.assignedAgentId] : []));
-    for (const a of health.agents.filter((h) => !typingAgents.has(h.id)
-        && (h.status === "down" || h.budgetStatus === "paused" || (!h.online && !agentsWithOpenRun.has(h.id) && holdsInProgress.has(h.id))))) {
+    for (const a of health.agents.filter((h) => !typingAgents.has(h.id) && !operatingStopped.has(h.id)
+        && (h.status === "down" || agentStandstill(h) === "budget" || (!h.online && !agentsWithOpenRun.has(h.id) && holdsInProgress.has(h.id))))) {
         const offline = !a.online && !agentsWithOpenRun.has(a.id);
         const failure = describeFailure(
             // providerIssue is reported by newer health scoring; the reasons cover older shapes.
-            { texts: [(a as { providerIssue?: string | null }).providerIssue ?? null, ...(a.reasons ?? [])], budgetStatus: a.budgetStatus, offline },
+            { texts: [(a as { providerIssue?: string | null }).providerIssue ?? null, ...(a.reasons ?? [])], budgetStatus: a.budgetStatus, operatingState: a.operatingState, offline },
             { audience, agentId: a.id, canRestartRuntime: canRestart(a.id) },
         );
         entries.push({
@@ -443,6 +450,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
     // owner's alone, so nobody else sees (or is linked to) its items.
     const threadByMessage = new Map(messageThreadRows.map((r) => [r.messageId, r]));
     for (const item of health.attention) {
+        if (operatingStopped.has(item.agentId)) continue;
         const thread = threadByMessage.get(item.messageId);
         if (thread && !userMayUseThread(thread, access.userId)) continue;
         const href = thread?.type === "direct" ? directThreadLink(thread.threadId, item.agentId) : item.link;
@@ -480,7 +488,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
     const healthById = new Map(health.agents.map((a) => [a.id, a]));
     const runTaskById = new Map(stallTasks.map((t) => [t.id, t]));
     for (const run of failedRuns) {
-        if (!run.agentId) continue;
+        if (!run.agentId || operatingStopped.has(run.agentId)) continue;
         const thread = run.threadId ? runThreadById.get(run.threadId) : undefined;
         if (thread && !userMayUseThread(thread, access.userId)) continue;
         // An offline-agent entry already covers a dead runtime, and an
@@ -490,7 +498,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
         if (run.taskId) coveredTasks.add(run.taskId);
         const name = healthById.get(run.agentId)?.name ?? agentRows.find((a) => a.id === run.agentId)?.name ?? "Agent";
         const failure = describeFailure(
-            { texts: [run.error, run.exitReason], runStatus: run.status, budgetStatus: healthById.get(run.agentId)?.budgetStatus },
+            { texts: [run.error, run.exitReason], runStatus: run.status, budgetStatus: healthById.get(run.agentId)?.budgetStatus, operatingState: healthById.get(run.agentId)?.operatingState },
             {
                 audience, agentId: run.agentId, taskId: run.taskId,
                 taskAssigneeId: run.taskId ? runTaskById.get(run.taskId)?.assignedAgentId ?? null : null,
@@ -541,7 +549,7 @@ export async function buildAttention(companyId: string, access: AttentionAccess,
     // private chat.
     const stallTaskById = new Map(stallTasks.map((t) => [t.id, t]));
     for (const stall of stalls) {
-        if (!stall.agentId) continue;
+        if (!stall.agentId || operatingStopped.has(stall.agentId)) continue;
         const thread = stall.threadId ? runThreadById.get(stall.threadId) : undefined;
         if (thread && !userMayUseThread(thread, access.userId)) continue;
         if (entries.some((e) => e.kind === "agent" && e.agentId === stall.agentId)) continue;

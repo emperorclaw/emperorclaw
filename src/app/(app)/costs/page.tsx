@@ -75,6 +75,7 @@ async function loadBudgets(companyId: string, scope: MemberScope | null) {
         monthlyTokenUsage: agents.monthlyTokenUsage,
         monthlyCostCents: agents.monthlyCostCents,
         budgetStatus: agents.budgetStatus,
+        operatingState: agents.operatingState,
     }).from(agents).where(and(
         eq(agents.companyId, companyId), isNull(agents.deletedAt),
         scopedAgentIds ? inArray(agents.id, scopedAgentIds) : undefined,

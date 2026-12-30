@@ -66,7 +66,7 @@ export const AUDIT_FIELD_ALLOWLIST: Record<AuditTargetType, Record<string, Field
         llmProvider: "enum", llmModel: "enum", concurrencyLimit: "number",
         // Where the model calls go (host name only, never the path, query or key) and whether the key was replaced.
         llmEndpointHost: "enum", llmKeyChanged: "bool",
-        monthlyBudgetCents: "number", budgetStatus: "enum",
+        monthlyBudgetCents: "number", budgetStatus: "enum", operatingState: "enum",
         scopeMode: "enum", scopeCustomerIds: "ids", scopeProjectIds: "ids", scopeAgentIds: "ids",
         // An action permission change (lib/action-policy.ts): which action, and off / ask / allowed (null = default).
         actionKey: "enum", permission: "enum",
@@ -618,7 +618,7 @@ export function auditTargetHref(targetType: string, targetId: string, payload: A
 /** Human labels for the fields a diff popover lists. */
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
     name: "Name", role: "Role", provider: "Runtime", deploymentMode: "Deployment", llmProvider: "LLM provider",
-    llmModel: "Model", llmEndpointHost: "Model endpoint", llmKeyChanged: "API key replaced", concurrencyLimit: "Concurrency", monthlyBudgetCents: "Monthly budget", budgetStatus: "Budget state",
+    llmModel: "Model", llmEndpointHost: "Model endpoint", llmKeyChanged: "API key replaced", concurrencyLimit: "Concurrency", monthlyBudgetCents: "Monthly budget", budgetStatus: "Budget state", operatingState: "Operating state",
     scopeMode: "Scope", scopeCustomerIds: "Clients", scopeProjectIds: "Projects", scopeAgentIds: "Agents",
     title: "Title", state: "State", priority: "Priority", assigneeType: "Assignee type", assigneeId: "Assignee",
     status: "Status", instanceRole: "Instance role", email: "Email", directChatMode: "Direct chat mode",

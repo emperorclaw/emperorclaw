@@ -1,17 +1,16 @@
 /**
  * Pause / resume every agent at once (Home's "Pause all agents").
  *
- * It is the single-agent pause, repeated: the same column PATCH
- * /api/agents/[id] writes (`budgetStatus`: "paused" stops the runtime's
- * preflight via readAgentBudget().executionAllowed, "active" lets it run
- * again) and the same activity entry (recordAgentChange -> agent.paused /
- * agent.resumed), one per agent. Agents outside the caller's company or
- * member scope are never touched.
+ * It is the single-agent pause, repeated: each agent goes through
+ * setAgentPaused (operating_state, never the budget meter's column) and gets
+ * its own activity entry (agent.paused / agent.resumed). Agents outside the
+ * caller's company or member scope are never touched.
  */
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { agents } from "@/db/schema";
-import { humanActor, recordAgentChange } from "@/lib/audit";
+import { humanActor } from "@/lib/audit";
+import { AgentLifecycleError, isPaused, setAgentPaused } from "@/lib/agent-lifecycle";
 import { memberAgentCondition, type MemberScope } from "@/lib/member-scope";
 
 export type PauseAllCaller = { companyId: string; userId: string | null; scope: MemberScope | null };
@@ -23,10 +22,10 @@ export type PauseAllResult = {
     unchanged: string[];
 };
 
-/** Home's banner state, from each visible agent's budget status. */
-export function pauseSummary(rows: readonly { budgetStatus: string | null | undefined }[]): { total: number; paused: number; allPaused: boolean } {
+/** Home's banner state, from each visible agent's operating state. */
+export function pauseSummary(rows: readonly { operatingState?: string | null }[]): { total: number; paused: number; allPaused: boolean } {
     const total = rows.length;
-    const paused = rows.filter((row) => row.budgetStatus === "paused").length;
+    const paused = rows.filter((row) => isPaused(row)).length;
     return { total, paused, allPaused: total > 0 && paused === total };
 }
 
@@ -44,24 +43,28 @@ export async function setAllAgentsPaused(caller: PauseAllCaller, paused: boolean
         isNull(agents.deletedAt),
         memberAgentCondition(caller.scope, agents.id),
     ));
-    const target = paused ? "paused" : "active";
     const changed: string[] = [];
     const unchanged: string[] = [];
     const actor = humanActor(caller.userId);
     for (const before of visible) {
-        // Resume only lifts a pause; a "warning" agent stays as it is when pausing is undone.
-        const needsChange = paused ? before.budgetStatus !== "paused" : before.budgetStatus === "paused";
+        // Resume only lifts a person's pause; budget status stays the meter's.
+        const needsChange = paused ? !isPaused(before) : isPaused(before);
         if (!needsChange) {
             unchanged.push(before.id);
             continue;
         }
-        const [after] = await db.update(agents)
-            .set({ budgetStatus: target })
-            .where(and(eq(agents.id, before.id), eq(agents.companyId, caller.companyId), isNull(agents.deletedAt)))
-            .returning();
-        if (!after) continue;
-        changed.push(after.id);
-        await recordAgentChange(caller.companyId, actor, before, after);
+        try {
+            const result = await setAgentPaused({ companyId: caller.companyId, agentId: before.id, actor, paused });
+            if (result.changed) changed.push(result.agent.id);
+            else unchanged.push(before.id);
+        } catch (error) {
+            // A deactivated agent has no pause switch in slice 1: leave it alone.
+            if (error instanceof AgentLifecycleError && error.code === "agent_deactivated") {
+                unchanged.push(before.id);
+                continue;
+            }
+            throw error;
+        }
     }
     return { changed, unchanged };
 }

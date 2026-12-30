@@ -7,6 +7,7 @@ import { ModelSearchSelect, type ModelOption, type ModelSelection } from "@/comp
 import { DisabledReason } from "@/components/ui/disabled-reason";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { isPaused } from "@/lib/agent-operating-state";
 
 type AgentRow = {
     id: string; name: string; role: string | null;
@@ -14,6 +15,7 @@ type AgentRow = {
     status: string | null; monthlyBudgetCents: number | null;
     monthlyTokenUsage: number | null; monthlyCostCents: number | null;
     budgetStatus: string | null;
+    operatingState?: string | null;
 };
 type PricingRow = {
     id: string; provider: string; model: string; label: string;
@@ -166,7 +168,7 @@ export function BudgetClient({ initialAgents, initialPricing, initialWeeklyCost,
                                 <td className="px-5 py-3 text-right font-mono text-xs text-zinc-400">{tokens > 0 ? `${(tokens / 1000).toFixed(1)}K` : "—"}</td>
                                 <td className="px-5 py-3 text-right"><span className="flex items-center justify-end gap-2">{b > 0 && <div className="w-16 h-1.5 rounded-full bg-zinc-800 overflow-hidden"><div className={cn("h-full rounded-full", a.budgetStatus === "paused" ? "bg-rose-500" : a.budgetStatus === "warning" ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} /></div>}<span className="text-zinc-200 font-mono text-xs">${(c / 100).toFixed(2)}</span></span></td>
                                 <td className="px-5 py-3 text-right"><BudgetCell agentId={a.id} value={b} updateAgent={updateAgent} canEdit={canEdit} /></td>
-                                <td className="px-5 py-3 text-right">{b <= 0 ? <span className="text-zinc-500 text-xs">—</span> : a.budgetStatus === "paused" ? !canEdit ? <span className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded">⏸ {t("pausedBadge")}</span> : <button onClick={() => void reactivateAgent(a)} className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded hover:bg-rose-500/20 cursor-pointer" title={t("exhaustedTitle")}>⏸ {t("pausedBadge")}</button> : a.budgetStatus === "warning" ? !canEdit ? <span className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded">⚠ {Math.round(pct)}%</span> : <button onClick={() => void reactivateAgent(a)} className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded hover:bg-amber-500/20 cursor-pointer" title={t("nearingTitle")}>⚠ {Math.round(pct)}%</button> : <span className="text-emerald-400 text-xs font-medium bg-emerald-500/10 px-2 py-0.5 rounded">{Math.round(pct)}%</span>}</td>
+                                <td className="px-5 py-3 text-right">{isPaused(a) ? <span className="text-zinc-200 text-xs font-medium bg-zinc-700/40 px-2 py-0.5 rounded" title={t("pausedByPersonTitle")}>⏸ {t("pausedBadge")}</span> : b <= 0 ? <span className="text-zinc-500 text-xs">—</span> : a.budgetStatus === "paused" ? !canEdit ? <span className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded">⏸ {t("pausedBadge")}</span> : <button onClick={() => void reactivateAgent(a)} className="text-rose-400 text-xs font-medium bg-rose-500/10 px-2 py-0.5 rounded hover:bg-rose-500/20 cursor-pointer" title={t("exhaustedTitle")}>⏸ {t("pausedBadge")}</button> : a.budgetStatus === "warning" ? !canEdit ? <span className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded">⚠ {Math.round(pct)}%</span> : <button onClick={() => void reactivateAgent(a)} className="text-amber-400 text-xs font-medium bg-amber-500/10 px-2 py-0.5 rounded hover:bg-amber-500/20 cursor-pointer" title={t("nearingTitle")}>⚠ {Math.round(pct)}%</button> : <span className="text-emerald-400 text-xs font-medium bg-emerald-500/10 px-2 py-0.5 rounded">{Math.round(pct)}%</span>}</td>
                             </tr>);
                         })}
                     </tbody></table></div>

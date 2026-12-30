@@ -11,6 +11,19 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.46.6] - 2026-12-30
+
+### Added
+- Pause and resume a single agent, from the menu on its page or by right-clicking it. A paused agent shows a "Paused" badge.
+
+### Changed
+- Messages sent to a paused agent wait in EmperorClaw and are delivered in order when it resumes. A message its runtime had picked up just before the pause can still be given up after 24 hours if it came from the team chat or another agent. A runtime that connects with a company token and does not name its agent still receives messages while paused.
+- A paused agent is no longer listed as a budget problem, a failure or a blocked agent, and its objective's follow-ups wait without using up their allowance. It gets no daily reviews or stall reminders, and its scheduled automations skip their runs instead of being paused after three.
+- Connected apps and agents can no longer resume an agent a person paused. Going back to an earlier version starts paused agents again, so stop their runtimes first.
+
+### Fixed
+- An agent paused by a person stays paused until a person resumes it. Before, the monthly budget reset, a budget check, or saving a budget cap could start it again. Agents paused by hand are kept paused by this update, except those that had also reached their budget cap: those stay as budget pauses, which lift when the month changes. An agent whose cap you raised or removed after it ran out also shows as paused: resume it from its menu.
+
 ## [0.46.5] - 2026-12-28
 
 Includes everything prepared for 0.46.4, which was tagged but never published.

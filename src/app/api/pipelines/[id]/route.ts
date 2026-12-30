@@ -20,6 +20,7 @@ import {
 import { appendThreadMessage, ensureDirectThread } from "@/lib/control-plane";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { humanActor, recordAudit } from "@/lib/audit";
+import { agentStandstill } from "@/lib/agent-operating-state";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -246,7 +247,7 @@ export async function PATCH(
             } else if (typeof body.ownerAgentId !== "string") {
                 return NextResponse.json({ error: "ownerAgentId must be an agent id or null" }, { status: 400 });
             } else {
-                const [agent] = await db.select({ id: agents.id, budgetStatus: agents.budgetStatus }).from(agents).where(and(
+                const [agent] = await db.select({ id: agents.id, budgetStatus: agents.budgetStatus, operatingState: agents.operatingState }).from(agents).where(and(
                     eq(agents.companyId, membership.companyId), isNull(agents.deletedAt),
                     UUID_RE.test(body.ownerAgentId) ? eq(agents.id, body.ownerAgentId) : eq(agents.name, body.ownerAgentId),
                 )).limit(1);
@@ -254,8 +255,9 @@ export async function PATCH(
                 if (!agent || !(await memberMayUseAgent(membership, agent.id))) {
                     return NextResponse.json({ error: "Agent not found" }, { status: 404 });
                 }
-                if (agent.budgetStatus === "paused") {
-                    return NextResponse.json({ error: "That agent is paused. Resume it or choose another agent." }, { status: 422 });
+                const standstill = agentStandstill(agent);
+                if (standstill) {
+                    return NextResponse.json({ error: standstill === "deactivated" ? "That agent is deactivated. Choose another agent." : "That agent is paused. Resume it or choose another agent." }, { status: 422 });
                 }
                 ownerAgentId = agent.id;
             }
