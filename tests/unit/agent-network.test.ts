@@ -466,3 +466,14 @@ test("the agents network name does not change while an update has the app rename
         assert.equal(agentNetworkName({ Name: name, Config: { Labels: {} } }), "emperor-agents-emperorclaw");
     }
 });
+
+test("a model endpoint given by address counts as on the app network", async () => {
+    const dockerCall = async (_method: string, path: string) => path.startsWith("/networks/")
+        ? { code: 200, data: { IPAM: { Config: [{ Subnet: "172.18.0.0/16" }] } } }
+        : { code: 200, data: [] };
+    const conflict = async (url: string) => (await findEndpointConflict(url, "appnet", { dockerCall })).conflict;
+    assert.equal(await conflict("http://172.18.0.4:11434/v1"), true);
+    assert.equal(await conflict("http://192.168.1.50:11434/v1"), false);
+    const broken = async (_method: string, path: string) => path.startsWith("/networks/") ? { code: 500, data: null } : { code: 200, data: [] };
+    assert.equal((await findEndpointConflict("http://172.18.0.4/v1", "appnet", { dockerCall: broken })).conflict, true);
+});

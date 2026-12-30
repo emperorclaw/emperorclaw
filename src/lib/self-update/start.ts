@@ -104,6 +104,7 @@ export type PgConn = {
     password: string;
     database: string;
     host: string;
+    port?: number;
 };
 
 export function parsePgConn(raw: string): PgConn | null {
@@ -116,6 +117,7 @@ export function parsePgConn(raw: string): PgConn | null {
             password: decodeURIComponent(u.password) || "",
             database,
             host: decodeURIComponent(u.hostname || ""),
+            port: Number(u.port) || 5432,
         };
     } catch {
         return null;
@@ -195,7 +197,13 @@ export async function findPostgresContainer(
     if (!isLocalDatabaseHost(target)) return null;
     const postgresMatches = containers.filter((container) => {
         const image = stringField(container, "Image");
-        return /postgres/i.test(image);
+        if (!/postgres/i.test(image)) return false;
+        // By address, it must be the container behind that address.
+        if (!target.includes(".") && !target.includes(":") && target !== "localhost") return true;
+        const networks = Object.values(asObject(asObject(container.NetworkSettings).Networks)).map(asObject);
+        const ports = Array.isArray(container.Ports) ? container.Ports.map(asObject) : [];
+        return networks.some((endpoint) => endpoint.IPAddress === target)
+            || ports.some((published) => published.PublicPort === (conn.port ?? 5432));
     });
     return postgresMatches.length === 1 ? stringField(postgresMatches[0], "Id") : null;
 }

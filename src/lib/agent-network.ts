@@ -1,3 +1,4 @@
+import { BlockList, isIP } from "node:net";
 import fs from "fs";
 import {
     DOCKER_SOCKET,
@@ -182,6 +183,20 @@ function defaultWarn(message: string): void {
     console.warn(`[agent-network] ${message}`);
 }
 
+async function networkContainsIp(call: DockerCall, network: string, ip: string): Promise<boolean | null> {
+    const { code, data } = await call("GET", `/networks/${encodeURIComponent(network)}`);
+    if (code !== 200 || !data || typeof data !== "object") return null;
+    const configs = (data as { IPAM?: { Config?: { Subnet?: string }[] | null } }).IPAM?.Config ?? [];
+    const family = isIP(ip) === 6 ? "ipv6" : "ipv4";
+    return configs.some(({ Subnet }) => {
+        const [address, prefix] = (Subnet ?? "").split("/");
+        if (isIP(address) !== isIP(ip)) return false;
+        const range = new BlockList();
+        range.addSubnet(address, Number(prefix), family);
+        return range.check(ip, family);
+    });
+}
+
 export async function findEndpointConflict(
     baseUrl: string | null | undefined,
     primaryNetwork: string,
@@ -198,6 +213,12 @@ export async function findEndpointConflict(
     }
     if (!containers) return { conflict: true, container: null, checked: false };
     const match = endpointHostMatchesNetwork(baseUrl, containers, primaryNetwork);
+    if (!match.container && match.host && isIP(match.host)) {
+        // By address, also for a model container that is stopped right now.
+        const inside = await networkContainsIp(call, primaryNetwork, match.host).catch(() => null);
+        if (inside === null) return { conflict: true, container: null, checked: false };
+        if (inside) return { conflict: true, container: match.host, checked: true };
+    }
     return { conflict: match.container !== null, container: match.container, checked: true };
 }
 
@@ -295,7 +316,7 @@ export async function ensureAgentNetwork(deps: AgentNetworkDeps = {}): Promise<s
 export type MoveAgentsOptions = AgentNetworkDeps & {
     network: string;
     primaryNetwork: string;
-    /** This installation's agent containers by full id, with their custom LLM endpoint if any. */
+    /** This installation's agent containers by full id, with their custom LLM endpoint: null for none, undefined when it could not be read. */
     endpoints: Record<string, string | null | undefined>;
 };
 
@@ -361,7 +382,12 @@ export async function moveExistingAgentsToAgentNetwork(options: MoveAgentsOption
             continue;
         }
 
-        const endpoint = options.endpoints?.[id] ?? null;
+        const endpoint = options.endpoints[id];
+        if (endpoint === undefined) {
+            warn(`skipping ${label}: its custom LLM endpoint could not be read`);
+            result.skipped.push(label);
+            continue;
+        }
         if (endpoint) {
             const match = await findEndpointConflict(endpoint, primaryNetwork, { dockerCall: call });
             if (match.conflict) {

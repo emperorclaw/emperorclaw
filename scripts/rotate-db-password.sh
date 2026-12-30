@@ -6,7 +6,7 @@
 # Changes it inside Postgres, writes it to .env and recreates the containers
 # (about a minute of downtime). Data volumes are not touched. If the app does
 # not come back healthy, the previous password is restored.
-set -euo pipefail
+set -Eeuo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [ -f docker-compose.yml ] && [ -f .env ] || { echo "Run this from an EmperorClaw Docker installation (docker-compose.yml and .env)." >&2; exit 1; }
@@ -39,7 +39,7 @@ umask 077
 BACKUP=$(mktemp .env.before-rotate.XXXXXX)
 cp .env "$BACKUP"
 restore() {
-    trap - ERR INT TERM
+    trap - ERR INT TERM HUP
     echo "The change did not complete. Restoring the previous password..." >&2
     cat "$BACKUP" > .env
     "${COMPOSE[@]}" up -d postgres >/dev/null 2>&1 || true
@@ -53,7 +53,7 @@ restore() {
     else echo "The app is not healthy. The previous settings are in $BACKUP. Check: docker compose logs app postgres" >&2; fi
     exit 1
 }
-trap restore ERR INT TERM
+trap restore ERR INT TERM HUP
 
 echo "Changing the database password..."
 set_db_password "$NEW_PASSWORD"
@@ -61,6 +61,6 @@ set_db_password "$NEW_PASSWORD"
 "${COMPOSE[@]}" up -d
 echo "Waiting for the app..."
 app_healthy || restore
-trap - ERR INT TERM
+trap - ERR INT TERM HUP
 rm -f "$BACKUP"
 echo "Done. The new password is in .env."

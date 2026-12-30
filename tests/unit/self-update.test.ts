@@ -1219,13 +1219,15 @@ test("an update is refused when files live inside the container", async (t) => {
 });
 
 test("a database on another server is never mistaken for a local Postgres", async () => {
-    const list = [{ Id: "pg1", Names: ["/unrelated"], Image: "postgres:16", NetworkSettings: { Networks: {} } }];
+    const list = [{ Id: "pg1", Names: ["/unrelated"], Image: "postgres:16", Ports: [{ PublicPort: 5433 }], NetworkSettings: { Networks: { n: { IPAddress: "172.18.0.4" } } } }];
     const call = async (_method: string, requestPath: string) => ({ code: 200, data: requestPath === "/containers/json" ? list : {} });
-    const find = (host: string) => findPostgresContainer(call, { user: "u", password: "p", database: "d", host }, null);
+    const find = (host: string, port = 5433) => findPostgresContainer(call, { user: "u", password: "p", database: "d", host, port }, null);
     assert.equal(await find("db.example.com"), null);
     assert.equal(await find("8.8.8.8"), null);
     assert.equal(await find("host.docker.internal"), "pg1");
     assert.equal(await find("172.17.0.1"), "pg1");
+    assert.equal(await find("172.18.0.4", 5432), "pg1");
+    assert.equal(await find("192.168.1.20", 5432), null);
 });
 
 test("cleanup leaves an unfinished helper alone, then clears it once it is stale", async () => {

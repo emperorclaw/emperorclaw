@@ -637,7 +637,7 @@ export async function reconcileManagedHermesRuntimes(): Promise<ReconcileResult>
     return result;
 }
 
-async function managedAgentEndpointMap(): Promise<Record<string, string | null>> {
+async function managedAgentEndpointMap(): Promise<Record<string, string | null | undefined>> {
     const rows = await db.select({
         containerId: agents.containerId,
         llmProvider: agents.llmProvider,
@@ -648,19 +648,20 @@ async function managedAgentEndpointMap(): Promise<Record<string, string | null>>
         eq(agents.provider, "hermes"),
         eq(agents.deploymentMode, "local"),
     ));
-    const endpoints: Record<string, string | null> = {};
+    const endpoints: Record<string, string | null | undefined> = {};
     for (const row of rows) {
         if (!row.containerId) continue;
         if (row.llmProvider !== CUSTOM_LLM_PROVIDER) {
             endpoints[row.containerId] = null;
             continue;
         }
-        let baseUrl: string | null = null;
+        // Unknown is not "none": the agent then stays where it can reach its model.
+        let baseUrl: string | undefined;
         if (row.llmApiKeyEncrypted) {
             try {
-                baseUrl = parseLlmSecret(decryptSecretPayload(row.llmApiKeyEncrypted)).baseUrl;
+                baseUrl = parseLlmSecret(decryptSecretPayload(row.llmApiKeyEncrypted)).baseUrl ?? undefined;
             } catch {
-                baseUrl = null;
+                baseUrl = undefined;
             }
         }
         endpoints[row.containerId] = baseUrl;
@@ -695,7 +696,7 @@ export async function setupAgentNetworkOnBoot(): Promise<void> {
     }
     if (!primaryNetwork || primaryNetwork === network) return;
 
-    let endpoints: Record<string, string | null>;
+    let endpoints: Record<string, string | null | undefined>;
     try {
         endpoints = await managedAgentEndpointMap();
     } catch (err) {
