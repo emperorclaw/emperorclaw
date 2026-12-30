@@ -183,7 +183,7 @@ function TaskActions({ story, onDone }: { story: Story; onDone?: () => void }) {
                             )}
                             {assignees.agents.length > 0 && (
                                 <optgroup label={t("agents")}>
-                                    {assignees.agents.map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}
+                                    {assignees.agents.filter((agent) => agent.operatingState !== "deactivated").map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}
                                 </optgroup>
                             )}
                             {assignees.members.length > 0 && (

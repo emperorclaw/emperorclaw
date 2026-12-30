@@ -315,7 +315,8 @@
           "text": "What is the team working on, and what needs my attention first?"
         }
       }
-    }
+    },
+    "deactivatedBar": "This agent is deactivated. Its chats are read-only. Reactivate it on its page to continue."
   },
   "agents": {
     "roles": {
@@ -409,13 +410,6 @@
     },
     "detail": {
       "workLogUnread": "{count, plural, one {# unread message} other {# unread messages}}",
-      "pausedBadge": "Paused",
-      "pause": "Pause",
-      "resume": "Resume",
-      "pausedToast": "Agent paused",
-      "resumedToast": "Agent resumed",
-      "pauseFailed": "Could not pause the agent",
-      "resumeFailed": "Could not resume the agent",
       "configTitle": "Configuration",
       "configHelp": "Provider, deployment and model this agent runs on.",
       "budgetLabel": "Budget",
@@ -466,7 +460,40 @@
       },
       "orgChart": "Org chart",
       "changeBudget": "Change",
-      "seeBudgets": "All budgets"
+      "seeBudgets": "All budgets",
+      "pausedBadge": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pausedToast": "Agent paused",
+      "resumedToast": "Agent resumed",
+      "pauseFailed": "Could not pause the agent",
+      "resumeFailed": "Could not resume the agent",
+      "deactivatedBadge": "Deactivated",
+      "deactivatedTitle": "This agent is deactivated",
+      "deactivatedBody": "It gets no work and cannot read secrets. Until its process has stopped, it may still be able to read some company data. Its chats, memory and files are kept.",
+      "deactivatedBy": "Deactivated by {name}",
+      "deactivatedBySystem": "Deactivated",
+      "deactivatedWhen": "on {date}",
+      "deactivatedReason": "Reason: {reason}",
+      "deactivate": "Deactivate…",
+      "reactivate": "Reactivate",
+      "reactivating": "Reactivating…",
+      "reactivatedToast": "Agent reactivated",
+      "reactivateFailed": "Could not reactivate the agent",
+      "runtimeStopped": "Its runtime was stopped.",
+      "runtimeStopFailed": "Its process could not be stopped: {message}",
+      "tryStoppingAgain": "Try stopping again",
+      "stoppingAgain": "Stopping again…",
+      "stopRetryFailed": "Could not try stopping the runtime again",
+      "runtimeWaitingHost": "{host} is offline; its process stops when the machine reconnects.",
+      "runtimeNeedsUpdate": "{host} needs its Emperor service updated before its process can stop.",
+      "runtimeQueued": "Its process will stop on {host}.",
+      "runtimeStarted": "Its runtime was started.",
+      "runtimeStartFailed": "Its process could not be started: {message}",
+      "runtimeReactivateWaitingHost": "{host} is offline; its process starts when the machine reconnects.",
+      "runtimeReactivateNeedsUpdate": "{host} needs its Emperor service updated before its process can start.",
+      "runtimeReactivateQueued": "Its process will start on {host}.",
+      "deactivatedToast": "Agent deactivated"
     },
     "actions": {
       "catalog": {
@@ -498,11 +525,32 @@
     },
     "list": {
       "computers": "Computers",
-      "pausedBadge": "Paused"
+      "pausedBadge": "Paused",
+      "deactivatedBadge": "Deactivated"
+    },
+    "delete": {
+      "deactivateHint": "Need it to stop for now without losing anything? Deactivate it instead: its chats, memory, files and profile are kept, and you can reactivate it later."
+    },
+    "deactivate": {
+      "title": "Deactivate {name}?",
+      "description": "This agent gets no work and cannot act until you reactivate it. Until its process has stopped, it may still be able to read some company data.",
+      "impactTitle": "What deactivation will pause or release",
+      "openTasks": "Open tasks still assigned: {count}",
+      "automations": "Automations turned off: {count}",
+      "objectives": "Objectives paused: {count}",
+      "approver": "It is a chosen approver; its approvals will fall through to the next approver.",
+      "nothing": "Nothing is running for this agent right now.",
+      "moreNames": "and {count} more",
+      "kept": "Chats, memory, files and its runtime profile are kept.",
+      "noResume": "Nothing resumes by itself when you reactivate it later.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "Shown on the agent's page while it is deactivated",
+      "confirm": "Deactivate",
+      "cancel": "Cancel",
+      "failed": "Could not deactivate the agent",
+      "loading": "Loading impact…",
+      "impactFailed": "Could not load what deactivation will affect."
     }
-  },
-  "budget": {
-    "pausedByPersonTitle": "Paused by a person. Saving a budget will keep it paused."
   },
   "messagingHub": {
     "markAllRead": "Mark all as read",
@@ -530,7 +578,14 @@
     "tab": {
       "eyebrow": "Team",
       "backToAgents": "Agents",
-      "addAgent": "Add an agent"
+      "addAgent": "Add an agent",
+      "failedStopsStarts": "Stops and starts that did not finish",
+      "stopAction": "Stop",
+      "startAction": "Start",
+      "runtimeJobLine": "{action} {agent} (profile {profile}) ·",
+      "retryingStop": "Stopping {profile} on {host} again",
+      "retryingStart": "Starting {profile} on {host} again",
+      "retryJob": "Retry"
     }
   },
   "apiErrors": {
@@ -645,7 +700,9 @@
         "permission_changed": "<who>{actor}</who> changed an action permission of <target>agent {label}</target> {detail}",
         "access_changed": "<who>{actor}</who> changed who can use <target>agent {label}</target> {detail}",
         "owner_transferred": "<who>{actor}</who> transferred <target>agent {label}</target> {detail}",
-        "runtime_host_changed": "<who>{actor}</who> changed the host of <target>agent {label}</target> {detail}"
+        "runtime_host_changed": "<who>{actor}</who> changed the host of <target>agent {label}</target> {detail}",
+        "deactivated": "<who>{actor}</who> deactivated <target>agent {label}</target> {detail}",
+        "reactivated": "<who>{actor}</who> reactivated <target>agent {label}</target> {detail}"
       },
       "company": {
         "permission_changed": "<who>{actor}</who> changed a company action permission {detail}",
@@ -1708,18 +1765,24 @@
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
     "copyFailed": "Couldn't copy to the clipboard",
+    "changeStatus": "Change status",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "archive": "Archive",
+    "moveBack": "Move back to inbox",
+    "projects": "Projects",
     "pause": "Pause",
     "resume": "Resume",
     "pausedToast": "Agent paused",
     "resumedToast": "Agent resumed",
     "pauseFailed": "Could not pause the agent",
     "resumeFailed": "Could not resume the agent",
-    "changeStatus": "Change status",
-    "markRead": "Mark as read",
-    "markUnread": "Mark as unread",
-    "archive": "Archive",
-    "moveBack": "Move back to inbox",
-    "projects": "Projects"
+    "deactivate": "Deactivate…",
+    "reactivate": "Reactivate",
+    "deactivatedToast": "Agent deactivated",
+    "reactivatedToast": "Agent reactivated",
+    "deactivateFailed": "Could not deactivate the agent",
+    "reactivateFailed": "Could not reactivate the agent"
   },
   "approvals": {
     "waitingOnAgent": "waiting on {name} (agent)",
@@ -2357,7 +2420,75 @@
     "setPrices": "Set the missing model prices"
   },
   "account": {
-    "showAll": "Show all {count}"
+    "showAll": "Show all {count}",
+    "profileSettings": "Profile settings",
+    "accountMenu": "Account menu",
+    "email": "Sign-in email",
+    "verified": "Email verified",
+    "unverified": "Email not verified",
+    "accessRole": "Company access",
+    "noWorkspace": "No company membership",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Administrator",
+      "member": "Member",
+      "viewer": "Viewer",
+      "instance_admin": "Instance administrator"
+    },
+    "passwordTitle": "Password",
+    "passwordDescription": "Changing your password signs out every browser, including this one. You will sign in again with your new password.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordPolicy": "Use 15–128 characters. Spaces and long passphrases are welcome.",
+    "passwordMismatch": "The new passwords do not match.",
+    "mfaCode": "Authenticator or recovery code",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Sign in with your new password.",
+    "sessionsTitle": "Active sessions",
+    "sessionsDescription": "Review the browsers signed in to your account. Activity times update about every five minutes.",
+    "unknownDevice": "Browser session",
+    "currentSession": "This browser",
+    "lastActive": "Last active: {date}",
+    "signedInAt": "Signed in: {date}",
+    "revokeSession": "Sign out session",
+    "revokeOthers": "Sign out other sessions",
+    "revokeDescription": "Confirm your current password and, if enabled, an authenticator or recovery code. The selected sessions will lose access immediately.",
+    "confirmRevoke": "Confirm sign out",
+    "cancel": "Cancel",
+    "working": "Working…",
+    "loadFailed": "Could not load your security settings.",
+    "retry": "Retry",
+    "loading": "Loading security settings…",
+    "historyTitle": "Security history",
+    "historyDescription": "Your 30 most recent recorded security actions. Passwords, codes, and tokens are never included.",
+    "noHistory": "No security actions recorded yet.",
+    "eventRecorded": "Security setting updated",
+    "events": {
+      "signed_in": "Signed in",
+      "signed_out": "Signed out",
+      "password_changed": "Password changed; all sessions signed out",
+      "password_reset": "Password reset; all sessions signed out",
+      "sessions_revoked": "Browser sessions signed out",
+      "mfa_enabled": "Two-factor authentication enabled",
+      "mfa_disabled": "Two-factor authentication disabled",
+      "recovery_codes_regenerated": "Recovery codes replaced"
+    },
+    "errors": {
+      "INVALID_CREDENTIALS": "The current password is incorrect.",
+      "MFA_REQUIRED": "Enter an authenticator or recovery code.",
+      "MFA_INVALID": "That code is invalid or has already been used. Try a fresh code.",
+      "SESSION_EXPIRED": "Your session has ended. Sign in again.",
+      "PASSWORD_UNCHANGED": "Choose a password different from your current password.",
+      "INVALID_PASSWORD_REQUEST": "Use a new password of 15–128 characters and enter your current password.",
+      "RATE_LIMITED": "Too many attempts. Try again in 15 minutes.",
+      "SESSION_NOT_FOUND": "That session has already ended or is unavailable. Refresh the list.",
+      "REQUEST_FAILED": "The request could not be completed. Please try again.",
+      "INVALID_REQUEST": "Check the information and try again.",
+      "INVALID_ORIGIN": "Reload this page and try again."
+    },
+    "createdAt": "Account created",
+    "loginRateLimited": "Too many sign-in attempts. Try again later."
   },
   "products": {
     "created": "Product created.",
@@ -2475,5 +2606,31 @@
       "peopleAdded": "People added by name",
       "emptyClosed": "Nobody added by name. Admins and the teams and agents chosen above can open it."
     }
+  },
+  "budget": {
+    "pausedByPersonTitle": "Paused by a person. Saving a budget will keep it paused."
+  },
+  "mfa": {
+    "title": "Two-factor authentication",
+    "description": "Optionally protect your login with an authenticator app.",
+    "enabled": "Enabled",
+    "disabled": "Not enabled",
+    "password": "Current password",
+    "code": "Authenticator or recovery code",
+    "setup": "Set up authenticator",
+    "confirm": "Enable two-factor authentication",
+    "disable": "Disable two-factor authentication",
+    "secret": "Enter this setup key in your authenticator app (time based, 6 digits, 30 seconds), then enter its code below. Setup expires in 10 minutes.",
+    "recovery": "Save these recovery codes somewhere safe. Each code works once. They will not be shown again.",
+    "done": "I saved my recovery codes",
+    "unavailable": "Authenticator setup is unavailable. Ask the server administrator to configure the encryption key.",
+    "failed": "Could not update two-factor authentication. Please try again.",
+    "loading": "Loading security settings…",
+    "retry": "Retry",
+    "loginLabel": "Authenticator or recovery code",
+    "required": "Enter a code from your authenticator app or a recovery code.",
+    "invalid": "Invalid or already used code. Try a fresh authenticator code or a recovery code.",
+    "regenerate": "Replace recovery codes",
+    "regenerateHint": "Replacing recovery codes invalidates every old recovery code and signs out your other sessions."
   }
 }

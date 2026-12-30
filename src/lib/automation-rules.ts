@@ -287,8 +287,9 @@ export async function createRule(companyId: string, caller: RecordCaller, actor:
         if (!person) throw new RuleError("Person not found", 404);
         triggerConfig.assignUserId = person.id;
     } else {
-        const [agent] = typeof input.agentId === "string" ? await db.select({ id: agents.id }).from(agents).where(and(eq(agents.companyId, companyId), sql`${agents.id}::text = ${input.agentId}`, isNull(agents.deletedAt))).limit(1) : [];
+        const [agent] = typeof input.agentId === "string" ? await db.select({ id: agents.id, operatingState: agents.operatingState, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), sql`${agents.id}::text = ${input.agentId}`, isNull(agents.deletedAt))).limit(1) : [];
         if (!agent) throw new RuleError("Say who does it: an agent or a person", 404);
+        if (agent.operatingState === "deactivated") throw new RuleError(`${agent.name} is deactivated. Choose another agent.`, 409);
         ownerAgentId = agent.id;
     }
     const [same] = await db.select({ id: pipelines.id }).from(pipelines).where(and(eq(pipelines.companyId, companyId), eq(pipelines.name, parsed.name), isNull(pipelines.deletedAt))).limit(1);

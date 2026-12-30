@@ -245,7 +245,7 @@ function StepsEditor({ steps, onChange, agents }: { steps: StepDraft[]; onChange
     onChange(next);
   };
   const agentOptions = (current: string) => {
-    const options = [{ value: "", label: t("edit.stepAnyAgent") }, ...agents.map((agent) => ({ value: agent.name, label: agent.name }))];
+    const options = [{ value: "", label: t("edit.stepAnyAgent") }, ...agents.filter((agent) => agent.operatingState !== "deactivated").map((agent) => ({ value: agent.name, label: agent.name }))];
     return current && !options.some((option) => option.value === current) ? [...options, { value: current, label: current }] : options;
   };
 

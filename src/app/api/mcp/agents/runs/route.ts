@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mcpTokenMayStartRun } from "@/lib/thread-access";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { insertRunStart, startRunSchema, payloadTooLarge } from "@/lib/run-ledger";
 
@@ -16,7 +17,7 @@ const RUNS_PER_MINUTE = 2_000;
  */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
 
     const raw = await req.text();

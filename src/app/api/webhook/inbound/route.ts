@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
         // 1. Verify signature/token using our MCP standard company tokens
         const auth = await verifyMcpToken(req);
         if (auth.error) {
-            return NextResponse.json({ error: auth.error }, { status: auth.status });
+            return NextResponse.json({ error: auth.error, ...(auth.code ? { code: auth.code } : {}) }, { status: auth.status });
         }
         const companyId = auth.companyToken!.companyId;
 

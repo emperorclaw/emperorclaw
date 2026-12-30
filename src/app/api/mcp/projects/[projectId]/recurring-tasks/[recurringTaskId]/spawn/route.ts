@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { requireProjectInScope } from "@/lib/agent-scope";
 import { spawnRecurringTaskInstance } from "@/lib/openclaw/tasks";
 
@@ -9,7 +10,7 @@ export async function POST(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;

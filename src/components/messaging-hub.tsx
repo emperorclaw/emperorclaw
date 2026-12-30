@@ -49,6 +49,7 @@ type Agent = {
     role: string | null;
     avatarUrl: string | null;
     status: string;
+    operatingState?: string | null;
 };
 
 type TeamMessage = {
@@ -1004,6 +1005,7 @@ export function MessagingHub({
                             onThreadChange={activeSecondaryThread ? undefined : onDirectThreadChange}
                             onUnreadTotal={activeSecondaryThread ? undefined : onAgentUnread}
                             onOpenMessagesLink={openMessagesHref}
+                            agentDeactivated={activeAgent?.operatingState === "deactivated"}
                         />
                     </div>
                 )}

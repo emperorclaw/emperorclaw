@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { etagMatches } from "@/lib/live-feed";
 import {
     AgentSecretsUnavailableError,
@@ -14,7 +15,7 @@ import {
  */
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
 
     const token = auth.companyToken!;
     if (!token.agentId) {

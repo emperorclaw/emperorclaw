@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { messageThreads } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { agents, messageThreads, threadParticipants } from "@/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { appendThreadMessage, currentAgentStreak } from "@/lib/control-plane";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { firstForwardedHost } from "@/lib/env";
@@ -59,6 +60,20 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Access denied" }, { status: 403 });
         }
 
+        // Resuming gives the thread's agents work: a deactivated agent is refused.
+        const participants = await db.select({ agentId: threadParticipants.participantId }).from(threadParticipants).where(and(
+            eq(threadParticipants.companyId, companyId), eq(threadParticipants.threadId, thread.id),
+            eq(threadParticipants.participantType, "agent"),
+        ));
+        if (participants.length > 0) {
+            const rows = await db.select({ id: agents.id, name: agents.name, operatingState: agents.operatingState }).from(agents).where(and(
+                eq(agents.companyId, companyId),
+                inArray(agents.id, participants.map((p) => p.agentId).filter((id): id is string => Boolean(id))),
+            ));
+            const deactivated = rows.find((r) => r.operatingState === "deactivated");
+            if (deactivated) throw new AgentDeactivatedError(`${deactivated.name} is deactivated. Reactivate it to give it work.`, 409);
+        }
+
         // Only resume when the thread is actually paused (else 409), so a
         // spurious resume marker never silently resets a healthy streak.
         const max = agentLoopMaxTurnsFor(isAgentPairThread(thread));
@@ -79,6 +94,7 @@ export async function POST(req: NextRequest) {
         broadcastMcpEvent(companyId, { type: "thread_message", thread, message });
         return NextResponse.json({ ok: true, message });
     } catch (error: unknown) {
+        if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
         if (error instanceof AuthError) return NextResponse.json({ error: error.message }, { status: error.statusCode });
         const message = error instanceof Error ? error.message : "Internal Server Error";
         return NextResponse.json({ error: message }, { status: 500 });

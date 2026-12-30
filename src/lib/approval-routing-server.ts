@@ -4,7 +4,7 @@
 // escalates; tell the approvers. The rules themselves are pure, in
 // lib/approval-routing.ts.
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { agents, approvals, companies, companyMembers, messageThreads, tasks, users } from "@/db/schema";
 import { canAdmin, roleGte, type Role } from "./role-matrix";
@@ -422,7 +422,7 @@ export async function deciderPickerOptions(companyId: string): Promise<{ id: str
 /** Who can be picked as an approver: live agents and company members. */
 export async function approverPickerOptions(companyId: string): Promise<{ agents: { id: string; name: string }[]; people: { id: string; name: string }[] }> {
     const [agentRows, peopleRows] = await Promise.all([
-        db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt))).orderBy(agents.name),
+        db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), isNull(agents.deletedAt), ne(agents.operatingState, "deactivated"))).orderBy(agents.name),
         db.select({ id: users.id, name: users.displayName, email: users.email }).from(companyMembers)
             .innerJoin(users, eq(users.id, companyMembers.userId))
             // Viewers can't decide, so they are never offered as approvers.
@@ -438,9 +438,10 @@ export async function approverPickerOptions(companyId: string): Promise<{ agents
 async function assertApproverSettingValid(companyId: string, setting: ApproverSetting, selfAgentId: string | null): Promise<void> {
     if (setting.mode === "agent") {
         if (setting.agentId === selfAgentId) throw new ApprovalSettingsError("An agent can't approve its own requests", 400);
-        const [agent] = await db.select({ id: agents.id }).from(agents)
+        const [agent] = await db.select({ id: agents.id, operatingState: agents.operatingState }).from(agents)
             .where(and(eq(agents.id, setting.agentId), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
         if (!agent) throw new ApprovalSettingsError("Agent not found", 404);
+        if (agent.operatingState === "deactivated") throw new ApprovalSettingsError("That agent is deactivated. Choose another agent.", 409);
     }
     if (setting.mode === "people") {
         const rows = await db.select({ userId: companyMembers.userId }).from(companyMembers).innerJoin(users, eq(users.id, companyMembers.userId))

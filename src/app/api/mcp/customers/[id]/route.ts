@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { customers } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
@@ -25,7 +26,7 @@ export async function PATCH(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -87,7 +88,7 @@ export async function DELETE(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

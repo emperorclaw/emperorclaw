@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeCompanyTokenScope, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { AgentRequestError, createAgentRequest, listAgentRequests } from "@/lib/agent-requests";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 
 const CREATE_LIMIT_PER_MINUTE = 60;
 
@@ -12,7 +14,7 @@ const CREATE_LIMIT_PER_MINUTE = 60;
  */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req, { allowRequestsScope: true });
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const token = auth.companyToken!;
     if (token.agentId) {
         return NextResponse.json({ error: "Agent tokens can't send requests; use create_task or send_message" }, { status: 403 });
@@ -40,6 +42,7 @@ export async function POST(req: NextRequest) {
         });
         return NextResponse.json({ request, created }, { status: created ? 201 : 200 });
     } catch (error) {
+        if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
         if (error instanceof AgentRequestError) return NextResponse.json({ error: error.message }, { status: error.status });
         console.error("Agent request error:", error);
         return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
 /** Requests, newest first. A requests token sees only its own. */
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req, { allowRequestsScope: true });
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const token = auth.companyToken!;
     const { searchParams } = new URL(req.url);
     const requests = await listAgentRequests(token.companyId, {

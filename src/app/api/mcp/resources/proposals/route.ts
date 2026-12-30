@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { createScopedResource, toPublicResource } from "@/lib/resources";
 import { lengthError, NAME_MAX } from "@/lib/input-limits";
 import { mcpMayWriteResourceScope, mcpRouteAccess } from "@/lib/mcp-access";
@@ -15,7 +16,7 @@ function ensurePublishedFrontmatter(input: { text: string; scopeType: string; ow
 
 export async function POST(req: NextRequest) {
   const auth = await verifyMcpToken(req);
-  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (auth.error) return mcpAuthErrorResponse(auth);
 
   const companyId = auth.companyToken!.companyId;
   const body = await req.json().catch(() => ({}));

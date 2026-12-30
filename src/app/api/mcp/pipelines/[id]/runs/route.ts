@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { pipelines, pipelineRuns } from "@/db/schema";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpDenyOutOfScope, mcpMayReachAgent, mcpRouteAccess } from "@/lib/mcp-access";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { AGENT_REPORTED_RUN_SOURCES, extractRunContextSourceIds, PIPELINE_RUN_STATUSES, PipelineRunStatus } from "@/lib/pipelines";
@@ -15,7 +16,7 @@ export async function GET(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -58,7 +59,7 @@ export async function POST(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

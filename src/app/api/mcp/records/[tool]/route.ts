@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpRouteAccess } from "@/lib/mcp-access";
 import { moduleGuard } from "@/lib/modules-server";
 import { callMcpToolInProcess } from "@/lib/mcp-server/call-tool";
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ too
     const { tool } = await params;
     if (!RECORD_TOOLS.has(tool)) return NextResponse.json({ error: `Unknown collection tool ${tool}. One of: ${[...RECORD_TOOLS].join(", ")}` }, { status: 404 });
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const token = auth.companyToken!;
     const moduleOff = await moduleGuard(token.companyId, "collections");
     if (moduleOff) return moduleOff;

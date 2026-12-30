@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { threadMessages } from "@/db/schema";
 import { and, asc, eq, sql } from "drizzle-orm";
@@ -8,9 +9,21 @@ import { privateThreadsHiddenFromToken } from "@/lib/thread-access";
 
 async function actor(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return { error: NextResponse.json({ error: auth.error }, { status: auth.status }) };
+    if (auth.error) return { error: mcpAuthErrorResponse(auth) };
     const companyId = auth.companyToken!.companyId;
-    const agentId = await resolveBoundAgentId(companyId, auth.companyToken!, new URL(req.url).searchParams.get("agentId"));
+    // Control still answers for a deactivated agent (it delivers the kill and
+    // accepts its acknowledgement), so the acting-agent guard is not applied here.
+    const bound = auth.companyToken!.agentId || null;
+    const requested = new URL(req.url).searchParams.get("agentId");
+    let agentId: string | null = bound;
+    if (bound) {
+        if (requested) {
+            const resolved = await resolveAgentId(companyId, requested).catch(() => null);
+            if (resolved && resolved !== bound) return { error: NextResponse.json({ error: "Access denied: this token is bound to a different agent" }, { status: 403 }) };
+        }
+    } else {
+        agentId = requested ? await resolveAgentId(companyId, requested) : null;
+    }
     if (!agentId) return { error: NextResponse.json({ error: "agentId is required" }, { status: 400 }) };
     return { companyId, agentId };
 }

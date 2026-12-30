@@ -26,6 +26,21 @@ const CONFLICT_KEYS = { unknown_agent: "unknownAgent", other_emperor: "otherEmpe
 const OFFLINE_REASONS = new Set(["disconnected", "silent"]);
 const TOPOLOGIES = new Set(["shared", "standalone", "unknown"]);
 const FAILED_JOB_KEYS = { failed: "failed", timed_out: "timedOut", canceled: "canceled", lost: "lost" } as const;
+const FAILED_JOB_STATUSES = ["failed", "timed_out", "canceled", "lost"];
+
+export type FailedRuntimeJob = {
+    id: string;
+    command: string;
+    status: string;
+    agentName?: string | null;
+    args?: unknown;
+    error?: string | null;
+};
+
+/** Failed stop_agent / start_agent jobs stay on the host card until retried or dismissed. */
+export function failedRuntimeJobs<T extends FailedRuntimeJob>(jobs: readonly T[]): T[] {
+    return jobs.filter((j) => (j.command === "stop_agent" || j.command === "start_agent") && FAILED_JOB_STATUSES.includes(j.status));
+}
 
 function mib(value: number | null): string {
     if (value == null) return "?";
@@ -61,6 +76,46 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
     return <div className="min-w-0"><dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</dt><dd className="mt-0.5 truncate text-sm text-foreground">{children}</dd></div>;
 }
 
+export function FailedRuntimeJobs({ jobs, hostName, revoked, acting, onAction }: {
+    jobs: FailedRuntimeJob[];
+    hostName: string;
+    revoked: boolean;
+    acting: string | null;
+    onAction: (jobId: string, action: "retry" | "dismiss", done: string) => void;
+}) {
+    const t = useTranslations("runtimeHosts.tab");
+    if (jobs.length === 0) return null;
+    const profileArg = (j: FailedRuntimeJob) => (j.args as { profile?: string } | null)?.profile ?? "?";
+    const commandLabel = (command: string) => command === "stop_agent" ? t("stopAction") : t("startAction");
+    const retryDone = (j: FailedRuntimeJob) => j.command === "stop_agent"
+        ? t("retryingStop", { profile: profileArg(j), host: hostName })
+        : t("retryingStart", { profile: profileArg(j), host: hostName });
+    return (
+        <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+            <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-destructive">
+                <IconAlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{t("failedStopsStarts")}
+            </h4>
+            <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
+                {jobs.map((j) => (
+                    <li key={j.id} className="flex flex-wrap items-center gap-2">
+                        <span className="min-w-0 flex-1">
+                            {t("runtimeJobLine", { action: commandLabel(j.command), agent: j.agentName ?? t("anAgent"), profile: profileArg(j) })}{" "}
+                            {j.status in FAILED_JOB_KEYS ? t(`jobStatus.${FAILED_JOB_KEYS[j.status as keyof typeof FAILED_JOB_KEYS]}`) : j.status.replace("_", " ")}
+                            {j.error ? ` · ${plainErrorLine(j.error)}` : ""}
+                        </span>
+                        {j.status !== "canceled" && !revoked && (
+                            <Button type="button" variant="outline" size="xs" disabled={acting === j.id}
+                                onClick={() => onAction(j.id, "retry", retryDone(j))}>{t("retryJob")}</Button>
+                        )}
+                        <Button type="button" variant="ghost" size="xs" disabled={acting === j.id}
+                            onClick={() => onAction(j.id, "dismiss", t("dismissed"))}>{t("dismiss")}</Button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
 function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
     const t = useTranslations("runtimeHosts.tab");
     const tc = useTranslations("common");
@@ -80,7 +135,8 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
     const settingUp = runningJobs.filter((j) => j.command === "provision_agent");
     const canProvision = host.commands.includes("provision_agent");
     // Removals that did not succeed stay until an admin retries or dismisses them.
-    const failedRemovals = host.activeJobs.filter((j) => j.command === "remove_agent" && ["failed", "timed_out", "canceled", "lost"].includes(j.status));
+    const failedRemovals = host.activeJobs.filter((j) => j.command === "remove_agent" && FAILED_JOB_STATUSES.includes(j.status));
+    const failedRuntime = failedRuntimeJobs(host.activeJobs);
     const [confirmCancel, setConfirmCancel] = useState<(typeof pendingRemovals)[number] | null>(null);
     const [acting, setActing] = useState<string | null>(null);
     const profileArg = (j: { args: unknown }) => (j.args as { profile?: string } | null)?.profile ?? "?";
@@ -255,6 +311,8 @@ function HostCard({ host, onChanged }: { host: Host; onChanged: () => void }) {
                             </ul>
                         </div>
                     )}
+                    <FailedRuntimeJobs jobs={failedRuntime} hostName={host.name} revoked={revoked} acting={acting}
+                        onAction={(jobId, action, done) => void jobAction(jobId, action, done)} />
                     {online && !canProvision && (
                         <p className="mt-3 text-xs text-muted-foreground">
                             {t("oldDaemon")}

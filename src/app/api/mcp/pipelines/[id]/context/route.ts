@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { pipelines } from "@/db/schema";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpAccessForAgent, mcpMayUseRecord } from "@/lib/mcp-access";
 import { buildPipelineContextParams } from "@/lib/pipelines";
 import { resolveCompanyBrainContext } from "@/lib/resources";
@@ -15,7 +16,7 @@ export async function GET(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

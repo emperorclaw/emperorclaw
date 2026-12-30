@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { agentRuns } from "@/db/schema";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { updateAgentThreadParticipant } from "@/lib/control-plane";
@@ -36,7 +37,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
 
     const { id } = await params;

@@ -5,6 +5,7 @@ import { agentRequests, agents, approvalTaskLinks, approvals, companyTokens, pro
 import { getAppUrl } from "@/lib/env";
 import { canManageSecrets, decryptSecretPayload, encryptSecretPayload } from "@/lib/secrets";
 import { TASK_STATES } from "@/lib/task-state";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 /**
  * Requests: an external platform (a customer's web app with a "send task to
@@ -107,6 +108,7 @@ export async function createAgentRequest(input: CreateAgentRequestInput): Promis
     const source = clean(input.source, 80);
     if (!source) throw new AgentRequestError("source is required", 400);
     const agent = await resolveRequestAgent(input.companyId, String(input.agent ?? "").trim());
+    await assertAgentTakesWork(input.companyId, agent.id, { status: 409 });
     const idempotencyKey = clean(input.idempotencyKey);
     const requestedBy = clean(input.requestedBy);
     const externalRef = clean(input.externalRef);

@@ -3,6 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agentSecrets, auditLog } from "@/db/schema";
 import { canManageSecrets, decryptSecretPayload, encryptSecretPayload } from "@/lib/secrets";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 const NAME_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
 const MAX_VALUE_LENGTH = 8192;
@@ -234,6 +235,7 @@ export async function deleteAgentSecret(companyId: string, agentId: string, secr
  * reported in `failed` instead of failing every other secret.
  */
 export async function resolveAgentSecretsForRuntime(companyId: string, agentId: string) {
+    await assertAgentTakesWork(companyId, agentId, { status: 403 });
     if (!canManageSecrets()) throw new AgentSecretsUnavailableError();
 
     const rows = await db.select({

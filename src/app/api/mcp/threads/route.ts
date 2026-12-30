@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { messageThreads, threadParticipants, projects, tasks } from "@/db/schema";
 import { ensureDirectThread, ensureTeamThread } from "@/lib/control-plane";
@@ -13,7 +14,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -77,7 +78,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

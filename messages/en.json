@@ -1780,6 +1780,13 @@
       "retryRemoval": "Retry removal",
       "dismissed": "Dismissed",
       "dismiss": "Dismiss",
+      "failedStopsStarts": "Stops and starts that did not finish",
+      "stopAction": "Stop",
+      "startAction": "Start",
+      "runtimeJobLine": "{action} {agent} (profile {profile}) ·",
+      "retryingStop": "Stopping {profile} on {host} again",
+      "retryingStart": "Starting {profile} on {host} again",
+      "retryJob": "Retry",
       "oldDaemon": "This computer runs the 0.21 Emperor service: update it (emperor-hermes update) to hire agents here and remove them from Emperor.",
       "notManaged": "Not managed from here",
       "conflictLine": "Profile {profile} {reason}.",
@@ -2628,7 +2635,8 @@
       "active": "Active",
       "doneCount": "{count} done",
       "computers": "Computers",
-      "pausedBadge": "Paused"
+      "pausedBadge": "Paused",
+      "deactivatedBadge": "Deactivated"
     },
     "roles": {
       "leadYourTeam": "Lead your team",
@@ -2690,7 +2698,8 @@
       "adminRemoves": "It runs on {host}: an owner or admin removes its profile there.",
       "typeName": "Type the agent name to confirm",
       "deleting": "Deleting...",
-      "confirm": "Delete agent and data"
+      "confirm": "Delete agent and data",
+      "deactivateHint": "Need it to stop for now without losing anything? Deactivate it instead: its chats, memory, files and profile are kept, and you can reactivate it later."
     },
     "memory": {
       "kinds": {
@@ -3365,7 +3374,33 @@
       "session": "session",
       "orgChart": "Org chart",
       "changeBudget": "Change",
-      "seeBudgets": "All budgets"
+      "seeBudgets": "All budgets",
+      "deactivatedBadge": "Deactivated",
+      "deactivatedTitle": "This agent is deactivated",
+      "deactivatedBody": "It gets no work and cannot read secrets. Until its process has stopped, it may still be able to read some company data. Its chats, memory and files are kept.",
+      "deactivatedBy": "Deactivated by {name}",
+      "deactivatedBySystem": "Deactivated",
+      "deactivatedWhen": "on {date}",
+      "deactivatedReason": "Reason: {reason}",
+      "deactivate": "Deactivate…",
+      "reactivate": "Reactivate",
+      "reactivating": "Reactivating…",
+      "reactivatedToast": "Agent reactivated",
+      "reactivateFailed": "Could not reactivate the agent",
+      "runtimeStopped": "Its runtime was stopped.",
+      "runtimeStopFailed": "Its process could not be stopped: {message}",
+      "tryStoppingAgain": "Try stopping again",
+      "stoppingAgain": "Stopping again…",
+      "stopRetryFailed": "Could not try stopping the runtime again",
+      "runtimeWaitingHost": "{host} is offline; its process stops when the machine reconnects.",
+      "runtimeNeedsUpdate": "{host} needs its Emperor service updated before its process can stop.",
+      "runtimeQueued": "Its process will stop on {host}.",
+      "runtimeStarted": "Its runtime was started.",
+      "runtimeStartFailed": "Its process could not be started: {message}",
+      "runtimeReactivateWaitingHost": "{host} is offline; its process starts when the machine reconnects.",
+      "runtimeReactivateNeedsUpdate": "{host} needs its Emperor service updated before its process can start.",
+      "runtimeReactivateQueued": "Its process will start on {host}.",
+      "deactivatedToast": "Agent deactivated"
     },
     "setup": {
       "tokenFailed": "Could not create token",
@@ -3427,6 +3462,26 @@
       "bash": {
         "description": "Any shell script or CLI tool as an agent. Cron-compatible. Coming soon."
       }
+    },
+    "deactivate": {
+      "title": "Deactivate {name}?",
+      "description": "This agent gets no work and cannot act until you reactivate it. Until its process has stopped, it may still be able to read some company data.",
+      "impactTitle": "What deactivation will pause or release",
+      "openTasks": "Open tasks still assigned: {count}",
+      "automations": "Automations turned off: {count}",
+      "objectives": "Objectives paused: {count}",
+      "approver": "It is a chosen approver; its approvals will fall through to the next approver.",
+      "nothing": "Nothing is running for this agent right now.",
+      "moreNames": "and {count} more",
+      "kept": "Chats, memory, files and its runtime profile are kept.",
+      "noResume": "Nothing resumes by itself when you reactivate it later.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "Shown on the agent's page while it is deactivated",
+      "confirm": "Deactivate",
+      "cancel": "Cancel",
+      "failed": "Could not deactivate the agent",
+      "loading": "Loading impact…",
+      "impactFailed": "Could not load what deactivation will affect."
     }
   },
   "activity": {
@@ -3486,6 +3541,8 @@
         "updated": "<who>{actor}</who> updated <target>agent {label}</target> {detail}",
         "paused": "<who>{actor}</who> paused <target>agent {label}</target> {detail}",
         "resumed": "<who>{actor}</who> resumed <target>agent {label}</target> {detail}",
+        "deactivated": "<who>{actor}</who> deactivated <target>agent {label}</target> {detail}",
+        "reactivated": "<who>{actor}</who> reactivated <target>agent {label}</target> {detail}",
         "deleted": "<who>{actor}</who> deleted <target>agent {label}</target> {detail}",
         "scope_changed": "<who>{actor}</who> changed the data scope of <target>agent {label}</target> {detail}",
         "budget_changed": "<who>{actor}</who> changed the budget of <target>agent {label}</target> {detail}",
@@ -4720,7 +4777,8 @@
           "text": "What is the team working on, and what needs my attention first?"
         }
       }
-    }
+    },
+    "deactivatedBar": "This agent is deactivated. Its chats are read-only. Reactivate it on its page to continue."
   },
   "docs": {
     "contentNotFound": "Content not found.",
@@ -6511,7 +6569,13 @@
     "markUnread": "Mark as unread",
     "archive": "Archive",
     "moveBack": "Move back to inbox",
-    "projects": "Projects"
+    "projects": "Projects",
+    "deactivate": "Deactivate…",
+    "reactivate": "Reactivate",
+    "deactivatedToast": "Agent deactivated",
+    "reactivatedToast": "Agent reactivated",
+    "deactivateFailed": "Could not deactivate the agent",
+    "reactivateFailed": "Could not reactivate the agent"
   },
   "approvers": {
     "modeLabel": "Who approves",

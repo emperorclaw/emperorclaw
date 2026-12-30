@@ -1780,6 +1780,13 @@
       "retryRemoval": "重试移除",
       "dismissed": "已忽略",
       "dismiss": "忽略",
+      "failedStopsStarts": "未完成的停止和启动",
+      "stopAction": "停止",
+      "startAction": "启动",
+      "runtimeJobLine": "{action} {agent}（配置 {profile}）·",
+      "retryingStop": "正在再次停止 {host} 上的配置 {profile}",
+      "retryingStart": "正在再次启动 {host} 上的配置 {profile}",
+      "retryJob": "重试",
       "oldDaemon": "此电脑运行的是 0.21 版 Emperor 服务：请更新它（emperor-hermes update），以便在此处雇佣智能体并将其从 Emperor 中移除。",
       "notManaged": "不从此处管理",
       "conflictLine": "配置文件 {profile} {reason}。",
@@ -2628,7 +2635,8 @@
       "active": "活跃",
       "doneCount": "{count} 个已完成",
       "computers": "电脑",
-      "pausedBadge": "已暂停"
+      "pausedBadge": "已暂停",
+      "deactivatedBadge": "已停用"
     },
     "roles": {
       "leadYourTeam": "领导你的团队",
@@ -2690,7 +2698,8 @@
       "adminRemoves": "它在 {host} 上运行：所有者或管理员会在那里移除其档案。",
       "typeName": "输入智能体名称以确认",
       "deleting": "正在删除…",
-      "confirm": "删除智能体及其数据"
+      "confirm": "删除智能体及其数据",
+      "deactivateHint": "只是想暂时停止，又不想丢失任何内容？改为停用它：聊天、记忆、文件和配置文件都会保留，之后可以重新启用。"
     },
     "memory": {
       "kinds": {
@@ -3365,7 +3374,33 @@
       "session": "会话",
       "orgChart": "组织架构图",
       "changeBudget": "更改",
-      "seeBudgets": "所有预算"
+      "seeBudgets": "所有预算",
+      "deactivatedBadge": "已停用",
+      "deactivatedTitle": "该智能体已停用",
+      "deactivatedBody": "它不会获得工作，也无法读取密钥。在它的进程停止之前，它可能仍能读取部分公司数据。聊天、记忆和文件都会保留。",
+      "deactivatedBy": "由 {name} 停用",
+      "deactivatedBySystem": "已停用",
+      "deactivatedWhen": "于 {date}",
+      "deactivatedReason": "原因：{reason}",
+      "deactivate": "停用…",
+      "reactivate": "重新启用",
+      "reactivating": "正在重新启用…",
+      "reactivatedToast": "已重新启用智能体",
+      "reactivateFailed": "无法重新启用该智能体",
+      "runtimeStopped": "其运行时已停止。",
+      "runtimeStopFailed": "无法停止其进程：{message}",
+      "tryStoppingAgain": "再次尝试停止",
+      "stoppingAgain": "正在再次停止…",
+      "stopRetryFailed": "无法再次尝试停止其运行时",
+      "runtimeWaitingHost": "{host} 离线；机器重新连接后其进程会停止。",
+      "runtimeNeedsUpdate": "{host} 需要先更新 Emperor 服务，其进程才能停止。",
+      "runtimeQueued": "其进程将在 {host} 上停止。",
+      "runtimeStarted": "其运行时已启动。",
+      "runtimeStartFailed": "无法启动其进程：{message}",
+      "runtimeReactivateWaitingHost": "{host} 离线；机器重新连接后其进程会启动。",
+      "runtimeReactivateNeedsUpdate": "{host} 需要先更新 Emperor 服务，其进程才能启动。",
+      "runtimeReactivateQueued": "其进程将在 {host} 上启动。",
+      "deactivatedToast": "已停用智能体"
     },
     "setup": {
       "tokenFailed": "无法创建令牌",
@@ -3427,6 +3462,26 @@
       "bash": {
         "description": "将任意 shell 脚本或 CLI 工具用作智能体。兼容 Cron。即将推出。"
       }
+    },
+    "deactivate": {
+      "title": "停用 {name}？",
+      "description": "该智能体在重新启用之前不会获得工作，也无法执行操作。在它的进程停止之前，它可能仍能读取部分公司数据。",
+      "impactTitle": "停用将暂停或释放的内容",
+      "openTasks": "仍分配给它且未完成的任务：{count}",
+      "automations": "将被关闭的自动化：{count}",
+      "objectives": "将被暂停的目标：{count}",
+      "approver": "它是指定的审批人；相关审批会顺延到下一位审批人。",
+      "nothing": "该智能体当前没有正在运行的工作。",
+      "moreNames": "以及另外 {count} 项",
+      "kept": "聊天、记忆、文件和运行时配置文件都会保留。",
+      "noResume": "之后重新启用时，不会自动恢复任何内容。",
+      "reasonLabel": "原因（可选）",
+      "reasonPlaceholder": "停用期间显示在智能体页面上",
+      "confirm": "停用",
+      "cancel": "取消",
+      "failed": "无法停用该智能体",
+      "loading": "正在加载影响…",
+      "impactFailed": "无法加载停用会影响的内容。"
     }
   },
   "activity": {
@@ -3486,6 +3541,8 @@
         "updated": "<who>{actor}</who> 更新了 <target>智能体 {label}</target> {detail}",
         "paused": "<who>{actor}</who> 暂停了 <target>智能体 {label}</target> {detail}",
         "resumed": "<who>{actor}</who> 恢复了 <target>智能体 {label}</target> {detail}",
+        "deactivated": "<who>{actor}</who> 停用了 <target>智能体 {label}</target> {detail}",
+        "reactivated": "<who>{actor}</who> 重新启用了 <target>智能体 {label}</target> {detail}",
         "deleted": "<who>{actor}</who> 删除了 <target>智能体 {label}</target> {detail}",
         "scope_changed": "<who>{actor}</who> 更改了 <target>智能体 {label}</target> 的数据范围 {detail}",
         "budget_changed": "<who>{actor}</who> 更改了 <target>智能体 {label}</target> 的预算 {detail}",
@@ -4720,7 +4777,8 @@
           "text": "团队正在做什么？我应该先关注什么？"
         }
       }
-    }
+    },
+    "deactivatedBar": "该智能体已停用。其聊天为只读。请在它的页面上重新启用后继续。"
   },
   "docs": {
     "contentNotFound": "未找到内容。",
@@ -6511,7 +6569,13 @@
     "markUnread": "标为未读",
     "archive": "归档",
     "moveBack": "移回收件箱",
-    "projects": "项目"
+    "projects": "项目",
+    "deactivate": "停用…",
+    "reactivate": "重新启用",
+    "deactivatedToast": "已停用智能体",
+    "reactivatedToast": "已重新启用智能体",
+    "deactivateFailed": "无法停用该智能体",
+    "reactivateFailed": "无法重新启用该智能体"
   },
   "approvers": {
     "modeLabel": "审批人",

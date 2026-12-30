@@ -514,9 +514,28 @@ Commands as rev 1, plus:
 emperor-hermes doctor --plan [--profiles a,b]   # D21 memory plan: standalone | shared (needs flag) | move N agents
 emperor-hermes install --profile p [--gateway standalone|shared] [--hermes-dir DIR]
 emperor-hermes migrate --all [--gateway shared] [--hermes-dir DIR]
+emperor-hermes stop <profile> | start <profile>   # deactivated in Emperor: stop bridge/gateway (or shared bridge list); start brings it back
 emperor-hermes restart-gateway [--profile p | --shared] [--when-idle]
 emperor-hermes finalize          # after the soak: repoint ~/.local/bin/hermes at the new install, remove the old checkout
 ```
+
+`stop` / `start` write `stopped=1` (or clear it after a successful start) in the profile's existing
+record/state file (`~/.local/share/emperor-hermes/profiles/<profile>.env`). Standalone stops the
+bridge before the gateway, checks both units are inactive and disabled, and starts the gateway
+(waiting until ready) before the bridge; a failed start rolls back to the fully stopped state and
+exits non-zero. Shared sets `gateway.standalone true` (never handed back to the multiplexer while stopped), removes
+the profile from `EMPEROR_HERMES_PROFILES`, waits for the other profiles to be idle inside the job
+deadline, restarts the shared gateway and shared bridge, and verifies through
+`identify.served_profiles` that the profile is gone; start sets `gateway.standalone false`,
+restarts the shared gateway the same way and verifies it is served. The shared gateway stops only
+when no profile is left and the record's topology stays `shared`. Update, restart-all, status and
+install paths skip a stopped profile (`status` prints `stopped (deactivated in Emperor)`) and
+install/update keep a stopped shared profile out of the multiplexer; remove clears `stopped`, and
+stop deletes nothing. `restart-gateway --when-idle` takes the lock and rechecks the record and
+shared list before each restart. The host daemon's `stop_agent` / `start_agent` commands take
+`{ profile, agentId }`, prove ownership like `remove_agent`, and on daemon start every active
+profile whose record says stopped is stopped again idempotently without touching others; inventory
+reports the real unit states and says `stopped` only when they really are.
 
 `install`/`update` steps (rev 2):
 1. Preflight: Linux, systemd user bus, linger, `doctor --plan`.

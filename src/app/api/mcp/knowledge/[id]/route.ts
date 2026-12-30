@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { getVisibleKnowledgeNote, resolveResourceScope, toPublicResource } from "@/lib/resources";
 
 /**
@@ -10,7 +11,7 @@ import { getVisibleKnowledgeNote, resolveResourceScope, toPublicResource } from 
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await verifyMcpToken(req);
-  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (auth.error) return mcpAuthErrorResponse(auth);
   const companyId = auth.companyToken!.companyId;
 
   try {

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpMayUseRecord, mcpOutOfScope, mcpRouteAccess } from "@/lib/mcp-access";
 import { agentArtifactAccess } from "@/lib/artifact-visibility-server";
 import { db } from "@/db";
@@ -11,7 +12,7 @@ import { storageAdapter } from "@/lib/storage";
 /** Verify the bytes behind an artifact record without returning those bytes. */
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
 
     const companyId = auth.companyToken!.companyId;
     const { id } = await context.params;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import {
   EMPEROR_MANUAL_VERSION,
   emperorManualSectionsFor,
@@ -16,7 +17,7 @@ import { loadCompanyModules } from "@/lib/modules-server";
  */
 export async function GET(req: NextRequest) {
   const auth = await verifyMcpToken(req);
-  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (auth.error) return mcpAuthErrorResponse(auth);
 
   const sections = emperorManualSectionsFor(await loadCompanyModules(auth.companyToken!.companyId));
   const sectionId = new URL(req.url).searchParams.get("section");

@@ -382,7 +382,7 @@ class ProvisionSessionTests(unittest.TestCase):
     def test_hello_advertises_the_commands_this_daemon_runs(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             hello = build_hello(FakeHome(tmp).paths, [], fingerprint="f" * 64)
-            self.assertEqual(hello["commands"], ["provision_agent", "refresh_inventory", "remove_agent", "restart_agent"])
+            self.assertEqual(hello["commands"], ["provision_agent", "refresh_inventory", "remove_agent", "restart_agent", "start_agent", "stop_agent"])
 
 
 class HalfCreatedProfileTests(unittest.TestCase):

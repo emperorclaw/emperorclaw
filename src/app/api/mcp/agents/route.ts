@@ -1,8 +1,9 @@
 import { hireHermesAgent } from "@/lib/hire-hermes-agent";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
-import { mcpRouteAccess } from "@/lib/mcp-access";
+import { verifyMcpToken, resolveAgentId, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
+import { mcpAccessForAgent, mcpRouteAccess } from "@/lib/mcp-access";
 import { parseJsonBody, optionalString } from "@/lib/validation";
 import { AgentInputError, listAgentsForCompany, createAgentForCompany } from "@/lib/agents-crud";
 import { normalizeAppearance } from "@/lib/character/model";
@@ -29,7 +30,7 @@ const registerAgentSchema = z.object({
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -37,9 +38,22 @@ export async function GET(req: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "100", 10);
 
     try {
-        const scoped = await mcpRouteAccess(companyId, auth.companyToken!, searchParams.get("agentId"));
-        if (scoped.response) return scoped.response;
-        const rows = await listAgentsForCompany({ companyId, limit, agentIdFilter: scoped.access.allowedAgentIds });
+        // The list still answers for a deactivated agent (and includes it).
+        // ?agentId= may be a name: resolve it before the scope lookup, which
+        // needs the canonical agent id (an unknown one is a clean 404).
+        let requested: string | null = auth.companyToken!.agentId ?? null;
+        const requestedParam = searchParams.get("agentId");
+        if (!requested && requestedParam) {
+            try {
+                requested = await resolveAgentId(companyId, requestedParam);
+            } catch {
+                return NextResponse.json({ error: `Agent not found: ${requestedParam}` }, { status: 404 });
+            }
+        }
+        const access = requested
+            ? await mcpAccessForAgent(companyId, requested)
+            : (await mcpRouteAccess(companyId, auth.companyToken!, null)).access;
+        const rows = await listAgentsForCompany({ companyId, limit, agentIdFilter: access?.allowedAgentIds ?? null });
         return NextResponse.json({ agents: rows });
     } catch (err) {
         console.error("Error fetching agents:", err);
@@ -50,7 +64,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     const authResult = await verifyMcpToken(req);
     if ("error" in authResult) {
-        return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+        return mcpAuthErrorResponse(authResult);
     }
     const { companyToken } = authResult;
     const companyId = companyToken.companyId;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveMcpActorContext } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { getScopedResource, leaseScopedResource, resolveResourceScope } from "@/lib/resources";
 import { mcpAccessForAgent, mcpMayUseTask } from "@/lib/mcp-access";
 
@@ -9,7 +10,7 @@ export async function POST(
 ) {
   const auth = await verifyMcpToken(req, { requiredScope: "mcp_danger" });
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   try {

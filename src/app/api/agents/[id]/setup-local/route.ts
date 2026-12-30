@@ -46,6 +46,9 @@ export async function POST(
     // It mints a token that acts as the agent (and reads its chats): full use
     // only (0.20), never an admin who sees a limited agent as metadata.
     if (!agent || !(await memberMayUseAgent(ctx, agent.id))) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+    if (agent.operatingState === "deactivated") {
+        return NextResponse.json({ error: "This agent is deactivated. Reactivate it before setting up its runtime.", code: "agent_deactivated" }, { status: 409 });
+    }
     if (agent.deploymentMode !== "local") {
         return NextResponse.json({ error: "This agent is deployed remotely." }, { status: 400 });
     }

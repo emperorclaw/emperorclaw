@@ -135,7 +135,7 @@ export interface TaskStoryView {
     nextBefore: string | null;
     live: TaskLiveView;
     /** For the page's reassign control. Empty for viewers who cannot edit. */
-    assignees: { agents: { id: string; name: string }[]; members: { id: string; name: string }[] };
+    assignees: { agents: { id: string; name: string; operatingState?: string | null }[]; members: { id: string; name: string }[] };
 }
 
 type TaskRow = {
@@ -197,9 +197,9 @@ function inputField(inputJson: unknown, key: string): string | null {
  * sees it as metadata and "Private agent" for everyone else, and is never
  * offered as an assignee.
  */
-async function loadNames(companyId: string, viewer: TaskViewer): Promise<StoryNames & { agentList: { id: string; name: string }[]; memberList: { id: string; name: string }[] }> {
+async function loadNames(companyId: string, viewer: TaskViewer): Promise<StoryNames & { agentList: { id: string; name: string; operatingState?: string | null }[]; memberList: { id: string; name: string }[] }> {
     const [agentRows, memberRows] = await Promise.all([
-        db.select({ id: agents.id, name: agents.name, deletedAt: agents.deletedAt }).from(agents).where(eq(agents.companyId, companyId)),
+        db.select({ id: agents.id, name: agents.name, deletedAt: agents.deletedAt, operatingState: agents.operatingState }).from(agents).where(eq(agents.companyId, companyId)),
         db.select({ id: companyMembers.id, userId: users.id, displayName: users.displayName, email: users.email })
             .from(companyMembers)
             .innerJoin(users, eq(users.id, companyMembers.userId))
@@ -220,7 +220,7 @@ async function loadNames(companyId: string, viewer: TaskViewer): Promise<StoryNa
     return {
         agent: (id) => (id ? agentNames.get(id) ?? null : null),
         member: (id) => (id ? memberNames.get(id) ?? null : null),
-        agentList: agentRows.filter((row) => !row.deletedAt && !limited.hidden.has(row.id)).map((row) => ({ id: row.id, name: row.name })),
+        agentList: agentRows.filter((row) => !row.deletedAt && row.operatingState !== "deactivated" && !limited.hidden.has(row.id)).map((row) => ({ id: row.id, name: row.name, operatingState: row.operatingState })),
         memberList: memberRows.map((row) => ({ id: row.id, name: row.displayName?.trim() || row.email })),
     };
 }

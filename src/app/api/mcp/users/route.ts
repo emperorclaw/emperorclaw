@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, hasRequiredCompanyTokenScope } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { users, companyMembers } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
@@ -8,7 +9,7 @@ import { eq, and } from "drizzle-orm";
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

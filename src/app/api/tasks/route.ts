@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { createTaskForProject, updateTaskForCompany } from "@/lib/openclaw/tasks";
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
 import { companyRouteAccess } from "@/lib/company-access";
@@ -110,6 +111,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ task: serializeTaskWithAssignee(task) }, { status: 201 });
     } catch (error) {
+        if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
         const message = error instanceof Error ? error.message : "Internal Server Error";
         const status = message === "RELATIONSHIP_VIOLATION"
             ? 404

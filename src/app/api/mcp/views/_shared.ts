@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpActor } from "@/lib/audit";
 import { mcpRouteAccess } from "@/lib/mcp-access";
 import type { ViewCaller } from "@/lib/views";
@@ -19,7 +20,7 @@ import { moduleGuard } from "@/lib/modules-server";
  */
 export async function viewMcpCaller(req: NextRequest): Promise<{ companyId: string; caller: ViewCaller; tokenId: string; response?: undefined } | { response: NextResponse }> {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return { response: NextResponse.json({ error: auth.error }, { status: auth.status }) };
+    if (auth.error) return { response: mcpAuthErrorResponse(auth) };
     const token = auth.companyToken!;
     const moduleOff = await moduleGuard(token.companyId, "views");
     if (moduleOff) return { response: moduleOff };

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { answerVoiceRequest, VOICE_SDP_LIMIT } from "@/lib/voice-calls";
 
 /** The bridge's answer to a call request: OpenAI's SDP, or why the call could not open. */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
     const agentId = await resolveBoundAgentId(companyId, auth.companyToken!, req.nextUrl.searchParams.get("agentId"));
     if (!agentId) return NextResponse.json({ error: "agentId is required" }, { status: 400 });

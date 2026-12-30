@@ -229,12 +229,18 @@ app.prepare().then(() => {
                 const requestedAgentId = parse(request.url || '', true).query.agentId;
                 try {
                     agentId = await resolveBoundAgentId(companyId, auth.companyToken, typeof requestedAgentId === 'string' && requestedAgentId.trim() ? requestedAgentId : null);
-                } catch {
-                    rejectUpgrade(socket, 404, 'Not Found');
+                } catch (error) {
+                    const deactivated = error instanceof Error && (error as { code?: string }).code === 'agent_deactivated';
+                    rejectUpgrade(socket, deactivated ? 403 : 404, deactivated ? 'Forbidden' : 'Not Found');
                     return;
                 }
             }
             const initialScope = await loadAgentScopeContext(companyId, agentId);
+            // A deactivated agent's socket is refused: it may not act.
+            if (agentId && initialScope.operatingState === 'deactivated') {
+                rejectUpgrade(socket, 403, 'Forbidden');
+                return;
+            }
             if (socket.destroyed) return;
             agentWss.handleUpgrade(request, socket, head, (ws) => {
                 const companySocket = ws as CompanySocket;
@@ -253,6 +259,9 @@ app.prepare().then(() => {
                             companySocket.allowedCustomerIds = scope.allowedCustomerIds;
                             companySocket.allowedAgentIds = scope.allowedAgentIds;
                             companySocket.grantedProjectCustomerIds = projectCustomers(scope.projectHomes);
+                            if (scope.operatingState === 'deactivated' && companySocket.readyState === WebSocket.OPEN) {
+                                companySocket.close(4403, 'agent deactivated');
+                            }
                         }).catch(() => {
                             // Fail closed: if the scope cannot be read, deliver nothing scoped.
                             companySocket.allowedProjectIds = new Set();
@@ -517,7 +526,11 @@ app.prepare().then(() => {
             && typeof agentUpdate?.id === 'string' && typeof nextOperatingState === 'string') {
             agentWss.clients.forEach((ws) => {
               const socket = ws as CompanySocket;
-              if (socket.agentId === agentUpdate.id) applyOperatingState(socket, nextOperatingState);
+              if (socket.agentId !== agentUpdate.id) return;
+              applyOperatingState(socket, nextOperatingState);
+              if (nextOperatingState === 'deactivated' && socket.readyState === WebSocket.OPEN) {
+                socket.close(4403, 'agent deactivated');
+              }
             });
           }
           agentWss.clients.forEach((ws) => {

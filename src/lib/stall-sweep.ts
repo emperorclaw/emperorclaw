@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { ne, and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agents, companies, projects, taskEvents, tasks, threadMessages } from "@/db/schema";
 import { appendThreadMessage, ensureDirectThread } from "@/lib/control-plane";

@@ -78,6 +78,11 @@ OPT_JSON=0
 OPT_NON_INTERACTIVE=0
 if [ "${HOSTD_PROGRESS:-0}" = 1 ]; then OPT_NON_INTERACTIVE=1; fi
 OPT_ARGS=()
+#: --when-idle bound for stop/start shared gateway restarts, inside the 300 s job deadline.
+SWITCH_IDLE_TIMEOUT_SEC="${EMPEROR_HERMES_SWITCH_IDLE_TIMEOUT:-240}"
+IDLE_POLL_SEC="${EMPEROR_HERMES_IDLE_POLL_SEC:-5}"
+#: One overall time budget for stop/start and any rollback, below the 300 s job deadline.
+SWITCH_BUDGET_SEC="${EMPEROR_HERMES_SWITCH_BUDGET:-270}"
 
 # Runtime globals.
 HERMES_DIR=""
@@ -88,6 +93,9 @@ LOCK_HELD=0
 TMP_ROOT=""
 CURRENT_PROFILES=""
 LEGACY_STOPPED=0
+SWITCH_DEADLINE=0
+START_GATEWAY_TOUCHED=0
+START_BRIDGE_TOUCHED=0
 
 # ── output ──────────────────────────────────────────────────────────────────────────────────
 
@@ -149,6 +157,12 @@ Commands
   remove --profile p [--purge]
                        Stop the agent's units, drop it from the shared bridge, archive its Hermes
                        profile (--purge deletes it and its backups). Asks first unless --yes.
+  stop <profile>       Stop a profile Emperor deactivated: stop and disable its bridge first, then
+                       its gateway (or drop it from the shared bridge and restart only the shared
+                       bridge). Keeps its files, memory, skills, tokens and config; update,
+                       restart and install do not start it again.
+  start <profile>      Start that profile again: enable and start its gateway, then its bridge (or
+                       put it back in the shared bridge).
   host connect [--url URL] CODE
                        Pair this machine with Emperor (code from Settings -> Runtime hosts) and start
                        the host daemon (emperor-hermes-hostd). Installs Hermes and the bridge if needed.
@@ -284,8 +298,16 @@ recorded_profiles() { # every profile emperor-hermes installed and did not remov
     return 0
 }
 
-skip_reason() { # profile -> "disabled" / "no token" when update/restart must leave it stopped, "" to serve it
+profile_stopped() { # profile -> 0 when its record says stopped (deactivated in Emperor)
+    [ "$(rec_get "$1" stopped)" = 1 ]
+}
+
+skip_reason() { # profile -> "stopped" / "disabled" / "no token" when update/restart must leave it stopped, "" to serve it
     local p=$1 g="emperor-hermes-gateway@$1.service" b="emperor-hermes-bridge@$1.service"
+    if profile_stopped "$p"; then
+        printf 'stopped\n'
+        return 0
+    fi
     if [ "$(rec_get "$p" topology)" = standalone ] &&
         ! unit_truly_enabled "$g" && ! unit_truly_enabled "$b" && ! unit_active "$g" && ! unit_active "$b"; then
         printf 'disabled\n'
@@ -344,7 +366,14 @@ confirm() { # prompt text -> 0 when accepted
 # ── host.env ────────────────────────────────────────────────────────────────────────────────
 
 host_get() { env_get "$HOST_ENV" "$1"; }
-shared_list() { split_csv "$(host_get EMPEROR_HERMES_PROFILES)"; }
+shared_list() { # shared profiles that may run: a stopped (deactivated) profile is never served
+    local p
+    while IFS= read -r p; do
+        [ -n "$p" ] || continue
+        profile_stopped "$p" && continue
+        printf '%s\n' "$p"
+    done < <(split_csv "$(host_get EMPEROR_HERMES_PROFILES)")
+}
 shared_csv() {
     local items=()
     mapfile -t items < <(shared_list)
@@ -355,15 +384,33 @@ in_shared() { # profile -> 0 when the shared bridge serves it
     mapfile -t items < <(shared_list)
     in_list "$1" "${items[@]}"
 }
+in_raw_shared() { # profile -> 0 when host.env still names it (regardless of the stopped record)
+    local items=()
+    mapfile -t items < <(split_csv "$(host_get EMPEROR_HERMES_PROFILES)")
+    in_list "$1" ${items[@]+"${items[@]}"}
+}
+shared_without() { # profile -> the shared profile list without it
+    local keep=() p
+    while IFS= read -r p; do
+        [ -n "$p" ] && [ "$p" != "$1" ] && keep+=("$p")
+    done < <(shared_list)
+    join_csv "${keep[@]}"
+}
+shared_with() { # profile -> the shared profile list with it (appended once, order kept)
+    local items=() p
+    mapfile -t items < <(shared_list)
+    if ! in_list "$1" ${items[@]+"${items[@]}"}; then items+=("$1"); fi
+    join_csv "${items[@]}"
+}
 
 write_host_env() { # shared_profiles_csv
     local shared=$1 tmp v
-    mkdir -p "$CONFIG_DIR"
+    mkdir -p "$CONFIG_DIR" || return 1
     for v in "$HERMES_LAUNCHER" "$STABLE_PYTHON" "$HERMES_DIR" "$shared"; do
         safe_value "$v" || die "unsafe path for host.env: $v"
         case "$v" in *' '*) die "paths with spaces are not supported: $v" ;; esac
     done
-    tmp=$(mktemp "$HOST_ENV.XXXXXX")
+    tmp=$(mktemp "$HOST_ENV.XXXXXX") || return 1
     {
         printf '# Written by emperor-hermes %s on %s. Do not edit: emperor-hermes update rewrites it.\n' \
             "$EMPEROR_HERMES_VERSION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -371,9 +418,10 @@ write_host_env() { # shared_profiles_csv
         printf 'HERMES_PYTHON="%s"\n' "$STABLE_PYTHON"
         printf 'HERMES_CHECKOUT="%s"\n' "$HERMES_DIR"
         printf 'EMPEROR_HERMES_PROFILES="%s"\n' "$shared"
-    } >"$tmp"
-    chmod 600 "$tmp"
-    mv -f "$tmp" "$HOST_ENV"
+    } >"$tmp" || { rm -f "$tmp"; return 1; }
+    chmod 600 "$tmp" || { rm -f "$tmp"; return 1; }
+    mv -f "$tmp" "$HOST_ENV" || { rm -f "$tmp"; return 1; }
+    return 0
 }
 
 load_host() { # fill HERMES_DIR / HERMES_LAUNCHER from options or host.env
@@ -1052,7 +1100,8 @@ apply_profile_config() { # profile topology
     config_set "$p" auxiliary.title_generation.enabled false
     config_set "$p" tools.tool_search.enabled off
     config_set "$p" terminal.client_env_passthrough "$CLIENT_ENV_PASSTHROUGH"
-    if [ "$topo" = standalone ]; then
+    if [ "$topo" = standalone ] || profile_stopped "$p"; then
+        # A stopped (deactivated) shared profile is never handed back to the multiplexer.
         config_set "$p" gateway.standalone true
         config_set "$p" gateway.unmanaged_idle_exit_seconds 0
     else
@@ -1524,17 +1573,36 @@ print(r.get("state", "?"), r.get("code_version", "?"), r.get("pid", "?"), homes 
 ' "$1"
 }
 
-wait_ready() { # control_home label
-    local home=$1 label=$2 deadline out
-    deadline=$(($(date +%s) + ${EMPEROR_HERMES_READY_TIMEOUT:-120}))
+gateway_serves_home() { # control_home home -> 0 when identify is up and reports serving that home
+    local out list h
+    out=$(identify "$1")
+    case "$out" in down\ * | "") return 1 ;; esac
+    list=$(printf '%s\n' "$out" | awk '{print $4}')
+    local IFS=,
+    for h in $list; do
+        [ "$h" = "$2" ] && return 0
+    done
+    return 1
+}
+
+wait_ready() { # control_home label unit [budget_deadline]
+    local home=$1 label=$2 budget=${4:-0} timeout now deadline used_budget=0 out
+    timeout=${EMPEROR_HERMES_READY_TIMEOUT:-120}
+    now=$(date +%s)
+    deadline=$((now + timeout))
+    if [ "$budget" != 0 ] && [ "$budget" -lt "$deadline" ]; then deadline=$budget; used_budget=1; fi
     while :; do
         out=$(identify "$home")
         case "$out" in
             "ready $HERMES_CODE_VERSION "*) log "  $label: gateway ready ($out)"; return 0 ;;
             "ready "*) die "$label: gateway runs code_version ${out#ready }, expected $HERMES_CODE_VERSION" ;;
         esac
-        if [ "$(date +%s)" -ge "$deadline" ]; then
-            die "$label: gateway not ready after ${EMPEROR_HERMES_READY_TIMEOUT:-120}s ($out). See: journalctl --user -u $3"
+        now=$(date +%s)
+        if [ "$now" -ge "$deadline" ]; then
+            if [ "$used_budget" = 1 ]; then
+                die "$label: gateway not ready within the switch time budget ($out). See: journalctl --user -u $3"
+            fi
+            die "$label: gateway not ready after ${timeout}s ($out). See: journalctl --user -u $3"
         fi
         sleep 1
     done
@@ -1658,6 +1726,19 @@ stop_new_units_for() { # profile
     sc disable --now "emperor-hermes-gateway@$p.service" >/dev/null 2>&1 || true
 }
 
+stop_unit_strict() { # unit -> 0 only when it is really inactive and not enabled; dies otherwise
+    local u=$1 rc=0
+    sc disable --now "$u" >/dev/null 2>&1 || rc=$?
+    if unit_active "$u"; then die "$u is still active after stop"; fi
+    if unit_truly_enabled "$u"; then die "$u is still enabled after stop"; fi
+    [ "$rc" = 0 ] || die "could not disable $u (systemctl exited $rc)"
+}
+
+stop_standalone_profile() { # profile: bridge first, then the gateway
+    stop_unit_strict "emperor-hermes-bridge@$1.service"
+    stop_unit_strict "emperor-hermes-gateway@$1.service"
+}
+
 default_topology() { # profiles... -> recorded topology when they all agree, else standalone
     local p t first=""
     for p in "$@"; do
@@ -1771,15 +1852,25 @@ cmd_install() { # topology from --gateway, profiles from --profile/--all
         shared_new+=("$p")
     done < <(shared_list)
     if [ "$topo" = shared ]; then
-        for p in "${profiles[@]}"; do in_list "$p" "${shared_new[@]}" || shared_new+=("$p"); done
+        for p in "${profiles[@]}"; do
+            profile_stopped "$p" && continue
+            in_list "$p" "${shared_new[@]}" || shared_new+=("$p")
+        done
     fi
     shared_csv=$(join_csv "${shared_new[@]}")
     write_host_env "$shared_csv"
 
-    # Phase D: start. Gateway first, bridge once the gateway is ready.
+    # Phase D: start. Gateway first, bridge once the gateway is ready. A profile whose record
+    # says stopped (deactivated in Emperor) is never started here, only refreshed above.
     step "Starting 0.9 units"
     if [ "$topo" = standalone ]; then
         for p in "${profiles[@]}"; do
+            if profile_stopped "$p"; then
+                rec_set "$p" topology standalone
+                rec_set "$p" status active
+                log "  $p: stopped (deactivated in Emperor); files updated, not started"
+                continue
+            fi
             unit="emperor-hermes-gateway@$p.service"
             sc enable "$unit" >/dev/null 2>&1
             sc restart "$unit"
@@ -1803,16 +1894,20 @@ cmd_install() { # topology from --gateway, profiles from --profile/--all
     else
         backup_default_home
         apply_default_home_shared
-        sc enable emperor-hermes-gateway-shared.service >/dev/null 2>&1
-        sc restart emperor-hermes-gateway-shared.service
-        wait_ready "$HERMES_ROOT" shared emperor-hermes-gateway-shared.service
-        sc enable emperor-hermes-bridge-shared.service >/dev/null 2>&1
-        sc restart emperor-hermes-bridge-shared.service
         for p in "${profiles[@]}"; do
             rec_set "$p" topology shared
             rec_set "$p" status active
         done
-        log "  emperor-hermes-gateway-shared + emperor-hermes-bridge-shared running for: $shared_csv"
+        if [ -n "$shared_csv" ]; then
+            sc enable emperor-hermes-gateway-shared.service >/dev/null 2>&1
+            sc restart emperor-hermes-gateway-shared.service
+            wait_ready "$HERMES_ROOT" shared emperor-hermes-gateway-shared.service
+            sc enable emperor-hermes-bridge-shared.service >/dev/null 2>&1
+            sc restart emperor-hermes-bridge-shared.service
+            log "  emperor-hermes-gateway-shared + emperor-hermes-bridge-shared running for: $shared_csv"
+        else
+            log "  all shared profiles are stopped (deactivated in Emperor); shared units not started"
+        fi
     fi
     env_set "$HOST_STATE" bridge_changed 0
     LEGACY_STOPPED=0
@@ -1829,10 +1924,11 @@ cmd_migrate() {
     cmd_install
 }
 
-restart_bridges() { # profiles... (default: served_profiles); never starts a disabled or token-less one
+restart_bridges() { # profiles... (default: served_profiles); never starts a stopped, disabled or token-less one
     local p u list=("$@")
     [ "$#" -gt 0 ] || mapfile -t list < <(served_profiles)
     for p in ${list[@]+"${list[@]}"}; do
+        if profile_stopped "$p"; then continue; fi
         u="emperor-hermes-bridge@$p.service"
         if [ "$(rec_get "$p" topology)" = standalone ] && unit_wanted "$u"; then sc restart "$u"; fi
     done
@@ -2015,6 +2111,10 @@ cmd_rollback() {
     if [ "$restored_any" = 1 ]; then sc daemon-reload; fi
     step "Starting 0.3 bridges"
     for p in "${profiles[@]}"; do
+        if profile_stopped "$p"; then
+            log "  $p: stopped (deactivated in Emperor); 0.3 unit not started"
+            continue
+        fi
         u=$(rec_get "$p" legacy_unit)
         if [ -n "$u" ] && [ -f "$UNIT_DIR/$u" ]; then
             state=$(rec_get "$p" legacy_state)
@@ -2054,14 +2154,59 @@ sys.exit(1 if busy else 0)' "$(profile_home "$p")/emperor/bridge-state.json"; th
     return 0
 }
 
+wait_idle_bounded() { # label timeout_sec profiles... -> 0 when all profiles are idle (bounded)
+    local label=$1 timeout=$2 deadline
+    shift 2
+    [ "$#" -gt 0 ] || return 0
+    deadline=$(($(date +%s) + timeout))
+    while ! idle "$@"; do
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+            warn "$label: still busy after ${timeout}s; not restarting"
+            return 1
+        fi
+        sleep "$IDLE_POLL_SEC"
+    done
+    return 0
+}
+
+switch_budget_start() { # start the overall stop/start (and rollback) budget
+    SWITCH_DEADLINE=$(($(date +%s) + SWITCH_BUDGET_SEC))
+}
+
+switch_remaining_sec() { # seconds left in the stop/start budget (never negative)
+    local left
+    left=$((SWITCH_DEADLINE - $(date +%s)))
+    [ "$left" -gt 0 ] || left=0
+    printf '%s\n' "$left"
+}
+
+wait_idle_switch() { # label timeout_sec profiles... (bounded by the switch budget)
+    local label=$1 timeout=$2 remaining
+    shift 2
+    remaining=$(switch_remaining_sec)
+    [ "$timeout" -lt "$remaining" ] || timeout=$remaining
+    if [ "$timeout" -le 0 ]; then
+        warn "$label: switch time budget exhausted; not restarting"
+        return 1
+    fi
+    wait_idle_bounded "$label" "$timeout" "$@"
+}
+
 cmd_restart_gateway() {
-    local targets=() p deadline
+    local targets=() p
     ensure_user_bus || die "systemd user bus not reachable"
     load_host
+    take_lock
     if [ "$OPT_SHARED" = 1 ]; then
+        [ -n "$(shared_list)" ] || die "the shared gateway is stopped; start its profiles with: emperor-hermes start <profile>"
         targets=(shared)
     elif [ -n "$OPT_PROFILES" ]; then
         mapfile -t targets < <(split_csv "$OPT_PROFILES")
+        for p in "${targets[@]}"; do
+            if [ "$p" != shared ] && profile_stopped "$p"; then
+                die "$p is stopped (deactivated in Emperor); start it with: emperor-hermes start $p"
+            fi
+        done
     else
         for p in $(served_profiles); do [ "$(rec_get "$p" topology)" = standalone ] && targets+=("$p"); done
         [ -n "$(shared_list)" ] && targets+=(shared)
@@ -2071,11 +2216,13 @@ cmd_restart_gateway() {
         if [ "$OPT_WHEN_IDLE" = 1 ]; then
             local watch=("$p")
             if [ "$p" = shared ]; then mapfile -t watch < <(shared_list); fi
-            deadline=$(($(date +%s) + OPT_TIMEOUT))
-            until idle "${watch[@]}"; do
-                [ "$(date +%s)" -lt "$deadline" ] || die "$p: still busy after ${OPT_TIMEOUT}s; not restarting"
-                sleep 5
-            done
+            wait_idle_bounded "$p" "$OPT_TIMEOUT" ${watch[@]+"${watch[@]}"} || die "$p: still busy after ${OPT_TIMEOUT}s; not restarting"
+        fi
+        # Recheck immediately before the restart: a record or the shared list may have changed during the wait.
+        if [ "$p" = shared ]; then
+            [ -n "$(shared_list)" ] || die "the shared gateway is stopped; start its profiles with: emperor-hermes start <profile>"
+        elif profile_stopped "$p"; then
+            die "$p is stopped (deactivated in Emperor); start it with: emperor-hermes start $p"
         fi
         # "Restarted <unit>" tells the host daemon the restart happened even if the gateway is then slow to get ready.
         if [ "$p" = shared ]; then
@@ -2191,7 +2338,16 @@ cmd_status() {
         skip=$(skip_reason "$p")
         if [ -n "$skip" ]; then
             # Left stopped on purpose; the 0.3 duplicate checks below still apply.
-            printf '  skipped (%s)\n' "$skip"
+            if profile_stopped "$p"; then
+                if stop_state_verified "$p"; then
+                    printf '  stopped (deactivated in Emperor)\n'
+                else
+                    printf '  stop unfinished (deactivated in Emperor)\n'
+                    bad=1
+                fi
+            else
+                printf '  skipped (%s)\n' "$skip"
+            fi
         elif [ "$topo" = standalone ]; then
             out=$(identify "$(profile_home "$p")")
             printf '  gateway: %s, %s\n' "$(sc is-active "emperor-hermes-gateway@$p.service" 2>/dev/null || true)" "$out"
@@ -2312,7 +2468,16 @@ cmd_status_json() { # one JSON object on stdout; exit 1 when anything is wrong (
         topo=$(rec_get "$p" topology)
         st=$(rec_get "$p" status)
         gw="" br="" ident="" ustate="" dup=0 skip=""
-        [ "$st" != active ] || skip=$(skip_reason "$p")
+        if [ "$st" = active ] && profile_stopped "$p"; then
+            if stop_state_verified "$p"; then
+                skip="stopped (deactivated in Emperor)"
+            else
+                skip="stop unfinished (deactivated in Emperor)"
+                bad=1
+            fi
+        elif [ "$st" = active ]; then
+            skip=$(skip_reason "$p")
+        fi
         if [ "$st" != active ]; then
             bad=1
         elif [ -n "$skip" ]; then
@@ -2391,6 +2556,210 @@ print(json.dumps({
     [ "$bad" = 0 ]
 }
 
+# ── stop / start (a profile deactivated in Emperor) ─────────────────────────────────────────
+
+single_profile_arg() { # command -> the one profile from --profile or a positional argument
+    local list=() p
+    mapfile -t list < <(split_csv "$OPT_PROFILES")
+    if [ "${#list[@]}" -ne 1 ]; then die "pass one profile: emperor-hermes $1 <profile>"; fi
+    p=${list[0]}
+    valid_profile "$p" || die "invalid profile name: $p"
+    printf '%s\n' "$p"
+}
+
+profile_for_switch() { # command -> the profile's name once its record is an installed, active profile
+    local verb=$1 p
+    p=$(single_profile_arg "$verb")
+    [ -f "$(record_file "$p")" ] || die "$p is not installed by emperor-hermes"
+    [ "$(rec_get "$p" status)" = active ] || die "$p is not an active profile on this host (status: $(rec_get "$p" status))"
+    case "$(rec_get "$p" topology)" in
+        standalone | shared) ;;
+        *) die "$p has no recorded topology; run emperor-hermes install --profile $p first" ;;
+    esac
+    printf '%s\n' "$p"
+}
+
+stop_state_verified() { # profile -> 0 when its stop is complete AND the real state matches
+    local p=$1 topo home
+    [ "$(rec_get "$p" stopped)" = 1 ] || return 1
+    [ "$(rec_get "$p" stop_complete)" = 1 ] || return 1
+    topo=$(rec_get "$p" topology)
+    case "$topo" in
+        standalone)
+            ! unit_active "emperor-hermes-bridge@$p.service" && ! unit_active "emperor-hermes-gateway@$p.service" &&
+            ! unit_truly_enabled "emperor-hermes-bridge@$p.service" && ! unit_truly_enabled "emperor-hermes-gateway@$p.service"
+            ;;
+        shared)
+            home=$(profile_home "$p")
+            ! in_raw_shared "$p" && ! gateway_serves_home "$HERMES_ROOT" "$home"
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+stop_shared_profile() { # profile [restart_gateway=1] [restart_bridge=1] -> verified
+    local p=$1 restart_gateway=${2:-1} restart_bridge=${3:-1}
+    local home remaining others=()
+    home=$(profile_home "$p") || return 1
+    # The multiplexer serves every profile whose config does not say standalone: say so for this
+    # one before the gateway is restarted, so a rescan or a boot can never bring it back.
+    config_set "$p" gateway.standalone true || return 1
+    remaining=$(shared_without "$p") || return 1
+    write_host_env "$remaining" || return 1
+    if [ -n "$remaining" ]; then
+        mapfile -t others < <(split_csv "$remaining")
+        if [ "$restart_gateway" = 1 ] && unit_active emperor-hermes-gateway-shared.service; then
+            wait_idle_switch "shared gateway" "$SWITCH_IDLE_TIMEOUT_SEC" "${others[@]}" || {
+                warn "shared gateway: other profiles busy or switch time budget exhausted; not restarting"
+                return 1
+            }
+            sc restart emperor-hermes-gateway-shared.service || return 1
+            wait_ready "$HERMES_ROOT" shared emperor-hermes-gateway-shared.service "$SWITCH_DEADLINE" || return 1
+            if gateway_serves_home "$HERMES_ROOT" "$home"; then
+                warn "$p: still served by the shared gateway after restart; stop failed"
+                return 1
+            fi
+        fi
+        if gateway_serves_home "$HERMES_ROOT" "$home"; then
+            warn "$p: still served by the shared gateway after stop; stop failed"
+            return 1
+        fi
+        if [ "$restart_bridge" = 1 ] && unit_active emperor-hermes-bridge-shared.service; then
+            sc restart emperor-hermes-bridge-shared.service || return 1
+        fi
+        log "  shared gateway + bridge updated for: $remaining"
+    else
+        stop_unit_strict emperor-hermes-bridge-shared.service || return 1
+        stop_unit_strict emperor-hermes-gateway-shared.service || return 1
+        if gateway_serves_home "$HERMES_ROOT" "$home"; then
+            warn "$p: still served by the shared gateway after stop; stop failed"
+            return 1
+        fi
+        log "  no shared profiles left: the shared gateway and bridge are stopped"
+    fi
+    return 0
+}
+
+start_standalone_profile() { # profile -> 0 only when the gateway is ready and the bridge is up
+    local p=$1 g="emperor-hermes-gateway@$1.service" b="emperor-hermes-bridge@$1.service"
+    sc enable "$g" >/dev/null 2>&1 || return 1
+    sc start "$g" || return 1
+    ( wait_ready "$(profile_home "$p")" "$p" "$g" ) || return 1
+    sc enable "$b" >/dev/null 2>&1 || return 1
+    sc start "$b" || return 1
+    return 0
+}
+
+start_shared_profile() { # profile -> 0 only when the shared gateway serves it and the shared bridge is up
+    local p=$1 home others=() added=0 n
+    home=$(profile_home "$p")
+    if ! profile_stopped "$p" && in_shared "$p" && unit_active emperor-hermes-gateway-shared.service &&
+        unit_active emperor-hermes-bridge-shared.service && gateway_serves_home "$HERMES_ROOT" "$home"; then
+        return 0 # already running: idempotent success, no restart of the other agents
+    fi
+    ( config_set "$p" gateway.standalone false ) || return 1
+    if ! in_shared "$p"; then
+        ( write_host_env "$(shared_with "$p")" ) || return 1
+        added=1
+    fi
+    while IFS= read -r n; do
+        [ -n "$n" ] && [ "$n" != "$p" ] && others+=("$n")
+    done < <(shared_list)
+    if unit_active emperor-hermes-gateway-shared.service; then
+        wait_idle_switch "shared gateway" "$SWITCH_IDLE_TIMEOUT_SEC" ${others[@]+"${others[@]}"} || return 1
+        sc restart emperor-hermes-gateway-shared.service || return 1
+        START_GATEWAY_TOUCHED=1
+        ( wait_ready "$HERMES_ROOT" shared emperor-hermes-gateway-shared.service "$SWITCH_DEADLINE" ) || return 1
+    else
+        sc enable emperor-hermes-gateway-shared.service >/dev/null 2>&1 || return 1
+        sc start emperor-hermes-gateway-shared.service || return 1
+        START_GATEWAY_TOUCHED=1
+        ( wait_ready "$HERMES_ROOT" shared emperor-hermes-gateway-shared.service "$SWITCH_DEADLINE" ) || return 1
+    fi
+    if ! gateway_serves_home "$HERMES_ROOT" "$home"; then
+        warn "$p: not in the shared gateway served_profiles after start"
+        return 1
+    fi
+    if unit_active emperor-hermes-bridge-shared.service; then
+        if [ "$added" = 1 ]; then
+            sc restart emperor-hermes-bridge-shared.service || return 1
+            START_BRIDGE_TOUCHED=1
+        fi
+    else
+        sc enable emperor-hermes-bridge-shared.service >/dev/null 2>&1 || return 1
+        sc start emperor-hermes-bridge-shared.service || return 1
+        START_BRIDGE_TOUCHED=1
+    fi
+    return 0
+}
+
+cmd_stop() {
+    local p topo
+    p=$(profile_for_switch stop)
+    take_lock
+    ensure_user_bus || die "systemd user bus not reachable"
+    load_host
+    [ -n "$HERMES_LAUNCHER" ] || die "Hermes $HERMES_REF is not installed"
+    topo=$(rec_get "$p" topology)
+    step "Stopping $p"
+    # A completed stop is cheap to verify and must not restart shared units for everyone else.
+    if profile_stopped "$p" && stop_state_verified "$p"; then
+        log "  $p: already stopped (deactivated in Emperor)"
+        return 0
+    fi
+    switch_budget_start
+    # Written before anything is stopped: a crash mid-way leaves the profile marked stopped (with no
+    # stop_complete marker), so a redelivered or reconciled stop finishes the job. Nothing is deleted.
+    env_unset "$(record_file "$p")" stop_complete
+    rec_set "$p" stopped 1
+    if [ "$topo" = standalone ]; then
+        stop_standalone_profile "$p" || die "$p: could not stop bridge and gateway" # bridge first, then the gateway; verified inactive and disabled
+        log "  $p: bridge and gateway stopped and disabled"
+    else
+        stop_shared_profile "$p" 1 1 || die "$p: could not finish the shared stop"
+    fi
+    rec_set "$p" stop_complete 1
+    log "  $p: stopped (deactivated in Emperor); start it again with: emperor-hermes start $p"
+}
+
+cmd_start() {
+    local p topo
+    p=$(profile_for_switch start)
+    take_lock
+    ensure_user_bus || die "systemd user bus not reachable"
+    load_host
+    [ -n "$HERMES_LAUNCHER" ] || die "Hermes $HERMES_REF is not installed"
+    topo=$(rec_get "$p" topology)
+    step "Starting $p"
+    env_unset "$(record_file "$p")" stop_complete
+    START_GATEWAY_TOUCHED=0
+    START_BRIDGE_TOUCHED=0
+    switch_budget_start
+    if [ "$topo" = standalone ]; then
+        if ! start_standalone_profile "$p"; then
+            rec_set "$p" stopped 1
+            env_unset "$(record_file "$p")" stop_complete
+            if stop_standalone_profile "$p"; then rec_set "$p" stop_complete 1; fi
+            die "$p: start failed; left stopped"
+        fi
+        log "  $p: gateway and bridge started"
+    else
+        if ! start_shared_profile "$p"; then
+            rec_set "$p" stopped 1
+            env_unset "$(record_file "$p")" stop_complete
+            if stop_shared_profile "$p" "$START_GATEWAY_TOUCHED" "$START_BRIDGE_TOUCHED"; then
+                rec_set "$p" stop_complete 1
+            fi
+            die "$p: start failed; left stopped"
+        fi
+        log "  $p: back in the shared bridge"
+    fi
+    # Cleared only after the units are up: a failure above leaves the profile marked stopped.
+    env_unset "$(record_file "$p")" stopped
+    env_unset "$(record_file "$p")" stop_complete
+    log "  $p: started"
+}
+
 # ── remove ──────────────────────────────────────────────────────────────────────────────────
 
 cmd_remove() { # --profile p[,q] [--purge]
@@ -2445,6 +2814,7 @@ cmd_remove() { # --profile p[,q] [--purge]
         else
             rec_set "$p" status removed
             rec_set "$p" removed_at "$ts"
+            env_unset "$(record_file "$p")" stopped
         fi
     done
     log "Removed: ${profiles[*]}"
@@ -2684,6 +3054,16 @@ parse_args() {
     [[ "$OPT_DELTA_MIB" =~ ^[0-9]+$ ]] || die "--delta-mib must be a number"
     [[ "$OPT_TIMEOUT" =~ ^[0-9]+$ ]] || die "--timeout must be a number"
     [ -z "$OPT_MAX_PARALLEL" ] || [[ "$OPT_MAX_PARALLEL" =~ ^[1-9][0-9]*$ ]] || die "--max-parallel must be a positive number"
+    case "$CMD" in
+        stop | start)
+            [ "${#OPT_ARGS[@]}" -le 1 ] || die "usage: emperor-hermes $CMD <profile>"
+            if [ "${#OPT_ARGS[@]}" -eq 1 ]; then
+                [ -z "$OPT_PROFILES" ] || die "pass the profile once: emperor-hermes $CMD <profile>"
+                OPT_PROFILES=${OPT_ARGS[0]}
+                OPT_ARGS=()
+            fi
+            ;;
+    esac
     if [ "${#OPT_ARGS[@]}" -gt 0 ] && [ "$CMD" != host ]; then die "unexpected argument: ${OPT_ARGS[0]} (see emperor-hermes help)"; fi
     return 0
 }
@@ -2704,6 +3084,8 @@ main() {
             if [ "$OPT_JSON" = 1 ]; then cmd_status_json || exit 1; else cmd_status || exit 1; fi
             ;;
         remove) cmd_remove ;;
+        stop) cmd_stop ;;
+        start) cmd_start ;;
         host) cmd_host || exit 1 ;;
         doctor) cmd_doctor ;;
         finalize) cmd_finalize ;;
@@ -2714,4 +3096,5 @@ main() {
     esac
 }
 
-main "$@"
+# Sourced by tests (functions only); executed directly it runs the command line.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

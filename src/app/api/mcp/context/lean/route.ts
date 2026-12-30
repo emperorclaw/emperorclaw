@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { buildLeanContext } from "@/lib/lean-context";
 
 /**
@@ -11,7 +12,7 @@ import { buildLeanContext } from "@/lib/lean-context";
  */
 export async function GET(req: NextRequest) {
   const auth = await verifyMcpToken(req);
-  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (auth.error) return mcpAuthErrorResponse(auth);
   const companyId = auth.companyToken!.companyId;
 
   try {

@@ -3,6 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { customers } from "@/db/schema";
 import { checkIdempotency, saveIdempotencyResponse, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { createScopedResource, listScopedResources, resolveResourceScope, toPublicResource } from "@/lib/resources";
 import { mcpMayUseCustomer, mcpRouteAccess } from "@/lib/mcp-access";
 import { moduleGuard } from "@/lib/modules-server";
@@ -13,7 +14,7 @@ export async function GET(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -62,7 +63,7 @@ export async function POST(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

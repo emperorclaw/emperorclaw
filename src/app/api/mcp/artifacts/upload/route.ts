@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prepareArtifactRecord } from "@/lib/artifacts";
 import { mcpMayUseCustomer, mcpMayUseProject, mcpMayUseRecord, mcpRouteAccess } from "@/lib/mcp-access";
-import {
-    verifyMcpToken,
-    checkIdempotency,
-    saveIdempotencyResponse,
-    logAudit,
-} from "@/lib/mcp";
+import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, logAudit } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { artifacts, customers, projects, tasks } from "@/db/schema";
 import { storageAdapter, getStorageProviderName } from "@/lib/storage";
@@ -26,7 +22,7 @@ import {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
     const companyId = auth.companyToken!.companyId;
 

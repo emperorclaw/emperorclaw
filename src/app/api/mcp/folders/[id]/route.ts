@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mcpMayUseRecord, mcpOutOfScope, mcpRouteAccess } from "@/lib/mcp-access";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { artifactFolders, artifacts } from "@/db/schema";
 import { and, eq, isNull, like, or } from "drizzle-orm";
@@ -13,7 +14,7 @@ import { isManagedUploadsFolder } from "@/lib/artifact-visibility";
 export async function GET(req: NextRequest, context: RouteContext<"/api/mcp/folders/[id]">) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest, context: RouteContext<"/api/mcp/fold
 export async function PATCH(req: NextRequest, context: RouteContext<"/api/mcp/folders/[id]">) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     try {
@@ -71,7 +72,7 @@ export async function PATCH(req: NextRequest, context: RouteContext<"/api/mcp/fo
 export async function DELETE(req: NextRequest, context: RouteContext<"/api/mcp/folders/[id]">) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

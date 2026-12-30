@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { normalizeAgentRef, resolveAgentId } from "@/lib/mcp";
 import { isAgentAllowed, isCustomerAllowed, isProjectAllowed, loadAgentScopeContext, scopeCondition } from "@/lib/agent-scope";
 import { canAgentReadResource } from "@/lib/resources";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 /**
  * The single agent-facing access rule for /api/mcp/* routes and MCP tools.
@@ -45,10 +46,12 @@ export const UNRESTRICTED_MCP_ACCESS: McpAgentAccess = Object.freeze({
 
 export class McpAccessError extends Error {
     readonly status: 403 | 404;
-    constructor(message: string, status: 403 | 404) {
+    readonly code?: string;
+    constructor(message: string, status: 403 | 404, code?: string) {
         super(message);
         this.name = "McpAccessError";
         this.status = status;
+        this.code = code;
     }
 }
 
@@ -64,6 +67,10 @@ export async function resolveMcpAgentAccess(
     token: { agentId?: string | null } | null | undefined,
     requestedAgentId?: unknown,
 ): Promise<McpAgentAccess> {
+    // Acting-agent refusal lives in verifyMcpToken (the REST gate), never in
+    // scope resolution: on a GET the named agent may be a read subject/filter
+    // (/agents/{id}/memory, tasks?agentId=, artifacts?agentId=).
+
     const bound = token?.agentId || null;
     const requested = typeof requestedAgentId === "string" && requestedAgentId.trim() ? requestedAgentId.trim() : null;
     let agentId = bound;
@@ -286,7 +293,9 @@ export async function mcpTokenMayActOnAgent(
     const bound = token?.agentId || null;
     if (!bound) return true;
     try {
-        return (await resolveAgentId(companyId, agentRef)) === bound;
+        if ((await resolveAgentId(companyId, agentRef)) !== bound) return false;
+        await assertAgentTakesWork(companyId, bound, { status: 403 });
+        return true;
     } catch {
         return false;
     }
@@ -332,7 +341,7 @@ export async function mcpAgentUpdateDenial(
 /** Map an McpAccessError to its JSON response; null for anything else. */
 export function mcpAccessErrorResponse(error: unknown): NextResponse | null {
     if (error instanceof McpAccessError) {
-        return NextResponse.json({ error: error.message }, { status: error.status });
+        return NextResponse.json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, { status: error.status });
     }
     if (error instanceof McpUnreachableAgentError) {
         return NextResponse.json({ error: error.message }, { status: 403 });

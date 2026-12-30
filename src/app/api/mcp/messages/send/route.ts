@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { sendThreadMessageFromMcp } from "@/lib/openclaw/messaging";
 import { mcpTokenMayUseMessageId, mcpTokenMayUseThreadId } from "@/lib/thread-access";
 import { applyStoredObjectiveStatus } from "@/lib/objective-status";
@@ -11,6 +12,7 @@ import { messageThreads, threadMessages, threadParticipants } from "@/db/schema"
 import { and, eq, gt, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { ChatArchivedError } from "@/lib/multi-chat";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { isPrivateDirectThread } from "@/lib/direct-chat-mode";
 
 const sendMessageSchema = z.object({
@@ -121,7 +123,7 @@ function recordSent(key: string): void {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -273,6 +275,9 @@ export async function POST(req: NextRequest) {
         });
     } catch (error) {
         if (error instanceof ChatArchivedError) {
+            return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+        }
+        if (error instanceof AgentDeactivatedError) {
             return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
         }
         console.error("Chat send webhook error:", error);

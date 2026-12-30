@@ -19,6 +19,7 @@ import {
 import { isCustomerAllowed, isProjectAllowed, loadAgentScopeContext } from "@/lib/agent-scope";
 import { isOrganizationNote } from "@/lib/organization-briefing";
 import type { McpTaskScopeContext } from "@/lib/mcp";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 import {
   buildAlwaysBlock,
   orderKnowledgeNotesForIndex,
@@ -719,6 +720,7 @@ export async function leaseScopedResource(input: {
   reason?: string | null;
   task?: McpTaskScopeContext | null;
 }) {
+  if (input.agentId) await assertAgentTakesWork(input.companyId, input.agentId, { status: 403 });
   const resource = await getScopedResource(input.companyId, input.resourceId);
   if (!resource) {
     throw new Error("Resource not found");

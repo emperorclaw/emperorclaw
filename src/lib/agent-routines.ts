@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { agents, approvalTaskLinks, approvals, companies, tasks } from "@/db/schema";
 import { SLA_TRACKED_TASK_STATES } from "@/lib/task-state";

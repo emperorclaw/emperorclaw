@@ -14,9 +14,10 @@ import { registerRecordTools } from "./tools/records";
 import { registerActionPolicyTools } from "./tools/action-policies";
 import { registerAutomationTools } from "./tools/automations";
 import { registerAreaTools } from "./tools/areas";
-import { MCP_ACTOR_ARG_TOOLS, isActionKey } from "@/lib/action-policy";
+import { isActionKey, mcpAgentIdNamesActor } from "@/lib/action-policy";
 import { enforceActionPolicy, type ActionDecision } from "@/lib/action-policy-server";
 import { resolveAgentId } from "@/lib/mcp";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 import { moduleForTool, type ModuleState } from "@/lib/modules";
 import { loadCompanyModules } from "@/lib/modules-server";
 import { jsonResult } from "./result";
@@ -32,20 +33,44 @@ import { annotateTools } from "./tool-annotations";
 function gateToolsByActionPolicy(server: McpServer, companyId: string, callerAgentId: string | null, tokenId: string | null) {
     const register = server.registerTool.bind(server) as (...args: unknown[]) => unknown;
     (server as unknown as { registerTool: (...args: unknown[]) => unknown }).registerTool = (name: unknown, config: unknown, handler: unknown) => {
-        if (typeof name !== "string" || !isActionKey(name) || typeof handler !== "function") return register(name, config, handler);
+        if (typeof name !== "string" || typeof handler !== "function") return register(name, config, handler);
         const run = handler as (...callArgs: unknown[]) => unknown;
+        const governed = isActionKey(name);
+        const resolveActing = async (args: Record<string, unknown> | null): Promise<string | null> => {
+            let agentId = callerAgentId;
+            if (!agentId && mcpAgentIdNamesActor(name) && typeof args?.agentId === "string" && args.agentId.trim()) {
+                agentId = await resolveAgentId(companyId, args.agentId).catch(() => null);
+            }
+            return agentId;
+        };
+        const deactivatedRefusal = (error: unknown) => {
+            const message = error instanceof Error ? error.message : "This agent is deactivated.";
+            return {
+                ...jsonResult({ executed: false, status: "deactivated", code: "agent_deactivated", action: name, approvalId: null, message }),
+                isError: true,
+            };
+        };
         // The SDK passes (args, extra) to a tool with an input schema and just (extra) to one without.
+        // Every tool, reads included, is refused while the acting agent is deactivated.
         if (!(config as { inputSchema?: unknown } | null)?.inputSchema) {
             return register(name, config, async (extra: unknown) => {
-                const decision = await enforceActionPolicy({ companyId, agentId: callerAgentId, tokenId, actionKey: name, args: {} });
+                const agentId = await resolveActing(null);
+                if (agentId) {
+                    try { await assertAgentTakesWork(companyId, agentId, { status: 403 }); }
+                    catch (error) { return deactivatedRefusal(error); }
+                }
+                if (!governed) return run(extra);
+                const decision = await enforceActionPolicy({ companyId, agentId, tokenId, actionKey: name, args: {} });
                 return decision.outcome === "allowed" ? run(extra) : refusal(decision);
             });
         }
         return register(name, config, async (args: Record<string, unknown>, extra: unknown) => {
-            let agentId = callerAgentId;
-            if (!agentId && MCP_ACTOR_ARG_TOOLS.has(name) && typeof args?.agentId === "string" && args.agentId.trim()) {
-                agentId = await resolveAgentId(companyId, args.agentId).catch(() => null);
+            const agentId = await resolveActing(args);
+            if (agentId) {
+                try { await assertAgentTakesWork(companyId, agentId, { status: 403 }); }
+                catch (error) { return deactivatedRefusal(error); }
             }
+            if (!governed) return run(args, extra);
             const decision = await enforceActionPolicy({ companyId, agentId, tokenId, actionKey: name, args: args ?? {} });
             return decision.outcome === "allowed" ? run(args, extra) : refusal(decision);
         });

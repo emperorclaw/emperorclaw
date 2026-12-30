@@ -23,6 +23,7 @@ import { requireGroupInScope } from "@/lib/group-route";
 import { createPrivateChat, findOwnedPrivateChat, PrivateChatError } from "@/lib/private-chats";
 import { ChatArchivedError, isValidClientKey, NEW_CHAT_RATE_LIMIT } from "@/lib/multi-chat";
 import { parseVoiceDelegation } from "@/lib/voice-calls";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 
 type ThreadMessageLike = {
     fromUserId?: string | null;
@@ -97,6 +98,7 @@ function chatErrorResponse(error: unknown): NextResponse | null {
         });
     }
     if (error instanceof ChatArchivedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     return null;
 }
 
@@ -241,7 +243,10 @@ export async function POST(req: NextRequest) {
             const current = typeof directThreadId === "string" && directThreadId ? await directThreadFor(companyId, id, userId, directThreadId) : null;
             const goalThread = current && current.ownerUserId === userId ? current : null;
             try { return NextResponse.json(goalCommand.action === "status" ? await replyObjectiveStatus(companyId,userId,id,{ thread: goalThread }) : await requestAgentObjective(companyId,userId,id,goalCommand as { action: "start" | "pause" | "resume" | "stop" | "update" | "block" | "complete"; objective?: string },{ thread: goalThread })); }
-            catch(e) { return NextResponse.json({error:e instanceof Error?e.message:"Objective request failed"},{status:400}); }
+            catch(e) {
+                if (e instanceof AgentDeactivatedError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
+                return NextResponse.json({error:e instanceof Error?e.message:"Objective request failed"},{status:400});
+            }
         }
         const command = typeof text === "string" ? parseAgentControlCommand(text) : null;
         if (command) {
@@ -255,6 +260,7 @@ export async function POST(req: NextRequest) {
                     typeof directThreadId === "string" && directThreadId ? directThreadId : null));
             } catch (e) {
                 if (e instanceof DirectThreadNotAllowedError) return NextResponse.json({ error: e.message }, { status: 404 });
+                if (e instanceof AgentDeactivatedError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
                 throw e;
             }
         }

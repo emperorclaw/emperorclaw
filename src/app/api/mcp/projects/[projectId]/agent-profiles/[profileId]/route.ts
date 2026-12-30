@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { requireProjectInScope } from "@/lib/agent-scope";
 import {
   archiveProjectAgentProfile,
@@ -13,7 +14,7 @@ export async function GET(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;
@@ -35,7 +36,7 @@ export async function PATCH(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;
@@ -69,7 +70,7 @@ export async function DELETE(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;

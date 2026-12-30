@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { ensureTeamThread } from "@/lib/control-plane";
 import { claimNextTaskForAgent } from "@/lib/openclaw/tasks";
 import { mcpRouteAccess } from "@/lib/mcp-access";
@@ -7,7 +9,7 @@ import { mcpRouteAccess } from "@/lib/mcp-access";
 export async function POST(req: NextRequest) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;
@@ -38,6 +40,7 @@ export async function POST(req: NextRequest) {
     await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
     return NextResponse.json(res);
   } catch (routeError) {
+    if (routeError instanceof AgentDeactivatedError) return NextResponse.json({ error: routeError.message, code: routeError.code }, { status: routeError.status });
     const message = routeError instanceof Error ? routeError.message : "Internal Server Error";
     const routeStatus = message.startsWith("Agent not found") ? 404 : 500;
     return NextResponse.json({ error: message }, { status: routeStatus });

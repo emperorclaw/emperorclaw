@@ -74,6 +74,17 @@ One Emperor agent, one Hermes profile, one gateway, one bridge.
 
 Low-memory hosts can opt into one shared gateway and bridge for all agents (`emperor-hermes install --gateway shared`), with the isolation trade-off described in the migration guide.
 
+## Deactivate and start an agent's runtime
+
+When an agent is deactivated in Emperor, its host runs `emperor-hermes stop <profile>`:
+
+- **Standalone:** disables and stops the agent's bridge first, then its gateway, and verifies both units are really inactive and disabled before reporting success.
+- **Shared:** sets `gateway.standalone true` for that profile (so the multiplexer can never bring it back), drops it from the shared bridge list, and restarts the shared gateway once the other profiles are idle (bounded inside the job deadline) plus the shared bridge. It then verifies through `identify.served_profiles` that the profile is gone. The shared gateway and bridge stop only when no profile is left. Other profiles stay served.
+
+The profile record keeps `stopped=1` and its `shared` topology. Nothing is deleted: files, memory, skills, tokens and config stay. `emperor-hermes update`, `restart-gateway` (all), `status` and install paths skip a stopped profile; `status` shows it as `stopped (deactivated in Emperor)`, and `emperor-hermes remove --profile <p>` still works on it (and clears `stopped`). Install and update over a stopped shared profile keep `gateway.standalone true`, so it is never handed back to the multiplexer. An explicit `restart-gateway --profile <p>` of a stopped profile refuses and names `emperor-hermes start`; `restart-gateway --when-idle` holds the lock and rechecks the record and shared list immediately before each restart. Reactivate in Emperor or run `emperor-hermes start <profile>`: it sets `gateway.standalone false`, restarts the shared gateway the same safe way and verifies the profile is served (or enables and starts the standalone gateway, waiting until ready, then the bridge). `stopped` is cleared only after the start succeeds; a failed start rolls back to the fully stopped state and exits non-zero.
+
+The host daemon runs these two commands only after proving the profile belongs to the agent (`profile_belongs_to`), the same ownership check as `remove_agent`. Both are idempotent: stopping an already stopped profile or starting an already running one succeeds. On daemon start it also reconciles every active profile whose record says `stopped=1` by running the idempotent stop again, without touching other profiles. Inventory reports the real unit states and says `stopped` only when the units really are.
+
 ---
 
 ## Developing

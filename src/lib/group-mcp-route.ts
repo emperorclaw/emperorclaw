@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
+import { AgentLifecycleError } from "@/lib/agent-lifecycle";
 import { GroupError, isAgentGroupMember, type GroupActor } from "@/lib/groups";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 
@@ -20,7 +22,7 @@ export async function groupMcpRoute<T>(
     body?: unknown,
 ) {
     const auth = await verifyMcpToken(req, { parsedBody: body });
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
     try {
         const bound = auth.companyToken!.agentId || null;
@@ -33,6 +35,7 @@ export async function groupMcpRoute<T>(
         };
         return NextResponse.json(await handler({ companyId, actor, requireMember }), { status });
     } catch (error) {
+        if (error instanceof AgentLifecycleError) return NextResponse.json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, { status: error.status });
         if (error instanceof GroupError) return NextResponse.json({ error: error.message }, { status: error.status });
         const message = error instanceof Error ? error.message : "Internal Server Error";
         if (message.startsWith("Access denied") || message.startsWith("You can't reach")) return NextResponse.json({ error: message }, { status: 403 });

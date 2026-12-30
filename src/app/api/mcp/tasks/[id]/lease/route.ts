@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { acquireTaskLease, releaseTaskLease, type LeasedTaskRow } from "@/lib/openclaw/tasks";
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
 import { mcpMayUseTask, mcpRouteAccess } from "@/lib/mcp-access";
@@ -26,7 +28,7 @@ export async function POST(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -65,6 +67,7 @@ export async function POST(
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, outcome.body);
         return NextResponse.json(outcome.body, { status: 200 });
     } catch (err) {
+        if (err instanceof AgentDeactivatedError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
         const message = err instanceof Error ? err.message : "Internal Server Error";
         const routeStatus = message.startsWith("Agent not found") ? 404 : 500;
         return NextResponse.json({ error: message }, { status: routeStatus });
@@ -77,7 +80,7 @@ export async function DELETE(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -114,6 +117,7 @@ export async function DELETE(
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, outcome.body);
         return NextResponse.json(outcome.body, { status: 200 });
     } catch (err) {
+        if (err instanceof AgentDeactivatedError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
         const message = err instanceof Error ? err.message : "Internal Server Error";
         const routeStatus = message.startsWith("Agent not found") ? 404 : 500;
         return NextResponse.json({ error: message }, { status: routeStatus });

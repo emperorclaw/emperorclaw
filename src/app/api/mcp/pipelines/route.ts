@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { pipelines, projects, customers } from "@/db/schema";
+import { agents, pipelines, projects, customers } from "@/db/schema";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpMayReachAgent, mcpMayUseRecord, mcpOutOfScope, mcpRecordCondition, mcpRouteAccess } from "@/lib/mcp-access";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { generateMermaid, isPipelineScheduler, parsePipelineContextConfig, parsePipelineSteps, validateForActivation, PIPELINE_SCHEDULERS, PIPELINE_STATUSES, PipelineStatus } from "@/lib/pipelines";
@@ -14,7 +15,7 @@ import { keepOperatorValues, operatorFieldsOf, operatorOwnedNotice } from "@/lib
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -121,6 +122,11 @@ export async function POST(req: NextRequest) {
                 ownerAgentId = await resolveAgentId(companyId, agentId);
             } catch {
                 return NextResponse.json({ error: `Agent not found: ${agentId}` }, { status: 404 });
+            }
+            const [owner] = await db.select({ operatingState: agents.operatingState, name: agents.name }).from(agents)
+                .where(and(eq(agents.id, ownerAgentId), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
+            if (owner?.operatingState === "deactivated") {
+                return NextResponse.json({ error: `${owner.name} is deactivated. Choose another agent.`, code: "agent_deactivated" }, { status: 409 });
             }
         }
 

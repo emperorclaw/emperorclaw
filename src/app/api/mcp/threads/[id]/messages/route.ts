@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { messageThreads } from "@/db/schema";
 import { appendThreadMessage, currentAgentStreak, getThreadMessages } from "@/lib/control-plane";
@@ -11,11 +12,12 @@ import { applyStoredObjectiveStatus } from "@/lib/objective-status";
 import { agentTokenMayUseThread, isPrivateDirectThread } from "@/lib/direct-chat-mode";
 import { mcpActingAgentId, mcpThreadReadVerdict } from "@/lib/thread-access";
 import { mcpAccessForAgent, mcpMayReachAgent, mcpMayUseThread } from "@/lib/mcp-access";
+import { AgentDeactivatedError, assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -50,7 +52,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -129,6 +131,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         const resolvedTargetAgentId = targetAgentId && !isGroup
             ? await resolveAgentId(companyId, targetAgentId)
             : null;
+        // A direct thread of a deactivated agent gets no new messages, even when
+        // the caller names no targetAgentId (the thread itself names the agent).
+        if (thread.type === "direct" && !resolvedTargetAgentId && thread.directAgentId) {
+            await assertAgentTakesWork(companyId, thread.directAgentId, { status: 409 });
+        }
         // A pair-thread reply carries no targetAgentId, but old runtimes only
         // understand `targeted`: infer the counterpart so they still route it.
         const effectiveTargetAgentId = isAgentPair && !resolvedTargetAgentId && resolvedSenderId
@@ -170,6 +177,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             ? { message, notice: "Posted, but some mentioned agents are outside your scope; the mention did not notify them.", unreachableAgentIds: [...unreachable] }
             : { message }, { status: 201 });
     } catch (error: unknown) {
+        if (error instanceof AgentDeactivatedError) {
+            return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+        }
         const message = error instanceof Error ? error.message : "Internal Server Error";
         const status = message.startsWith("Agent not found") ? 404 : 500;
         return NextResponse.json({ error: message }, { status });

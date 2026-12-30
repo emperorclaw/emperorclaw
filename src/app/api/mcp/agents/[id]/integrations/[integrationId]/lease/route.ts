@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId, resolveMcpActorContext } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { getLatestManagedSecret, logCredentialAccess } from "@/lib/control-plane";
 import { decryptSecretPayload } from "@/lib/secrets";
 import { getAgentIntegration, getIntegrationLeaseAccessViolation, updateIntegrationLeaseState } from "@/lib/agent-integrations";
 import { isMissingSchemaError } from "@/lib/schema-compat";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 export async function POST(
     req: NextRequest,
@@ -11,7 +13,7 @@ export async function POST(
 ) {
     const auth = await verifyMcpToken(req, { requiredScope: "mcp_danger" });
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -26,6 +28,8 @@ export async function POST(
             tokenAgentId: auth.companyToken!.agentId,
         });
         const resolvedAgentId = await resolveAgentId(companyId, agentId);
+        await assertAgentTakesWork(companyId, resolvedAgentId, { status: 403 });
+        if (actor.callerAgentId) await assertAgentTakesWork(companyId, actor.callerAgentId, { status: 403 });
 
         // A token bound to an agent may only lease that agent's integrations.
         if (auth.companyToken!.agentId && resolvedAgentId !== auth.companyToken!.agentId) {
@@ -153,6 +157,9 @@ export async function POST(
         });
     } catch (error: any) {
         const message = error?.message || "Internal Server Error";
+        if (error instanceof Error && (error as { code?: string }).code === 'agent_deactivated') {
+            return NextResponse.json({ error: message, code: 'agent_deactivated' }, { status: 403 });
+        }
         if (
             !isMissingSchemaError(error) &&
             !message.startsWith("Access denied") &&

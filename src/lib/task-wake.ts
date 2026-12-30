@@ -209,6 +209,10 @@ async function taskHumanOwners(companyId: string, taskIds: string[]): Promise<(s
 }
 
 async function postWakeMessage(companyId: string, agentId: string, items: WakeTaskSummary[], reason: WakeReason): Promise<void> {
+    // A deactivated agent is skipped quietly: no wake message is posted for it.
+    const [state] = await db.select({ operatingState: agents.operatingState }).from(agents)
+        .where(and(eq(agents.id, agentId), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
+    if (!state || state.operatingState === "deactivated") return;
     // Private direct chats: a batch that all comes from one person lands in that
     // person's thread with the agent; anything else in its Operations thread.
     const owner = singleHumanOwner(await taskHumanOwners(companyId, items.map((i) => i.id)).catch(() => []));

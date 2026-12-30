@@ -34,7 +34,7 @@ export const JOB_QUEUE_EXPIRY_MS = 60 * 60_000;
  * the agent is already deleted in Emperor and only the host still has its
  * profile. Every other queued job expires after JOB_QUEUE_EXPIRY_MS.
  */
-export const WAIT_FOR_HOST_COMMANDS: readonly string[] = ["remove_agent"];
+export const WAIT_FOR_HOST_COMMANDS: readonly string[] = ["remove_agent", "stop_agent", "start_agent"];
 
 export function expiresInQueue(command: string): boolean {
     return !WAIT_FOR_HOST_COMMANDS.includes(command);

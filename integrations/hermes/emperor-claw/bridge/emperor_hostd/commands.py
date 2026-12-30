@@ -5,11 +5,11 @@ lists. Nothing is ever passed to a shell or interpolated into a command string; 
 be one emperor-hermes manages (an active record), and its topology comes from that record, not
 from the server.
 
-0.22 runs restart_agent, refresh_inventory, provision_agent and remove_agent (and says so in
-hello, so Emperor never queues a command an older daemon does not know). The validators of the
-later commands (and of ``disconnect``: revoking the host in Emperor, or ``emperor-hermes host
-disconnect`` locally, are the ways to cut a host off) exist so their shapes are pinned, but
-:func:`plan` refuses them.
+This daemon runs restart_agent, refresh_inventory, provision_agent, remove_agent, stop_agent and
+start_agent (and says so in hello, so Emperor never queues a command an older daemon does not
+know). The validators of the later commands (and of ``disconnect``: revoking the host in Emperor,
+or ``emperor-hermes host disconnect`` locally, are the ways to cut a host off) exist so their
+shapes are pinned, but :func:`plan` refuses them.
 
 provision_agent: the agent's token is minted by Emperor when the job is sent and arrives only in
 the command frame. It is handed to the job in a 0600 spec file the job deletes on start, never in
@@ -20,6 +20,12 @@ host: it never travels through Emperor (emperor_hostd.provision).
 remove_agent: runs ``emperor-hermes remove --purge`` only when the profile's own .env names the
 same agent.
 
+stop_agent / start_agent: prove ownership like remove_agent, then run ``emperor-hermes stop`` /
+``emperor-hermes start`` for that profile. The profile record keeps ``stopped=1`` while the agent
+is deactivated in Emperor; both commands are idempotent (already stopped / already running
+succeeds), so a redelivery after a crash is safe. A stopped profile is never started by update,
+restart or install paths.
+
 Shared gateway safety: Emperor never says how a profile runs. The local record does, and a shared
 gateway restart (every agent on the host) ALWAYS waits for idle unless Emperor sends an explicit
 ``force: true``, which it only does when an admin ticked "restart now even if busy".
@@ -28,9 +34,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,11 +57,12 @@ MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
 AGENT_TOKEN_RE = re.compile(r"^ec_[0-9a-f]{48}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
-ALL_COMMANDS = ("provision_agent", "update_runtime", "restart_agent", "remove_agent", "rotate_agent_token",
-                "refresh_inventory", "disconnect")
-ENABLED_COMMANDS = frozenset({"restart_agent", "refresh_inventory", "provision_agent", "remove_agent"})
+ALL_COMMANDS = ("provision_agent", "update_runtime", "restart_agent", "stop_agent", "start_agent",
+                "remove_agent", "rotate_agent_token", "refresh_inventory", "disconnect")
+ENABLED_COMMANDS = frozenset({"restart_agent", "refresh_inventory", "provision_agent", "remove_agent",
+                              "stop_agent", "start_agent"})
 #: Commands that run a process (through systemd-run); the others are answered in-process.
-PROCESS_COMMANDS = frozenset({"restart_agent", "provision_agent", "remove_agent"})
+PROCESS_COMMANDS = frozenset({"restart_agent", "stop_agent", "start_agent", "provision_agent", "remove_agent"})
 #: A Hermes profile id (hermes_constants.PROFILE_ID_RE in v0.22.4): stricter than PROFILE_RE,
 #: which also accepts the names of profiles made by hand. New profiles must satisfy it.
 HERMES_PROFILE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -86,6 +95,12 @@ COPILOT_CLASSIC_PAT_ERROR = (
 )
 #: restart-gateway --when-idle waits at most this long, inside the 300 s job deadline.
 WHEN_IDLE_TIMEOUT_SEC = 240
+#: Backoff between retries of an unfinished stop (startup reconcile keeps it pending).
+RECONCILE_BACKOFF_MIN_SEC = 2.0
+RECONCILE_BACKOFF_MAX_SEC = 60.0
+#: How long one reconcile stop job may take (the installer switch budget is 270 s).
+RECONCILE_JOB_DEADLINE_SEC = 300
+RECONCILE_LOCK_MESSAGE = "another emperor-hermes run is in progress"
 
 
 class CommandRefused(ValueError):
@@ -179,6 +194,12 @@ def validate(command: str, args: Any) -> dict[str, Any]:
         if sha is not None and (not isinstance(sha, str) or not SHA256_RE.match(sha)):
             raise CommandRefused("invalid_args", "expectedSha256 must be a sha256 hex digest")
         return {"version": args["version"], "expectedSha256": sha, "restartGateways": bool(args.get("restartGateways", False))}
+    if command in ("stop_agent", "start_agent"):
+        _only(args, ("profile", "agentId"))
+        profile = _profile(args.get("profile"))
+        if not isinstance(args.get("agentId"), str) or not UUID_RE.match(args["agentId"]):
+            raise CommandRefused("invalid_args", "agentId must be a uuid")
+        return {"profile": profile, "agentId": args["agentId"].lower()}
     if command == "remove_agent":
         _only(args, ("profile", "agentId", "purge"))
         profile = _profile(args.get("profile"))
@@ -221,6 +242,8 @@ class Plan:
     exit_reasons: tuple[tuple[int, str], ...] = ()
     #: In-process removal of a profile the installer never recorded (see discard_profile).
     discard_profile: Optional[str] = None
+    #: A daemon internal job (startup reconcile): occupies the single job slot but is not reported to Emperor.
+    internal: bool = False
 
 
 #: Exit codes of emperor_hostd.provision (also listed in its docstring).
@@ -328,11 +351,16 @@ def plan(paths: HostPaths, command: str, raw_args: Any) -> Plan:
         return plan_provision(paths, args)
     if command == "remove_agent":
         return plan_remove(paths, args)
+    if command in ("stop_agent", "start_agent"):
+        return plan_switch(paths, args, "stop" if command == "stop_agent" else "start")
 
     profile = args["profile"]
     record = profile_record(paths, profile)
     if record.get("status") != "active":
         raise CommandRefused("unknown_profile", f"{profile} is not managed by emperor-hermes on this host")
+    if record.get("stopped") == "1":
+        raise CommandRefused("profile_stopped",
+                             f"{profile} is stopped (deactivated in Emperor); start it with: emperor-hermes start {profile}")
     # The local record is authoritative: a shared profile's bridge/gateway is the shared one.
     topology = record.get("topology")
     if topology not in ("standalone", "shared"):
@@ -449,6 +477,110 @@ def plan_provision(paths: HostPaths, args: dict[str, Any]) -> Plan:
     summary = f"{'set up again' if rerun else 'set up'} {args['agentName']} as profile {profile} ({args['gateway']} gateway)"
     return Plan("provision_agent", public, [], summary, module="emperor_hostd.provision", secret_spec=spec,
                 token_sha256=hashlib.sha256(token.encode("utf-8")).hexdigest(), exit_reasons=PROVISION_EXIT_REASONS)
+
+
+def plan_switch(paths: HostPaths, args: dict[str, Any], verb: str) -> Plan:
+    """``emperor-hermes stop|start <profile>``, only for the agent the profile belongs to.
+    Nothing about the profile is changed here; the installer writes stopped=1 before stopping and
+    clears it on start only after the units are up. Both commands are idempotent."""
+    profile = args["profile"]
+    if not profile_belongs_to(paths, profile, args["agentId"]):
+        owner = profile_agent_id(paths, profile)
+        raise CommandRefused("agent_mismatch", f"profile {profile} belongs to "
+                             + ("another agent" if owner else "no agent Emperor can verify (no agent id in its .env)")
+                             + f"; not {verb}ped")
+    record = profile_record(paths, profile)
+    if record.get("status") != "active":
+        raise CommandRefused("unknown_profile", f"{profile} is not managed by emperor-hermes on this host")
+    argv = ["/bin/bash", str(paths.installer), verb, profile]
+    return Plan(f"{verb}_agent", args, argv, f"{verb} profile {profile}")
+
+
+def _reconcile_runner() -> Any:
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONUNBUFFERED")}
+    env["HOSTD_PROGRESS"] = "1"
+
+    def run(argv: Sequence[str]) -> Any:
+        try:
+            return subprocess.run(list(argv), capture_output=True, text=True, timeout=300, env=env, check=False)
+        except (OSError, subprocess.SubprocessError) as exc:
+            return subprocess.CompletedProcess(list(argv), 127, "", str(exc))
+
+    return run
+
+
+def stop_unfinished(paths: HostPaths, profile: str) -> bool:
+    """The record says stopped (deactivated) but no verified stop has completed."""
+    record = profile_record(paths, profile)
+    return (record.get("status") == "active" and record.get("stopped") == "1"
+            and record.get("stop_complete") != "1")
+
+
+def pending_stop_profiles(paths: HostPaths) -> list[str]:
+    """Every managed profile whose stop began (stopped=1) but is not verified complete."""
+    names: list[str] = []
+    try:
+        files = sorted(paths.records_dir.glob("*.env"))
+    except OSError:
+        files = []
+    for f in files:
+        name = f.name[:-4]
+        if PROFILE_RE.match(name) and stop_unfinished(paths, name):
+            names.append(name)
+    return names
+
+
+def reconcile_backoff_delay(attempt: int) -> float:
+    """Exponential retry delay for an unfinished stop (2, 4, 8 ... capped at 60 s)."""
+    return min(RECONCILE_BACKOFF_MAX_SEC, RECONCILE_BACKOFF_MIN_SEC * (2 ** max(0, attempt)))
+
+
+def reconcile_stop_plan(paths: HostPaths, profile: str) -> Optional[Plan]:
+    """A stop plan for an unfinished profile, or None when a start/stop already made it unwanted.
+
+    The record is re-read here, immediately before the stop is queued, so a concurrent start
+    that cleared ``stopped`` wins and the stop is skipped.
+    """
+    if not PROFILE_RE.match(profile) or not stop_unfinished(paths, profile):
+        return None
+    argv = ["/bin/bash", str(paths.installer), "stop", profile]
+    return Plan("stop_agent", {"profile": profile}, argv, f"stop profile {profile} (reconcile)", internal=True)
+
+
+def reconcile_stopped(paths: HostPaths, run: Optional[Any] = None, sleep: Optional[Any] = None) -> list[str]:
+    """Synchronously finish unfinished stops, retrying with backoff until complete or unwanted.
+
+    Kept for direct callers and tests; the daemon queues each attempt through its single job
+    runner instead (see connection._reconcile_worker). A profile stays pending while its
+    record still says ``stopped=1`` without ``stop_complete=1``.
+    """
+    runner = run or _reconcile_runner()
+    sleeper = sleep or time.sleep
+    done: list[str] = []
+    attempts: dict[str, int] = {}
+    while True:
+        pending = pending_stop_profiles(paths)
+        for name in list(attempts):
+            if name not in pending:
+                attempts.pop(name, None)
+        if not pending:
+            return done
+        for profile in pending:
+            if not stop_unfinished(paths, profile):
+                continue
+            proc = runner(["/bin/bash", str(paths.installer), "stop", profile])
+            if getattr(proc, "returncode", 1) == 0:
+                if profile not in done:
+                    done.append(profile)
+                attempts.pop(profile, None)
+                continue
+            attempt = attempts.get(profile, 0)
+            attempts[profile] = attempt + 1
+            delay = reconcile_backoff_delay(attempt)
+            logging.getLogger("emperor_hostd").warning(
+                "startup reconcile: could not finish stopping %s (exit %s); retrying in %.0f s",
+                profile, getattr(proc, "returncode", "?"), delay)
+            sleeper(delay)
 
 
 def plan_remove(paths: HostPaths, args: dict[str, Any]) -> Plan:

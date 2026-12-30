@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { projectMemory, taskEvents, tasks } from "@/db/schema";
 import { eq, and, asc } from "drizzle-orm";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { loadAgentScopeContext, isProjectAllowed } from "@/lib/agent-scope";
 import { mcpMayUseTask, mcpRouteAccess } from "@/lib/mcp-access";
 import { TASK_NOTE_MAX_CHARS } from "@/lib/openclaw/tasks";
@@ -26,7 +27,7 @@ type TaskHandoff = {
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const { id: taskId } = await params;
@@ -76,7 +77,7 @@ function validateHandoff(handoff: Record<string, unknown> | null | undefined): s
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const resolvedParams = await params;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { buildResourceFolderTree, createScopedResource, listScopedResources, resolveResourceScope, resourceNameError, toPublicResource, type PublicResource } from "@/lib/resources";
 import { loadAgentScopeContext, isProjectAllowed, isCustomerAllowed } from "@/lib/agent-scope";
 import { mcpAccessForAgent, mcpMayWriteResourceScope, mcpRouteAccess } from "@/lib/mcp-access";
@@ -23,7 +24,7 @@ function sanitizeResource(resource: PublicResource) {
 export async function GET(req: NextRequest) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;
@@ -114,7 +115,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   try {

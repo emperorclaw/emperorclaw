@@ -2,6 +2,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { agents, companyMembers, users } from "@/db/schema";
 import { normalizeAgentRef, resolveAgentId } from "@/lib/mcp";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 export type TaskAssignee =
   | { type: "agent"; id: string }
@@ -56,6 +57,7 @@ export async function resolveTaskAssignee(
 
   if (assignee.type === "agent") {
     const agentId = await resolveAgentId(companyId, assignee.id);
+    await assertAgentTakesWork(companyId, agentId, { status: 409 });
     const [agent] = await db.select({ id: agents.id }).from(agents).where(and(
       eq(agents.id, agentId),
       eq(agents.companyId, companyId),

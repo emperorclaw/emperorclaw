@@ -4,6 +4,7 @@ import { and, eq, isNull, sql, desc } from 'drizzle-orm';
 import { ensureDirectThread, appendThreadMessage } from '@/lib/control-plane';
 import { isCompanyOwnerOrAdmin } from '@/lib/groups';
 import { broadcastMcpEvent } from '@/lib/pubsub';
+import { assertAgentTakesWork } from '@/lib/agent-lifecycle';
 export type GoalAction = 'start' | 'pause' | 'resume' | 'clear';
 export function parseGoalCommand(text: string) {
     const match = text.trim().match(/^\/goal(?:\s+([\s\S]*))?$/i);
@@ -30,6 +31,7 @@ export async function readAgentGoal(companyId: string, agentId: string, viewerId
 }
 export async function requestAgentGoal(companyId: string, userId: string, agentId: string, input: { action: GoalAction; objective?: string; maxTurns?: number }) {
     if (!input || typeof input !== 'object' || !['start','pause','resume','clear'].includes(input.action)) throw new Error('Invalid objective action');
+    if (input.action === 'start' || input.action === 'resume') await assertAgentTakesWork(companyId, agentId, { status: 409 });
     if (input.action === 'start' && (typeof input.objective !== 'string' || !input.objective.trim() || input.objective.length > 4000)) throw new Error('Objective must contain 1–4,000 characters');
     const maxTurns = input.maxTurns ?? 20;
     if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 20) throw new Error('Choose 1–20 turns');

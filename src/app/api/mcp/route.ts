@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { agents, projects, tasks, customers, companies } from "@/db/schema";
 import { and, eq, count, isNull } from "drizzle-orm";
@@ -28,7 +29,7 @@ interface JsonRpcParams {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if ("error" in auth) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
     const companyId = auth.companyToken.companyId;
 
@@ -78,9 +79,12 @@ export async function POST(req: NextRequest) {
                 // Real upsert keyed on (companyId, name); DB failures surface
                 // as JSON-RPC errors instead of duplicate rows reported as success.
                 try {
-                    const [existingAgent] = await db.select({ id: agents.id }).from(agents).where(
+                    const [existingAgent] = await db.select({ id: agents.id, operatingState: agents.operatingState }).from(agents).where(
                         and(eq(agents.companyId, companyId), eq(agents.name, agentName), isNull(agents.deletedAt))
                     ).limit(1);
+                    if (existingAgent?.operatingState === "deactivated") {
+                        return NextResponse.json({ error: "This agent is deactivated. Reactivate it to act.", code: "agent_deactivated" }, { status: 403 });
+                    }
 
                     // An agent token may upsert only its own record.
                     const bound = auth.companyToken.agentId || null;

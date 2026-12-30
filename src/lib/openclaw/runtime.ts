@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agentSessions, agents, tasks } from "@/db/schema";
 import { resolveAgentId } from "@/lib/mcp";
@@ -26,6 +26,7 @@ export async function acknowledgeAgentHeartbeat(input: {
     eq(agents.id, internalAgentId),
     eq(agents.companyId, input.companyId),
     isNull(agents.deletedAt),
+    ne(agents.operatingState, "deactivated"),
   )).returning();
 
   if (!agent) {

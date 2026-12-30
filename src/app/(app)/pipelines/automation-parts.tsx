@@ -216,7 +216,8 @@ export function StatusToggle({ pipeline, disabled, onToggle }: { pipeline: Autom
 }
 
 function agentOptions(t: T, agents: AgentOption[]) {
-  return agents.map((agent) => ({ value: agent.id, label: agentStandstill(agent) ? t("runner.pausedOption", { name: agent.name }) : agent.name }));
+  return agents.filter((agent) => agent.operatingState !== "deactivated")
+    .map((agent) => ({ value: agent.id, label: agentStandstill(agent) ? t("runner.pausedOption", { name: agent.name }) : agent.name }));
 }
 
 /** Who runs it, who created it, when it runs and who keeps the schedule. */

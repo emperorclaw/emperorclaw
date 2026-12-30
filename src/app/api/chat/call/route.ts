@@ -7,6 +7,7 @@ import { resolveAgentId } from "@/lib/mcp";
 import { agentUseFor } from "@/lib/agent-access-server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { requestVoiceSession, VOICE_SDP_LIMIT } from "@/lib/voice-calls";
+import { AgentDeactivatedError, assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 /**
  * Opens a voice call with an agent: the caller's WebRTC offer goes to the
@@ -25,8 +26,13 @@ export async function POST(req: NextRequest) {
     let agentId: string;
     try { agentId = await resolveAgentId(companyId, body.agentId); } catch { return NextResponse.json({ error: "Agent not found" }, { status: 404 }); }
     if (await agentUseFor(access.ctx, agentId) !== "full") return NextResponse.json({ error: "Agent not found" }, { status: 404 });
-    const [agent] = await db.select({ name: agents.name }).from(agents).where(and(eq(agents.companyId, companyId), eq(agents.id, agentId), isNull(agents.deletedAt))).limit(1);
+    const [agent] = await db.select({ name: agents.name, operatingState: agents.operatingState }).from(agents).where(and(eq(agents.companyId, companyId), eq(agents.id, agentId), isNull(agents.deletedAt))).limit(1);
     if (!agent) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+    try { await assertAgentTakesWork(companyId, agentId, { status: 409 }); }
+    catch (error) {
+        if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+        throw error;
+    }
     // Calls go through a Hermes bridge that is connected right now.
     const [runtime] = await db.select({ id: runtimeNodes.id, capabilities: runtimeNodes.capabilitiesJson }).from(runtimeNodes).where(and(
         eq(runtimeNodes.companyId, companyId), eq(runtimeNodes.agentId, agentId), isNull(runtimeNodes.deletedAt),

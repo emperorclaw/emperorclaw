@@ -51,19 +51,22 @@ export async function POST(req: NextRequest, { params }: Params) {
     const host = await getHost(access.ctx.companyId, id);
     if (!host || host.revokedAt) return NextResponse.json({ error: "Host not found" }, { status: 404 });
     // Setting an agent up or removing it goes through the agent (hire, Retry, Delete): never a raw job.
-    if (body.command === "provision_agent" || body.command === "remove_agent") {
-        return NextResponse.json({ error: "Hire or delete the agent instead" }, { status: 400 });
+    if (body.command === "provision_agent" || body.command === "remove_agent" || body.command === "stop_agent" || body.command === "start_agent") {
+        return NextResponse.json({ error: "Hire, delete, deactivate or reactivate the agent instead" }, { status: 400 });
     }
 
     let agentId: string | null = null;
     let args: Record<string, unknown> = {};
     if (body.command === "restart_agent") {
         if (!body.agentId) return NextResponse.json({ error: "agentId is required" }, { status: 400 });
-        const [agent] = await db.select({ id: agents.id, runtimeHostId: agents.runtimeHostId, runtimeProfile: agents.runtimeProfile }).from(agents).where(and(
+        const [agent] = await db.select({ id: agents.id, runtimeHostId: agents.runtimeHostId, runtimeProfile: agents.runtimeProfile, operatingState: agents.operatingState }).from(agents).where(and(
             eq(agents.id, body.agentId), eq(agents.companyId, access.ctx.companyId), isNull(agents.deletedAt),
         )).limit(1);
         if (!agent || agent.runtimeHostId !== host.id || !agent.runtimeProfile) {
             return NextResponse.json({ error: "That agent does not run on this host" }, { status: 400 });
+        }
+        if (agent.operatingState === "deactivated") {
+            return NextResponse.json({ error: "This agent is deactivated. Reactivate it before restarting it.", code: "agent_deactivated" }, { status: 409 });
         }
         agentId = agent.id;
         args = { profile: agent.runtimeProfile, target: body.target ?? "bridge", ...(body.force ? { force: true } : {}) };

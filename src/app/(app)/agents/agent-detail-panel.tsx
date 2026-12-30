@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { runtimeSetupOf } from "@/lib/runtime-setup";
+import { runtimeSetupOf, runtimeStopFailureOf } from "@/lib/runtime-setup";
 import { providerTroubleHeadlineCopy, providerTroubleLabel, providerTroubleLabelCopy, type ProviderTrouble } from "@/lib/provider-trouble";
 import { useCopy } from "@/lib/i18n/use-copy";
 import { AgentDirectChat } from "@/components/agent-direct-chat";
@@ -35,6 +35,7 @@ import { AgentActionsTab } from "./agent-actions-tab";
 import { AgentRunsTab } from "./agent-runs-tab";
 import { AgentSecretsSection } from "./agent-secrets-section";
 import { DeleteAgentDialog } from "./delete-agent-dialog";
+import { DeactivateAgentDialog, type AgentRuntimeOutcomeView } from "./deactivate-agent-dialog";
 import { AgentAccessSettings, LockedAgentCard } from "@/components/access/agent-access-control";
 import { getProvider, buildAgentSetupPrompt } from "@/lib/agent-providers";
 import { getAgentTemplate } from "@/lib/agent-templates";
@@ -53,12 +54,22 @@ import { installerDownloadCommand } from "@/lib/runtime-hosts/connect-command";
 import { RestartAgentButton } from "@/components/runtime-hosts/restart-agent-button";
 import { HostSetupBanner, type ProvisioningView } from "@/components/runtime-hosts/host-setup-banner";
 import { Select } from "@/components/ui/select";
-import { isPaused } from "@/lib/agent-operating-state";
+import { isDeactivated, isPaused } from "@/lib/agent-operating-state";
 
 
 /** A Hermes profile name suggestion for an agent: lowercase, dashes, no spaces. */
 function hermesProfileName(agentName: string): string {
     return agentName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "<profile>";
+}
+
+/** Retry button shown on a deactivated agent whose runtime stop failed (idempotent deactivate). */
+export function StopRetryButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+    const t = useTranslations("agents.detail");
+    return (
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClick}>
+            {busy ? t("stoppingAgain") : t("tryStoppingAgain")}
+        </Button>
+    );
 }
 import { toast } from "sonner";
 import { useModuleEnabled } from "@/components/modules-provider";
@@ -126,11 +137,14 @@ type AgentDetailData = {
         monthlyTokenUsage?: number;
         budgetStatus?: string;
         operatingState?: string;
+        operatingStateChangedAt?: string | null;
+        operatingStateReason?: string | null;
         containerId?: string | null;
         containerName?: string | null;
         createdAt?: string;
         metadataJson?: unknown;
     };
+    operatingStateChangedByName?: string | null;
     /** Set when the agent's latest runs failed on the model provider (it may still be online). */
     providerTrouble?: ProviderTrouble | null;
     /** The paired runtime host it runs on (0.21, Agents -> Computers). */
@@ -239,6 +253,10 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
     const [recreating, setRecreating] = useState(false);
     const [confirmRecreate, setConfirmRecreate] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [deactivateOpen, setDeactivateOpen] = useState(false);
+    const [reactivating, setReactivating] = useState(false);
+    const [stoppingAgain, setStoppingAgain] = useState(false);
+    const [runtimeNotice, setRuntimeNotice] = useState<string | null>(null);
     const [recreateResult, setRecreateResult] = useState<{ success: boolean; message: string; outputs: SetupOutputEntry[] } | null>(null);
     const [pricingOpts, setPricingOpts] = useState<{ model: string; label: string; provider: string; inputPricePer1k: number; outputPricePer1k: number; active: boolean }[]>([]);
 
@@ -286,6 +304,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
 
     const { sessions, runs, threads, directChatMode } = data;
     const agent = { ...data.agent, operatingState: operatingState ?? data.agent.operatingState };
+    const runtimeStopFailure = runtimeStopFailureOf(agent.metadataJson);
     // An agent that is not online needs setup first, so its configuration opens by default.
     const defaultTab = agent.status === "online" ? "overview" : "config";
     const initialTab = (requestedTab && TAB_ALIASES.get(requestedTab)) || defaultTab;
@@ -337,6 +356,75 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
         }
         toast.success(nextPaused ? t("pausedToast") : t("resumedToast"));
         onOperatingStateChange?.(agent.id, nextPaused ? "paused" : "active");
+    };
+
+    const runtimeMessage = (runtime: AgentRuntimeOutcomeView | undefined, action: "stop" | "start"): string | null => {
+        if (!runtime || runtime.action === "none") return null;
+        if (runtime.action === "stopped") return t("runtimeStopped");
+        if (runtime.action === "started") return t("runtimeStarted");
+        if (runtime.action === "failed") return t(action === "stop" ? "runtimeStopFailed" : "runtimeStartFailed", { message: runtime.message });
+        if (runtime.action === "queued") {
+            if (runtime.needsUpdate) return t(action === "stop" ? "runtimeNeedsUpdate" : "runtimeReactivateNeedsUpdate", { host: runtime.hostName });
+            if (!runtime.hostOnline) return t(action === "stop" ? "runtimeWaitingHost" : "runtimeReactivateWaitingHost", { host: runtime.hostName });
+            return t(action === "stop" ? "runtimeQueued" : "runtimeReactivateQueued", { host: runtime.hostName });
+        }
+        return null;
+    };
+
+    const reactivate = async () => {
+        if (reactivating) return;
+        setReactivating(true);
+        try {
+            const res = await fetch(`/api/agents/${agent.id}/reactivate`, { method: "POST" });
+            const body = await res.json().catch(() => ({})) as { error?: string; agent?: Record<string, unknown>; runtime?: AgentRuntimeOutcomeView };
+            if (!res.ok) {
+                toast.error(body.error || t("reactivateFailed"));
+                return;
+            }
+            if (body.agent) setData((prev) => prev ? { ...prev, agent: { ...prev.agent, ...(body.agent as typeof prev.agent) } } : prev);
+            setReloadKey((key) => key + 1);
+            onOperatingStateChange?.(agent.id, "active");
+            const notice = runtimeMessage(body.runtime, "start");
+            toast.success(t("reactivatedToast"), notice ? { description: notice } : undefined);
+            setRuntimeNotice(null);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t("reactivateFailed"));
+        } finally {
+            setReactivating(false);
+        }
+    };
+
+    const retryStopRuntime = async () => {
+        if (stoppingAgain) return;
+        setStoppingAgain(true);
+        try {
+            const res = await fetch(`/api/agents/${agent.id}/deactivate`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+            });
+            const body = await res.json().catch(() => ({})) as { error?: string; agent?: Record<string, unknown>; runtime?: AgentRuntimeOutcomeView };
+            if (!res.ok) {
+                toast.error(body.error || t("stopRetryFailed"));
+                return;
+            }
+            if (body.agent) setData((prev) => prev ? { ...prev, agent: { ...prev.agent, ...(body.agent as typeof prev.agent) } } : prev);
+            setReloadKey((key) => key + 1);
+            const notice = runtimeMessage(body.runtime, "stop");
+            setRuntimeNotice(notice);
+            if (body.runtime?.action === "failed") toast.error(notice ?? t("stopRetryFailed"));
+            else toast.success(notice ?? t("runtimeStopped"));
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t("stopRetryFailed"));
+        } finally {
+            setStoppingAgain(false);
+        }
+    };
+
+    const onDeactivated = (result: { agent?: Record<string, unknown>; runtime?: AgentRuntimeOutcomeView }) => {
+        if (result.agent) setData((prev) => prev ? { ...prev, agent: { ...prev.agent, ...(result.agent as typeof prev.agent) } } : prev);
+        setReloadKey((key) => key + 1);
+        onOperatingStateChange?.(agent.id, "deactivated");
+        setRuntimeNotice(runtimeMessage(result.runtime, "stop"));
+        toast.success(t("deactivatedToast"));
     };
 
     // Model endpoint editor: a provider or base URL change needs that endpoint's key in the same PATCH.
@@ -441,6 +529,9 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                             {isPaused(agent) && (
                                 <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">{t("pausedBadge")}</span>
                             )}
+                            {isDeactivated(agent) && (
+                                <span className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-200">{t("deactivatedBadge")}</span>
+                            )}
                         </div>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-zinc-400">
                             <StatusDot status={agent.status} />
@@ -493,7 +584,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                     {agent.containerId && (
                         <ContainerNameDisplay containerName={agent.containerName ?? null} containerId={agent.containerId} />
                     )}
-                    {agent.containerId && (
+                    {agent.containerId && agent.operatingState !== "deactivated" && (
                         <button
                             type="button"
                             disabled={recreating}
@@ -504,7 +595,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                             {recreating ? <IconLoader className="h-4 w-4 animate-spin" /> : <IconRefresh className="h-4 w-4" />}
                         </button>
                     )}
-                    {data.runtimeHost && canAdmin && (
+                    {data.runtimeHost && canAdmin && agent.operatingState !== "deactivated" && (
                         <RestartAgentButton hostId={data.runtimeHost.id} agentId={agent.id} agentName={agent.name}
                             topology={data.runtimeHost.topology} sharedAgents={data.runtimeHost.sharedAgents} hostOnline={data.runtimeHost.status === "online"} />
                     )}
@@ -522,6 +613,18 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                                     {isPaused(agent) ? t("resume") : t("pause")}
                                 </DropdownMenuItem>
                             )}
+                            {canWrite && agent.operatingState === "deactivated" && (
+                                <DropdownMenuItem disabled={reactivating} onSelect={() => void reactivate()}>
+                                    <IconPlayerPlay />
+                                    {reactivating ? t("reactivating") : t("reactivate")}
+                                </DropdownMenuItem>
+                            )}
+                            {canWrite && agent.operatingState !== "deactivated" && (
+                                <DropdownMenuItem onSelect={() => setDeactivateOpen(true)}>
+                                    <IconAlertTriangle />
+                                    {t("deactivate")}
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
                                 <IconTrash />
                                 {tDelete("button")}
@@ -530,8 +633,37 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                     </DropdownMenu>
                     <DeleteAgentDialog agentId={agent.id} agentName={agent.name} trigger={null} open={deleteOpen} onOpenChange={setDeleteOpen}
                         host={data.runtimeHost ? { name: data.runtimeHost.name, canRemove: canAdmin } : null} />
+                    <DeactivateAgentDialog agentId={agent.id} agentName={agent.name} open={deactivateOpen}
+                        onOpenChange={setDeactivateOpen} onDeactivated={onDeactivated} />
                 </div>
             </div>
+            {isDeactivated(agent) && (
+                <div className="border-b border-rose-500/25 bg-rose-500/[0.06] px-4 py-3 sm:px-5" role="status">
+                    <div className="flex flex-wrap items-start gap-3">
+                        <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden />
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <p className="text-sm font-medium text-rose-100">{t("deactivatedTitle")}</p>
+                            <p className="text-xs text-rose-200/80">{t("deactivatedBody")}</p>
+                            <p className="text-xs text-zinc-400">
+                                {data.operatingStateChangedByName ? t("deactivatedBy", { name: data.operatingStateChangedByName }) : t("deactivatedBySystem")}
+                                {agent.operatingStateChangedAt && <> · {t("deactivatedWhen", { date: format.dateTime(new Date(agent.operatingStateChangedAt), { dateStyle: "medium", timeStyle: "short" }) })}</>}
+                            </p>
+                            {agent.operatingStateReason && <p className="text-xs text-zinc-400">{t("deactivatedReason", { reason: agent.operatingStateReason })}</p>}
+                            {(runtimeNotice ?? (runtimeStopFailure ? t("runtimeStopFailed", { message: runtimeStopFailure.message }) : null)) && (
+                                <p className="text-xs text-amber-200">{runtimeNotice ?? t("runtimeStopFailed", { message: runtimeStopFailure!.message })}</p>
+                            )}
+                        </div>
+                        {canWrite && runtimeStopFailure && (
+                            <StopRetryButton busy={stoppingAgain} onClick={() => void retryStopRuntime()} />
+                        )}
+                        {canWrite && (
+                            <Button type="button" size="sm" variant="outline" disabled={reactivating} onClick={() => void reactivate()}>
+                                {reactivating ? t("reactivating") : t("reactivate")}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            )}
             {/* The full job description, when the role says more than a title. */}
             {hasLongRole(agent.role) && (
                 <div className="border-b border-zinc-800/80 px-4 py-3 sm:px-5">
@@ -903,7 +1035,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                 </TabsContent>
 
                 <TabsContent value="chat" className="mt-4 space-y-6">
-                    <AgentDirectChat agentId={agent.id} agentName={agent.name} showStopAll />
+                    <AgentDirectChat agentId={agent.id} agentName={agent.name} showStopAll agentDeactivated={isDeactivated(agent)} />
                     <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4">
                         <div className="flex items-center gap-2 mb-3">
                             <IconPlugConnected className="w-4 h-4 text-cyan-400" />

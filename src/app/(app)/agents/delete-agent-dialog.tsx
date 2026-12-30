@@ -138,6 +138,9 @@ export function DeleteAgentDialog({
                     <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 p-3 text-sm leading-6 text-rose-100/90">
                         {t("whatIsDeleted")}
                     </div>
+                    <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-xs leading-5 text-emerald-100/90">
+                        {t("deactivateHint")}
+                    </p>
                     {host && host.canRemove && (
                         <label className="flex items-start gap-2 text-sm text-zinc-200">
                             <input type="checkbox" checked={removeFromHost} onChange={(event) => setRemoveFromHost(event.target.checked)}

@@ -1102,9 +1102,9 @@ for line in open(sys.argv[1]):
     }
     prov=33333333-3333-4333-8333-333333333333
     for _ in $(seq 1 360); do [ -n "$(jobframe "$prov" result)" ] && break; sleep 0.5; done
-    eq "hello lists the 0.22 commands" "$(python3 -c 'import json, sys
+    eq "hello lists the commands this daemon runs" "$(python3 -c 'import json, sys
 print(json.loads(json.loads(open(sys.argv[1]).readline())["raw"]).get("commands"))' "$F/hostd-frames.jsonl")" \
-        "['provision_agent', 'refresh_inventory', 'remove_agent', 'restart_agent']"
+        "['provision_agent', 'refresh_inventory', 'remove_agent', 'restart_agent', 'start_agent', 'stop_agent']"
     eq "provision result" "$(jobframe "$prov" result | python3 -c 'import hashlib, json, sys
 r = json.load(sys.stdin)
 print(r["ok"], r["exitCode"], r.get("tokenSha256") == hashlib.sha256(("ec_" + "b" * 48).encode()).hexdigest())')" "True 0 True"

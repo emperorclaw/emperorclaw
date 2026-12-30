@@ -31,6 +31,7 @@ import { parseObjectiveStatusMarker, OBJECTIVE_STATUS_METADATA_KEY } from "./obj
 import { normalizeDirectChatMode, operationsThreadTitle, PRIVATE_DIRECT_THREAD_TITLE, agentTokenMayUseThread, userMayUseThread, type DirectChatMode, type ThreadPrivacy } from "./direct-chat-mode";
 import { isMissingSchemaError } from "./schema-compat";
 import { ChatArchivedError } from "./multi-chat";
+import { assertAgentTakesWork } from "./agent-lifecycle";
 
 type SenderType = "human" | "agent" | "system";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -903,6 +904,17 @@ async function authorizeObjectiveMarker(input: {
  * Agents an agent's text @mentions that its own agent scope does not reach
  * (agents.scope_json.agentIds; one-way). Empty for unrestricted agents.
  */
+/** Deactivated agents a message @mentions: stored unreachable, so they are never woken. */
+async function deactivatedMentionedAgents(companyId: string, text: string): Promise<string[]> {
+    if (!text) return [];
+    const roster = await db.select({ id: agents.id, name: agents.name }).from(agents).where(and(
+        eq(agents.companyId, companyId), isNull(agents.deletedAt), eq(agents.operatingState, "deactivated"),
+    ));
+    if (roster.length === 0) return [];
+    const mentioned = mentionedAgentIds(text, roster);
+    return roster.filter((agent) => mentioned.has(agent.id)).map((agent) => agent.id);
+}
+
 export async function unreachableMentionedAgents(companyId: string, senderAgentId: string, text: string): Promise<{ id: string; name: string }[]> {
     const { allowedAgentIds } = await loadAgentScopeContext(companyId, senderAgentId);
     if (!allowedAgentIds) return [];
@@ -951,6 +963,11 @@ export type PreparedThreadMessage = {
  * without doing these reads on a second pooled connection while it holds a lock.
  */
 export async function prepareThreadMessage(input: AppendThreadMessageInput, executor: Executor = db): Promise<PreparedThreadMessage> {
+    // Work aimed at a deactivated agent is refused (409); system notices that
+    // merely record an outcome are allowed through.
+    if (input.senderType !== "system" && input.targetAgentId) {
+        await assertAgentTakesWork(input.companyId, input.targetAgentId, { status: 409 });
+    }
     const senderIdentity = input.senderType === "human" && input.senderId
         ? await resolveHumanSender(input.companyId, input.senderId, executor)
         : null;
@@ -995,6 +1012,17 @@ export async function prepareThreadMessage(input: AppendThreadMessageInput, exec
             if (limitedIds && limitedIds.length > 0) metadata[UNREACHABLE_MENTIONS_KEY] = limitedIds;
         }
     }
+    // A deactivated agent an @mention names is reported unreachable (never routed to).
+    if (input.senderType !== "system" && input.text) {
+        const deactivated = await deactivatedMentionedAgents(input.companyId, input.text);
+        if (deactivated.length > 0) {
+            const prior = Array.isArray(metadata[UNREACHABLE_MENTIONS_KEY]) ? metadata[UNREACHABLE_MENTIONS_KEY] as unknown[] : [];
+            metadata[UNREACHABLE_MENTIONS_KEY] = [...new Set([
+                ...prior.filter((id): id is string => typeof id === "string"),
+                ...deactivated,
+            ])];
+        }
+    }
     if (input.senderType === "agent") {
         const { marker, strippedText } = parseObjectiveStatusMarker(text);
         if (marker) {
@@ -1007,6 +1035,19 @@ export async function prepareThreadMessage(input: AppendThreadMessageInput, exec
                 marker,
             });
             if (marker_) metadata[OBJECTIVE_STATUS_METADATA_KEY] = marker_;
+        }
+    }
+
+    let deliveryState: string = input.deliveryState || (input.senderType === "human" ? "queued" : "resolved");
+    // A system notice for a deactivated agent is recorded but never delivered
+    // later, whatever its initial state: it is cancelled on insert (runtime
+    // control commands still queue).
+    if (input.senderType === "system" && input.targetAgentId && !metadata.runtimeControl) {
+        try {
+            await assertAgentTakesWork(input.companyId, input.targetAgentId, { status: 409 });
+        } catch (error) {
+            if (error instanceof Error && (error as { code?: string }).code === "agent_deactivated") deliveryState = "cancelled";
+            else throw error;
         }
     }
 
@@ -1031,7 +1072,7 @@ export async function prepareThreadMessage(input: AppendThreadMessageInput, exec
                     ? { attachments: input.attachments }
                     : {}),
             },
-            deliveryState: input.deliveryState || (input.senderType === "human" ? "queued" : "resolved"),
+            deliveryState,
             platformMessageId: input.platformMessageId || null,
             createdAt,
         },

@@ -182,10 +182,13 @@ export function AgentDirectChat({
     onUnreadTotal,
     onOpenMessagesLink,
     showStopAll = false,
+    agentDeactivated = false,
 }: {
     agentId: string;
     agentName: string;
     hideHeader?: boolean;
+    /** The agent is deactivated: its chats are read-only (no new work can be sent). */
+    agentDeactivated?: boolean;
     /** A specific direct thread of this agent (its Operations thread, or one of the viewer's chats); default: the viewer's main chat. */
     directThreadId?: string | null;
     canSend?: boolean;
@@ -1273,7 +1276,7 @@ export function AgentDirectChat({
         const timer = window.setInterval(() => { void loadMessages().catch(() => undefined); }, 1000);
         return () => window.clearInterval(timer);
     }, [callWorking, loadMessages]);
-    const canCall = Boolean(runtime?.voiceCalls) && !newChatKey && Boolean(thread?.id) && canSend;
+    const canCall = Boolean(runtime?.voiceCalls) && !newChatKey && Boolean(thread?.id) && canSend && !agentDeactivated;
     const recentlyCancelledItems = useMemo(() => messages
         .filter((message) => message.senderType === "human" && message.deliveryState === "cancelled")
         .slice(-3).reverse(), [messages]);
@@ -1368,7 +1371,7 @@ export function AgentDirectChat({
                     // A chat that just opened (New chat, or an empty earlier one) rises in instead of
                     // landing settled: opacity and 6 px, no height, so the panel keeps its final frame.
                     <FadeRise key={chatViewKey(activeThreadId, newChatKey)} className="h-full">
-                    <ChatHello agentId={agentId} agentName={agentName} newChat={newChatKey !== null} onSuggest={canSend && !isArchived ? suggest : null} />
+                    <ChatHello agentId={agentId} agentName={agentName} newChat={newChatKey !== null} deactivated={agentDeactivated} onSuggest={canSend && !isArchived && !agentDeactivated ? suggest : null} />
                     </FadeRise>
                 ) : (
                     <div>
@@ -1585,7 +1588,13 @@ export function AgentDirectChat({
                     {controlError && <p role="alert" className="w-full text-xs text-red-300">{controlError}</p>}
                 </div>
             )}
-            {canSend && !isArchived && <div className="space-y-2 border-t border-zinc-800 bg-zinc-950/80 p-2 sm:p-4">
+            {canSend && agentDeactivated && (
+                <div className="flex flex-wrap items-center gap-3 border-t border-zinc-800 bg-zinc-950/80 p-3 sm:p-4" role="status">
+                    <IconArchive aria-hidden className="h-4 w-4 shrink-0 text-zinc-500" />
+                    <p className="min-w-0 flex-1 text-xs text-zinc-400">{t("deactivatedBar")}</p>
+                </div>
+            )}
+            {canSend && !isArchived && !agentDeactivated && <div className="space-y-2 border-t border-zinc-800 bg-zinc-950/80 p-2 sm:p-4">
                 {alsoWorking.primary && (
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
                         <span className="shrink-0">{t("alsoWorkingOn")}</span>

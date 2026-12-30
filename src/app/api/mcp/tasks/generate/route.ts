@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { createTaskForProject } from "@/lib/openclaw/tasks";
 import { getTaskSpecValidationErrors } from "@/lib/openclaw/task-spec";
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
@@ -8,7 +10,7 @@ import { mcpMayUseProject, mcpRouteAccess } from "@/lib/mcp-access";
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -80,6 +82,7 @@ export async function POST(req: NextRequest) {
         await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
         return NextResponse.json(res, { status: 201 });
     } catch (dbError) {
+        if (dbError instanceof AgentDeactivatedError) return NextResponse.json({ error: dbError.message, code: dbError.code }, { status: dbError.status });
         if (dbError instanceof Error && dbError.message === "RELATIONSHIP_VIOLATION") {
             return NextResponse.json({ error: "RELATIONSHIP_VIOLATION", details: "projectId does not exist or belong to this company" }, { status: 400 });
         }

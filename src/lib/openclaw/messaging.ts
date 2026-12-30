@@ -9,6 +9,7 @@ import { broadcastMcpEvent } from "@/lib/pubsub";
 import { ensureAgentPairThread, GROUP_THREAD_TYPE, isAgentGroupMember, isAgentPairThread, joinGroupAsHuman, pairThreadCounterpart } from "@/lib/groups";
 import { agentLoopHardCap, agentPairLoopHardCap, mentionedAgentIds, NO_WAKE_KEY, unreachableMentionsOf } from "@/lib/message-routing";
 import { ChatArchivedError } from "@/lib/multi-chat";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -159,6 +160,9 @@ export async function sendThreadMessageFromMcp(input: {
   const resolvedTargetAgentId = input.targetAgentId
     ? await resolveAgentId(input.companyId, input.targetAgentId)
     : null;
+  if (resolvedTargetAgentId && resolvedTargetAgentId !== resolvedSenderId) {
+    await assertAgentTakesWork(input.companyId, resolvedTargetAgentId, { status: 409 });
+  }
   // The sender's "Agents it can work with" list (one-way): it cannot message
   // or open a pair thread with an agent outside it.
   const senderAccess = await mcpAccessForAgent(input.companyId, resolvedSenderId);
@@ -207,6 +211,11 @@ export async function sendThreadMessageFromMcp(input: {
 
     if (!existingThread) throw new Error("Thread not found");
     await assertAgentMayPostInThread(input.companyId, existingThread, resolvedSenderId);
+    // A direct thread names its agent even when no targetAgentId is passed:
+    // the agent must be able to take work there.
+    if (existingThread.directAgentId) {
+      await assertAgentTakesWork(input.companyId, existingThread.directAgentId, { status: 409 });
+    }
     if (asPerson) {
       // As in the app: another person's private chat is not theirs to write
       // in, and an agent pair thread is read-only for people.

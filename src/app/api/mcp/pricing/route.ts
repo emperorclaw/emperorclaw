@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { llmPricing } from "@/db/schema";
 
@@ -9,7 +10,7 @@ import { llmPricing } from "@/db/schema";
  */
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
 
     const rows = await db.select().from(llmPricing).orderBy(llmPricing.provider, llmPricing.model);
     return NextResponse.json({ pricing: rows });
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     return NextResponse.json(
         { error: "LLM pricing is managed by an instance admin on the Costs page; it cannot be changed with an MCP token." },
         { status: 403 },

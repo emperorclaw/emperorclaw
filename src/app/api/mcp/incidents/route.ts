@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { incidents, tasks } from "@/db/schema";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, logAudit } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpDenyOutOfScope } from "@/lib/mcp-access";
 import { eq, and } from "drizzle-orm";
 import { notifyIncident } from "@/lib/notifications";
@@ -9,7 +10,7 @@ import { notifyIncident } from "@/lib/notifications";
 export async function POST(req: NextRequest) {
     const authResult = await verifyMcpToken(req);
     if ('error' in authResult) {
-        return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+        return mcpAuthErrorResponse(authResult);
     }
     const { companyToken } = authResult;
     const companyId = companyToken.companyId;

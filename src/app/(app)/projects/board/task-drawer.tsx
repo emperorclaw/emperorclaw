@@ -142,6 +142,10 @@ export function TaskDrawer({
     const brief = taskBriefMarkdown(task);
     const reason = blockedReason(task);
     const ownerValue = task.assignedMemberId ? `human:${task.assignedMemberId}` : task.assignedAgentId ? `agent:${task.assignedAgentId}` : "";
+    const activeAgents = agents.filter((agent) => agent.operatingState !== "deactivated");
+    const deactivatedOwner = task.assignedAgentId && !task.assignedMemberId && !activeAgents.some((agent) => agent.id === task.assignedAgentId)
+        ? { id: task.assignedAgentId as string, name: lookups.agentName(task.assignedAgentId) }
+        : null;
     const sortedEvents = [...events].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     // Escape closes; focus moves into the panel when a new task opens.
@@ -223,7 +227,8 @@ export function TaskDrawer({
                                 <span>{t("owner")}</span>
                                 <Select value={ownerValue} disabled={busy} onChange={(event) => onAssign(event.target.value)} className={selectClass}>
                                     <option value="">{t("noOwner")}</option>
-                                    {agents.length > 0 && <optgroup label={t("agents")}>{agents.map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}</optgroup>}
+                                    {deactivatedOwner && <option value={`agent:${deactivatedOwner.id}`} disabled>{deactivatedOwner.name}</option>}
+                                    {activeAgents.length > 0 && <optgroup label={t("agents")}>{activeAgents.map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}</optgroup>}
                                     {members.length > 0 && <optgroup label={t("people")}>{members.map((member) => <option key={member.id} value={`human:${member.id}`}>{member.displayName || member.email}</option>)}</optgroup>}
                                 </Select>
                             </label>

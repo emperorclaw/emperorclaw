@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveAgentId, verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
-import { mcpAgentUpdateDenial, mcpRouteAccess } from "@/lib/mcp-access";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
+import { mcpAccessForAgent, mcpAgentUpdateDenial, mcpRouteAccess } from "@/lib/mcp-access";
 import { db } from "@/db";
 import { agents } from "@/db/schema";
 import { eq, and, isNull } from "drizzle-orm";
@@ -29,16 +30,19 @@ const updateAgentSchema = z.object({
 /** Runtime preflight: authoritative spend check and monthly rollover. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     try {
         const { id } = await params;
-        // An agent reads only agents it may work with (always itself).
-        const reach = await mcpRouteAccess(auth.companyToken!.companyId, auth.companyToken!, null);
-        if (reach.response) return reach.response;
+        // An agent reads only agents it may work with (always itself). This
+        // route still answers for a deactivated agent (executionAllowed: false).
+        const reach = auth.companyToken!.agentId
+            ? { access: await mcpAccessForAgent(auth.companyToken!.companyId, auth.companyToken!.agentId) }
+            : await mcpRouteAccess(auth.companyToken!.companyId, auth.companyToken!, null);
+        if ("response" in reach && reach.response) return reach.response;
         // Resolve once: the scope check and the read must target the same agent.
         const agentId = await resolveAgentId(auth.companyToken!.companyId, id).catch(() => null);
         if (!agentId) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
-        const allowed = reach.access.allowedAgentIds;
+        const allowed = ("access" in reach ? reach.access : null)?.allowedAgentIds;
         if (allowed && !allowed.has(agentId)) {
             return NextResponse.json({ error: "Agent not found" }, { status: 404 });
         }
@@ -57,7 +61,7 @@ export async function PATCH(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -143,7 +147,7 @@ export async function DELETE(
 ) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

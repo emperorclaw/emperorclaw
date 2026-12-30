@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { hermesConfigDefaultsEnvValue } from "@/lib/hermes-profile-defaults";
 
 /**
@@ -10,7 +11,7 @@ import { hermesConfigDefaultsEnvValue } from "@/lib/hermes-profile-defaults";
  */
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
 
     return new NextResponse(`${hermesConfigDefaultsEnvValue()}\n`, {
         status: 200,

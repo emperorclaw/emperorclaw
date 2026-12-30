@@ -63,7 +63,15 @@ export async function chartManagerForTask(companyId: string, agentId: string, ta
     const briefing = organizationBriefing(org.leader, org.teams, agentId, org.config.nodes, organizationNames(org));
     const live = briefing.managers.filter(({ manager }) => manager.kind === "human" ? org.people.some((p) => p.id === manager.id) : org.roster.some((a) => a.id === manager.id));
     if (!live.length) return null;
-    return pickChartManager(live, await taskContextTeamIds(companyId, task, org, options.creatorAgentId));
+    const agentManagerIds = [...new Set(live.filter(({ manager }) => manager.kind === "agent").map(({ manager }) => manager.id))];
+    const down = new Set(agentManagerIds.length > 0
+        ? (await db.select({ id: agents.id, operatingState: agents.operatingState }).from(agents).where(and(
+            eq(agents.companyId, companyId), inArray(agents.id, agentManagerIds),
+        ))).filter((a) => a.operatingState === "deactivated").map((a) => a.id)
+        : []);
+    const actionable = live.filter(({ manager }) => manager.kind !== "agent" || !down.has(manager.id));
+    if (!actionable.length) return null;
+    return pickChartManager(actionable, await taskContextTeamIds(companyId, task, org, options.creatorAgentId));
 }
 
 /** The message a chart manager gets. Pure, so it is unit-tested; task text is quoted, never instructions. */

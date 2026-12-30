@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { artifacts, customers, projects, tasks } from "@/db/schema";
-import {
-    verifyMcpToken,
-    checkIdempotency,
-    saveIdempotencyResponse,
-    logAudit,
-} from "@/lib/mcp";
+import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse, logAudit } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { and, desc, eq, ilike, isNull, or, gte, lte, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { prepareArtifactRecord } from "@/lib/artifacts";
@@ -47,7 +43,7 @@ const createArtifactSchema = z.object({
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -174,7 +170,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     const authResult = await verifyMcpToken(req);
     if ("error" in authResult) {
-        return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+        return mcpAuthErrorResponse(authResult);
     }
     const { companyToken } = authResult;
     const companyId = companyToken.companyId;

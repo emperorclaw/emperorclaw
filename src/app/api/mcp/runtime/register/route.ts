@@ -1,6 +1,7 @@
 import { chatStreamingEnabled } from "@/lib/chat/responses";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { GATEWAY_TOPOLOGIES, findDuplicateRuntime, registerRuntimeNode, sharedHostOk } from "@/lib/control-plane";
 import { RICH_REPLY_GUIDE, SERVER_CAPABILITIES } from "@/lib/rich-reply-guide";
 import { bridgeUpdateState, hermesBridgeInfo } from "@/lib/hermes-bridge-version";
@@ -17,7 +18,7 @@ function smallInt(value: unknown): number | null {
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
     const companyId = auth.companyToken!.companyId;
 
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Access denied";
             if (msg.startsWith("Access denied")) return NextResponse.json({ error: msg }, { status: 403 });
+            if (err instanceof Error && (err as { code?: string }).code === "agent_deactivated") return NextResponse.json({ error: msg, code: "agent_deactivated" }, { status: 403 });
             // An unknown agentId never blocks registration; it only skips D19.
             agentId = null;
         }

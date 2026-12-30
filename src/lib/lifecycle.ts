@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { UTC_SESSION_OPTIONS } from "@/db/pg-utc";
 import { db } from "@/db";
@@ -17,6 +17,7 @@ import { SLA_TRACKED_TASK_STATES } from "./task-state";
 import { broadcastMcpEvent } from "./pubsub";
 import { runDateRules } from "./automation-rules";
 import { runScheduledPipelines, schedulerDisabledInThisProcess } from "./pipeline-runs";
+import { stopDeactivatedManagedContainers } from "./hermes-provisioning";
 
 const CHECKIN_DEADLINE_MS = 30_000;
 const LIFECYCLE_INTERVAL_MS = 15_000;
@@ -80,6 +81,10 @@ async function runLifecycleMonitor() {
 
     const now = new Date();
     await markSilentAgentsOffline(now);
+    // Stops of deactivated local containers are retried here (bounded and
+    // overlap-guarded in the sweep); cheap when there are none. Never await a
+    // slow stop here: the next tick skips while the sweep is still in flight.
+    void stopDeactivatedManagedContainers().catch((error) => console.error("Deactivated runtime stop retry failed:", error));
     // The daily agent review: checked about once a minute, sent once per day.
     if (now.getTime() - lastRoutineCheck >= 60_000) {
       lastRoutineCheck = now.getTime();
@@ -258,6 +263,7 @@ export async function touchAgentLiveness(companyId: string, agentId: string) {
             eq(agents.id, agentId),
             eq(agents.companyId, companyId),
             isNull(agents.deletedAt),
+            ne(agents.operatingState, "deactivated"),
             or(isNull(agents.lastSeenAt), lt(agents.lastSeenAt, new Date(Date.now() - 30_000))),
         ));
     } catch {

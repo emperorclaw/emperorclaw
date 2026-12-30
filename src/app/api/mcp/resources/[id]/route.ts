@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { archiveScopedResource, getScopedResource, resolveResourceScope, resourceNameError, toPublicResource, updateScopedResource, type PublicResource } from "@/lib/resources";
 import { mcpMayUseResource, mcpMayWriteResourceScope, mcpRouteAccess, resolveMcpAgentAccess } from "@/lib/mcp-access";
 import { KNOWLEDGE_RESOURCE_TYPE, KnowledgeFolderError, resolveMovedKnowledgeNoteFolder } from "@/lib/knowledge-folders";
@@ -33,7 +34,7 @@ export async function GET(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;
@@ -57,7 +58,7 @@ export async function PATCH(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   try {
@@ -128,7 +129,7 @@ export async function DELETE(
 ) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const companyId = auth.companyToken!.companyId;

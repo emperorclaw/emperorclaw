@@ -143,6 +143,7 @@ jobs:
               - "integrations/hermes/emperor-claw/**"
               - "scripts/package-hermes-bridge.sh"
               - "tests/hermes-installer.test.sh"
+              - "tests/hermes-lifecycle.test.sh"
               - ".gitattributes"
               - ".github/workflows/ci.yml"
 
@@ -195,6 +196,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Installer end-to-end (systemd container)
         run: bash tests/hermes-installer.test.sh
+      - name: Installer lifecycle (stop/start against a fake systemd)
+        run: bash tests/hermes-lifecycle.test.sh
 
   # Remote-mode release assets (design 0.9 §8.1, §9.3). The installer downloads
   #   <release>/v<ver>/emperor-hermes-bridge-<ver>.tar.gz (+ .sha256)

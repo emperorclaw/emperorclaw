@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { agents, companies, messageThreads, threadMessages } from "@/db/schema";
 import { eq, and, gt, asc, desc, sql, ne, inArray, isNull, lte } from "drizzle-orm";
@@ -11,14 +12,14 @@ import { progressTimestampsForThread } from "@/lib/control-plane";
 import { recordInterestingVerdicts, type VerdictRecord } from "@/lib/run-ledger";
 import { mcpActingAgentId, privateThreadsHiddenFromToken } from "@/lib/thread-access";
 import { BOUND_AGENT_MISMATCH, mcpAccessForAgent, mcpThreadIdCondition } from "@/lib/mcp-access";
-import { isPaused } from "@/lib/agent-operating-state";
 
-/** Whether a person has paused the agent this sync acts as. */
-async function syncingAgentPaused(companyId: string, agentId: string): Promise<boolean> {
+
+/** The operating state of the agent this sync acts as (null when unknown). */
+async function syncingAgentState(companyId: string, agentId: string): Promise<string | null> {
     const [row] = await db.select({ operatingState: agents.operatingState }).from(agents).where(and(
         eq(agents.id, agentId), eq(agents.companyId, companyId), isNull(agents.deletedAt),
     )).limit(1);
-    return isPaused(row);
+    return row?.operatingState ?? null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,7 +27,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;
@@ -74,8 +75,10 @@ export async function GET(req: NextRequest) {
     const scopeAgentId = resolvedAgentId && UUID_RE.test(resolvedAgentId) ? resolvedAgentId : null;
     // The agent this sync acts as for private direct threads: the bound agent,
     // or the agent a company-wide token names (only once it resolves in this
-    // company; an unknown id keeps them all hidden).
-    const privateThreadAgentId = await mcpActingAgentId(companyId, auth.companyToken!, agentId);
+    // company; an unknown id keeps them all hidden). A deactivated agent gets
+    // no work (the poll is held), so it is never treated as an actor here.
+    const initialAgentState = scopeAgentId ? await syncingAgentState(companyId, scopeAgentId) : null;
+    const privateThreadAgentId = initialAgentState === "deactivated" ? null : await mcpActingAgentId(companyId, auth.companyToken!, agentId);
     // Project/task threads outside the agent's data scope never reach it.
     const threadScope = mcpThreadIdCondition(companyId, await mcpAccessForAgent(companyId, scopeAgentId), threadMessages.threadId);
 
@@ -87,16 +90,21 @@ export async function GET(req: NextRequest) {
         while (Date.now() - startTime < MAX_POLL_TIME_MS) {
             if (req.signal.aborted) break;
 
-            const paused = scopeAgentId ? await syncingAgentPaused(companyId, scopeAgentId) : false;
+            const agentState = scopeAgentId ? await syncingAgentState(companyId, scopeAgentId) : null;
+            // A paused or deactivated agent gets no work: hold the long poll (no
+            // early empty answer, which would make its runtime poll in a tight loop).
+            // Control commands (kill) still pass through /agents/control at once.
+            const paused = agentState === "paused" || agentState === "deactivated";
             const conditions: any[] = [
                 eq(threadMessages.companyId, companyId),
                 ne(threadMessages.deliveryState, 'cancelled'),
                 sql`NOT (${threadMessages.metadataJson} ? 'runtimeControl')`,
                 sql`NOT (${threadMessages.metadataJson} ? 'runtimeGoalRequest')`,
             ];
-            // While a person has paused the agent no new work is handed out: rows
-            // stay queued and no cursor advances past them, so resume delivers them
-            // in order. Runtime controls use /agents/control and still pass.
+            // While a person has paused the agent (or it is deactivated) no new
+            // work is handed out: rows stay queued and no cursor advances past
+            // them, so resume delivers them in order. Runtime controls use
+            // /agents/control and still pass.
             if (paused) conditions.push(sql`false`);
 
             if (senderTypeFilter) {

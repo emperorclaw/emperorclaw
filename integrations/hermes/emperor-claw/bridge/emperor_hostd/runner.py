@@ -126,6 +126,8 @@ class JobStore:
         out = []
         cutoff = self.now() - REPORT_DONE_FOR_SEC
         for job in self.all():
+            if job.get("internal"):
+                continue
             state = job.get("state")
             if state == "running" or state == "corrupt" or (state == "done" and job.get("finishedAt", 0) >= cutoff):
                 when = float(job.get("finishedAt") or job.get("startedAt") or 0) if state != "corrupt" else self.now()
@@ -224,6 +226,8 @@ class JobRunner:
         job = {"jobId": job_id, "command": plan.command, "args": {k: v for k, v in plan.args.items() if "token" not in k.lower()},
                "summary": plan.summary, "units": list(plan.units), "unit": unit_name(job_id), "state": "running",
                "startedAt": self.now(), "deadlineSec": int(deadline_sec), "lastSeq": 0, "logOffset": 0, "recent": []}
+        if plan.internal:
+            job["internal"] = True
         if plan.token_sha256:
             job["tokenSha256"] = plan.token_sha256
         if plan.exit_reasons:

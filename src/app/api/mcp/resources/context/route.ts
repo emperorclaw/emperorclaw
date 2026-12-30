@@ -1,11 +1,12 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { resolveCompanyBrainContext } from "@/lib/resources";
 import { loadAgentScopeContext, isProjectAllowed, isCustomerAllowed } from "@/lib/agent-scope";
 
 export async function GET(req: NextRequest) {
   const auth = await verifyMcpToken(req);
-  if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (auth.error) return mcpAuthErrorResponse(auth);
   const companyId = auth.companyToken!.companyId;
   const { searchParams } = new URL(req.url);
   // An agent-bound token always acts as its own agent; ?agentId= only applies to company-wide tokens.

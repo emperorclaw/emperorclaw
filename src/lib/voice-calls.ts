@@ -38,7 +38,15 @@ const agentKey = (companyId: string, agentId: string) => `${companyId}:${agentId
 export const VOICE_SDP_LIMIT = 64 * 1024;
 
 /** Sends the offer to the agent's bridge and waits for OpenAI's answer (or a timeout). */
-export function requestVoiceSession(input: Omit<VoiceSessionRequest, "id" | "createdAt">, timeoutMs = 30_000): Promise<VoiceSessionAnswer> {
+export async function requestVoiceSession(input: Omit<VoiceSessionRequest, "id" | "createdAt">, timeoutMs = 30_000): Promise<VoiceSessionAnswer> {
+    try {
+        const { assertAgentTakesWork } = await import("@/lib/agent-lifecycle");
+        await assertAgentTakesWork(input.companyId, input.agentId, { status: 409 });
+    } catch (error) {
+        // Only a deactivated agent is refused here (defence in depth: the call
+        // route enforces the same guard after authenticating).
+        if (error instanceof Error && (error as { code?: string }).code === "agent_deactivated") throw error;
+    }
     const request: VoiceSessionRequest = { ...input, id: crypto.randomUUID(), createdAt: Date.now() };
     return new Promise((resolve) => {
         const timer = setTimeout(() => {

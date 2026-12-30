@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ComponentType, type ReactNode, type Ref } from "react";
+import { Fragment, useState, type ComponentType, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -10,7 +10,8 @@ import {
 } from "@tabler/icons-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { useViewerPermissions } from "@/lib/use-viewer-permissions";
-import { isPaused } from "@/lib/agent-operating-state";
+import { isDeactivated, isPaused } from "@/lib/agent-operating-state";
+import { DeactivateAgentDialog } from "@/app/(app)/agents/deactivate-agent-dialog";
 
 type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
 
@@ -93,13 +94,15 @@ export function absoluteUrl(path: string): string {
 export type AgentMenuTarget = { id: string; name: string; operatingState?: string | null };
 
 export function useAgentMenuEntries(agent: AgentMenuTarget | null | undefined, {
-    canMessage = true, onMessage, canPause, onOperatingStateChange,
+    canMessage = true, onMessage, canPause, onOperatingStateChange, onDeactivate, onReactivate,
 }: {
     canMessage?: boolean;
     onMessage?: () => void;
     /** Override the viewer-permission default (e.g. false for a locked agent card). */
     canPause?: boolean;
     onOperatingStateChange?: (id: string, state: string) => void;
+    onDeactivate?: () => void;
+    onReactivate?: () => void;
 } = {}): EntityMenuEntry[] {
     const t = useTranslations("contextMenu");
     const copy = useCopyToClipboard();
@@ -107,7 +110,8 @@ export function useAgentMenuEntries(agent: AgentMenuTarget | null | undefined, {
     if (!agent) return [];
     const detail = (tab?: string) => `/agents?agent=${encodeURIComponent(agent.id)}${tab ? `&tab=${tab}` : ""}`;
     const paused = isPaused(agent);
-    const canTogglePause = (canPause ?? canWrite) && agent.operatingState !== undefined && agent.operatingState !== "deactivated";
+    const canManage = canPause ?? canWrite;
+    const canTogglePause = canManage && agent.operatingState !== undefined && agent.operatingState !== "deactivated";
     const togglePause = async () => {
         try {
             const res = await fetch(`/api/agents/${agent.id}`, {
@@ -129,6 +133,12 @@ export function useAgentMenuEntries(agent: AgentMenuTarget | null | undefined, {
         // On the Messages page itself the hub opens the chat in place (its `?agent=` deep link is read only on mount).
         ...(canMessage ? [onMessage ? { key: "message", label: t("message"), icon: IconMessage, onSelect: onMessage } : { key: "message", label: t("message"), icon: IconMessage, href: `/messages?agent=${encodeURIComponent(agent.id)}` }] : []),
         ...(canTogglePause ? [{ key: paused ? "resume" : "pause", label: paused ? t("resume") : t("pause"), icon: paused ? IconPlayerPlay : IconPlayerPause, onSelect: () => void togglePause(), separated: true }] : []),
+        ...(canManage && isDeactivated(agent) && onReactivate
+            ? [{ key: "reactivate", label: t("reactivate"), icon: IconPlayerPlay, onSelect: onReactivate, separated: true }]
+            : []),
+        ...(canManage && !isDeactivated(agent) && onDeactivate
+            ? [{ key: "deactivate", label: t("deactivate"), icon: IconShieldLock, onSelect: onDeactivate, separated: !paused }]
+            : []),
         { key: "scope", label: t("scopes"), icon: IconShieldLock, href: detail("scope"), separated: true },
         { key: "instructions", label: t("instructions"), icon: IconClipboardText, href: detail("instructions") },
         { key: "memory", label: t("memory"), icon: IconBrain, href: detail("memory") },
@@ -139,8 +149,46 @@ export function useAgentMenuEntries(agent: AgentMenuTarget | null | undefined, {
 
 /** Right-click menu for an agent wherever it appears (card, row, avatar). */
 export function AgentContextMenu({ ref, agent, canMessage, onMessage, canPause, onOperatingStateChange, children }: { ref?: Ref<HTMLElement>; agent: AgentMenuTarget | null | undefined; canMessage?: boolean; onMessage?: () => void; canPause?: boolean; onOperatingStateChange?: (id: string, state: string) => void; children: ReactNode }) {
-    const entries = useAgentMenuEntries(agent, { canMessage, onMessage, canPause, onOperatingStateChange });
-    return <EntityContextMenu ref={ref} entries={entries} label={agent?.name}>{children}</EntityContextMenu>;
+    const t = useTranslations("contextMenu");
+    const [deactivateOpen, setDeactivateOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const reactivate = async () => {
+        if (!agent || busy) return;
+        setBusy(true);
+        try {
+            const res = await fetch(`/api/agents/${agent.id}/reactivate`, { method: "POST" });
+            const data = await res.json().catch(() => ({})) as { error?: string };
+            if (!res.ok) throw new Error(data.error || t("reactivateFailed"));
+            toast.success(t("reactivatedToast"));
+            onOperatingStateChange?.(agent.id, "active");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t("reactivateFailed"));
+        } finally {
+            setBusy(false);
+        }
+    };
+    const entries = useAgentMenuEntries(agent, {
+        canMessage, onMessage, canPause, onOperatingStateChange,
+        onDeactivate: () => setDeactivateOpen(true),
+        onReactivate: () => void reactivate(),
+    });
+    return (
+        <>
+            <EntityContextMenu ref={ref} entries={entries} label={agent?.name}>{children}</EntityContextMenu>
+            {agent && (
+                <DeactivateAgentDialog
+                    agentId={agent.id}
+                    agentName={agent.name}
+                    open={deactivateOpen}
+                    onOpenChange={setDeactivateOpen}
+                    onDeactivated={() => {
+                        toast.success(t("deactivatedToast"));
+                        onOperatingStateChange?.(agent.id, "deactivated");
+                    }}
+                />
+            )}
+        </>
+    );
 }
 
 /** Project menu: its board, its settings (when the viewer may edit), copy link. */

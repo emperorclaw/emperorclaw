@@ -256,8 +256,11 @@ export async function PATCH(
                     return NextResponse.json({ error: "Agent not found" }, { status: 404 });
                 }
                 const standstill = agentStandstill(agent);
+                if (standstill === "deactivated") {
+                    return NextResponse.json({ error: "That agent is deactivated. Choose another agent.", code: "agent_deactivated" }, { status: 409 });
+                }
                 if (standstill) {
-                    return NextResponse.json({ error: standstill === "deactivated" ? "That agent is deactivated. Choose another agent." : "That agent is paused. Resume it or choose another agent." }, { status: 422 });
+                    return NextResponse.json({ error: "That agent is paused. Resume it or choose another agent." }, { status: 422 });
                 }
                 ownerAgentId = agent.id;
             }

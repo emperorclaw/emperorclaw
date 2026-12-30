@@ -31,6 +31,7 @@ export function dockerCall(method: string, path: string, body?: unknown): Promis
             // A first container creation can unpack a large runtime image.
             timeout: method === "POST" && path.includes("/images/create") ? IMAGE_PULL_TIMEOUT_MS
                 : method === "POST" && path.startsWith("/containers/create") ? 300_000
+                : method === "POST" && path.includes("/stop") ? 120_000
                 : 30_000,
         };
         if (method === "POST" && path.includes("/images/create")) {

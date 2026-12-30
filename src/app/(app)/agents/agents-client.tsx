@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { agentAvatarSrc } from "@/lib/avatar";
 import { MotionItem, MotionList, Presence, Swap } from "@/components/ui/motion";
 import { AgentContextMenu } from "@/components/entity-context-menu";
-import { isPaused } from "@/lib/agent-operating-state";
+import { isDeactivated, isPaused } from "@/lib/agent-operating-state";
 import { cn } from "@/lib/utils";
 import type { AgentNow } from "@/lib/agent-activity";
 import { shortRole } from "@/lib/short-role";
@@ -234,6 +234,9 @@ export function AgentsClient({ agents }: { agents: AgentDirectoryItem[] }) {
                                             <BridgeBadge runtime={activity[agent.id]?.runtime} compact />
                                             {isPaused(agent) && (
                                                 <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">{t("pausedBadge")}</span>
+                                            )}
+                                            {isDeactivated(agent) && (
+                                                <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-200">{t("deactivatedBadge")}</span>
                                             )}
                                             {agent.access && <AgentLockBadge access={agent.access} ownerName={agent.ownerName ?? null} />}
                                         </span>

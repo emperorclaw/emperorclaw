@@ -4,6 +4,7 @@ import { agentObjectives, agents, messageThreads, threadMessages } from "@/db/sc
 import { isCompanyOwnerOrAdmin } from "@/lib/groups";
 import { agentStandstill } from "@/lib/agent-operating-state";
 import { broadcastMcpEvent } from "@/lib/pubsub";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 // Imported dynamically to avoid a static import cycle
 // (control-plane -> lifecycle -> this module).
@@ -288,6 +289,7 @@ export async function requestAgentObjective(companyId: string, userId: string, a
     await requireAgent(companyId, agentId);
     const action = input.action;
     if (!HUMAN_ACTIONS.includes(action)) throw new Error("Invalid objective action");
+    if (action === "start" || action === "resume") await assertAgentTakesWork(companyId, agentId, { status: 409 });
 
     if (action === "start") {
         const objectiveText = typeof input.objective === "string" ? input.objective.trim() : "";

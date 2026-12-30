@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { AuthError, requireRole } from "@/lib/roles";
 import { updateTaskForCompany } from "@/lib/openclaw/tasks";
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
@@ -54,6 +55,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
         return NextResponse.json({ task: serializeTaskWithAssignee(result.task) });
     } catch (error) {
+        if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
         const message = error instanceof Error ? error.message : "Internal Server Error";
         const status = message.includes("not found") ? 404 : message === "Invalid assignee" ? 400 : 500;
         return NextResponse.json({ error: message }, { status });

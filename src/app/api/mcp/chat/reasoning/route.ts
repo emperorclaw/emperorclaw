@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { saveThreadMessageReasoning } from "@/lib/control-plane";
 import { REASONING_HISTORY_MAX_CHARS } from "@/lib/reasoning-history";
 import { mcpTokenMayUseMessageId } from "@/lib/thread-access";
@@ -19,7 +20,7 @@ import { mcpTokenMayUseMessageId } from "@/lib/thread-access";
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
     if (auth.error) {
-        return NextResponse.json({ error: auth.error }, { status: auth.status });
+        return mcpAuthErrorResponse(auth);
     }
 
     const companyId = auth.companyToken!.companyId;

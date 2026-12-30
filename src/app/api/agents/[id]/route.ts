@@ -13,6 +13,7 @@ import {
     messageThreads,
     threadMessages,
     threadParticipants,
+    users,
 } from "@/db/schema";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { COPILOT_PROVIDER, llmKeyError } from "@/lib/copilot-provider";
@@ -433,9 +434,14 @@ export async function GET(
     // Its setup on a host (0.22): the latest provision job, for "Setting up" / "Setup failed — Retry / Remove".
     // Also when a revoke or re-pair cleared the host link: a failed setup still offers Retry / Remove.
     const provisioning = await provisionStateFor(companyId, id).catch(() => null);
+    const [changedBy] = agent.operatingStateChangedBy
+        ? await db.select({ name: users.displayName, email: users.email }).from(users).where(eq(users.id, agent.operatingStateChangedBy)).limit(1)
+        : [];
+    const operatingStateChangedByName = changedBy ? (changedBy.name?.trim() || changedBy.email) : null;
 
     return NextResponse.json({
         agent: redactAgent(agent),
+        operatingStateChangedByName,
         access: "full",
         accessInfo,
         providerTrouble: providerTroubleFromRuns(latestRuns),

@@ -174,12 +174,45 @@ export function changedPolicyKeys(before: ActionPolicyMap, after: ActionPolicyMa
 
 // ─── Who acts ───────────────────────────────────────────────────────────────
 
+export type McpAgentIdRole = "actor" | "subject";
+
 /**
- * MCP tools whose `agentId` argument names the agent the call acts as (for an
- * operator connection). Every other governed tool's `agentId` is a target
- * (update_agent's subject, say), never the actor.
+ * Every MCP tool whose input schema carries an `agentId` argument, and what
+ * that argument names:
+ * - "actor": the agent the call acts as. For a company-wide (operator)
+ *   connection that names this agent, a deactivated one is refused (403
+ *   agent_deactivated), read tools included.
+ * - "subject": a target or filter (whose record to read, the agent that will
+ *   run the work, health/list filters). It is never mistaken for the actor and
+ *   keeps working for an operator while the agent is deactivated.
+ *
+ * Unit-tested in tests/unit/mcp-agent-id-role.test.ts: a new tool with an
+ * `agentId` argument fails the suite until it is classified here.
  */
-export const MCP_ACTOR_ARG_TOOLS: ReadonlySet<string> = new Set(["send_message", "add_task_note", "claim_task", "create_group", "update_objective"]);
+export const MCP_AGENT_ID_TOOLS: Readonly<Record<string, McpAgentIdRole>> = {
+    check_action: "actor",
+    send_message: "actor",
+    get_group: "actor",
+    create_group: "actor",
+    request_approval: "actor",
+    add_task_note: "actor",
+    claim_task: "actor",
+    update_objective: "actor",
+    get_agent: "subject",
+    get_agent_health: "subject",
+    get_organization: "subject",
+    update_agent: "subject",
+    list_objectives: "subject",
+    read_thread: "subject",
+    get_knowledge_context: "subject",
+    create_automation: "subject",
+    run_automation: "subject",
+};
+
+/** True when the tool's `agentId` argument names the acting agent (not a subject or filter). */
+export function mcpAgentIdNamesActor(toolName: string): boolean {
+    return MCP_AGENT_ID_TOOLS[toolName] === "actor";
+}
 
 // ─── REST routes that are Emperor actions ──────────────────────────────────
 
@@ -258,4 +291,50 @@ export function restActorRef(source: RestActorSource, query: URLSearchParams | n
         case "claim": return body?.mode === "claim" ? str(body?.agentId) : null;
         case "none": return null;
     }
+}
+
+/**
+ * The acting agent a company-wide MCP token's request names, for the
+ * deactivation guard in verifyMcpToken. Governed routes use their own actor
+ * source (so a target like an assignee is never mistaken for the actor); other
+ * routes name the actor in ?agentId=, an /agents/{id}/... path, or an actor
+ * field of the body (agentId, senderId, from_user_id).
+ */
+function getRouteActingAgentRef(path: string, query: URLSearchParams | null): string | null {
+    const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    // Work, control or secrets handed to the agent on a GET: still refused.
+    if (path === "/api/mcp/messages/sync" || path === "/api/mcp/agents/goals" || path === "/api/mcp/voice/requests"
+        || path === "/api/mcp/runtime/env-vars" || path === "/api/mcp/runtime/profile-defaults"
+        || path === "/api/mcp/resources" || path === "/api/mcp/resources/context"
+        || path.startsWith("/api/mcp/threads")) {
+        return str(query?.get("agentId"));
+    }
+    const integration = path.match(/^\/api\/mcp\/agents\/([^/]+)\/(?:integrations)(?:\/|$)/);
+    if (integration && !["control", "goals", "heartbeat", "report-usage", "runs", "register", "upsert"].includes(integration[1])) {
+        return decodeURIComponent(integration[1]);
+    }
+    return null;
+}
+
+export function restActingAgentRef(
+    method: string,
+    pathname: string,
+    query: URLSearchParams | null,
+    body: Record<string, unknown> | null,
+): string | null {
+    const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    const path = pathname.replace(/\/+$/, "");
+    const route = restActionForRequest(method, path);
+    if (route) return restActorRef(route.actor, query, body);
+    // A GET naming an agent is a subject or filter (/agents/{id}/memory,
+    // tasks?agentId=, artifacts?agentId=), so an operator keeps reading it
+    // while the agent is deactivated. Only work/secret/control GETs act as it.
+    if (method.toUpperCase() === "GET") return getRouteActingAgentRef(path, query);
+    const fromQuery = str(query?.get("agentId"));
+    if (fromQuery) return fromQuery;
+    const pathMatch = path.match(/^\/api\/mcp\/agents\/([^/]+)\/.+$/);
+    if (pathMatch && !["control", "goals", "heartbeat", "report-usage", "runs", "register", "upsert"].includes(pathMatch[1])) {
+        return decodeURIComponent(pathMatch[1]);
+    }
+    return str(body?.agentId) ?? str(body?.senderId) ?? str(body?.from_user_id);
 }

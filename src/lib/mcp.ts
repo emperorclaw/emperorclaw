@@ -4,6 +4,8 @@ import { companyTokens, companyMembers, idempotencyKeys, auditLog, agents, agent
 import { eq, and, sql, isNull } from "drizzle-orm";
 import * as crypto from "crypto";
 import { consumeRateLimit, getClientIp } from "./rate-limit";
+import { restActingAgentRef } from "./action-policy";
+import { assertAgentTakesWork } from "./agent-lifecycle";
 
 type JsonObject = Record<string, unknown>;
 // "requests" is the narrow scope for an external platform: it can only send
@@ -35,12 +37,14 @@ type VerifyMcpTokenSuccess = {
     companyToken: typeof companyTokens.$inferSelect;
     expiresAt: Date;
     error?: undefined;
+    code?: undefined;
     status?: undefined;
 };
 
 type VerifyMcpTokenFailure = {
     error: string;
     status: number;
+    code?: string;
     companyToken?: undefined;
     expiresAt?: undefined;
 };
@@ -243,6 +247,44 @@ export async function verifyMcpAuthorizationHeader(
 // apply to every request.
 const MCP_RATE_LIMIT_PER_MINUTE = 5_000;
 
+/** Routes that still answer for a deactivated agent (so runtimes stop cleanly). */
+function deactivatedGuardExempt(method: string, pathname: string): boolean {
+    const path = pathname.replace(/\/+$/, "");
+    if (path === "/api/mcp/messages/sync" || path === "/api/mcp/agents/control") return true;
+    if (method.toUpperCase() === "GET" && path === "/api/mcp/agents") return true;
+    if (method.toUpperCase() === "GET" && /^\/api\/mcp\/agents\/[^/]+$/.test(path)) return true;
+    return false;
+}
+
+/**
+ * A deactivated agent cannot act: refused by the agent, not by the token
+ * (production runtimes use company-wide tokens). The bound agent counts, else
+ * the acting agent the request names (never a target).
+ */
+async function deactivatedAgentRefusal(
+    req: NextRequest,
+    companyToken: { companyId: string; agentId?: string | null },
+    parsedBody?: unknown,
+): Promise<VerifyMcpTokenFailure | null> {
+    const pathname = req.nextUrl?.pathname ?? new URL(req.url).pathname;
+    if (deactivatedGuardExempt(req.method, pathname)) return null;
+    let ref: string | null = companyToken.agentId || null;
+    if (!ref) {
+        const raw = parsedBody !== undefined ? parsedBody : req.bodyUsed ? null : await req.clone().json().catch(() => null);
+        const body = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : null;
+        const query = req.nextUrl?.searchParams ?? new URL(req.url).searchParams;
+        ref = restActingAgentRef(req.method, pathname, query, body);
+    }
+    if (!ref) return null;
+    const agentId = await resolveAgentId(companyToken.companyId, ref).catch(() => null);
+    if (!agentId) return null;
+    const [agent] = await db.select({ operatingState: agents.operatingState }).from(agents).where(and(
+        eq(agents.id, agentId), eq(agents.companyId, companyToken.companyId), isNull(agents.deletedAt),
+    )).limit(1);
+    if (agent?.operatingState !== "deactivated") return null;
+    return { error: "This agent is deactivated. Reactivate it to act.", status: 403, code: "agent_deactivated" };
+}
+
 export async function verifyMcpToken(req: NextRequest, options: VerifyMcpTokenOptions = {}): Promise<VerifyMcpTokenResult> {
     // Pre-auth throttle by client IP blunts token brute-forcing before any DB work.
     const ipLimit = consumeRateLimit({
@@ -265,6 +307,8 @@ export async function verifyMcpToken(req: NextRequest, options: VerifyMcpTokenOp
         if (!companyLimit.allowed) {
             return { error: "Rate limit exceeded", status: 429 };
         }
+        const deactivatedRefusal = await deactivatedAgentRefusal(req, result.companyToken, options.parsedBody);
+        if (deactivatedRefusal) return deactivatedRefusal;
         // Agent action permissions (off / ask first): the one gate every
         // agent REST call passes, so no route can skip it. Loaded lazily to
         // keep this module free of the approvals import chain.
@@ -417,6 +461,7 @@ export async function resolveBoundAgentId(
     requestedAgentId: string | null | undefined,
 ): Promise<string | null> {
     const bound = companyToken.agentId || null;
+    let acting: string | null;
     if (bound) {
         if (requestedAgentId) {
             const resolved = await resolveAgentId(companyId, requestedAgentId);
@@ -424,9 +469,12 @@ export async function resolveBoundAgentId(
                 throw new Error("Access denied: this token is bound to a different agent");
             }
         }
-        return bound;
+        acting = bound;
+    } else {
+        acting = requestedAgentId ? await resolveAgentId(companyId, requestedAgentId) : null;
     }
-    return requestedAgentId ? await resolveAgentId(companyId, requestedAgentId) : null;
+    if (acting) await assertAgentTakesWork(companyId, acting, { status: 403 });
+    return acting;
 }
 
 export async function resolveMcpActorContext(
@@ -497,6 +545,7 @@ export async function resolveMcpActorContext(
         task = taskRow;
     }
 
+    if (callerAgentId) await assertAgentTakesWork(companyId, callerAgentId, { status: 403 });
     return {
         callerAgentId,
         sessionId: input.sessionId || null,

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { projectMemory, projects } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { requireProjectInScope } from "@/lib/agent-scope";
 import { mcpMayUseProject, mcpRouteAccess } from "@/lib/mcp-access";
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ proj
     try {
         const auth = await verifyMcpToken(req);
         if (auth.error) {
-            return NextResponse.json({ error: auth.error }, { status: auth.status });
+            return mcpAuthErrorResponse(auth);
         }
 
         const companyId = auth.companyToken!.companyId;
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pro
     try {
         const auth = await verifyMcpToken(req);
         if (auth.error) {
-            return NextResponse.json({ error: auth.error }, { status: auth.status });
+            return mcpAuthErrorResponse(auth);
         }
 
         const companyId = auth.companyToken!.companyId;

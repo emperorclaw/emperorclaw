@@ -4,9 +4,11 @@
 // audited by queueJob. Tokens are never handled here: provision_agent's
 // token is minted when the job is sent (store.claimNextJob).
 
-import { and, eq, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { agents, runtimeHosts } from "@/db/schema";
+import { agents, runtimeHostJobs, runtimeHosts } from "@/db/schema";
+import { recordAudit, SYSTEM_ACTOR } from "@/lib/audit";
 import { HOST_PROVISION_TOKEN_PREFIX, revokeAgentRuntimeTokens } from "@/lib/agent-runtime-tokens";
 import {
     DEFAULT_HOST_MODEL, hostSupports, isHostLlmProvider, isSafeEnvValue, isValidHostModel, planHostCommand, profileSlugForAgent,
@@ -147,6 +149,7 @@ export function provisionFailed(job: Pick<RuntimeHostJobRow, "status"> | null): 
 export async function retryAgentProvision(companyId: string, userId: string, agentId: string): Promise<RuntimeHostJobRow> {
     const [agent] = await db.select().from(agents).where(and(eq(agents.id, agentId), eq(agents.companyId, companyId), isNull(agents.deletedAt))).limit(1);
     if (!agent) throw new HostJobError(404, "Agent not found");
+    if (agent.operatingState === "deactivated") throw new HostJobError(409, "This agent is deactivated. Reactivate it before setting up its runtime.");
     const latest = await latestProvisionJob(companyId, agentId);
     // The host it was being set up on, even when a revoke or re-pair cleared the link.
     const hostId = agent.runtimeHostId ?? latest?.hostId ?? null;
@@ -195,5 +198,68 @@ export async function queueAgentRemoval(input: {
     return {
         status: "queued", jobId: queued.job.id, hostId: host.id, hostName: host.name, hostOnline: host.status === "online",
         needsUpdate: !hostSupports(hostCommandsOf(host), "remove_agent"),
+    };
+}
+
+
+export type HostSwitchOutcome =
+    | { status: "queued"; jobId: string; hostId: string; hostName: string; hostOnline: boolean; needsUpdate: boolean }
+    | { status: "not_on_host" | "host_gone" };
+
+/**
+ * Queue stop_agent / start_agent for an agent on its host (deactivate and
+ * reactivate). A queued opposite job is canceled first; the key is unique per
+ * change, so a later switch queues a new job. The job is queued even when the
+ * daemon does not advertise the command (needsUpdate: true), to wait for an
+ * updated machine; dispatch re-checks the agent's current state.
+ */
+export async function queueAgentRuntimeSwitch(input: {
+    companyId: string;
+    userId: string | null;
+    command: "stop_agent" | "start_agent";
+    agent: { id: string; runtimeHostId: string | null; runtimeProfile: string | null };
+}): Promise<HostSwitchOutcome> {
+    const { agent, command } = input;
+    if (!agent.runtimeHostId || !agent.runtimeProfile) return { status: "not_on_host" };
+    const host = await getHost(input.companyId, agent.runtimeHostId);
+    if (!host || host.revokedAt) return { status: "host_gone" };
+    const plan = planHostCommand(command, { profile: agent.runtimeProfile, agentId: agent.id });
+    if (!plan.ok) throw new HostJobError(plan.status, plan.error);
+    const opposite = command === "stop_agent" ? "start_agent" : "stop_agent";
+    const superseded = await db.update(runtimeHostJobs).set({
+        status: "canceled", error: `superseded by ${command}`, finishedAt: sql`now()`, updatedAt: sql`now()`,
+    }).where(and(
+        eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.agentId, agent.id),
+        eq(runtimeHostJobs.command, opposite), eq(runtimeHostJobs.status, "queued"),
+    )).returning();
+    for (const job of superseded) {
+        await recordAudit({
+            companyId: input.companyId, actor: SYSTEM_ACTOR, action: "runtime_host.job_finished",
+            target: { type: "runtime_host", id: job.hostId },
+            after: { command: job.command, jobId: job.id, agentId: job.agentId, status: job.status },
+        });
+    }
+    // Repeated deactivate calls must not pile up stop jobs while one is open.
+    if (command === "stop_agent") {
+        const [openStop] = await db.select().from(runtimeHostJobs).where(and(
+            eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.hostId, host.id),
+            eq(runtimeHostJobs.agentId, agent.id), eq(runtimeHostJobs.command, "stop_agent"),
+            inArray(runtimeHostJobs.status, ["queued", "sent", "running"]),
+        )).orderBy(desc(runtimeHostJobs.createdAt)).limit(1);
+        if (openStop) {
+            return {
+                status: "queued", jobId: openStop.id, hostId: host.id, hostName: host.name,
+                hostOnline: host.status === "online", needsUpdate: !hostSupports(hostCommandsOf(host), command),
+            };
+        }
+    }
+    const queued = await queueJob({
+        companyId: input.companyId, hostId: host.id, agentId: agent.id, command, args: plan.args,
+        idempotencyKey: `${command}:${agent.id}:${randomUUID()}`, userId: input.userId,
+    });
+    if (queued.conflict) throw new HostJobError(409, "Could not queue the change");
+    return {
+        status: "queued", jobId: queued.job.id, hostId: host.id, hostName: host.name,
+        hostOnline: host.status === "online", needsUpdate: !hostSupports(hostCommandsOf(host), command),
     };
 }

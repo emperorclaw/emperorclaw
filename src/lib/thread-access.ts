@@ -5,6 +5,7 @@ import { agentTokenMayUseThread } from "@/lib/direct-chat-mode";
 import { resolveAgentId } from "@/lib/mcp";
 import { GROUP_THREAD_TYPE, isAgentPairThread } from "@/lib/groups";
 import { mcpAccessForAgent, mcpMayUseThread } from "@/lib/mcp-access";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 import { mentionedAgentIds, unreachableMentionsOf } from "@/lib/message-routing";
 
 /**
@@ -39,11 +40,17 @@ export async function mcpActingAgentId(
     requestedAgentId: unknown,
 ): Promise<string | null> {
     const bound = token?.agentId || null;
-    if (bound) return bound;
+    if (bound) {
+        await assertAgentTakesWork(companyId, bound, { status: 403 });
+        return bound;
+    }
     if (typeof requestedAgentId !== "string" || !requestedAgentId.trim()) return null;
     try {
-        return await resolveAgentId(companyId, requestedAgentId);
-    } catch {
+        const resolved = await resolveAgentId(companyId, requestedAgentId);
+        await assertAgentTakesWork(companyId, resolved, { status: 403 });
+        return resolved;
+    } catch (error) {
+        if (error instanceof Error && (error as { code?: string }).code === "agent_deactivated") throw error;
         return null;
     }
 }

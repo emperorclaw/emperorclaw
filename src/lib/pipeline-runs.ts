@@ -30,7 +30,7 @@ type PipelineRow = typeof pipelines.$inferSelect;
 type PipelineRunRow = typeof pipelineRuns.$inferSelect;
 
 export type PipelineRunErrorCode =
-    | "not_found" | "not_active" | "no_agent" | "agent_not_found" | "agent_inactive" | "agent_paused" | "already_running" | "project_denied" | "start_error";
+    | "not_found" | "not_active" | "no_agent" | "agent_not_found" | "agent_inactive" | "agent_paused" | "agent_deactivated" | "already_running" | "project_denied" | "start_error";
 
 /** A run that cannot start, with the HTTP status the routes answer and a plain reason. */
 export class PipelineRunError extends Error {
@@ -99,10 +99,11 @@ async function resolveRunner(companyId: string, pipeline: PipelineRow, agentRef?
         throw new PipelineRunError("agent_not_found", "The agent that runs this automation no longer exists. Choose another agent.", 404);
     }
     const standstill = agentStandstill(agent);
+    if (standstill === "deactivated") {
+        throw new PipelineRunError("agent_deactivated", `${agent.name} is deactivated. Choose another agent.`, 409);
+    }
     if (standstill) {
-        throw new PipelineRunError(standstill === "paused" ? "agent_paused" : "agent_inactive", standstill === "deactivated"
-            ? `${agent.name} is deactivated. Choose another agent.`
-            : `${agent.name} is paused. Resume it or choose another agent.`, 422);
+        throw new PipelineRunError(standstill === "paused" ? "agent_paused" : "agent_inactive", `${agent.name} is paused. Resume it or choose another agent.`, 422);
     }
     return agent;
 }

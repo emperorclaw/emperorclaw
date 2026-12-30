@@ -76,6 +76,8 @@ export const AUDIT_FIELD_ALLOWLIST: Record<AuditTargetType, Record<string, Field
         runtimeHostId: "id", runtimeProfile: "enum",
         // agent.deleted: how many of its direct chats were deleted with it.
         deletedThreadCount: "number",
+        // agent.deactivated / agent.reactivated: why, and what deactivation paused or released (counts only).
+        reason: "label", openChatsCancelled: "number", objectivesPaused: "number", pipelinesPaused: "number", leasesReleased: "number",
     },
     task: {
         title: "label", state: "enum", priority: "number", projectId: "id",
@@ -258,6 +260,8 @@ const VERBS: Record<string, string> = {
     "agent.updated": "updated",
     "agent.paused": "paused",
     "agent.resumed": "resumed",
+    "agent.deactivated": "deactivated",
+    "agent.reactivated": "reactivated",
     "agent.deleted": "deleted",
     "agent.scope_changed": "changed the data scope of",
     "agent.budget_changed": "changed the budget of",

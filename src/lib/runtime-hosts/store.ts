@@ -297,8 +297,12 @@ export async function listHosts(companyId: string): Promise<HostListEntry[]> {
             inArray(runtimeHostJobs.hostId, hostIds),
             sql`(${runtimeHostJobs.status} IN ('queued', 'sent', 'running') OR ${runtimeHostJobs.finishedAt} > now() - interval '10 minutes'
                 OR (${runtimeHostJobs.command} = 'remove_agent' AND ${runtimeHostJobs.status} IN ('failed', 'timed_out', 'canceled', 'lost')
+                    AND coalesce(${runtimeHostJobs.resultJson}->>'dismissedAt', '') = '')
+                OR (${runtimeHostJobs.command} IN ('stop_agent', 'start_agent') AND ${runtimeHostJobs.status} IN ('failed', 'timed_out', 'lost')
                     AND coalesce(${runtimeHostJobs.resultJson}->>'dismissedAt', '') = ''))`,
             sql`coalesce(${runtimeHostJobs.resultJson}->>'dismissedAt', '') = ''`,
+            // Superseded or skipped stop/start jobs need no attention: never show them.
+            sql`NOT (${runtimeHostJobs.command} IN ('stop_agent', 'start_agent') AND ${runtimeHostJobs.status} = 'canceled')`,
         )).orderBy(desc(runtimeHostJobs.createdAt)).limit(200),
     ]);
     const jobAgentIds = [...new Set(jobs.map((j) => j.agentId).filter((id): id is string => Boolean(id)))];
@@ -462,7 +466,7 @@ export type QueueJobInput = {
     command: HostCommand;
     args: Record<string, unknown>;
     idempotencyKey?: string | null;
-    userId: string;
+    userId: string | null;
 };
 
 /**
@@ -470,6 +474,14 @@ export type QueueJobInput = {
  * socket. A key reused for another host, command or agent is a conflict.
  */
 export async function queueJob(input: QueueJobInput): Promise<{ conflict: false; job: RuntimeHostJobRow; created: boolean } | { conflict: true }> {
+    if ((input.command === "restart_agent" || input.command === "provision_agent") && input.agentId) {
+        const [agent] = await db.select({ operatingState: agents.operatingState }).from(agents).where(and(
+            eq(agents.id, input.agentId), eq(agents.companyId, input.companyId),
+        )).limit(1);
+        if (agent?.operatingState === "deactivated") {
+            throw Object.assign(new Error("This agent is deactivated. Reactivate it to give it work."), { status: 409, code: "agent_deactivated" });
+        }
+    }
     const values = {
         companyId: input.companyId,
         hostId: input.hostId,
@@ -555,15 +567,15 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                 // transaction holds right now is skipped (never waited on: the host row is locked
                 // here, and inventory locks agents before hosts); the job is dispatched on the next nudge.
                 const [agent] = next.agentId
-                    ? await tx.select({ id: agents.id, deletedAt: agents.deletedAt }).from(agents).where(eq(agents.id, next.agentId))
+                    ? await tx.select({ id: agents.id, deletedAt: agents.deletedAt, operatingState: agents.operatingState }).from(agents).where(eq(agents.id, next.agentId))
                         .for("share", { skipLocked: true }).limit(1)
                     : [];
                 if (!agent && next.agentId) {
                     const [exists] = await tx.select({ id: agents.id }).from(agents).where(eq(agents.id, next.agentId)).limit(1);
                     if (exists) return null;
                 }
-                if (!agent || agent.deletedAt) {
-                    const [gone] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: "the agent was deleted", finishedAt: sql`now()`, updatedAt: sql`now()` })
+                if (!agent || agent.deletedAt || agent.operatingState === "deactivated") {
+                    const [gone] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: !agent || agent.deletedAt ? "the agent was deleted" : "the agent is deactivated", finishedAt: sql`now()`, updatedAt: sql`now()` })
                         .where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
                     if (gone) canceled.push(gone);
                     continue;
@@ -584,6 +596,28 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                 if (!checked.ok) throw new Error(`provision job ${next.id} has invalid arguments: ${checked.error}`);
                 sendArgs = checked.args;
                 mintedTokenHash = minted.tokenHash;
+            }
+            if (next.command === "stop_agent" || next.command === "start_agent") {
+                const [agent] = next.agentId
+                    ? await tx.select({ id: agents.id, operatingState: agents.operatingState, deletedAt: agents.deletedAt }).from(agents).where(eq(agents.id, next.agentId))
+                        .for("share", { skipLocked: true }).limit(1)
+                    : [];
+                if (!agent && next.agentId) {
+                    const [exists] = await tx.select({ id: agents.id }).from(agents).where(eq(agents.id, next.agentId)).limit(1);
+                    if (exists) return null;
+                }
+                const wants = Boolean(agent && !agent.deletedAt && (next.command === "stop_agent"
+                    ? agent.operatingState === "deactivated"
+                    : agent.operatingState === "active"));
+                if (!wants) {
+                    const reason = !agent || agent.deletedAt
+                        ? "the agent no longer exists"
+                        : next.command === "stop_agent" ? "the agent is no longer deactivated" : "the agent is not active";
+                    const [skipped] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: reason, finishedAt: sql`now()`, updatedAt: sql`now()` })
+                        .where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
+                    if (skipped) canceled.push(skipped);
+                    continue;
+                }
             }
             const deadlineSec = isHostCommand(next.command) ? COMMAND_DEADLINE_SEC[next.command] : 300;
             const [sent] = await tx.update(runtimeHostJobs).set({
@@ -918,7 +952,7 @@ async function removalJob(companyId: string, jobId: string): Promise<RuntimeHost
     if (!UUID_RE.test(jobId)) throw new JobActionError(404, "Job not found");
     const [job] = await db.select().from(runtimeHostJobs).where(and(eq(runtimeHostJobs.id, jobId), eq(runtimeHostJobs.companyId, companyId))).limit(1);
     if (!job) throw new JobActionError(404, "Job not found");
-    if (job.command !== "remove_agent") throw new JobActionError(400, "Only removals can be retried, dismissed or canceled here");
+    if (job.command !== "remove_agent" && job.command !== "stop_agent" && job.command !== "start_agent") throw new JobActionError(400, "Only removals, stops and starts can be retried, dismissed or canceled here");
     return job;
 }
 
@@ -931,7 +965,7 @@ async function markDismissed(jobId: string, userId: string): Promise<void> {
 /** A failed removal is acknowledged: it leaves the host card (the audit keeps it). */
 export async function dismissRemoval(companyId: string, jobId: string, userId: string): Promise<RuntimeHostJobRow> {
     const job = await removalJob(companyId, jobId);
-    if (!FAILED_STATUSES.includes(job.status)) throw new JobActionError(409, "Only a removal that did not succeed can be dismissed");
+    if (!FAILED_STATUSES.includes(job.status)) throw new JobActionError(409, "Only a job that did not succeed can be dismissed");
     await markDismissed(job.id, userId);
     await recordAudit({
         companyId, actor: humanActor(userId), action: "runtime_host.job_dismissed",
@@ -943,14 +977,15 @@ export async function dismissRemoval(companyId: string, jobId: string, userId: s
 /** Run a failed removal again (a new job; the old one is dismissed). */
 export async function retryRemoval(companyId: string, jobId: string, userId: string): Promise<RuntimeHostJobRow> {
     const job = await removalJob(companyId, jobId);
-    if (!FAILED_STATUSES.includes(job.status)) throw new JobActionError(409, "Only a removal that did not succeed can be retried");
+    if (!FAILED_STATUSES.includes(job.status)) throw new JobActionError(409, "Only a job that did not succeed can be retried");
     const host = await getHost(companyId, job.hostId);
-    if (!host || host.revokedAt) throw new JobActionError(409, "The host was revoked: remove the profile on the machine by hand");
+    if (!host || host.revokedAt) throw new JobActionError(409, "The host was revoked: fix the agent on the machine by hand");
     const queued = await queueJob({
-        companyId, hostId: job.hostId, agentId: job.agentId, command: "remove_agent", args: job.argsJson as Record<string, unknown>,
-        idempotencyKey: `remove:${job.agentId ?? job.id}:retry:${job.id}`, userId,
+        companyId, hostId: job.hostId, agentId: job.agentId, command: job.command as HostCommand,
+        args: job.argsJson as Record<string, unknown>,
+        idempotencyKey: `${job.command}:${job.agentId ?? job.id}:retry:${job.id}`, userId,
     });
-    if (queued.conflict) throw new JobActionError(409, "This removal was already retried differently");
+    if (queued.conflict) throw new JobActionError(409, "This job was already retried differently");
     await markDismissed(job.id, userId);
     return queued.job;
 }
@@ -959,7 +994,7 @@ export async function retryRemoval(companyId: string, jobId: string, userId: str
 export async function cancelRemoval(companyId: string, jobId: string, userId: string): Promise<RuntimeHostJobRow> {
     const job = await removalJob(companyId, jobId);
     const canceled = await transition(job.id, job.hostId, { type: "cancel" }, { error: "canceled by an admin: the profile stays on the machine" });
-    if (!canceled) throw new JobActionError(409, "Only a removal still waiting for its host can be canceled");
+    if (!canceled) throw new JobActionError(409, "Only a job still waiting for its host can be canceled");
     await markDismissed(job.id, userId);
     await recordAudit({
         companyId, actor: humanActor(userId), action: "runtime_host.removal_canceled",

@@ -715,6 +715,13 @@
       "when": 1798654788011,
       "tag": "0101_agent-operating-state",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798658900000,
+      "tag": "0102_host-stop-start",
+      "breakpoints": true
     }
   ]
 }

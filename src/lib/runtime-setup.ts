@@ -14,3 +14,14 @@ export function runtimeSetupOf(metadata: unknown): RuntimeSetupRecord | null {
     if ((record.status !== "started" && record.status !== "failed") || typeof record.message !== "string" || typeof record.at !== "string") return null;
     return { status: record.status, message: record.message, at: record.at };
 }
+
+export type RuntimeStopRecord = { failed: true; message: string; at: string };
+
+/** The last failed stop of the agent's runtime, kept on metadata_json.runtimeStop. */
+export function runtimeStopFailureOf(metadata: unknown): RuntimeStopRecord | null {
+    const value = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>).runtimeStop : null;
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    if (record.failed !== true || typeof record.message !== "string" || typeof record.at !== "string") return null;
+    return { failed: true, message: record.message, at: record.at };
+}

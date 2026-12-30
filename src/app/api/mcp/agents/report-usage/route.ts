@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { db } from "@/db";
 import { agents, tokenUsageLog } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -30,7 +31,7 @@ const reportSchema = z.object({
  */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
 
     try {

@@ -1786,7 +1786,7 @@ export const agentAccess = pgTable("agent_access", {
 // it can never authenticate an MCP route.
 
 export const RUNTIME_HOST_COMMANDS = [
-    "provision_agent", "update_runtime", "restart_agent", "remove_agent", "rotate_agent_token", "refresh_inventory", "disconnect",
+    "provision_agent", "update_runtime", "restart_agent", "stop_agent", "start_agent", "remove_agent", "rotate_agent_token", "refresh_inventory", "disconnect",
 ] as const;
 export const RUNTIME_HOST_JOB_STATUSES = ["queued", "sent", "running", "succeeded", "failed", "timed_out", "canceled", "lost"] as const;
 
@@ -1866,7 +1866,7 @@ export const runtimeHostJobs = pgTable("runtime_host_jobs", {
     // More progress lines than the server keeps per job arrived; the rest were dropped.
     progressTruncated: boolean("progress_truncated").default(false).notNull(),
 }, (table) => ({
-    commandCheck: check("runtime_host_jobs_command_check", sql`${table.command} IN ('provision_agent', 'update_runtime', 'restart_agent', 'remove_agent', 'rotate_agent_token', 'refresh_inventory', 'disconnect')`),
+    commandCheck: check("runtime_host_jobs_command_check", sql`${table.command} IN ('provision_agent', 'update_runtime', 'restart_agent', 'stop_agent', 'start_agent', 'remove_agent', 'rotate_agent_token', 'refresh_inventory', 'disconnect')`),
     statusCheck: check("runtime_host_jobs_status_check", sql`${table.status} IN ('queued', 'sent', 'running', 'succeeded', 'failed', 'timed_out', 'canceled', 'lost')`),
     idempotencyUnique: uniqueIndex("runtime_host_jobs_idempotency_unique").on(table.companyId, table.idempotencyKey).where(sql`${table.idempotencyKey} IS NOT NULL`),
     hostStatusIdx: index("runtime_host_jobs_host_status_idx").on(table.hostId, table.status, table.createdAt),

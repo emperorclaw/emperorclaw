@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { createApprovalRequest, getLatestPendingApproval, taskHasPendingApproval } from "@/lib/approvals";
 import { normalizeAgentRef, resolveAgentId } from "@/lib/mcp";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 import { taskAssignmentDenial, taskStateChangeDenial, validateTaskStateTransition } from "@/lib/project-workflow";
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { isTerminalTaskState, normalizeTaskState, TASK_STATES, TERMINAL_TASK_STATES, type PersistedTaskState, type TaskState } from "@/lib/task-state";
@@ -224,6 +225,7 @@ export async function claimNextTaskForAgent(input: ClaimTaskInput) {
   const strictOwnerRole = input.strictOwnerRole !== false;
   const allowedRoles = Array.isArray(input.allowedRoles) ? input.allowedRoles : [];
   const internalAgentId = await resolveAgentId(input.companyId, input.agentId);
+  await assertAgentTakesWork(input.companyId, internalAgentId, { status: 409 });
   const leaseSession = normalizeLeaseSession(input.owner);
 
   const [agent] = await db.select({
@@ -298,6 +300,11 @@ export async function claimNextTaskForAgent(input: ClaimTaskInput) {
               AND t2.project_id = t.project_id
               AND t2.state = ${TASK_STATES.inProgress}
               AND t2.assigned_agent_id IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM agents da
+                WHERE da.id = t2.assigned_agent_id
+                  AND da.operating_state = 'deactivated'
+              )
           ), 0) < COALESCE((
             SELECT p.max_active_agents
             FROM projects p
@@ -335,6 +342,7 @@ export async function claimNextTaskForAgent(input: ClaimTaskInput) {
 export async function assignTaskToAgent(input: AssignTaskInput) {
   const internalAgentId = await resolveAgentId(input.companyId, input.agentId);
   const mode = input.mode === "claim" ? "claim" : "assign";
+  await assertAgentTakesWork(input.companyId, internalAgentId, { status: 409 });
 
   const [existingTask] = await db.select().from(tasks).where(
     and(eq(tasks.id, input.taskId), eq(tasks.companyId, input.companyId), isNull(tasks.deletedAt)),
@@ -1245,6 +1253,7 @@ export async function acquireTaskLease(input: {
   takeover?: boolean;
 }): Promise<{ task: typeof tasks.$inferSelect; lease: TaskLease } | TaskLeaseFailure> {
   const internalAgentId = await resolveAgentId(input.companyId, input.agentId);
+  await assertAgentTakesWork(input.companyId, internalAgentId, { status: 409 });
   const session = normalizeLeaseSession(input.owner);
   const ttlSeconds = normalizeLeaseTtl(input.ttlSeconds);
   const takeover = input.takeover === true;

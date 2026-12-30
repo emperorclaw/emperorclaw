@@ -205,7 +205,7 @@ export function TaskFormDialog({ mode, form, setForm, projects, defaultProject =
                             <Select value={form.assignee} onChange={(event) => setForm((prev) => ({ ...prev, assignee: event.target.value }))} className={cn(field, "h-10")}>
                                 <option value="">{t("noOwner")}</option>
                                 <optgroup label={t("people")}>{members.map((member) => <option key={member.id} value={`human:${member.id}`}>{member.displayName || member.email}</option>)}</optgroup>
-                                <optgroup label={t("agents")}>{agents.map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}</optgroup>
+                                <optgroup label={t("agents")}>{agents.filter((agent) => agent.operatingState !== "deactivated").map((agent) => <option key={agent.id} value={`agent:${agent.id}`}>{agent.name}</option>)}</optgroup>
                             </Select>
                         </label>
                         <label className={labelClass}>

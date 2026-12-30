@@ -26,12 +26,12 @@ import { PROFILE_NAME_RE } from "./protocol";
 import { COPILOT_DEFAULT_MODEL } from "../copilot-provider";
 
 export const ALL_HOST_COMMANDS = [
-    "provision_agent", "update_runtime", "restart_agent", "remove_agent", "rotate_agent_token", "refresh_inventory", "disconnect",
+    "provision_agent", "update_runtime", "restart_agent", "stop_agent", "start_agent", "remove_agent", "rotate_agent_token", "refresh_inventory", "disconnect",
 ] as const;
 export type HostCommand = (typeof ALL_HOST_COMMANDS)[number];
 
 /** The commands this release lets the server queue. */
-export const ENABLED_HOST_COMMANDS: readonly HostCommand[] = ["restart_agent", "refresh_inventory", "provision_agent", "remove_agent"];
+export const ENABLED_HOST_COMMANDS: readonly HostCommand[] = ["restart_agent", "refresh_inventory", "provision_agent", "remove_agent", "stop_agent", "start_agent"];
 
 /** What a daemon that lists no commands in hello (0.21) runs. */
 export const LEGACY_HOST_COMMANDS: readonly HostCommand[] = ["restart_agent", "refresh_inventory"];
@@ -110,6 +110,8 @@ export const COMMAND_DEADLINE_SEC: Record<HostCommand, number> = {
     // Idle wait (240 s) + restart + gateway ready, with margin.
     restart_agent: 420,
     remove_agent: 300,
+    stop_agent: 300,
+    start_agent: 300,
     rotate_agent_token: 300,
     refresh_inventory: 60,
     disconnect: 60,
@@ -228,6 +230,15 @@ export function validateCommandArgs(command: HostCommand, input: unknown, opts: 
             if (args.restartGateways !== undefined && typeof args.restartGateways !== "boolean") return { ok: false, error: "restartGateways must be a boolean" };
             return { ok: true, args: { version: args.version, expectedSha256: args.expectedSha256 ?? null, restartGateways: args.restartGateways ?? false } };
         }
+        case "stop_agent":
+        case "start_agent": {
+            const extra = onlyKeys(args, ["profile", "agentId"]);
+            if (extra) return { ok: false, error: extra };
+            const profile = profileOf(args.profile);
+            if (!profile) return { ok: false, error: "profile is not a valid profile name" };
+            if (typeof args.agentId !== "string" || !UUID_RE.test(args.agentId)) return { ok: false, error: "agentId must be a uuid" };
+            return { ok: true, args: { profile, agentId: args.agentId.toLowerCase() } };
+        }
         case "remove_agent": {
             const extra = onlyKeys(args, ["profile", "agentId", "purge"]);
             if (extra) return { ok: false, error: extra };
@@ -274,7 +285,7 @@ export function planHostCommand(command: unknown, args: unknown, opts: { hostCom
     const validated = validateCommandArgs(command, args, { stage: "queue" });
     if (!validated.ok) return { ok: false, status: 400, error: validated.error };
     if (opts.hostCommands && !hostSupports(opts.hostCommands, command)) {
-        return { ok: false, status: 409, error: "Update this computer to use this (its Emperor service is older than 0.22)" };
+        return { ok: false, status: 409, error: "Update this computer's Emperor service to use this" };
     }
     return { ok: true, command, args: validated.args, deadlineSec: COMMAND_DEADLINE_SEC[command] };
 }

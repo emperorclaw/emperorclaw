@@ -41,6 +41,9 @@ export async function POST(
     ).limit(1);
 
     if (!agent || !(await memberMayUseAgent(ctx, agent.id))) return NextResponse.json({ error: "Agent not found" }, { status: 404 });
+    if (agent.operatingState === "deactivated") {
+        return NextResponse.json({ error: "This agent is deactivated. Reactivate it before recreating its runtime.", code: "agent_deactivated" }, { status: 409 });
+    }
     if (agent.provider !== "hermes" || agent.deploymentMode !== "local") {
         return NextResponse.json({ error: "Recreate Runtime is only available for local Hermes agents." }, { status: 400 });
     }

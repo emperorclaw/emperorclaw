@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { AgentDeactivatedError } from "@/lib/agent-lifecycle";
 import { verifyMcpToken, checkIdempotency, saveIdempotencyResponse } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { assignTaskToAgent } from "@/lib/openclaw/tasks";
 import { serializeTaskWithAssignee } from "@/lib/task-assignee";
 import { assertMcpMayAssign, mcpAccessErrorResponse, mcpMayUseTask, mcpRouteAccess } from "@/lib/mcp-access";
@@ -8,7 +10,7 @@ import { mcpActor } from "@/lib/audit";
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await verifyMcpToken(req);
   if (auth.error) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return mcpAuthErrorResponse(auth);
   }
 
   const resolvedParams = await params;
@@ -47,6 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await saveIdempotencyResponse(companyId, endpoint, requestHash!, res);
     return NextResponse.json(res);
   } catch (error) {
+    if (error instanceof AgentDeactivatedError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
     const denied = mcpAccessErrorResponse(error);
     if (denied) return denied;
     const message = error instanceof Error ? error.message : "Internal Server Error";

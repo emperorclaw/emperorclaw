@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyMcpToken, resolveBoundAgentId } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { nextVoiceRequests } from "@/lib/voice-calls";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** The agent's bridge waits here (up to ~25 s) for calls to open. Bridges only connect out. */
 export async function GET(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
     const agentId = await resolveBoundAgentId(companyId, auth.companyToken!, req.nextUrl.searchParams.get("agentId"));
     if (!agentId) return NextResponse.json({ error: "agentId is required" }, { status: 400 });

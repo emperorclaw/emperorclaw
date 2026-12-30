@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
+import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { EXTERNAL_ACTION_KEYS } from "@/lib/action-policy";
 import { checkExternalAction } from "@/lib/action-policy-server";
 
@@ -10,7 +11,7 @@ import { checkExternalAction } from "@/lib/action-policy-server";
  */
 export async function POST(req: NextRequest) {
     const auth = await verifyMcpToken(req);
-    if (auth.error) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (auth.error) return mcpAuthErrorResponse(auth);
     const companyId = auth.companyToken!.companyId;
 
     const body = await req.json().catch(() => null) as Record<string, unknown> | null;

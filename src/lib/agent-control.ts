@@ -5,6 +5,7 @@ import { ensureDirectThread, getDirectThreadForUser } from "@/lib/control-plane"
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import type { AgentControlAction } from "@/lib/agent-control-command";
 import { roleGte, type Role } from "@/lib/role-matrix";
+import { assertAgentTakesWork } from "@/lib/agent-lifecycle";
 
 /** A directThreadId the caller may not use (someone else's private thread, another agent's). */
 export class DirectThreadNotAllowedError extends Error {
@@ -73,21 +74,34 @@ export async function chatRuntimeInfo(companyId: string, agentId: string, thread
 
 type Executor = Pick<typeof db, "update">;
 
-/**
- * Cancels the agent's open work (queued, seen or acting prompts and goal
- * requests): everywhere, or in one thread only with `threadId`. Returns the
- * cancelled rows so the caller can broadcast them. Shared by Stop/Replace and
- * by archiving a chat (lib/private-chats.ts).
- */
-export async function cancelOpenAgentWork(tx: Executor, companyId: string, agentId: string, threadId: string | null) {
+async function cancelAgentWork(tx: Executor, companyId: string, agentId: string, threadId: string | null, all: boolean) {
     return tx.update(threadMessages).set({ deliveryState: "cancelled" }).where(and(
         eq(threadMessages.companyId, companyId),
         inArray(threadMessages.deliveryState, ["queued", "seen", "acting"]),
         // Direct requests plus a team request this agent is actually handling.
         sql`(${threadMessages.targetAgentId} = ${agentId}::uuid OR (${threadMessages.senderType} = 'human' AND ${threadMessages.metadataJson}->>'executionActorId' = ${agentId}))`,
-        sql`(${threadMessages.senderType} = 'human' OR ${threadMessages.metadataJson} ? 'runtimeGoalRequest')`,
+        ...(all ? [] : [sql`(${threadMessages.senderType} = 'human' OR ${threadMessages.metadataJson} ? 'runtimeGoalRequest')`]),
         ...(threadId ? [eq(threadMessages.threadId, threadId)] : []),
     )).returning();
+}
+
+/**
+ * Cancels the agent's open human prompts and goal requests (queued, seen or
+ * acting), everywhere or in one thread with `threadId`. Stop, Replace and
+ * archiving a chat use this: system notices, nudges, reviews, wake-ups and
+ * handoffs are not part of one chat's prompts.
+ */
+export async function cancelOpenAgentWork(tx: Executor, companyId: string, agentId: string, threadId: string | null) {
+    return cancelAgentWork(tx, companyId, agentId, threadId, false);
+}
+
+/**
+ * Cancels every open message targeted at the agent (queued, seen or acting):
+ * human prompts, nudges, reviews, wake-ups, handoffs, goal requests and system
+ * notices, plus a team request it is handling. Deactivation uses this.
+ */
+export async function cancelAllAgentWork(tx: Executor, companyId: string, agentId: string, threadId: string | null = null) {
+    return cancelAgentWork(tx, companyId, agentId, threadId, true);
 }
 
 /**
@@ -115,6 +129,9 @@ export async function requestAgentControl(companyId: string, userId: string, age
         eq(agents.companyId, companyId), eq(agents.id, agentId), isNull(agents.deletedAt),
     )).limit(1);
     if (!agent) throw new Error("Agent not found");
+    // Stop (/kill) stays allowed so a deactivated agent can still be stopped;
+    // queuing or replacing gives it new work.
+    if (action !== "kill") await assertAgentTakesWork(companyId, agentId, { status: 409 });
     if (agent.provider !== "hermes") throw new Error("Runtime controls require a Hermes agent");
     const thread = directThreadId
         ? await getDirectThreadForUser(companyId, agentId, directThreadId, userId)

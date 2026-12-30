@@ -8,11 +8,11 @@ import { requireRole, AuthError, type GuardContext } from "@/lib/roles";
 import { applyHireAccess } from "@/lib/agent-access-server";
 import { db } from "@/db";
 import { agents, llmPricing } from "@/db/schema";
-import { DOCKER_SOCKET, isDocker, dockerCall } from "@/lib/docker";
+import { DOCKER_SOCKET, isDocker, dockerCall, stopContainer } from "@/lib/docker";
 import { encryptSecretPayload } from "@/lib/secrets";
 import { CUSTOM_LLM_PROVIDER, checkLlmModelName, llmEndpointHost, llmSecretPayload, normalizeLlmBaseUrl } from "@/lib/llm-endpoint";
 import { checkLlmEndpointForSave } from "@/lib/llm-endpoint-policy";
-import { mintAgentSetupToken, provisionHermesContainer, recordRuntimeSetup, revokeAgentSetupTokens, type SetupOutput } from "@/lib/hermes-provisioning";
+import { HERMES_STOP_TIMEOUT_SECONDS, mintAgentSetupToken, provisionHermesContainer, recordRuntimeSetup, revokeAgentSetupTokens, type SetupOutput } from "@/lib/hermes-provisioning";
 import { hermesSafeName } from "@/lib/hermes-names";
 import { resolveAgentModelConfiguration } from "@/lib/agent-model-config";
 import { COPILOT_PROVIDER, llmKeyError } from "@/lib/copilot-provider";
@@ -202,23 +202,34 @@ export async function POST(req: NextRequest) {
             const { rawToken, tokenHash } = await mintAgentSetupToken(companyId, safeName, agentId);
             const provisionResult = await provisionHermesContainer({ agent, apiToken: rawToken, safeName, role });
 
+            let provisionOutcome = provisionResult;
             if (provisionResult.success && provisionResult.containerId) {
-                await db.update(agents).set({
-                    containerId: provisionResult.containerId,
-                    containerName: provisionResult.containerName,
-                }).where(eq(agents.id, agent.id));
+                // Deactivated between the last check and here: stop the container
+                // instead of saving it, so a deactivated agent never stays up.
+                const [current] = await db.select({ operatingState: agents.operatingState }).from(agents)
+                    .where(eq(agents.id, agent.id)).limit(1);
+                if (current?.operatingState === "deactivated") {
+                    await stopContainer(provisionResult.containerId, HERMES_STOP_TIMEOUT_SECONDS).catch(() => undefined);
+                    await revokeAgentSetupTokens(agent.id, { onlyTokenHash: tokenHash }).catch(() => 0);
+                    provisionOutcome = { ...provisionResult, success: false, message: `${name} was deactivated while its runtime was starting; its runtime was stopped.` };
+                } else {
+                    await db.update(agents).set({
+                        containerId: provisionResult.containerId,
+                        containerName: provisionResult.containerName,
+                    }).where(eq(agents.id, agent.id));
+                }
             } else {
                 // No container holds this token; a retry mints a new one (same as hire-hermes-agent.ts).
                 await revokeAgentSetupTokens(agent.id, { onlyTokenHash: tokenHash }).catch(() => 0);
             }
-            await recordRuntimeSetup(agent.id, provisionResult).catch(() => undefined);
+            await recordRuntimeSetup(agent.id, provisionOutcome).catch(() => undefined);
 
             results.push({
                 name,
                 agentId: agent.id,
-                success: provisionResult.success,
-                message: provisionResult.message,
-                outputs: provisionResult.outputs,
+                success: provisionOutcome.success,
+                message: provisionOutcome.message,
+                outputs: provisionOutcome.outputs,
             });
         } catch (err) {
             const message = err instanceof HermesHiringError ? err.message : agentId ? "Profile created, but runtime setup could not finish. Retry this runtime from Agents." : "Could not create this agent profile. Retry provisioning.";

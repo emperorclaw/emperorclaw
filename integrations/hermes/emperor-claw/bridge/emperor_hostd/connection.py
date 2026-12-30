@@ -19,6 +19,7 @@ import logging
 import random
 import re
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional, Protocol
 
@@ -45,11 +46,13 @@ BACKOFF_MAX_SEC = 60.0
 SLOW_BACKOFF_MAX_SEC = 300.0
 #: A handshake 401 that persists this long ends the daemon (exit 78).
 UNAUTHORIZED_GIVE_UP_SEC = 30 * 60
-#: Jobs after which a fresh inventory is sent (a profile was added or removed).
-INVENTORY_AFTER = frozenset({"provision_agent", "remove_agent"})
+#: Jobs after which a fresh inventory is sent (a profile was added or removed, or stopped/started).
+INVENTORY_AFTER = frozenset({"provision_agent", "remove_agent", "stop_agent", "start_agent"})
 #: Pause between progress frames: at most ~14 frames/s, well inside the server's 20/s (burst 100) budget,
 #: together with runner.MAX_FRAMES_PER_POLL = 50 per poll.
 PROGRESS_PACE_SEC = 0.07
+#: Poll gap of the startup reconcile worker while it waits for the job slot or a job to end.
+RECONCILE_POLL_SEC = 0.5
 
 
 class HostClosed(Exception):
@@ -144,6 +147,8 @@ class DaemonContext:
     hello: Callable[[list[dict[str, Any]]], dict[str, Any]] = field(default=None)  # type: ignore[assignment]
     inventory: Callable[[], dict[str, Any]] = field(default=None)  # type: ignore[assignment]
     poll_interval: float = 1.0
+    #: True while the startup reconcile owns the single job slot (host commands answer busy).
+    reconcile_running: bool = False
 
     def __post_init__(self) -> None:
         if self.hello is None:
@@ -227,6 +232,8 @@ class HostSession:
         while True:
             await asyncio.sleep(self.welcome.heartbeat_sec)
             active = self.ctx.runner.active()
+            if active and active.get("internal"):
+                active = None
             await self.send(heartbeat(active["jobId"] if active else None))
 
     async def _inventories(self) -> None:
@@ -240,7 +247,7 @@ class HostSession:
         while True:
             await asyncio.sleep(self.ctx.poll_interval)
             job = self.ctx.runner.active()
-            if not job:
+            if not job or job.get("internal"):
                 continue
             frames, result, offset, seq = await asyncio.to_thread(self.ctx.runner.poll, job)
             for index, frame in enumerate(frames):
@@ -280,7 +287,7 @@ class HostSession:
             await self.send(ack(job_id, False, "upgrade_required"))
             return
         active = runner.active()
-        if active:
+        if active or self.ctx.reconcile_running:
             await self.send(ack(job_id, False, "busy"))
             return
         command = str(frame.get("command", ""))
@@ -321,88 +328,207 @@ class HostSession:
             await self.send(runner.result_frame(job))
 
 
+async def _follow_internal_job(ctx: DaemonContext, job: dict[str, Any],
+                               sleep: Callable[[float], Awaitable[None]]) -> tuple[bool, str]:
+    """Follow one daemon internal job to its result without sending frames to Emperor."""
+    if job.get("state") == "done":
+        result = job.get("result") or {}
+        return bool(result.get("ok")), str(result.get("summary") or "")
+    while True:
+        await sleep(RECONCILE_POLL_SEC)
+        frames, result, offset, seq = await asyncio.to_thread(ctx.runner.poll, job)
+        if result is None:
+            await asyncio.to_thread(ctx.runner.commit, job, offset, seq, frames)
+            continue
+        return bool(result.get("ok")), str(result.get("summary") or "")
+
+
+def _record_reconcile_outcome(profile: str, ok: bool, summary: str,
+                              attempts: dict[str, int], retry_at: dict[str, float]) -> None:
+    if ok:
+        attempts.pop(profile, None)
+        retry_at.pop(profile, None)
+        log.info("startup reconcile: finished stopping %s", profile)
+        return
+    attempt = attempts.get(profile, 0)
+    attempts[profile] = attempt + 1
+    delay = commands.reconcile_backoff_delay(attempt)
+    retry_at[profile] = time.monotonic() + delay
+    log.warning("startup reconcile: could not finish stopping %s (%s); retrying in %.0f s",
+                profile, summary or "failed", delay)
+
+
+async def _reconcile_worker(ctx: DaemonContext, sleep: Callable[[float], Awaitable[None]]) -> None:
+    """Finish unfinished stops through the daemon's single job slot, retrying until done/unwanted.
+
+    It never runs beside a host job (it waits until the runner has no active job and holds
+    ``ctx.reconcile_running`` while its stop job occupies the slot) and the connection is never
+    delayed by it. A profile whose stop fails stays pending with an exponential backoff until a
+    stop completes or its record no longer asks for a stop (a start cleared ``stopped``).
+    """
+    attempts: dict[str, int] = {}
+    retry_at: dict[str, float] = {}
+    while True:
+        try:
+            active = ctx.runner.active()
+            if active is not None:
+                # Adopt an internal job left running by a previous daemon process, or just wait.
+                if active.get("internal") and not ctx.reconcile_running:
+                    profile = str((active.get("args") or {}).get("profile") or "")
+                    ctx.reconcile_running = True
+                    try:
+                        ok, summary = await _follow_internal_job(ctx, active, sleep)
+                    finally:
+                        ctx.reconcile_running = False
+                    if profile:
+                        _record_reconcile_outcome(profile, ok, summary, attempts, retry_at)
+                else:
+                    await sleep(RECONCILE_POLL_SEC)
+                continue
+            pending = await asyncio.to_thread(commands.pending_stop_profiles, ctx.paths)
+            for name in list(retry_at):
+                if name not in pending:
+                    retry_at.pop(name, None)
+                    attempts.pop(name, None)
+            if not pending:
+                attempts.clear()
+                retry_at.clear()
+                await sleep(RECONCILE_POLL_SEC)
+                continue
+            now = time.monotonic()
+            ready = [p for p in pending if retry_at.get(p, 0.0) <= now]
+            if not ready:
+                wait = min(retry_at.get(p, now) for p in pending) - now
+                await sleep(max(RECONCILE_POLL_SEC, min(wait, commands.RECONCILE_BACKOFF_MAX_SEC)))
+                continue
+            profile = ready[0]
+            ok = False
+            summary = ""
+            ctx.reconcile_running = True
+            try:
+                plan = commands.reconcile_stop_plan(ctx.paths, profile)
+                if plan is None:
+                    attempts.pop(profile, None)
+                    retry_at.pop(profile, None)
+                    continue
+                job_id = str(uuid.uuid4())
+                job = await asyncio.to_thread(ctx.runner.start, job_id, plan, commands.RECONCILE_JOB_DEADLINE_SEC)
+                log.info("startup reconcile: queued stop of %s (job %s)", profile, job_id)
+                ok, summary = await _follow_internal_job(ctx, job, sleep)
+            finally:
+                ctx.reconcile_running = False
+            _record_reconcile_outcome(profile, ok, summary, attempts, retry_at)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a reconcile problem must not keep the daemon down
+            log.warning("startup reconcile failed: %s", exc)
+            await sleep(RECONCILE_POLL_SEC)
+
+
 async def run_daemon(ctx: DaemonContext,
                      open_transport: Callable[[HostdConfig], Awaitable[Transport]] = open_websocket,
                      sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
                      rng: Callable[[], float] = random.random,
                      max_sessions: Optional[int] = None,
-                     clock: Callable[[], float] = time.monotonic) -> int:
+                     clock: Callable[[], float] = time.monotonic,
+                     reconcile: Optional[Callable[[], list[str]]] = None,
+                     reconcile_sleep: Optional[Callable[[float], Awaitable[None]]] = None) -> int:
     """Connect, run, reconnect. Returns the process exit code (78 only when Emperor revoked the host)."""
+    reconcile_sleeper = reconcile_sleep or asyncio.sleep
+    if reconcile is not None:
+        async def _run_reconcile() -> None:
+            try:
+                reconciled = await asyncio.to_thread(reconcile)
+                if reconciled:
+                    log.info("startup reconcile: finished stopping %s", ", ".join(reconciled))
+            except Exception as exc:  # noqa: BLE001 - a reconcile problem must not keep the daemon down
+                log.warning("startup reconcile failed: %s", exc)
+        reconcile_task = asyncio.create_task(_run_reconcile())
+    else:
+        reconcile_task = asyncio.create_task(_reconcile_worker(ctx, reconcile_sleeper))
+
+    # Finish unfinished stops in the background: the connection (and the inventory) must not wait
+    # for a stop that may take the whole switch time budget.
     attempt = 0
     slow_attempt = 0
     unauthorized_since: Optional[float] = None
     replaced_at: list[float] = []
     sessions = 0
-    while max_sessions is None or sessions < max_sessions:
-        sessions += 1
-        try:
+    try:
+        while max_sessions is None or sessions < max_sessions:
+            sessions += 1
             try:
-                transport = await open_transport(ctx.config)
-            except HandshakeRefused as exc:
-                if exc.status == 401:
-                    now = clock()
-                    unauthorized_since = now if unauthorized_since is None else unauthorized_since
-                    if now - unauthorized_since >= UNAUTHORIZED_GIVE_UP_SEC:
-                        log.error("Emperor has refused this host's token for %d minutes; stopping (exit 78). "
-                                  "Re-pair with: emperor-hermes host connect CODE", int((now - unauthorized_since) // 60))
-                        return EXIT_REVOKED
-                    delay = slow_backoff_delay(slow_attempt, rng)
-                    slow_attempt += 1
-                    log.error("EMPEROR REFUSED THIS HOST'S TOKEN (HTTP 401). Revoked? Retrying in %.0f s; "
-                              "the daemon stops if this lasts 30 minutes.", delay)
-                else:
-                    unauthorized_since = None  # only an UNBROKEN run of 401s counts toward giving up
+                try:
+                    transport = await open_transport(ctx.config)
+                except HandshakeRefused as exc:
+                    if exc.status == 401:
+                        now = clock()
+                        unauthorized_since = now if unauthorized_since is None else unauthorized_since
+                        if now - unauthorized_since >= UNAUTHORIZED_GIVE_UP_SEC:
+                            log.error("Emperor has refused this host's token for %d minutes; stopping (exit 78). "
+                                      "Re-pair with: emperor-hermes host connect CODE", int((now - unauthorized_since) // 60))
+                            return EXIT_REVOKED
+                        delay = slow_backoff_delay(slow_attempt, rng)
+                        slow_attempt += 1
+                        log.error("EMPEROR REFUSED THIS HOST'S TOKEN (HTTP 401). Revoked? Retrying in %.0f s; "
+                                  "the daemon stops if this lasts 30 minutes.", delay)
+                    else:
+                        unauthorized_since = None  # only an UNBROKEN run of 401s counts toward giving up
+                        delay = backoff_delay(attempt, rng)
+                        attempt += 1
+                        log.warning("connection refused (HTTP %s); retrying in %.0f s", exc.status, delay)
+                    await sleep(delay)
+                    continue
+                except Exception as exc:  # noqa: BLE001 - network errors of every kind: retry
+                    unauthorized_since = None
                     delay = backoff_delay(attempt, rng)
                     attempt += 1
-                    log.warning("connection refused (HTTP %s); retrying in %.0f s", exc.status, delay)
-                await sleep(delay)
-                continue
-            except Exception as exc:  # noqa: BLE001 - network errors of every kind: retry
-                unauthorized_since = None
-                delay = backoff_delay(attempt, rng)
-                attempt += 1
-                log.warning("cannot reach Emperor (%s); retrying in %.0f s", type(exc).__name__, delay)
-                await sleep(delay)
-                continue
-            unauthorized_since = None  # the token was accepted
-            session = HostSession(transport, ctx)
-            code = await session.run()
-            if session.exit_code is not None:
-                return session.exit_code
-            if code == CLOSE_REVOKED:
-                log.error("this host was revoked in Emperor; stopping (exit 78). Re-pair with: emperor-hermes host connect CODE")
-                return EXIT_REVOKED
-            # A session that got its welcome resets the backoff, except when Emperor closed it for
-            # sending too fast: then keep backing off.
-            if session.welcome is not None and code != CLOSE_RATE_LIMITED:
-                attempt = 0
-                slow_attempt = 0
-            if code == CLOSE_REPLACED:
-                now = clock()
-                replaced_at = [t for t in replaced_at if now - t < DUPLICATE_WINDOW_SEC] + [now]
-                if len(replaced_at) >= 3:
-                    replaced_at = []
-                    delay = DUPLICATE_WAIT_SEC
-                    log.error("ANOTHER DAEMON USES THIS HOST'S TOKEN (replaced 3 times in 10 minutes). Waiting 15 minutes. "
-                              "Run emperor-hermes host disconnect on the other machine, or revoke and re-pair.")
+                    log.warning("cannot reach Emperor (%s); retrying in %.0f s", type(exc).__name__, delay)
+                    await sleep(delay)
+                    continue
+                unauthorized_since = None  # the token was accepted
+                session = HostSession(transport, ctx)
+                code = await session.run()
+                if session.exit_code is not None:
+                    return session.exit_code
+                if code == CLOSE_REVOKED:
+                    log.error("this host was revoked in Emperor; stopping (exit 78). Re-pair with: emperor-hermes host connect CODE")
+                    return EXIT_REVOKED
+                # A session that got its welcome resets the backoff, except when Emperor closed it for
+                # sending too fast: then keep backing off.
+                if session.welcome is not None and code != CLOSE_RATE_LIMITED:
+                    attempt = 0
+                    slow_attempt = 0
+                if code == CLOSE_REPLACED:
+                    now = clock()
+                    replaced_at = [t for t in replaced_at if now - t < DUPLICATE_WINDOW_SEC] + [now]
+                    if len(replaced_at) >= 3:
+                        replaced_at = []
+                        delay = DUPLICATE_WAIT_SEC
+                        log.error("ANOTHER DAEMON USES THIS HOST'S TOKEN (replaced 3 times in 10 minutes). Waiting 15 minutes. "
+                                  "Run emperor-hermes host disconnect on the other machine, or revoke and re-pair.")
+                    else:
+                        delay = REPLACED_WAIT_SEC * (0.75 + 0.5 * rng())
+                        log.warning("another connection of this host replaced this one; retrying in %.0f s", delay)
+                elif code == CLOSE_FINGERPRINT:
+                    delay = slow_backoff_delay(slow_attempt, rng)
+                    slow_attempt += 1
+                    log.error("EMPEROR SAYS THIS IS NOT THE MACHINE IT PAIRED (fingerprint mismatch: /etc/machine-id changed, "
+                              "or hostd.env was copied). Retrying in %.0f s; re-pair this machine to fix it.", delay)
                 else:
-                    delay = REPLACED_WAIT_SEC * (0.75 + 0.5 * rng())
-                    log.warning("another connection of this host replaced this one; retrying in %.0f s", delay)
-            elif code == CLOSE_FINGERPRINT:
-                delay = slow_backoff_delay(slow_attempt, rng)
-                slow_attempt += 1
-                log.error("EMPEROR SAYS THIS IS NOT THE MACHINE IT PAIRED (fingerprint mismatch: /etc/machine-id changed, "
-                          "or hostd.env was copied). Retrying in %.0f s; re-pair this machine to fix it.", delay)
-            else:
+                    delay = backoff_delay(attempt, rng)
+                    attempt += 1
+                    log.warning("connection closed (%s); reconnecting in %.0f s", code, delay)
+                await sleep(delay)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - a bug in one session must not end the daemon
                 delay = backoff_delay(attempt, rng)
                 attempt += 1
-                log.warning("connection closed (%s); reconnecting in %.0f s", code, delay)
-            await sleep(delay)
-        except asyncio.CancelledError:
-            raise
-        except Exception:  # noqa: BLE001 - a bug in one session must not end the daemon
-            delay = backoff_delay(attempt, rng)
-            attempt += 1
-            log.exception("unexpected error; reconnecting in %.0f s", delay)
-            await sleep(delay)
-    return 0
+                log.exception("unexpected error; reconnecting in %.0f s", delay)
+                await sleep(delay)
+        return 0
+    finally:
+        if reconcile is None:
+            reconcile_task.cancel()
+            await asyncio.gather(reconcile_task, return_exceptions=True)

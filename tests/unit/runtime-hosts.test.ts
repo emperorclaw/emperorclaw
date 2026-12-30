@@ -119,7 +119,7 @@ test("commands: the DB allowlist matches the code allowlist", () => {
 });
 
 test("commands: 0.22 queues restart, refresh, provision and remove only", () => {
-    assert.deepEqual([...ENABLED_HOST_COMMANDS].sort(), ["provision_agent", "refresh_inventory", "remove_agent", "restart_agent"]);
+    assert.deepEqual([...ENABLED_HOST_COMMANDS].sort(), ["provision_agent", "refresh_inventory", "remove_agent", "restart_agent", "start_agent", "stop_agent"]);
     for (const command of ["update_runtime", "rotate_agent_token", "disconnect"]) {
         const plan = planHostCommand(command, {});
         assert.equal(plan.ok, false, `${command} is refused`);
