@@ -3,13 +3,15 @@ import { useTranslations } from "next-intl";
 import { IconAlertCircle, IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { previewStatusKey } from "@/lib/chat/delivery-state";
 
-export type PendingText = { clientMessageId: string; text: string; attachments: string[]; mode: "queue" | "replace"; status: "sending" | "failed"; view: string; createdAt: string };
+/** What a message does while the agent works: join that work, wait for its end, or replace it. */
+export type SendMode = "join" | "queue" | "replace";
+export type PendingText = { clientMessageId: string; text: string; attachments: string[]; mode: SendMode; status: "sending" | "failed"; view: string; createdAt: string };
 export function PendingReceipt({ message, onRetry }: { message: PendingText; onRetry: () => void }) {
     const t = useTranslations("chatExperience");
     return <div data-testid="pending-send" className="mt-2 flex items-center gap-2 text-xs text-muted-foreground" role="status">
         {message.status === "sending" ? <><IconLoader2 aria-hidden className="h-3 w-3 motion-safe:animate-spin" />{t("sending")}</> :
             <><IconAlertCircle aria-hidden className="h-3 w-3" />{t("sendFailed")}
-            {message.mode === "queue" && <button type="button" onClick={onRetry} className="min-h-8 rounded px-2 underline focus-visible:ring-2 focus-visible:ring-ring">{t("retry")}</button>}</>}
+            {message.mode !== "replace" && <button type="button" onClick={onRetry} className="min-h-8 rounded px-2 underline focus-visible:ring-2 focus-visible:ring-ring">{t("retry")}</button>}</>}
     </div>;
 }
 /**

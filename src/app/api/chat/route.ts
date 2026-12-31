@@ -200,10 +200,11 @@ export async function POST(req: NextRequest) {
     const userId = access.ctx.userId;
 
     try {
-        const { text, targetAgentId, attachments, threadId: groupId, directThreadId, newChat, clientMessageId, voice } = await req.json();
+        const { text, targetAgentId, attachments, threadId: groupId, directThreadId, newChat, clientMessageId, voice, followup } = await req.json();
         // A request spoken during a voice call: the agent answers it as a voice-live turn.
         const voiceLive = targetAgentId && !groupId ? parseVoiceDelegation(voice) : null;
         if (clientMessageId !== undefined && (typeof clientMessageId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clientMessageId))) return NextResponse.json({ error: "Invalid clientMessageId" }, { status: 400 });
+        if (followup !== undefined && followup !== "queue") return NextResponse.json({ error: "followup must be \"queue\"" }, { status: 400 });
         if (text !== undefined && typeof text !== "string") return NextResponse.json({ error: "Text must be a string" }, { status: 400 });
         if (groupId !== undefined && typeof groupId !== "string") return NextResponse.json({ error: "threadId must be a string" }, { status: 400 });
         if (newChat !== undefined && (typeof targetAgentId !== "string" || !targetAgentId || groupId || directThreadId)) {
@@ -349,7 +350,8 @@ export async function POST(req: NextRequest) {
             targetAgentId: resolvedTargetAgentId,
             text: text || "",
             attachments: resolvedAttachments,
-            ...(voiceLive ? { metadataJson: { voiceLive } } : {}),
+            // `followup: "queue"`: the runtime answers it after the current work instead of joining it.
+            ...(voiceLive || followup ? { metadataJson: { ...(voiceLive ? { voiceLive } : {}), ...(followup ? { followup } : {}) } } : {}),
             mirrorToLegacyChat: !resolvedTargetAgentId && !groupId,
             // A person's private chat may be archived between the lookup above
             // and this insert: re-checked under a lock on the thread row (409).

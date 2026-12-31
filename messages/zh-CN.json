@@ -4619,6 +4619,7 @@
     "micBlocked": "麦克风已被阻止。点击浏览器地址栏中的<strong>锁定图标</strong> → <strong>网站设置</strong> → 将麦克风设为<strong>允许</strong>，然后重新加载页面。",
     "messagePlaceholder": "向 {name} 发送消息…",
     "messageLabel": "向 {name} 发送消息",
+    "joinCurrent": "加入当前工作",
     "queueAfter": "排到当前任务之后",
     "replaceCurrent": "替换当前工作",
     "mic": {

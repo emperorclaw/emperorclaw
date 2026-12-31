@@ -272,6 +272,48 @@ maybe("a coalesced reply resolves the other queued messages in the same thread",
     assert.equal(plainJson.resolvedMessageIds, undefined);
 });
 
+maybe("a reply resolves the newer follow-ups the agent read during the turn, and only those", async () => {
+    const { companyId, agent, token, thread } = await setup();
+    const { appendThreadMessage } = await import("@/lib/control-plane");
+    const db = await getDb();
+    const { threadMessages, agents } = await getSchema();
+    const { eq, inArray } = await import("drizzle-orm");
+    const [other] = await db.insert(agents).values({ companyId, name: `Other ${randomUUID().slice(0, 6)}`, role: "operator" }).returning();
+    const base = Date.now() - 60_000;
+    let seq = 0;
+    const post = (text: string, extra: Record<string, unknown> = {}) => appendThreadMessage({
+        companyId, threadId: thread.id, senderType: "human", targetAgentId: agent.id, text, createdAt: new Date(base + 1000 * seq++), ...extra });
+    const source = await post("write the report");
+    const read = await post("in Spanish please");
+    const waiting = await post("and then the invoice");
+    const cancelled = await post("never mind this one");
+    const system = await post("a system request", { senderType: "system", deliveryState: "queued" });
+    const foreign = await post("for someone else", { targetAgentId: other.id });
+    await db.update(threadMessages).set({ deliveryState: "cancelled" }).where(eq(threadMessages.id, cancelled.id));
+
+    const send = await import("@/app/api/mcp/messages/send/route");
+    const reply = () => send.POST(makeRequest("http://localhost/api/mcp/messages/send", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "Idempotency-Key": `emp-${source.id}` },
+        body: { text: "El informe.", thread_id: thread.id, agentId: agent.id, replyToMessageId: source.id, readDuringTurnMessageIds: [read.id, cancelled.id, system.id, foreign.id] },
+    }));
+    const res = await reply();
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.deepEqual(json.resolvedMessageIds, [read.id]);
+
+    const states = async () => Object.fromEntries((await db.select().from(threadMessages)
+        .where(inArray(threadMessages.id, [read.id, waiting.id, cancelled.id, system.id, foreign.id])))
+        .map((row) => [row.id, row.deliveryState]));
+    const expected = { [read.id]: "resolved", [waiting.id]: "queued", [cancelled.id]: "cancelled", [system.id]: "queued", [foreign.id]: "queued" };
+    assert.deepEqual(await states(), expected);
+
+    // A retried reply (its first answer was lost) changes nothing.
+    const again = await (await reply()).json();
+    assert.equal(again.message_id, json.message_id, "the stored reply's id, not a duplicate");
+    assert.deepEqual(await states(), expected);
+});
+
 maybe("loadLiveRuns returns running and just-finished runs of a thread with their steps", async () => {
     const { companyId, agent, token, thread } = await setup();
     const live = randomUUID();

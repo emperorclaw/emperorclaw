@@ -18,6 +18,8 @@ export class DirectThreadNotAllowedError extends Error {
 export const THREAD_KILL_CAPABILITY = "thread-kill-v1";
 /** Bridge capability: opens live voice calls for the agent (voice.py). */
 export const VOICE_CALL_CAPABILITY = "voice-call-v1";
+/** Bridge capability: a follow-up reaches the turn that is already running (steering.py). */
+export const STEER_FOLLOWUPS_CAPABILITY = "steer-followups-v1";
 /** Bridge capability entry carrying its real parallel-turn limit, e.g. "max-parallel-turns: 3". */
 const MAX_PARALLEL_TURNS_PREFIX = "max-parallel-turns:";
 
@@ -29,6 +31,8 @@ export interface AgentRuntimeTraits {
     maxParallelTurns: number | null;
     /** The runtime can take voice calls (Hermes bridge with `voice-call-v1`). */
     voiceCalls: boolean;
+    /** A message sent while the agent works joins that work at its next step. */
+    midTurnFollowUps: boolean;
 }
 
 /** Pure: read `runtime_nodes.capabilities_json` (a list of strings; "key: value" entries carry values). */
@@ -40,7 +44,7 @@ export function parseRuntimeTraits(capabilities: unknown): AgentRuntimeTraits {
         const value = Number(entry.slice(MAX_PARALLEL_TURNS_PREFIX.length).trim());
         if (Number.isInteger(value) && value >= 1 && value <= 64) maxParallelTurns = value;
     }
-    return { threadKill: list.includes(THREAD_KILL_CAPABILITY), maxParallelTurns, voiceCalls: list.includes(VOICE_CALL_CAPABILITY) };
+    return { threadKill: list.includes(THREAD_KILL_CAPABILITY), maxParallelTurns, voiceCalls: list.includes(VOICE_CALL_CAPABILITY), midTurnFollowUps: list.includes(STEER_FOLLOWUPS_CAPABILITY) };
 }
 
 /** The agent's newest registered runtime (same choice as the bridge badges in agent-activity.ts). */
@@ -69,7 +73,7 @@ export function controlScopeFor(action: AgentControlAction, thread: { ownerUserI
 /** The scope a Stop in this direct thread gets right now, plus the runtime's parallel-turn limit. */
 export async function chatRuntimeInfo(companyId: string, agentId: string, thread: { ownerUserId?: string | null }) {
     const traits = await getAgentRuntimeTraits(companyId, agentId);
-    return { stopScope: controlScopeFor("kill", thread, traits), maxParallelTurns: traits.maxParallelTurns, voiceCalls: traits.voiceCalls };
+    return { stopScope: controlScopeFor("kill", thread, traits), maxParallelTurns: traits.maxParallelTurns, voiceCalls: traits.voiceCalls, midTurnFollowUps: traits.midTurnFollowUps };
 }
 
 type Executor = Pick<typeof db, "update">;

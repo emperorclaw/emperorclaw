@@ -33,6 +33,8 @@ const sendMessageSchema = z.object({
     // Coalesced replies (capability "coalesced-replies: 1"): queued messages of
     // the same thread this reply also answers. Resolved together with the reply.
     alsoResolvesMessageIds: z.array(z.string().uuid()).max(20).optional(),
+    // Follow-ups the agent read while it was working on this reply (newer than the message it answers).
+    readDuringTurnMessageIds: z.array(z.string().uuid()).max(20).optional(),
     // false: an FYI/status post that wakes no agent (stored with server-set noWake).
     wake: z.boolean().optional(),
 }).loose();
@@ -45,16 +47,20 @@ type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
  * addressed to it or untargeted, not newer than the message it answers, and
  * not already resolved or cancelled. An agent can never resolve a message
  * targeted at another agent. Runs in the reply transaction.
+ *
+ * `readIds` are follow-ups the runtime confirmed the agent read during the turn:
+ * the only ones that may be newer than the answered message, and only a person's.
  */
 async function resolveCoalesced(
     tx: DbTx,
     input: {
         companyId: string; threadId: string; agentId: string; replyMessageId: string;
-        replyToMessageId: string; sourceCreatedAt: Date; ids: string[];
+        replyToMessageId: string; sourceCreatedAt: Date; ids: string[]; readIds: string[];
     },
 ) {
     const ids = [...new Set(input.ids)];
-    if (ids.length === 0) return [];
+    const readIds = [...new Set(input.readIds)];
+    if (ids.length === 0 && readIds.length === 0) return [];
     return tx.update(threadMessages).set({
         deliveryState: "resolved",
         metadataJson: sql`coalesce(${threadMessages.metadataJson}, '{}'::jsonb) || ${JSON.stringify({
@@ -67,14 +73,19 @@ async function resolveCoalesced(
     }).where(and(
         eq(threadMessages.companyId, input.companyId),
         eq(threadMessages.threadId, input.threadId),
-        inArray(threadMessages.id, ids),
-        inArray(threadMessages.senderType, ["human", "system"]),
         notInArray(threadMessages.deliveryState, ["resolved", "cancelled"]),
         or(isNull(threadMessages.targetAgentId), eq(threadMessages.targetAgentId, input.agentId)),
-        // Strictly older: createdAt has millisecond precision, so a message in the
-        // same millisecond as the source may be newer. Leaving it open costs one
-        // more look from the agent; resolving it would drop it unanswered.
-        lt(threadMessages.createdAt, input.sourceCreatedAt),
+        or(
+            and(
+                inArray(threadMessages.id, ids),
+                inArray(threadMessages.senderType, ["human", "system"]),
+                // Strictly older: createdAt has millisecond precision, so a message in the
+                // same millisecond as the source may be newer. Leaving it open costs one
+                // more look from the agent; resolving it would drop it unanswered.
+                lt(threadMessages.createdAt, input.sourceCreatedAt),
+            ),
+            and(inArray(threadMessages.id, readIds), eq(threadMessages.senderType, "human")),
+        ),
     )).returning();
 }
 
@@ -90,9 +101,9 @@ function idempotencyKeyFrom(req: NextRequest): string | null {
     return IDEMPOTENCY_KEY_RE.test(key) ? key : null;
 }
 
-// Dedup cache: hash(agentId + threadId + text) → timestamp
+// Dedup cache: hash(agentId + threadId + text) → when, and the reply's idempotency key
 // Prevents the EXACT same message from being posted twice within 120 seconds.
-const dedupCache = new Map<string, number>();
+const dedupCache = new Map<string, { at: number; idempotencyKey: string | null }>();
 const DEDUP_WINDOW_MS = 120_000; // 2 minutes
 
 function dedupKey(agentId: string, threadId: string, text: string): string {
@@ -101,21 +112,24 @@ function dedupKey(agentId: string, threadId: string, text: string): string {
         .digest("hex");
 }
 
-function wasRecentlySent(key: string): boolean {
-    const lastSent = dedupCache.get(key);
-    return Boolean(lastSent && Date.now() - lastSent < DEDUP_WINDOW_MS);
+// A retry of the same reply is not a duplicate: it goes on to the replay below,
+// which answers with the stored reply's id.
+function wasRecentlySent(key: string, idempotencyKey: string | null): boolean {
+    const last = dedupCache.get(key);
+    if (!last || Date.now() - last.at >= DEDUP_WINDOW_MS) return false;
+    return !idempotencyKey || last.idempotencyKey !== idempotencyKey;
 }
 
 // Called only AFTER a successful send: recording before the send would poison
 // the key on failure, so the bridge's retry would be treated as a duplicate and
 // the message would be silently dropped.
-function recordSent(key: string): void {
+function recordSent(key: string, idempotencyKey: string | null): void {
     const now = Date.now();
-    dedupCache.set(key, now);
+    dedupCache.set(key, { at: now, idempotencyKey });
     // Cleanup old entries periodically
     if (dedupCache.size > 1000) {
         for (const [k, v] of dedupCache) {
-            if (now - v > DEDUP_WINDOW_MS) dedupCache.delete(k);
+            if (now - v.at > DEDUP_WINDOW_MS) dedupCache.delete(k);
         }
     }
 }
@@ -133,7 +147,7 @@ export async function POST(req: NextRequest) {
         if (parsed.error !== undefined) {
             return NextResponse.json({ error: parsed.error }, { status: 400 });
         }
-        const { chat_id, text, thread_id, from_user_id, agentId, targetAgentId, target_agent_id, thread_type, replyToMessageId, private: isPrivate, ack, alsoResolvesMessageIds, wake } = parsed.data;
+        const { chat_id, text, thread_id, from_user_id, agentId, targetAgentId, target_agent_id, thread_type, replyToMessageId, private: isPrivate, ack, alsoResolvesMessageIds, readDuringTurnMessageIds, wake } = parsed.data;
         // Only replies are made idempotent: they are what the bridge retries.
         const idempotencyKey = replyToMessageId ? idempotencyKeyFrom(req) : null;
 
@@ -152,7 +166,7 @@ export async function POST(req: NextRequest) {
         // text in this thread within the last 2 minutes. This is a real fix —
         // it prevents token-wasting duplicate messages from being stored at all.
         const key = effectiveAgentId && thread_id ? dedupKey(effectiveAgentId, thread_id, text) : null;
-        if (key && wasRecentlySent(key)) {
+        if (key && wasRecentlySent(key, idempotencyKey)) {
             return NextResponse.json(
                 { ok: true, message_id: null, thread_id, deduplicated: true },
             );
@@ -177,6 +191,7 @@ export async function POST(req: NextRequest) {
 
         // An acknowledgement answers nothing, so it never resolves coalesced messages.
         const coalescedIds = ack === true ? [] : (alsoResolvesMessageIds ?? []);
+        const readIds = ack === true ? [] : (readDuringTurnMessageIds ?? []);
         let coalescedResolved: Array<typeof threadMessages.$inferSelect> = [];
 
         // Serialize a reply with /kill and /replace on the same agent row.
@@ -200,7 +215,7 @@ export async function POST(req: NextRequest) {
                     // Idempotent: a replay re-applies the (no-op) coalesced resolution.
                     coalescedResolved = await resolveCoalesced(tx, {
                         companyId, threadId: existing.threadId, agentId: effectiveAgentId,
-                        replyMessageId: existing.id, replyToMessageId, sourceCreatedAt: source.createdAt, ids: coalescedIds,
+                        replyMessageId: existing.id, replyToMessageId, sourceCreatedAt: source.createdAt, ids: coalescedIds, readIds,
                     });
                     return { ok: true, messageId: existing.id, threadId: existing.threadId, replayed: true as const };
                 }
@@ -226,7 +241,7 @@ export async function POST(req: NextRequest) {
             if (sent.ok && sent.messageId && sent.threadId) {
                 coalescedResolved = await resolveCoalesced(tx, {
                     companyId, threadId: sent.threadId, agentId: effectiveAgentId,
-                    replyMessageId: sent.messageId, replyToMessageId, sourceCreatedAt: source.createdAt, ids: coalescedIds,
+                    replyMessageId: sent.messageId, replyToMessageId, sourceCreatedAt: source.createdAt, ids: coalescedIds, readIds,
                 });
             }
             return sent;
@@ -263,7 +278,7 @@ export async function POST(req: NextRequest) {
 
         // Record only after the send succeeded so a failed send does not poison
         // the key and make the bridge's retry look like a duplicate.
-        if (key && result.ok) recordSent(key);
+        if (key && result.ok) recordSent(key, idempotencyKey);
 
         return NextResponse.json({
             ok: result.ok,
@@ -271,7 +286,7 @@ export async function POST(req: NextRequest) {
             thread_id: result.threadId,
             ...("replayed" in result ? { replayed: true } : {}),
             ...(wake === false ? { wake: false } : {}),
-            ...(coalescedIds.length > 0 ? { resolvedMessageIds: coalescedResolved.map((message) => message.id) } : {}),
+            ...(coalescedIds.length + readIds.length > 0 ? { resolvedMessageIds: coalescedResolved.map((message) => message.id) } : {}),
         });
     } catch (error) {
         if (error instanceof ChatArchivedError) {

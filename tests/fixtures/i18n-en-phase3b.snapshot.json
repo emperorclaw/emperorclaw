@@ -316,7 +316,8 @@
         }
       }
     },
-    "deactivatedBar": "This agent is deactivated. Its chats are read-only. Reactivate it on its page to continue."
+    "deactivatedBar": "This agent is deactivated. Its chats are read-only. Reactivate it on its page to continue.",
+    "joinCurrent": "Add to current work"
   },
   "agents": {
     "roles": {

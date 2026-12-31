@@ -46,7 +46,7 @@ test("the server advertises the 0.9 capabilities", () => {
     assert.equal(RUN_EVENTS_CAPABILITY, "run-events: 1");
     assert.equal(RUN_USAGE_CAPABILITY, "run-usage: 2");
     assert.equal(COALESCED_REPLIES_CAPABILITY, "coalesced-replies: 1");
-    for (const cap of [RUN_EVENTS_CAPABILITY, RUN_USAGE_CAPABILITY, COALESCED_REPLIES_CAPABILITY, "runs: 1", "lean-context: 1"]) {
+    for (const cap of [RUN_EVENTS_CAPABILITY, RUN_USAGE_CAPABILITY, COALESCED_REPLIES_CAPABILITY, "mid-turn-replies: 1", "runs: 1", "lean-context: 1"]) {
         assert.ok((SERVER_CAPABILITIES as readonly string[]).includes(cap), cap);
     }
 });

@@ -4619,6 +4619,7 @@
     "micBlocked": "Microphone is blocked. Click the <strong>lock icon</strong> in your browser's address bar → <strong>Site settings</strong> → set Microphone to <strong>Allow</strong>, then reload the page.",
     "messagePlaceholder": "Message {name}…",
     "messageLabel": "Message {name}",
+    "joinCurrent": "Add to current work",
     "queueAfter": "Queue after current",
     "replaceCurrent": "Replace current work",
     "mic": {

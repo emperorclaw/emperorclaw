@@ -3,7 +3,7 @@
 import { useChatScroll } from "@/lib/chat/use-chat-scroll";
 import { useChatResponses, withResponsePreviews, chatRowKey, rememberHumanMessageKey } from "@/lib/chat/use-chat-responses";
 import { messageEntranceRef } from "@/lib/chat/message-motion";
-import { PendingReceipt, PreviewState, type PendingText } from "@/components/chat/pending-send";
+import { PendingReceipt, PreviewState, type PendingText, type SendMode } from "@/components/chat/pending-send";
 import { deliveryLabelKey } from "@/lib/chat/delivery-state";
 import { StreamingMarkdown } from "@/components/chat/streaming-markdown";
 import { newClientMessageId } from "@/lib/chat/client-message-id";
@@ -83,6 +83,8 @@ type ChatRuntime = {
     canStopAll?: boolean;
     /** The agent's runtime takes voice calls (Hermes bridge with voice-call-v1). */
     voiceCalls?: boolean;
+    /** A message sent while the agent works joins that work (Hermes bridge with steer-followups-v1). */
+    midTurnFollowUps?: boolean;
 };
 
 /** A refused POST /api/chat: `{ error, code, ...extra }`. */
@@ -312,7 +314,7 @@ export function AgentDirectChat({
     const [isLoading, setIsLoading] = useState(true);
     const [isSending, setIsSending] = useState(false);
     const [pendingSend, setPendingSend] = useState<PendingText | null>(null);
-    const [sendMode, setSendMode] = useState<"queue" | "replace">("queue");
+    const [sendMode, setSendMode] = useState<SendMode>("join");
     const [controlError, setControlError] = useState<string | null>(null);
     const [showCancelledHistory, setShowCancelledHistory] = useState(false);
     const [isTyping, setIsTyping] = useState(false);
@@ -827,7 +829,7 @@ export function AgentDirectChat({
         clearScheduledPolls();
         clearComposerMedia();
         setNewChatKey(null);
-        setSendMode("queue");
+        setSendMode("join");
         setPendingAttachments([]);
         setActiveThreadId(threadId);
         onThreadChangeRef.current?.(threadId);
@@ -842,7 +844,7 @@ export function AgentDirectChat({
         resetChatView();
         clearComposerMedia();
         setIsLoading(false);
-        setSendMode("queue");
+        setSendMode("join");
         setPendingAttachments([]);
         setNewChatKey(key);
         focusComposer();
@@ -1127,7 +1129,7 @@ export function AgentDirectChat({
         const text = retry?.text ?? composer.get().trim();
         if (!canSend || (!text && pendingAttachments.length === 0) || isSending) return;
 
-        const pending: PendingText = retry ?? { clientMessageId: newClientMessageId(), text, attachments: pendingAttachments.map(a => a.id), mode: sendMode, status: "sending", createdAt: new Date().toISOString(), view: viewKeyRef.current };
+        const pending: PendingText = retry ?? { clientMessageId: newClientMessageId(), text, attachments: pendingAttachments.map(a => a.id), mode: canJoin || sendMode !== "join" ? sendMode : "queue", status: "sending", createdAt: new Date().toISOString(), view: viewKeyRef.current };
         setPendingSend({ ...pending, status: "sending" });
         setIsSending(true);
         setControlError(null);
@@ -1146,7 +1148,7 @@ export function AgentDirectChat({
             const res = await fetch(replacing ? `/api/agents/${agentId}/control` : "/api/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(replacing ? { action: "replace", prompt: text, directThreadId: activeThreadId ?? thread?.id ?? null } : { clientMessageId: pending.clientMessageId, text, targetAgentId: agentId, ...chatTarget(), attachments: pending.attachments }),
+                body: JSON.stringify(replacing ? { action: "replace", prompt: text, directThreadId: activeThreadId ?? thread?.id ?? null } : { clientMessageId: pending.clientMessageId, text, targetAgentId: agentId, ...chatTarget(), attachments: pending.attachments, ...(pending.mode === "queue" && canJoin && chatBusy ? { followup: "queue" } : {}) }),
             });
 
             if (!res.ok) await throwSendError(res, t("sendDirectFailed"));
@@ -1172,7 +1174,7 @@ export function AgentDirectChat({
                 setMessages((prev) => prev.some((message) => message.id === data.message!.id) ? prev : [...prev, data.message!]);
                 lastSeenAtRef.current = data.message.createdAt;
                 setPendingAttachments(current => current.filter(attachment => !pending.attachments.includes(attachment.id)));
-                setSendMode("queue");
+                setSendMode("join");
                 void loadMessages().catch(() => {});
                 // Aggressive polling after send: catch agent response fast (dropped on a chat switch).
                 const pollAfter = (delay: number, useSince: boolean) => schedulePoll(
@@ -1244,6 +1246,8 @@ export function AgentDirectChat({
     )), [messages]);
     const activeQueueItem = queueItems.find((message) => message.deliveryState === "acting");
     const waitingQueueItems = queueItems.filter((message) => message.id !== activeQueueItem?.id);
+    // Follow-ups the agent already read join the active one; the rest really wait.
+    const stillWaiting = waitingQueueItems.filter((message) => message.deliveryState !== "acting");
     // A single active turn is already represented in the transcript and typing
     // indicator. The separate panel is useful only when it explains a backlog.
     const hasQueueBacklog = queueItems.length >= 2;
@@ -1252,6 +1256,7 @@ export function AgentDirectChat({
     // The live row covers the whole turn, not just the bridge's typing window.
     const liveActive = isAgentTyping || Boolean(activeQueueItem) || Boolean(liveRun);
     const chatBusy = liveActive || queueItems.length > 0;
+    const canJoin = Boolean(runtime?.midTurnFollowUps);
     const call = useVoiceCall({
         agentId,
         directThreadId: activeThreadId ?? thread?.id ?? null,
@@ -1649,11 +1654,11 @@ export function AgentDirectChat({
                                 onCancel={() => void updateQueueItem(activeQueueItem.id, "cancel")}
                             />
                         )}
-                        {hasQueueBacklog && waitingQueueItems.map((message, index) => (
+                        {hasQueueBacklog && waitingQueueItems.map((message) => (
                             <QueueItem
                                 key={message.id}
                                 message={message}
-                                stateLabel={waitingQueueItems.length > 1 ? t("waitingOf", { n: index + 1, total: waitingQueueItems.length }) : t("waitingState")}
+                                stateLabel={message.deliveryState === "acting" ? t("beingHandled") : stillWaiting.length > 1 ? t("waitingOf", { n: stillWaiting.indexOf(message) + 1, total: stillWaiting.length }) : t("waitingState")}
                                 disabled={isSending}
                                 onCancel={() => void updateQueueItem(message.id, "cancel")}
                             />
@@ -1824,8 +1829,9 @@ export function AgentDirectChat({
                         {/* A New chat has nothing to stop or replace yet; objectives run in an existing chat. */}
                         {!newChatKey && <AgentGoalControls agentId={agentId} />}
                         {/* Queue/replace only matters while the agent is busy with this chat. */}
-                        {!newChatKey && chatBusy && <Select aria-label={t("nextPromptBehavior")} title={t("busyBehavior")} value={sendMode} onChange={e => setSendMode(e.target.value as "queue" | "replace")}
+                        {!newChatKey && chatBusy && <Select aria-label={t("nextPromptBehavior")} title={t("busyBehavior")} value={sendMode === "join" && !canJoin ? "queue" : sendMode} onChange={e => setSendMode(e.target.value as SendMode)}
                             className="h-8 min-w-0 max-w-[7rem] cursor-pointer sm:max-w-[9.5rem] truncate rounded-full border border-transparent bg-transparent px-2 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            {canJoin && <option value="join">{t("joinCurrent")}</option>}
                             <option value="queue">{t("queueAfter")}</option>
                             <option value="replace">{t("replaceCurrent")}</option>
                         </Select>}

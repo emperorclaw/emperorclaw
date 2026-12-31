@@ -96,6 +96,16 @@ Use them for:
 - one-to-one follow-up
 - a user inbox-style conversation with a specific agent
 
+### Sending more messages while the agent works
+
+You do not have to wait for the answer. With a Hermes agent you can choose, next to the message box, what the next message does:
+
+- **Add to current work** (the default). The agent reads your message as soon as its current step ends, without stopping, and covers it in the same answer. The message shows **Being handled** once the agent has read it. If it did not get to read it, for example because it was already writing the answer, the message waits and is answered next.
+- **Queue after current.** The agent answers it separately, when it finishes.
+- **Replace current work.** The agent stops and starts on the new message.
+
+A step can take a while, such as a long command: your message is read when that step ends. Cancelling a message the agent already received tells it to ignore the message; the rest of its work continues. This needs an updated agent; on an older one, messages wait for the current work to end. To turn it off for one agent, set `EMPEROR_CLAW_HERMES_FOLLOWUP=coalesce` in its environment.
+
 ### Several chats with one agent
 
 In private mode you can keep more than one chat with the same agent, each with its own context.

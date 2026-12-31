@@ -97,6 +97,14 @@ export const RUN_USAGE_CAPABILITY = "run-usage: 2";
  */
 export const COALESCED_REPLIES_CAPABILITY = "coalesced-replies: 1";
 
+/**
+ * Mid-turn replies: POST /api/mcp/messages/send takes `readDuringTurnMessageIds`,
+ * the follow-ups the agent read while it was working. They are newer than the
+ * message it answers and are resolved with the reply. The bridge hands follow-ups
+ * to a running turn only when the server advertises this.
+ */
+export const MID_TURN_REPLIES_CAPABILITY = "mid-turn-replies: 1";
+
 export const SERVER_CAPABILITIES = [
     RICH_BLOCKS_CAPABILITY,
     RUNS_CAPABILITY,
@@ -104,4 +112,5 @@ export const SERVER_CAPABILITIES = [
     RUN_EVENTS_CAPABILITY,
     RUN_USAGE_CAPABILITY,
     COALESCED_REPLIES_CAPABILITY,
+    MID_TURN_REPLIES_CAPABILITY,
 ] as const;

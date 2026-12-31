@@ -46,12 +46,12 @@ maybe("GET /api/chat tells the chat what Stop does and the runtime's real parall
     actAs(owner);
     const unknown = await call(GET, `/api/chat?targetAgentId=${agent.id}`);
     assert.equal(unknown.status, 200, unknown.text);
-    assert.deepEqual(unknown.json.runtime, { stopScope: "agent", maxParallelTurns: null, canStopAll: true, voiceCalls: false }, "no runtime yet: agent-wide, limit unknown");
+    assert.deepEqual(unknown.json.runtime, { stopScope: "agent", maxParallelTurns: null, canStopAll: true, voiceCalls: false, midTurnFollowUps: false }, "no runtime yet: agent-wide, limit unknown");
 
     await register(rawToken, agent.id, ["hermes-agent", "thread-kill-v1", "max-parallel-turns: 3"]);
     actAs(owner);
     const modern = await call(GET, `/api/chat?targetAgentId=${agent.id}`);
-    assert.deepEqual(modern.json.runtime, { stopScope: "thread", maxParallelTurns: 3, canStopAll: true, voiceCalls: false });
+    assert.deepEqual(modern.json.runtime, { stopScope: "thread", maxParallelTurns: 3, canStopAll: true, voiceCalls: false, midTurnFollowUps: false });
 
     const { GET: team } = await import("@/app/api/chat/route");
     actAs(owner);
@@ -251,4 +251,18 @@ maybe("a pending thread-scoped Stop in chat A drops A's reply only; chat B's rep
     assert.equal(inA.status, 200, inA.text);
     assert.equal(inA.json.cancelled, true, "the stopped chat's reply is dropped while its Stop is pending");
     assert.equal(inA.json.message_id, null);
+});
+
+maybe("POST /api/chat keeps an explicit queue choice for the runtime", async () => {
+    const { owner, agent } = await seed();
+    const { POST } = await import("@/app/api/chat/route");
+    actAs(owner);
+    const joined = await call(POST, "/api/chat", { method: "POST", body: { text: "and pears", targetAgentId: agent.id } });
+    assert.equal(joined.status, 200, joined.text);
+    assert.equal(joined.json.message.metadataJson?.followup, undefined);
+    const queued = await call(POST, "/api/chat", { method: "POST", body: { text: "after that, the invoice", targetAgentId: agent.id, followup: "queue" } });
+    assert.equal(queued.status, 200, queued.text);
+    assert.equal(queued.json.message.metadataJson?.followup, "queue");
+    const invalid = await call(POST, "/api/chat", { method: "POST", body: { text: "x", targetAgentId: agent.id, followup: "steer" } });
+    assert.equal(invalid.status, 400);
 });
