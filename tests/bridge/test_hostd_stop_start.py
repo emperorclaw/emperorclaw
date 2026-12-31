@@ -400,6 +400,7 @@ class ReconcileRaceTests(unittest.TestCase):
 
     def _staying_executor(self, home: FakeHome, starts: list[list[str]]) -> InstantExecutor:
         executor = InstantExecutor(home.paths)
+        executor.active = True  # the unit is alive until its exit file appears
         def start(unit, argv, log_path, exit_path, keep_pythonpath=False):
             starts.append(list(argv))
             executor.started.append((unit, list(argv)))
