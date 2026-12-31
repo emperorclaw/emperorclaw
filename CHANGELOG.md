@@ -14,11 +14,14 @@ ships in the release notes.
 ### Added
 - Automatic updates, in Operations and in Settings → Updates: turn them on, choose the hour, and EmperorClaw installs each new version by itself. Off by default. Needs Docker with access to the Docker socket.
 - A script to change the database password: scripts/rotate-db-password.sh, or .ps1 on Windows. The Updates page warns when an installation still uses the old default password.
+- Instructions for Codex, Claude Code and similar tools (AGENTS.md), and a ready-to-paste prompt to add an agent that is isolated from the others.
 
 ### Changed
 - Agents that EmperorClaw runs have their own Docker network, so they can no longer reach the database container directly. Existing agents move by themselves, without a restart. An agent whose model runs in a container next to EmperorClaw stays where it is. On Docker Desktop an agent can still reach the published database port, so change the default password there.
 
 ### Fixed
+- scripts/update.sh works on macOS. It stopped there saying another update was running.
+- The Hermes guide said profiles isolate agents. They do not protect files: agents under the same Linux user can read each other's. The guide now says so and explains how to separate them.
 - The Update button works again. It backs up the database, replaces the app and checks that it answers, and brings the previous version back if it does not. Installations on an older version need one more update by hand first (scripts/update.sh --docker).
 
 ## [0.46.6] - 2026-12-30

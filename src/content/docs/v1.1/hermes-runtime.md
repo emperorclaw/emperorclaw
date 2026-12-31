@@ -18,7 +18,14 @@ Since Emperor Claw 0.9, every Hermes agent stays warm. A message travels from Em
 | Emperor bridge 0.9 | Picks up Emperor messages, submits them to the gateway, streams live steps, sends replies, and heartbeats the agent |
 | Emperor plugin | Gives Hermes tools for reading and writing Emperor state |
 
-One Emperor agent maps to one Hermes profile. Do not run several Emperor agents through the same profile: profiles are the isolation boundary for memory, sessions, config, skills, and local state.
+One Emperor agent maps to one Hermes profile. Do not run several Emperor agents through the same profile: profiles keep memory, sessions, config, skills, and local state apart.
+
+> **Profiles do not protect files.** Agents that run as the same Linux user can read and change each other's files, including the keys in each `.env`. File permissions do not help, because the user is the same. This applies to every agent you install with `emperor-hermes` under one user, and to agents on a connected computer. If your agents must not see each other's files:
+>
+> - Let Emperor create them in Docker (**Agents → Add agent → This server**). Each one gets its own container and volume.
+> - Or give each agent its own Linux user, with a home folder of mode 700, or its own machine.
+>
+> Do not run several agents in one container or mount one `profiles` folder in several containers.
 
 ## Agent Mapping
 
@@ -339,35 +346,39 @@ Use OpenClaw when you want the public Emperor plugin path and OpenClaw-native ag
 
 Both follow the same Emperor truth rule: if work, files, tasks, or messages matter to the operator, write them back to Emperor through the MCP API.
 
-## Quick Setup via LLM
+## Add an agent with Codex or Claude Code
 
-You can let your own LLM walk you through the setup. Paste this prompt into Claude, ChatGPT, Codex, Gemini, or another capable LLM:
+Paste this prompt into a coding agent that runs on your server. It covers installations where Emperor runs in Docker, which is the normal case:
 
 ```text
-I need to connect a Hermes agent to Emperor Claw, an open-source AI workforce control plane.
+Add one agent to my EmperorClaw installation on this server.
 
-Repository & docs: https://github.com/emperorclaw/emperorclaw
-Hermes runtime docs: docs/v1.1/hermes-runtime.md in that repository
-Installer: https://github.com/emperorclaw/emperorclaw/releases/download/v0.43.7/emperor-hermes.sh
+Name: [NAME]
+Job: [WHAT IT SHOULD DO]
 
-My agent role is: [DESCRIBE YOUR AGENT'S ROLE HERE, e.g. "SEO Specialist"]
+Read AGENTS.md in https://github.com/emperorclaw/emperorclaw first and follow it.
 
-Please read the documentation and guide me through:
-1. Creating the Hermes profile and its .env for this role: [SAME ROLE]
-2. Running emperor-hermes doctor --plan and emperor-hermes install
-3. Configuring the agent's SOUL, toolsets, and operating doctrine
-4. Verifying it with emperor-hermes status and a test message from Emperor
+1. Look before you change anything: is EmperorClaw running in Docker, which version is it, and which agents exist? Tell me what you found.
+2. Let EmperorClaw create the agent, so it gets its own container, volume and token. Use the create_agent MCP tool with deploymentMode "local" and an existing agent as sourceAgentId, and tell me first which model and access scope the new agent will inherit, and wait for my OK. If not everyone may use that source agent, do not create it this way: tell me to use Agents > Add agent, because the new agent would be open to the whole company. If you are not connected to its MCP server, or there is no agent yet, tell me what to click in Agents > Add agent instead.
+3. Do not create a container or a Hermes profile yourself. Do not share a volume or a profiles folder between agents, and do not give an agent the Docker socket.
+4. Never print a token or key, and never ask me to paste one into this chat.
+5. Check that the agent is online (it can take a minute) and answers a direct message.
+6. Check that its container has its own volume with only its own profile in it, and that no other container uses that volume.
 
-Walk me through step by step. Ask me for any information you need along the way.
+If EmperorClaw does not run in Docker, or several agents already share one container or one Linux user, stop and explain it to me before adding anything.
+
+Finish with the agent's name, its container, its volume and the result of each check.
 ```
+
+To connect Hermes that you install yourself, follow [Install](#install) above, with one Linux user per agent if they must not see each other's files.
 
 ## Create additional local workers
 
-Hermes is the only supported local runtime. In **Agents → Hire an Agent → Local**, select a role and name. If an existing Hermes worker has a stored LLM API key, choose its configuration and click **Create Hermes agent**. The new worker reuses that provider, model, and encrypted key, inherits its access scope, and gets a separate container, persistent volume, and agent-bound token. For the first worker, supply a provider and API key.
+Hermes is the only supported local runtime. In **Agents → Add agent → This server**, select a role and name. If an existing Hermes worker has a stored LLM API key, choose its configuration and click **Create Hermes agent**. The new worker reuses that provider, model, and encrypted key, inherits its access scope, and gets a separate container, persistent volume, and agent-bound token. For the first worker, supply a provider and API key.
 
-Hermes workers can hire other Hermes workers with the `emperor_create_agent` tool, passing `name`, `role`, and optionally `doctrineJson` (a mapping of doctrine filenames to text). The server uses the authenticated worker's configuration. No API key needs to appear in prompts or tool results. Check the returned `success` and `agentId`; failed provisioning leaves an offline profile that can be retried through local setup. Container startup is reported separately from online status, which is confirmed by runtime heartbeats.
+Agents cannot create other agents. No API key needs to appear in prompts or tool results. Check the returned `success` and `agentId`; failed provisioning leaves an offline profile that can be retried through local setup. Container startup is reported separately from online status, which is confirmed by runtime heartbeats.
 
-MCP clients can call `create_agent` with `deploymentMode: "local"`. Company tokens also supply `sourceAgentId`; agent-bound tokens use their own agent as the source. REST clients use the same fields with `POST /api/mcp/agents`. Local hiring requires the Docker installation with its socket mounted. Remote integrations remain available.
+MCP clients with a company token can call `create_agent` with `deploymentMode: "local"`, `sourceAgentId`, `name`, `role`, and optionally `doctrineJson` (a mapping of doctrine filenames to text). An agent's own token is refused. Who can use the source agent is not inherited: the new agent is open to everyone in the company until an admin changes its access. REST clients use the same fields with `POST /api/mcp/agents`. Local hiring requires the Docker installation with its socket mounted. Remote integrations remain available.
 
 ## Persistent objectives
 
