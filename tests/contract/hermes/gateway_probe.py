@@ -1515,12 +1515,28 @@ async def s_clarify(entry: dict) -> None:
     await conn.close()
 
 
-@scenario("28_steer_followup", required=False)
+def _steered_rows(receipt: dict, ref: str) -> list[dict]:
+    """This turn's user rows (after its own prompt) that carry `ref`, from `prompt.receipt.result`."""
+    rows = (receipt.get("result") or {}).get("messages") or []
+    return [{"role": m.get("role"), "display_kind": m.get("display_kind"), "content": str(m.get("content"))[:300]}
+            for m in rows if isinstance(m, dict) and ref in str(m.get("content"))]
+
+
+@scenario("28_steer_followup")
 async def s_steer(entry: dict) -> None:
-    """R-3: where a `session.steer` text lands, during a tool call and during a text-only stream."""
+    """R-3: `session.steer` tells the bridge afterwards, from the receipt, what the model read.
+
+    The bridge relies on: a text sent while a tool runs reaches the same turn and is listed in
+    `result.messages`; `agent.step` follows; a text the model never read comes back in
+    `result.pending_steer`; Hermes neither runs it on its own nor leaks it into the next turn.
+    """
     conn = await open_conn()
     sid, _ = await _fresh_session(conn, "steer")
-    # (a) Steer while a tool runs (terminal sleep 4).
+
+    async def receipt_of(admission: str) -> dict:
+        return await conn.rpc("prompt.receipt", session_id=sid, admission_id=admission, include_result=True)
+
+    # (a) Two texts while a tool runs (terminal sleep 4).
     n0 = len(read_jsonl(FAKE_LOG))
     start_idx = len(conn.events)
     rcpt = await conn.rpc("prompt.submit", session_id=sid, submission_id=f"emp-st-{uuid.uuid4().hex[:6]}",
@@ -1528,18 +1544,25 @@ async def s_steer(entry: dict) -> None:
     _, ts = await conn.wait_event(lambda e: e.get("type") == "tool.start" and e.get("session_id") == sid, 30, start_idx)
     gen = ts.get("execution_generation")
     t0 = now()
-    st, _ = await conn.call("session.steer", session_id=sid, execution_generation=gen, text="STEER-A also mention apples")
-    entry["evidence"]["steer_during_tool_rpc"] = st.get("result") or st.get("error")
+    st, _ = await conn.call("session.steer", session_id=sid, execution_generation=gen, text="STEER-A1 also mention apples")
     entry["evidence"]["steer_during_tool_rpc_ms"] = ms(now() - t0)
+    st_b, _ = await conn.call("session.steer", session_id=sid, execution_generation=gen, text="STEER-A2 and pears")
+    ack_idx = len(conn.events)
+    entry["evidence"]["steer_during_tool_rpc"] = [st.get("result") or st.get("error"), st_b.get("result") or st_b.get("error")]
     _, done = await conn.wait_event(is_complete_for(rcpt["admission_id"]), 60, start_idx)
-    await asyncio.sleep(2)
-    entry["evidence"]["during_tool_final_text"] = done["payload"].get("text")
-    entry["evidence"]["during_tool_model_decisions"] = [x.get("decision", "")[:600] for x in _main_rows_since(n0)]
-    entry["evidence"]["during_tool_extra_admissions"] = sorted(
-        {str(e.get("admission_id")) for e in conn.session_events(sid) if e.get("type") == "message.start"}
-        - {rcpt["admission_id"]})
-    soft(entry, "steer:seen" in (done["payload"].get("text") or ""), "steer during a tool call reaches the same turn")
-    # (b) Steer during a text-only stream (no tool boundary).
+    types_after_ack = [e.get("type") for _, e in conn.events[ack_idx:] if e.get("session_id") == sid]
+    rec = await receipt_of(rcpt["admission_id"])
+    entry["evidence"].update(during_tool_final_text=done["payload"].get("text"),
+                             during_tool_events_after_ack=types_after_ack,
+                             during_tool_receipt_rows=_steered_rows(rec, "STEER-A"),
+                             during_tool_pending_steer=(rec.get("result") or {}).get("pending_steer"),
+                             during_tool_model_decisions=[x.get("decision", "")[:600] for x in _main_rows_since(n0)])
+    check(entry, "steer:seen" in (done["payload"].get("text") or ""), "steer during a tool call reaches the same turn")
+    check(entry, _steered_rows(rec, "STEER-A1") and _steered_rows(rec, "STEER-A2"), "the receipt lists both texts the model read")
+    check(entry, not (rec.get("result") or {}).get("pending_steer"), "a read text is not reported as pending")
+    check(entry, "agent.step" in types_after_ack, "agent.step follows the acknowledged steer")
+
+    # (b) A text during a text-only stream: no tool boundary is left to read it at.
     n1 = len(read_jsonl(FAKE_LOG))
     start_idx = len(conn.events)
     rcpt2 = await conn.rpc("prompt.submit", session_id=sid, submission_id=f"emp-st2-{uuid.uuid4().hex[:6]}",
@@ -1548,22 +1571,49 @@ async def s_steer(entry: dict) -> None:
                                  and (e.get("payload") or {}).get("text"), 30, start_idx)
     st2, _ = await conn.call("session.steer", session_id=sid, execution_generation=d.get("execution_generation"),
                              text="STEER-B second thought")
-    entry["evidence"]["steer_during_stream_rpc"] = st2.get("result") or st2.get("error")
-    _, done2 = await conn.wait_event(is_complete_for(rcpt2["admission_id"]), 60, start_idx)
-    await asyncio.sleep(4)
-    rows = _main_rows_since(n1)
-    entry["evidence"]["during_stream_final_text_tail"] = (done2["payload"].get("text") or "")[-120:]
-    entry["evidence"]["during_stream_model_requests"] = [{"decision": x.get("decision", "")[:200],
-                                                          "last_user": x.get("last_user", "")[:200]} for x in rows]
-    entry["evidence"]["during_stream_steer_reached_model"] = any("STEER-B" in json.dumps(x) for x in rows)
-    entry["evidence"]["during_stream_extra_admissions"] = sorted(
-        {str(e.get("admission_id")) for e in conn.session_events(sid) if e.get("type") == "message.start"}
-        - {rcpt["admission_id"], rcpt2["admission_id"]})
-    # (c) Steer while idle.
+    ack2 = len(conn.events)
+    await conn.wait_event(is_complete_for(rcpt2["admission_id"]), 60, start_idx)
+    late_types = [e.get("type") for _, e in conn.events[ack2:] if e.get("session_id") == sid]
+    rec2 = await receipt_of(rcpt2["admission_id"])
+    await asyncio.sleep(3)
+    entry["evidence"].update(during_stream_rpc=st2.get("result") or st2.get("error"),
+                             during_stream_events_after_ack=sorted(set(late_types)),
+                             during_stream_pending_steer=(rec2.get("result") or {}).get("pending_steer"),
+                             during_stream_receipt_rows=_steered_rows(rec2, "STEER-B"))
+    check(entry, "STEER-B second thought" in str((rec2.get("result") or {}).get("pending_steer")),
+          "an unread text comes back in receipt.result.pending_steer")
+    check(entry, not _steered_rows(rec2, "STEER-B"), "an unread text is not listed as read")
+    check(entry, "agent.step" not in late_types, "no agent.step follows a text sent after the last step")
+    extra = {str(e.get("admission_id")) for e in conn.session_events(sid) if e.get("type") == "message.start"} \
+        - {rcpt["admission_id"], rcpt2["admission_id"]}
+    check(entry, not extra, "Hermes does not run the unread text on its own")
+    await submit_and_wait(conn, sid, "after the unread text")
+    check(entry, not any("STEER-B" in json.dumps(x) for x in _main_rows_since(n1)),
+          "the unread text never leaks into a later turn")
+
+    # (c) A stop while the text waits for the tool to finish.
+    start_idx = len(conn.events)
+    sid, _ = await _fresh_session(conn, "steer-stop")
+    rcpt3 = await conn.rpc("prompt.submit", session_id=sid, submission_id=f"emp-st3-{uuid.uuid4().hex[:6]}",
+                           text="[[tool:steer]] start another slow command")
+    _, ts3 = await conn.wait_event(lambda e: e.get("type") == "tool.start" and e.get("session_id") == sid, 30, start_idx)
+    gen3 = ts3.get("execution_generation")
+    await conn.call("session.steer", session_id=sid, execution_generation=gen3, text="STEER-C before the stop")
+    await conn.rpc("session.interrupt", session_id=sid, execution_generation=gen3)
+    await conn.wait_event(is_complete_for(rcpt3["admission_id"]), 60, start_idx)
+    rec3 = await receipt_of(rcpt3["admission_id"])
+    entry["evidence"]["stopped"] = {"outcome": rec3.get("outcome"), "rows": _steered_rows(rec3, "STEER-C"),
+                                    "pending_steer": (rec3.get("result") or {}).get("pending_steer")}
+    n3 = len(read_jsonl(FAKE_LOG))
+    await submit_and_wait(conn, sid, "after the stop")
+    entry["evidence"]["stopped"]["in_next_turn"] = any("STEER-C" in json.dumps(x) for x in _main_rows_since(n3))
+
+    # (d) Idle.
     snap = await conn.rpc("session.resume", session_id=sid)
-    st3, _ = await conn.call("session.steer", session_id=sid, execution_generation=snap.get("execution_generation") or 0,
-                             text="STEER-C idle")
-    entry["evidence"]["steer_while_idle"] = st3.get("result") or st3.get("error")
+    st4, _ = await conn.call("session.steer", session_id=sid, execution_generation=snap.get("execution_generation") or 0,
+                             text="STEER-D idle")
+    entry["evidence"]["steer_while_idle"] = st4.get("result") or st4.get("error")
+    check(entry, "error" in st4, "an idle session refuses a steer")
     await conn.close()
 
 

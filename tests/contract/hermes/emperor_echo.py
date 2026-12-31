@@ -41,7 +41,8 @@ MAX_EVENTS_PER_BATCH = 200
 SYNC_CURSOR_SLACK_S = 0.010
 MAX_EVENTS_BYTES = 128 * 1024
 
-SERVER_CAPABILITIES = ["rich-blocks", "run-events: 1", "run-usage: 2", "coalesced-replies: 1", "runtime-control: 1"]
+SERVER_CAPABILITIES = ["rich-blocks", "run-events: 1", "run-usage: 2", "coalesced-replies: 1",
+                       "mid-turn-replies: 1", "runtime-control: 1"]
 REPLY_FORMAT_GUIDE = "Reply in Markdown. (fake Emperor reply-format guide)"
 PROFILE_DEFAULTS = (
     "compression.threshold_tokens=80000\n"
@@ -329,7 +330,7 @@ class Handler(BaseHTTPRequestHandler):
                 STORE.bump("send_replayed")
                 return 200, {**STORE.idempotency[key], "replayed": True}, None, None
             mid = str(uuid.uuid4())
-            also = [str(x) for x in body.get("alsoResolvesMessageIds") or []]
+            also = [str(x) for x in (body.get("alsoResolvesMessageIds") or []) + (body.get("readDuringTurnMessageIds") or [])]
             reply = {"id": mid, "t": iso(), "agentId": agent["agentId"], "idempotencyKey": key, **body}
             STORE.replies.append(reply)
             for m in STORE.messages:

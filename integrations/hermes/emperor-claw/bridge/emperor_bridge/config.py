@@ -68,6 +68,12 @@ def _split_list(value: str) -> tuple[str, ...]:
     return tuple(part.strip() for part in value.replace(";", ",").split(",") if part.strip())
 
 
+def normalize_followup_mode(value: str) -> str:
+    """`steer` (default) or `coalesce`; anything else falls back to coalesce."""
+    mode = (value or "steer").strip().lower()
+    return mode if mode in ("coalesce", "steer") else "coalesce"
+
+
 @dataclass(frozen=True)
 class HostConfig:
     """Process-level settings: which profiles, which topology, which interpreter/checkout."""
@@ -156,7 +162,7 @@ class AgentConfig:
     toolsets: tuple[str, ...] = DEFAULT_TOOLSETS
     cwd: str = ""
     max_parallel_turns: int = 3
-    followup_mode: str = "coalesce"
+    followup_mode: str = "steer"
     compact_after_tokens: int = 60000
     fresh_after_idle_s: float = 4 * 3600.0
     turn_timeout_s: int = 0
@@ -192,6 +198,10 @@ class AgentConfig:
     hermes_python: str = "python3"
     hermes_checkout: Path = Path(".")
     dotenv_keys: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.followup_mode not in ("coalesce", "steer"):
+            object.__setattr__(self, "followup_mode", "coalesce")
 
     @property
     def profile_name(self) -> str:
@@ -243,7 +253,7 @@ class AgentConfig:
             toolsets=_split_list(get.get("EMPEROR_CLAW_HERMES_TOOLSETS")) or DEFAULT_TOOLSETS,
             cwd=get.get("EMPEROR_CLAW_HERMES_CWD") or str(Path(host.env.get("HOME") or Path.home())),
             max_parallel_turns=get.integer("EMPEROR_CLAW_HERMES_MAX_PARALLEL_TURNS", 3, 1),
-            followup_mode=(get.get("EMPEROR_CLAW_HERMES_FOLLOWUP") or "coalesce").lower(),
+            followup_mode=normalize_followup_mode(get.get("EMPEROR_CLAW_HERMES_FOLLOWUP")),
             compact_after_tokens=get.integer("EMPEROR_CLAW_HERMES_COMPACT_AFTER_TOKENS", 60000, 0),
             fresh_after_idle_s=get.number("EMPEROR_CLAW_HERMES_FRESH_AFTER_IDLE_MINUTES", 240, 0) * 60,
             turn_timeout_s=get.integer("EMPEROR_CLAW_HERMES_TURN_TIMEOUT_SECONDS", 0, 0),

@@ -4,7 +4,8 @@ Messages for a thread queue while that thread has a turn in flight (or waits for
 the thread is dispatched, everything queued for it becomes one coalesced batch (the last message
 is the trigger, the rest go to `alsoResolvesMessageIds`). Threads are served in arrival order
 under `max_parallel_turns`. `pause()` = standby (duplicate runtime, D19): submits are kept but
-nothing new starts. `steer` follow-ups stay off until contract test R-3 (falls back to coalesce).
+nothing new starts. While a tool runs, `take_for_steer`/`give_back` let steering.py hand a
+follow-up to the running turn and put it back at the front of its queue when it was not read.
 
 The dispatch callback (W4) builds the Turn, runs it, delivers the reply, and may return a new
 TurnBatch to run immediately in the same slot (e.g. a D15 `-r1` retry).
@@ -16,7 +17,7 @@ import logging
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field, replace
-from typing import Any, Awaitable, Callable, Mapping, Optional
+from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from .interfaces import SchedulerConfig, submission_id_for
 
@@ -82,8 +83,6 @@ class Scheduler:
         self._closing = False
         self._idle = asyncio.Event()
         self._idle.set()
-        if config.followup_mode == "steer":
-            self._log.warning("EMPEROR_CLAW_HERMES_FOLLOWUP=steer is gated by contract test R-3; coalescing instead")
 
     # ---- queries --------------------------------------------------------------------------
 
@@ -170,6 +169,52 @@ class Scheduler:
             self._ready.pop(thread_id, None)
             self._submit_attempt.pop(thread_id, None)
         return dropped
+
+    def take_for_steer(self, thread_id: str, accept: Callable[[InboundMessage], bool]) -> Optional[InboundMessage]:
+        """Pop the head of a busy thread's queue when it can be steered into the running turn."""
+        if thread_id not in self._in_flight and thread_id not in self._reserved:
+            return None
+        if thread_id in self._submit_attempt:
+            return None
+        queue = self._pending.get(thread_id)
+        if not queue or not accept(queue[0]):
+            return None
+        message = queue.popleft()
+        self._known_ids.add(message.id)
+        if thread_id in self._in_flight:  # a sync repeat is still refused while the turn runs
+            self._running_ids.setdefault(thread_id, set()).add(message.id)
+        if not queue:
+            self._pending.pop(thread_id, None)
+            self._ready.pop(thread_id, None)
+        return message
+
+    def forget(self, thread_id: str, message_id: str) -> None:
+        """A steered message was cancelled: accept it again if the person retries it."""
+        self._running_ids.get(thread_id, set()).discard(message_id)
+        self._known_ids.discard(message_id)
+
+    def give_back(self, thread_id: str, messages: Sequence[InboundMessage]) -> None:
+        """Put steered messages back at the front of their thread (unread / not delivered)."""
+        queue = self._pending.setdefault(thread_id, deque())
+        queued = {m.id for m in queue}
+        added: list[InboundMessage] = []
+        for message in messages:
+            running = self._running_ids.get(thread_id)
+            if running is not None:
+                running.discard(message.id)  # _run's finally must not forget it
+            self._known_ids.add(message.id)
+            if message.id in queued:
+                continue
+            queued.add(message.id)
+            added.append(message)
+        for message in reversed(added):
+            queue.appendleft(message)
+        if not queue:
+            self._pending.pop(thread_id, None)
+            return
+        if thread_id not in self._in_flight and thread_id not in self._reserved:
+            self._ready.setdefault(thread_id, None)
+            self._pump()
 
     def pause(self) -> None:
         self._paused = True

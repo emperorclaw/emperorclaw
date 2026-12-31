@@ -40,6 +40,7 @@ from .log import TimedLink, agent_logger, format_turn_delivery, setup_logging
 from .outbox import Outbox, ReplyDesk
 from .scheduler import InboundMessage, Scheduler, TurnBatch
 from .state import BridgeState, state_path_for, utc_now_iso
+from .steering import STEER_REPLIES_CAPABILITY, Steering
 from .turns import TurnRunner
 from .version import BRIDGE_VERSION
 
@@ -111,7 +112,15 @@ class AgentRuntime:
         self.replies = ReplyDesk(client=self.client, outbox=self.outbox, ledger=self.ledger, data=data,
                                  save=self.state.save, agent_id=agent_id, retry=cfg, llm_model=cfg.llm_model,
                                  drop_goal_step=self._drop_goal_step, spawn=self._spawn, logger=self.log)
+        self.steering = Steering(
+            self.scheduler, self.runner, data=data, save=self.state.save, status=self.replies.status,
+            enabled=lambda: self.cfg.followup_mode == "steer"
+            and STEER_REPLIES_CAPABILITY in self.context.capabilities and not self.standby_reason,
+            logger=self.log)
+        self.runner.on_tool_start = self.steering.kick
+        self.runner.on_step = self.steering.on_step
         self.controls = ControlPlane(self.scheduler, self.runner, self.sessions, self.client,
+                                     steering=self.steering,
                                      on_kill=lambda _action: self.objectives.pause_all(),
                                      on_thread_reset=self._thread_reset, logger=self.log)
         self.write_health()
@@ -149,7 +158,8 @@ class AgentRuntime:
         body = registration_body(runtime_id=self.identity.runtime_id, agent_id=self.identity.agent_id,
                                  hostname=self.cfg.hostname, topology=self.cfg.topology, identity=self.link.identity,
                                  started_at=self.started_at, fingerprint=host_fingerprint(),
-                                 max_parallel_turns=self.cfg.max_parallel_turns)
+                                 max_parallel_turns=self.cfg.max_parallel_turns,
+                                 steer_followups=self.cfg.followup_mode == "steer")
         delay, deadline = 5.0, time.monotonic() + 900
         while True:
             try:
@@ -214,13 +224,19 @@ class AgentRuntime:
 
     async def _dispatch(self, batch: TurnBatch) -> Optional[TurnBatch]:
         follow_up: Optional[TurnBatch] = None
+        cancelled = False
         try:
             follow_up = await self._dispatch_batch(batch)
             return follow_up
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
         finally:
             if follow_up is None:  # a retry keeps running in the same slot: keep tracking its messages
                 for message in batch.messages:
                     self._accepted.pop(message.id, None)
+            if not cancelled and not self._stopping:  # shutdown keeps the persisted steered list for recovery
+                self.steering.release(batch.thread_id)
 
     async def _thread_reset(self, thread_id: str, action: str = "replace") -> None:
         """A thread-scoped kill or replace: pause the objective only when it lives in that thread."""
@@ -268,6 +284,7 @@ class AgentRuntime:
             await self.replies.defer(raws, environment=False, reason="admission_conflict", error=exc)
             return None
         except Exception as exc:  # never admitted: nothing ran, nothing was spent
+            self.steering.release(batch.thread_id)  # a save that failed after the turn: keep its follow-ups
             data["dispatches"].pop(turn.submission_id, None)
             gateway = isinstance(exc, (GatewayUnavailable, RpcTimeout))
             if await self.replies.defer(raws, environment=gateway or is_environment_failure(exc),
@@ -308,6 +325,7 @@ class AgentRuntime:
         trigger, data = raws[-1], self.state.data
         dispatched_at = float((data["dispatches"].get(turn.submission_id) or {}).get("dispatchedAt") or time.time())
         await self.sink.flush(turn.run_id)  # events land before the reply and the ledger finish
+        read_during_turn = await self.steering.finish(turn, result)
         if result.retry_advised:
             await self.ledger.finish(turn.run_id, finish_payload(result, events_dropped=self.sink.dropped(turn.run_id)))
             self._close(turn)
@@ -315,14 +333,19 @@ class AgentRuntime:
             return batch.retry()
         finish = finish_payload(result, events_dropped=self.sink.dropped(turn.run_id),
                                 compactions=self.compactor.compactions.get(turn.thread_id))
-        if self.standby_reason:  # standby must never answer (LOW-1): park a reply, post no notice
-            if result.outcome is TurnOutcome.COMPLETED:
-                await self.replies.park(turn, raws, result, finish)
+        try:
+            if self.standby_reason:  # standby must never answer (LOW-1): park a reply, post no notice
+                if result.outcome is TurnOutcome.COMPLETED:
+                    await self.replies.park(turn, raws, result, finish, read_during_turn=read_during_turn)
+                else:
+                    await self.ledger.finish(turn.run_id, finish)
+                reply_id, parked = None, True
             else:
-                await self.ledger.finish(turn.run_id, finish)
-            reply_id, parked = None, True
-        else:
-            reply_id, parked = await self.replies.deliver(turn, raws, result, finish)
+                reply_id, parked = await self.replies.deliver(turn, raws, result, finish,
+                                                              read_during_turn=read_during_turn)
+        finally:  # until the reply is sent or parked, a sync must not start these again
+            for raw in read_during_turn:
+                self._accepted.pop(str(raw.get("id") or ""), None)
         await self._after_turn(turn, raws, result)
         rec = self.sessions.get(turn.thread_id)
         if rec is not None and task_hash is not None:  # the next delta reports tasks only when this set changes

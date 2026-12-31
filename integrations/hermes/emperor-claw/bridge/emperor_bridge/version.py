@@ -12,3 +12,5 @@ BRIDGE_CAPABILITIES = ("hermes-agent", "thread-reply", "emperor-tools", "rich-re
 that thread (controls.py); without it Emperor sends agent-wide kills. Registration also reports
 `max-parallel-turns: <n>` (health.registration_body), the real limit the chat UI shows."""
 MAX_PARALLEL_TURNS_CAPABILITY = "max-parallel-turns"
+STEER_FOLLOWUPS_CAPABILITY = "steer-followups-v1"
+"""Advertised only while followup_mode is steer (health.registration_body)."""

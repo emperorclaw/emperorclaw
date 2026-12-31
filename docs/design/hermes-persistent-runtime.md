@@ -223,7 +223,7 @@ Still open. Each one is owned by a stream and closed by a test or a canary gate,
 |---|---|---|
 | R-1 | Shared gateway on the Pi (§1.1) | W7, before the Pi rollout |
 | R-2 | `clarify` auto-answer flow | contract test `clarify_auto` (W8) |
-| R-3 | `session.steer` behavior | contract test `steer_followup` (W8). `steer` stays opt-in |
+| R-3 | `session.steer` behavior | Resolved: an unread text comes back in `receipt.result.pending_steer`, so nothing is lost. `steer` is the default (contract tests `28_steer_followup`, `steer_followup`) |
 | R-4 | `agent.restart_drain_timeout` lets a running turn finish on SIGTERM | contract test `graceful_stop_drain` (W8) |
 | R-5 | Real compress duration at 60k tokens, DeepSeek cost fields | canary metrics (§10.2) |
 | R-6 | Goal adapter `evaluate` | W4 acceptance (D18) |
@@ -322,6 +322,8 @@ Not forwarded: `message.delta`, `message.interim`, `thinking.delta`, `agent.step
 
 Unchanged: `alsoResolvesMessageIds` on `/messages/send`, capability `coalesced-replies: 1`.
 
+Mid-turn follow-ups (capability `mid-turn-replies: 1`): `readDuringTurnMessageIds` lists the person's messages the agent read while it worked on the reply. They are newer than the message it answers, so `alsoResolvesMessageIds` (strictly older only) refuses them. The bridge steers only when the server advertises this capability.
+
 ### 4.6 Register, versions, badges
 
 As rev 1, plus the request fields `gatewayTopology: "standalone"|"shared"|"managed"` and `hermesVersion` (= `identify.code_version`). The response adds `sharedHostOk: boolean`: true when every agent registered with the same `hostname` and topology `shared` belongs to the requesting agent's company (D21). Badges unchanged. The agent detail shows a "Shared gateway" chip for transparency.
@@ -351,7 +353,7 @@ Package `integrations/hermes/emperor-claw/bridge/emperor_bridge/`, entry `python
 | `gateway/client.py` | W3 | **`GatewayConnection` (one socket) + `GatewayLink` (two connections: `turns`, `maintenance`).** HTTP 403 on upgrade → re-identify + new ticket. `gateway.ping` every 15 s. Event fan-out to both. Buffer by `admission_id` | `async call(method, params, timeout=30)`; `link.turns`, `link.maintenance`; `on_event(cb)`; `on_restart(cb)` |
 | `gateway/sessions.py` | W3 | **Builds `CreateParams` once per generation, persists them, replays them verbatim.** `policyHash` over the canonical JSON. `show_reasoning` after every create/resume/restart. Replay cursors | `async ensure(thread, policy) -> ThreadSession`; `bump_generation(thread_id, reason)` |
 | `turns.py` | W3 | Turn file → submit → settle → **`prompt.receipt.result` → `TurnResult.usage`**. `execution_generation` from `message.start`. **Persist `sawTool` at the first `tool.start`.** Restart path (D15) incl. `prompt.resolve_unknown` | `async run(turn) -> TurnResult`; `async interrupt(turn_id)`; `async recover(state_turns)` |
-| `scheduler.py` | W3 | Per-thread FIFO, parallel cap, coalescing, standby, steer opt-in | `submit(msg)`; `cancel(msg_id)`; `drain(timeout)` |
+| `scheduler.py` | W3 | Per-thread FIFO, parallel cap, coalescing, standby (mid-turn follow-ups: `steering.py`) | `submit(msg)`; `cancel(msg_id)`; `drain(timeout)` |
 | `events.py` | W3 | **Mapping table §4.3**, redaction, throttles, `EventSink` + spool | `map_frame(frame, turn) -> list[EmperorEvent]` |
 | `compaction.py` | W3 | **Maintenance socket only. Idle check. `expected_revision`/`expected_generation`. `session_busy` retry ≤ 3** | `async maybe_compact(session, usage) -> CompactionResult | None` |
 | `controls.py` | W3 | Stop/kill/replace | `async apply(commands)` |
@@ -419,7 +421,7 @@ Unchanged, but it is now the **only** large `api_text` a session ever receives (
 | `EMPEROR_CLAW_HERMES_TOOLSETS` | `emperor-claw,web,terminal,code_execution` | in `createParams` |
 | `EMPEROR_CLAW_HERMES_CWD` | `$HOME` | in `createParams` |
 | `EMPEROR_CLAW_HERMES_MAX_PARALLEL_TURNS` | 3 | per agent |
-| `EMPEROR_CLAW_HERMES_FOLLOWUP` | `coalesce` | `steer` only after R-3 |
+| `EMPEROR_CLAW_HERMES_FOLLOWUP` | `steer` | `steer`: a follow-up joins the running turn at the end of the current tool step. `coalesce`: it waits for the turn to end |
 | `EMPEROR_CLAW_HERMES_COMPACT_AFTER_TOKENS` | 60000 | 0 = off |
 | `EMPEROR_CLAW_HERMES_TURN_TIMEOUT_SECONDS` | 0 | > 0 → `run_budget` in `createParams` |
 | `EMPEROR_CLAW_HERMES_TURN_IDLE_TIMEOUT_SECONDS` | 900 | no event for this long → interrupt |

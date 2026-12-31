@@ -114,10 +114,13 @@ async def intake(rt: Any, message: dict[str, Any]) -> str:
     mark_inflight(data, message_id)
     rt.state.mark_dirty()
     rt._accepted[message_id] = thread_of(message)
-    result = rt.scheduler.submit(InboundMessage(message_id, thread_of(message) or "team", raw=kept_fields(message),
+    thread_id = thread_of(message) or "team"
+    result = rt.scheduler.submit(InboundMessage(message_id, thread_id, raw=kept_fields(message),
                                                 received_at=time.time()))
     if not result.accepted:
         rt._accepted.pop(message_id, None)
+    else:
+        rt.steering.kick(thread_id)
     rt.log.info("accepted message %s thread=%s position=%s coalesced=%s", message_id, thread_of(message),
                 result.position, result.coalesced)
     return "dispatch"

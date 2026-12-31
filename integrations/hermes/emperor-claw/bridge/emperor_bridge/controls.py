@@ -25,6 +25,7 @@ from typing import Any, Awaitable, Callable, Iterable, Mapping, Optional
 from .gateway.sessions import SessionManager
 from .interfaces import EmperorPort
 from .scheduler import Scheduler
+from .steering import Steering
 from .turns import TurnRunner
 
 KILL_ACTIONS = frozenset({"kill", "replace"})
@@ -60,6 +61,7 @@ class ControlOutcome:
 
 class ControlPlane:
     def __init__(self, scheduler: Scheduler, runner: TurnRunner, sessions: SessionManager, emperor: EmperorPort, *,
+                 steering: Optional[Steering] = None,
                  on_kill: Optional[Callable[[str], Awaitable[None]]] = None,
                  on_thread_reset: Optional[Callable[[str, str], Awaitable[None]]] = None,
                  logger: Optional[logging.Logger] = None) -> None:
@@ -67,6 +69,7 @@ class ControlPlane:
         self._runner = runner
         self._sessions = sessions
         self._emperor = emperor
+        self._steering = steering
         self._on_kill = on_kill
         self._on_thread_reset = on_thread_reset
         self._log = logger or logging.getLogger("emperor_bridge.controls")
@@ -74,6 +77,8 @@ class ControlPlane:
     async def stop_message(self, message_id: str) -> bool:
         """The message was cancelled in Emperor. True when something was dropped or interrupted."""
         if self._scheduler.cancel(message_id):
+            return True
+        if self._steering is not None and await self._steering.withdraw(message_id):
             return True
         thread_id = self._runner.thread_for_message(message_id)
         if thread_id is None:
@@ -94,6 +99,8 @@ class ControlPlane:
         action = command_action(kills[-1]) or "kill"
         outcome.actions = [command_action(c) or "" for c in kills]
         outcome.dropped_messages = [m.id for m in self._scheduler.clear_pending()]
+        if self._steering is not None:
+            outcome.dropped_messages.extend(self._steering.drop())
         threads = self._runner.active_threads()
         results = await asyncio.gather(*(self._runner.interrupt(t, action) for t in threads), return_exceptions=True)
         outcome.interrupted_threads = [t for t, r in zip(threads, results) if r is True]
@@ -116,6 +123,8 @@ class ControlPlane:
         outcome.actions.append(action)
         dropped = self._scheduler.clear_thread(thread_id, before=command.get("createdAt"))
         outcome.dropped_messages.extend(m.id for m in dropped)
+        if self._steering is not None:
+            outcome.dropped_messages.extend(self._steering.drop(thread_id, before=command.get("createdAt")))
         if await self._runner.interrupt(thread_id, action):
             outcome.interrupted_threads.append(thread_id)
         if self._sessions.bump_generation(thread_id, action) is not None:

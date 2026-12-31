@@ -42,16 +42,34 @@ async def recover(rt: Any) -> None:
             reserved.add(thread_id)
         for raw in raws:
             rt._accepted[str(raw["id"])] = thread_id
+        saved_dispatch = data["dispatches"].get(submission_id) or {}
+        for entry in saved_dispatch.get("steered") or []:
+            steered_raw = entry.get("message") if isinstance(entry, Mapping) else None
+            if isinstance(entry, Mapping) and not entry.get("dropped") and isinstance(steered_raw, Mapping) \
+                    and steered_raw.get("id"):
+                rt._accepted[str(steered_raw["id"])] = thread_id
         jobs.append((submission_id, dict(record), raws))
+    for submission_id, saved in data["dispatches"].items():
+        if (state.get_turn(submission_id) or {}).get("status") == "settled":
+            # Its reply was sent or parked, or the next sync brings the messages back: nothing here to give back.
+            saved.pop("steered", None)
     try:
         for submission_id in [sid for sid in data["dispatches"] if not state.get_turn(sid)]:
             saved = data["dispatches"].pop(submission_id)
             raws = saved.get("messages") or []
+            steered = [entry.get("message") for entry in saved.get("steered") or []
+                       if isinstance(entry, Mapping) and not entry.get("dropped")
+                       and isinstance(entry.get("message"), Mapping) and entry["message"].get("id")]
+            thread_id = str(saved.get("threadId") or "")
             if raws:  # persisted before submit, never admitted: run it again with its attempt
-                thread_id = str(saved["threadId"])
                 for raw in raws:
                     rt._accepted[str(raw["id"])] = thread_id
                 rt.scheduler.submit_batch(_batch(thread_id, raws, int(saved.get("attempt") or 0)))
+            for raw in steered:  # steered texts normally have no entry here; resubmit after the batch
+                message = InboundMessage(str(raw["id"]), thread_id, raw=raw)
+                rt._accepted[message.id] = thread_id
+                if not rt.scheduler.submit(message).accepted:
+                    rt._accepted.pop(message.id, None)
         await state.save()
         if jobs:
             await asyncio.gather(*(_recover_one(rt, sid, rec, raws) for sid, rec, raws in jobs),
@@ -66,6 +84,7 @@ async def _recover_one(rt: Any, submission_id: str, record: Mapping[str, Any], r
     data = rt.state.data
     thread_id = str(record.get("threadId") or "")
     follow_up = None
+    cancelled = False
     try:
         recovered = await rt.runner.recover({submission_id: record})
         item = recovered[0] if recovered else None
@@ -75,6 +94,7 @@ async def _recover_one(rt: Any, submission_id: str, record: Mapping[str, Any], r
         saved = data["dispatches"].get(submission_id) or {}
         batch = _batch(thread_id, raws, int(record.get("attempt") or saved.get("attempt") or 0))
         if item.result is None:  # never admitted: dispatch again
+            rt.steering.release(thread_id)
             data["dispatches"].pop(submission_id, None)
             follow_up = batch
             return
@@ -84,6 +104,9 @@ async def _recover_one(rt: Any, submission_id: str, record: Mapping[str, Any], r
                     attempt=batch.attempt, agent_id=rt.identity.agent_id,
                     trigger_kind=str(record.get("triggerKind") or "message"))
         follow_up = await rt._settle(batch, turn, raws, item.result)
+    except asyncio.CancelledError:
+        cancelled = True
+        raise
     except Exception as exc:
         rt.log.warning("recovery of %s failed: %s", submission_id, exc)
     finally:
@@ -93,4 +116,6 @@ async def _recover_one(rt: Any, submission_id: str, record: Mapping[str, Any], r
             for raw in raws:
                 rt._accepted.pop(str(raw["id"]), None)
         if thread_id:
+            if not cancelled and not rt._stopping:  # shutdown keeps the persisted list for the next boot
+                rt.steering.release(thread_id)
             rt.scheduler.release(thread_id)

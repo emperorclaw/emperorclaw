@@ -535,8 +535,12 @@ class TurnConfig:
 @dataclass(frozen=True)
 class SchedulerConfig:
     max_parallel_turns: int = 3  # EMPEROR_CLAW_HERMES_MAX_PARALLEL_TURNS
-    followup_mode: str = "coalesce"  # EMPEROR_CLAW_HERMES_FOLLOWUP ("steer" gated by R-3)
+    followup_mode: str = "steer"  # EMPEROR_CLAW_HERMES_FOLLOWUP ("steer" | "coalesce")
     max_coalesced: int = 10
+
+    def __post_init__(self) -> None:
+        if self.followup_mode not in ("coalesce", "steer"):
+            object.__setattr__(self, "followup_mode", "coalesce")
 
 
 @dataclass(frozen=True)

@@ -35,6 +35,11 @@ def _iso(ts: Optional[float] = None) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def _tool_key(payload: Mapping[str, Any]) -> str:
+    value = payload.get("tool_call_id") or payload.get("tool_id")
+    return str(value) if value else "?"
+
+
 def usage_from_receipt(receipt: Mapping[str, Any], complete: Mapping[str, Any]) -> UsageLedger:
     """D16: ledger fields from `prompt.receipt.result`; fall back to receipt.usage / complete.usage."""
     result = receipt.get("result") if isinstance(receipt.get("result"), Mapping) else {}
@@ -72,6 +77,7 @@ class _Tracker:
     interrupt_sent_at: Optional[float] = None
     restart_seen: bool = False
     restart_path: bool = False
+    active_tools: set[str] = field(default_factory=set)
 
 
 class TurnRunner:
@@ -90,6 +96,8 @@ class TurnRunner:
         self._by_session: dict[str, _Tracker] = {}
         self._by_thread: dict[str, _Tracker] = {}
         self._background: set[asyncio.Task] = set()
+        self.on_tool_start: Optional[Callable[[str], None]] = None
+        self.on_step: Optional[Callable[[str], None]] = None
         link.add_event_listener(self._on_event)
         sessions.add_resync_listener(self._on_resync)
 
@@ -171,6 +179,34 @@ class TurnRunner:
         if tracker.admission_id is not None:
             await self._send_interrupt(tracker)
         return True
+
+    def steerable(self, thread_id: str) -> Optional[Turn]:
+        """The running turn a mid-turn follow-up can be steered into, if any."""
+        tracker = self._by_thread.get(thread_id)
+        if tracker is None:
+            return None
+        turn = tracker.turn
+        if (turn.trigger_kind != "message" or turn.voice_context is not None or tracker.done.is_set()
+                or tracker.interrupt_reason is not None or tracker.execution_generation is None
+                or not tracker.active_tools or not self._link.connected or tracker.restart_path):
+            return None
+        return turn
+
+    async def steer(self, thread_id: str, submission_id: str, text: str) -> Optional[bool]:
+        """Queue a text into the running turn. True = queued, False = refused, None = unknown."""
+        tracker = self._by_thread.get(thread_id)
+        if (tracker is None or tracker.turn.submission_id != submission_id or tracker.done.is_set()
+                or tracker.execution_generation is None or not tracker.session.session_id):
+            return False
+        params = {"session_id": tracker.session.session_id, "execution_generation": tracker.execution_generation,
+                  "text": text}
+        try:
+            answer = await self._link.turns.call("session.steer", params, timeout=self._config.rpc_timeout_s)
+        except RpcError:
+            return False
+        except (GatewayUnavailable, RpcTimeout):
+            return None
+        return isinstance(answer, Mapping) and answer.get("status") == "queued"
 
     async def recover(self, records: Mapping[str, Mapping[str, Any]]) -> list[RecoveredTurn]:
         """Bridge restart: settle every persisted admission (D15). Runs them concurrently."""
@@ -365,8 +401,15 @@ class TurnRunner:
         if event.execution_generation is not None:
             tracker.execution_generation = event.execution_generation
         if event.type == "message.start":
+            tracker.active_tools.clear()
             tracker.record.update(status="running", executionGeneration=event.execution_generation)
             self._store.put_turn(tracker.turn.submission_id, tracker.record)
+        elif event.type == "tool.start":
+            tracker.active_tools.add(_tool_key(event.payload))
+        elif event.type == "tool.complete":
+            tracker.active_tools.discard(_tool_key(event.payload))
+        elif event.type == "agent.step":
+            tracker.active_tools.clear()
         if self._previews:
             self._previews.event(tracker.turn.run_id, event)
         had_tool = tracker.mapper.saw_tool
@@ -381,6 +424,18 @@ class TurnRunner:
         elif event.type == "message.complete":
             tracker.complete = event
             tracker.done.set()
+        if event.type == "tool.start":
+            self._notify(self.on_tool_start, tracker.turn.thread_id, "on_tool_start")
+        elif event.type == "agent.step":
+            self._notify(self.on_step, tracker.turn.thread_id, "on_step")
+
+    def _notify(self, listener: Optional[Callable[[str], None]], thread_id: str, name: str) -> None:
+        if listener is None:
+            return
+        try:
+            listener(thread_id)
+        except Exception as exc:
+            self._log.warning("%s listener failed: %s", name, exc)
 
     def _spawn(self, coro: Any) -> None:
         task = asyncio.get_running_loop().create_task(coro)

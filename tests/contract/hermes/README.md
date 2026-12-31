@@ -97,17 +97,21 @@ Probe scenarios `27_clarify_auto`, `28_steer_followup`, `29_graceful_stop_drain`
   (first choice, else "use your best judgment") is a safety net. Add `agent.clarify_timeout: 60`
   to the hard-applied profile keys (W6 entrypoint, W7 installer) as the backstop.
 
-### R-3 `session.steer`: lossy without a tool boundary, keep it off
+### R-3 `session.steer`: safe when the bridge checks the receipt
 
 - During a tool call: `session.steer` → `{status:"queued"}` in 2 ms. The text reaches the model at
   the next model call **in the same turn**, as a user message wrapped in
-  `[OUT-OF-BAND USER MESSAGE …]` markers. No new admission.
-- During a text-only stream (no tool call left): also `{status:"queued"}`, but the text **never
-  reached the model** and no follow-up admission ran. It is silently dropped. Same result in two runs.
+  `[OUT-OF-BAND USER MESSAGE …]` markers. Several texts are joined in one row. No new admission.
+  `prompt.receipt(include_result=true).result.messages` lists the row (`role: user`,
+  `display_kind: steer`) and an `agent.step` event follows the answer.
+- During a text-only stream (no tool call left): also `{status:"queued"}`, but the model never reads
+  it. The text comes back in `receipt.result.pending_steer`. Hermes does not run it on its own and it
+  does not leak into the next turn.
+- Stop while a tool runs: the text is still added to the history of the interrupted turn.
 - While idle: `4001 stale_generation`.
-- Answer: `EMPEROR_CLAW_HERMES_FOLLOWUP=coalesce` stays the default and `steer` stays off. If it is
-  ever enabled, the bridge must treat `queued` as unconfirmed and check delivery (the receipt
-  `result` has a `pending_steer` field; not yet checked).
+- Answer: `queued` is never a confirmation. The bridge (`steering.py`) steers only while a tool runs,
+  and closes a message only with a delivered reply of a turn whose receipt shows it was read. Anything
+  else goes back to the queue. `EMPEROR_CLAW_HERMES_FOLLOWUP=coalesce` turns steering off.
 
 ### R-4 `agent.restart_drain_timeout` on SIGTERM: yes, with two consequences
 

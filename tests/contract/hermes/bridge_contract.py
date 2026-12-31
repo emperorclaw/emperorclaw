@@ -836,20 +836,47 @@ def s_drain_bridge(entry: dict) -> None:
     check(entry, run_status(run) in ("completed", "succeeded"), "run completed (not runtime_restart)")
 
 
-@scenario("steer_followup", required=False)
+@scenario("steer_followup")
 def s_steer_bridge(entry: dict) -> None:
-    """R-3: steer stays off by default; a follow-up never becomes an out-of-band steer."""
+    """R-3: a follow-up joins the running turn at the next step; an unread one is answered next."""
     profiles, _, _ = standalone_stack(entry, "steer")
     p = profiles[0]
     thread = str(uuid.uuid4())
     n0 = llm_count()
     first = inject(p.agent_id, "[[tool:steer]] long tool", thread)
     wait_for(lambda: "tool.start" in kinds(events_of(run_for(first["id"]))), 30, "tool.start")
-    follow = inject(p.agent_id, "STEER-follow-up please", thread)
-    wait_for(lambda: final_replies_to(follow["id"]), 60, "follow-up answered")
-    rows = llm_rows_since(n0)
-    check(entry, not any("OUT-OF-BAND USER MESSAGE" in json.dumps(x) for x in rows),
-          "follow-up was not sent with session.steer (EMPEROR_CLAW_HERMES_FOLLOWUP=coalesce)")
+    follow = [inject(p.agent_id, f"STEER-follow-up {i}", thread) for i in range(2)]
+    reps = wait_for(lambda: final_replies_to(first["id"]), 60, "the turn answered")
+    time.sleep(3)
+    st = state()
+    read_ids = reps[0].get("readDuringTurnMessageIds") or []
+    entry["evidence"].update(reply=reps[0], replies=len(st["replies"]))
+    check(entry, "steer:seen" in str(reps[0].get("text")), "the model read the follow-ups in the same turn")
+    check(entry, read_ids == [m["id"] for m in follow], "the reply closes both follow-ups, in order")
+    check(entry, all(run_for(m["id"], st) is None for m in follow), "no extra turn ran for them")
+    check(entry, sum("OUT-OF-BAND USER MESSAGE" in json.dumps(x.get("decision", "")) for x in llm_rows_since(n0)) == 1,
+          "the model received them once")
+
+    # A long text-only answer has no step left: the message waits and gets its own answer.
+    second = inject(p.agent_id, "[[slow:4]] just text", thread)
+    wait_for(lambda: "turn.started" in kinds(events_of(run_for(second["id"]))), 30, "turn.started")
+    late = inject(p.agent_id, "late question", thread)
+    wait_for(lambda: final_replies_to(late["id"]), 60, "the late message answered")
+    st = state()
+    check(entry, len(final_replies_to(second["id"], st)) == 1 and len(final_replies_to(late["id"], st)) == 1,
+          "a message sent during a text-only answer is answered once, on its own")
+
+    # Stop cancels the work, not a follow-up that is still wanted.
+    thread = str(uuid.uuid4())  # the fake model reads the steered rows of the old thread as its own
+    third = inject(p.agent_id, "[[tool:steer]] another long tool", thread)
+    wait_for(lambda: "tool.start" in kinds(events_of(run_for(third["id"]))), 30, "tool.start")
+    kept = inject(p.agent_id, "still wanted", thread)
+    time.sleep(1.5)
+    fake("/__fake/control", {"agentId": p.agent_id, "action": "stop", "messageId": third["id"]})
+    wait_for(lambda: final_replies_to(kept["id"]), 60, "the kept message answered")
+    st = state()
+    check(entry, not final_replies_to(third["id"], st), "the stopped message gets no reply")
+    check(entry, len(final_replies_to(kept["id"], st)) == 1, "the kept message is answered exactly once")
 
 
 @scenario("clarify_auto")
