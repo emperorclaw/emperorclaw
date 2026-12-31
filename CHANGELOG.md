@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-31
+
 ### Added
 - Automatic updates, in Operations and in Settings → Updates: turn them on, choose the hour, and EmperorClaw installs each new version by itself. Off by default. Needs Docker with access to the Docker socket.
 - A script to change the database password: scripts/rotate-db-password.sh, or .ps1 on Windows. The Updates page warns when an installation still uses the old default password.
