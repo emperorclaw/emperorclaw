@@ -28,7 +28,8 @@ MODE="${1:-git}"
 # exhaust small VPS instances before Docker or the OS has a chance to recover.
 LOCK_FILE="${EMPEROR_UPDATE_LOCK_FILE:-$REPO_DIR/.emperorclaw-update.lock}"
 exec 9>"$LOCK_FILE"
-if ! flock -n 9; then
+# macOS has no flock.
+if command -v flock >/dev/null 2>&1 && ! flock -n 9; then
     echo -e "${RED}Another EmperorClaw update is already running; refusing to overlap it.${NC}"
     exit 1
 fi
