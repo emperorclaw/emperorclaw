@@ -11,6 +11,8 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-31
+
 ### Added
 - Deactivate an agent and reactivate it later, from the menu on its page or by right-clicking it. It gets no work and cannot act, and its process is stopped. Its chats, memory, files and profile are kept, and its chats are read-only meanwhile. Its automations are turned off and its objectives paused, and they do not resume by themselves when you reactivate it. For an agent on a connected computer, update the Emperor service on that computer first, or its process keeps running.
 
