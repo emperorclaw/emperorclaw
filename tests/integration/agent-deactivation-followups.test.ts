@@ -386,7 +386,7 @@ maybe("reactivation recreates a local Hermes container lost to a deactivation ra
     const okRecreate = async () => ({ success: true, message: "ok", outputs: [] });
 
     const marked = await seedAgent(companyId, {
-        name: "Marked", provider: "hermes", deploymentMode: "local", operatingState: "deactivated",
+        name: "Marked", provider: "hermes", deploymentMode: "local", operatingState: "active",
         metadataJson: { runtimeRecreate: true },
     });
     const recreated: string[] = [];
@@ -397,7 +397,7 @@ maybe("reactivation recreates a local Hermes container lost to a deactivation ra
     assert.deepEqual(recreated, [marked.id], "a marker with no container recreates it");
 
     const lost = await seedAgent(companyId, {
-        name: "Lost", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-404",
+        name: "Lost", provider: "hermes", deploymentMode: "local", operatingState: "active", containerId: "cid-404",
     });
     const recreatedLost: string[] = [];
     const from404 = await startAgentRuntime({ companyId, actor, agent: lost }, {
@@ -408,7 +408,7 @@ maybe("reactivation recreates a local Hermes container lost to a deactivation ra
     assert.deepEqual(recreatedLost, [lost.id], "a container Docker answers 404 for is recreated");
 
     const handMade = await seedAgent(companyId, {
-        name: "Hand", provider: "hermes", deploymentMode: "local", operatingState: "deactivated",
+        name: "Hand", provider: "hermes", deploymentMode: "local", operatingState: "active",
     });
     let handRecreated = 0;
     const none = await startAgentRuntime({ companyId, actor, agent: handMade }, {
@@ -416,9 +416,21 @@ maybe("reactivation recreates a local Hermes container lost to a deactivation ra
     });
     assert.equal(none.action, "none");
     assert.equal(handRecreated, 0, "no container and no marker: set up by hand, nothing to start");
+
+    // Re-read when its turn comes: a row deactivated meanwhile is left alone.
+    const gone = await seedAgent(companyId, {
+        name: "Gone", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-gone",
+    });
+    let goneStarts = 0;
+    const skipped = await startAgentRuntime({ companyId, actor, agent: { ...gone, operatingState: "active" } }, {
+        docker: async () => ({ code: 200, data: {} }),
+        start: async () => { goneStarts += 1; },
+    });
+    assert.equal(skipped.action, "none", "a deactivated agent is not started");
+    assert.equal(goneStarts, 0);
 });
 
-maybe("provisioning success clears the runtimeRecreate marker", async () => {
+maybe("provisioning success clears the runtimeRecreate marker and an old start failure", async () => {
     await resetDb();
     const db = await getDb();
     const schema = await getSchema();
@@ -427,7 +439,10 @@ maybe("provisioning success clears the runtimeRecreate marker", async () => {
     const { provisionHermesContainer } = await import("@/lib/hermes-provisioning");
     const agent = await seedAgent(companyId, {
         name: "Clear Marker", provider: "hermes", deploymentMode: "local", operatingState: "active",
-        metadataJson: { runtimeRecreate: true },
+        metadataJson: {
+            runtimeRecreate: true,
+            runtimeStart: { failed: true, message: "old start failure", at: "2026-01-01T00:00:00.000Z" },
+        },
     });
     const result = await provisionHermesContainer({
         agent, apiToken: "tok", safeName: "clear-marker", role: "operator", image: "test/image:latest", imageReady: true,
@@ -441,7 +456,9 @@ maybe("provisioning success clears the runtimeRecreate marker", async () => {
     });
     assert.equal(result.success, true, result.message);
     const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
-    assert.equal((row?.metadataJson as { runtimeRecreate?: unknown } | null)?.runtimeRecreate ?? null, null, "the marker is cleared");
+    const meta = row?.metadataJson as { runtimeRecreate?: unknown; runtimeStart?: unknown } | null;
+    assert.equal(meta?.runtimeRecreate ?? null, null, "the marker is cleared");
+    assert.equal(meta?.runtimeStart ?? null, null, "an old start failure is cleared");
 });
 
 maybe("reactivation records a failed start; retrying from active clears it; deactivation clears it", async () => {
@@ -512,4 +529,402 @@ maybe("goals auth errors use mcpAuthErrorResponse and GET /objectives?agentId= r
     assert.equal(list.status, 200, list.text);
     const rows = list.json.objectives as { objective: string }[];
     assert.deepEqual(rows.map((o) => o.objective), ["Keep shipping"]);
+});
+
+maybe("a stop that throws after a reactivation waits for the container to stop and starts it again", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Stop Throws Active", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-throw",
+        metadataJson: { runtimeStop: { failed: true, message: "old stop failure", at: "2026-01-01T00:00:00.000Z" } },
+    });
+    let polls = 0;
+    const restarted: string[] = [];
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-throw" }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+            throw new Error("stop timed out");
+        },
+        inspect: async () => {
+            polls += 1;
+            return { code: 200, data: { State: { Running: polls < 2 } } };
+        },
+        sleep: async () => undefined,
+        restartRuntime: async (agentId) => { restarted.push(agentId); return { action: "started" }; },
+    });
+    assert.equal(outcome.action, "stopped");
+    assert.equal(outcome.action === "stopped" ? outcome.restart.action : null, "started");
+    assert.deepEqual(restarted, [agent.id], "the container is started again once it stopped");
+    assert.equal(polls, 2, "inspect is polled until the container is not running");
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row?.metadataJson as { runtimeStop?: unknown } | null)?.runtimeStop ?? null, null, "the old stop failure is cleared");
+});
+
+maybe("a stop that throws after a reactivation leaves a still-running container alone", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Stop Throws Running", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-running",
+    });
+    let sleeps = 0;
+    let restarts = 0;
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-running" }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+            throw new Error("stop timed out");
+        },
+        inspect: async () => ({ code: 200, data: { State: { Running: true } } }),
+        sleep: async () => { sleeps += 1; },
+        restartRuntime: async () => { restarts += 1; return { action: "started" }; },
+    });
+    assert.equal(outcome.action, "stopped");
+    assert.equal(outcome.action === "stopped" ? outcome.restart.action : null, "none");
+    assert.equal(restarts, 0, "a still-running container is not started again");
+    assert.ok(sleeps > 0, "inspect is polled with a wait between calls");
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    const meta = row?.metadataJson as { runtimeStop?: unknown; runtimeStart?: unknown } | null;
+    assert.equal(meta?.runtimeStop ?? null, null, "no runtimeStop failure is recorded");
+    assert.equal(meta?.runtimeStart ?? null, null, "no runtimeStart failure is recorded");
+});
+
+maybe("a stop that throws while the agent is still deactivated fails", async () => {
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Stop Throws Off", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-off",
+    });
+    let inspections = 0;
+    let restarts = 0;
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-off" }, {
+        stop: async () => { throw new Error("daemon refused"); },
+        inspect: async () => { inspections += 1; return { code: 200, data: { State: { Running: true } } }; },
+        sleep: async () => undefined,
+        restartRuntime: async () => { restarts += 1; return { action: "started" }; },
+    });
+    assert.equal(outcome.action, "failed");
+    assert.match(outcome.action === "failed" ? outcome.message : "", /daemon refused/);
+    assert.equal(inspections, 0, "no polling while the agent must stay stopped");
+    assert.equal(restarts, 0);
+});
+
+maybe("a reactivation after a failed stop keeps no runtimeStop failure on the agent", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { deactivateAgent } = await import("@/lib/agent-lifecycle");
+    const { humanActor } = await import("@/lib/audit");
+    const agent = await seedAgent(companyId, {
+        name: "Stop Fail Reactivated", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-fail-back",
+    });
+    const result = await deactivateAgent({ companyId, agentId: agent.id, actor: humanActor(userId) }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+            throw new Error("stop refused");
+        },
+        inspect: async () => ({ code: 200, data: { State: { Running: false } } }),
+        sleep: async () => undefined,
+        restartRuntime: async () => ({ action: "failed", message: "start refused" }),
+    });
+    assert.equal(result.runtime.action, "failed");
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    const meta = row?.metadataJson as { runtimeStop?: unknown; runtimeStart?: { failed?: boolean } } | null;
+    assert.equal(meta?.runtimeStop ?? null, null, "no runtimeStop failure on a reactivated agent");
+    assert.equal(meta?.runtimeStart?.failed, true, "the failed restart is kept as a start failure");
+});
+
+maybe("two concurrent recreates of one agent provision once and both report success", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { recreateHermesContainer, inFlightRuntimeWork } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, { name: "Concurrent Recreate", provider: "hermes", deploymentMode: "local", operatingState: "active" });
+    let provisions = 0;
+    let entered!: () => void;
+    const enteredP = new Promise<void>((resolve) => { entered = resolve; });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const deps = {
+        ensureImage: async () => ({ ok: true as const }),
+        stop: async () => undefined,
+        remove: async () => undefined,
+        provision: async () => {
+            provisions += 1;
+            entered();
+            await gate;
+            return { success: true, message: "started", outputs: [], containerId: "cid-new", containerName: "name-new" };
+        },
+    };
+    const first = recreateHermesContainer(agent.id, { image: "test/image:latest", deps });
+    await enteredP;
+    const second = recreateHermesContainer(agent.id, { image: "test/image:latest", deps });
+    assert.equal(inFlightRuntimeWork().recreates, 1);
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    assert.equal(provisions, 1, "the second recreate joins the first");
+    assert.equal(a.success, true, a.message);
+    assert.equal(b.success, true, b.message);
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row?.metadataJson as { runtimeSetup?: { status?: string } } | null)?.runtimeSetup?.status, "started", "no failure is recorded");
+    assert.equal(inFlightRuntimeWork().recreates, 0, "the recreate map is empty afterwards");
+});
+
+maybe("a recreate for another image waits for the first to settle", async () => {
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const { recreateHermesContainer, inFlightRuntimeWork } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, { name: "Other Image", provider: "hermes", deploymentMode: "local", operatingState: "active" });
+    const images: string[] = [];
+    let entered!: () => void;
+    const enteredP = new Promise<void>((resolve) => { entered = resolve; });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const deps = {
+        ensureImage: async () => ({ ok: true as const }),
+        stop: async () => undefined,
+        remove: async () => undefined,
+        provision: async (input: { image?: string }) => {
+            images.push(input.image ?? "");
+            if (images.length === 1) {
+                entered();
+                await gate;
+            }
+            return { success: true, message: "started", outputs: [], containerId: "cid-new", containerName: "name-new" };
+        },
+    };
+    const first = recreateHermesContainer(agent.id, { image: "image:a", deps });
+    await enteredP;
+    const second = recreateHermesContainer(agent.id, { image: "image:b", deps });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.deepEqual(images, ["image:a"], "the different-image recreate waits for the first");
+    release();
+    const [a, b] = await Promise.all([first, second]);
+    assert.equal(a.success, true);
+    assert.equal(b.success, true);
+    assert.deepEqual(images, ["image:a", "image:b"]);
+    assert.equal(inFlightRuntimeWork().recreates, 0);
+});
+
+maybe("a stop that finishes after a shared start starts the container again", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer, inFlightRuntimeWork } = await import("@/lib/hermes-provisioning");
+    const { startAgentRuntime } = await import("@/lib/agent-lifecycle");
+    const { humanActor } = await import("@/lib/audit");
+    const actor = humanActor(userId);
+    const agent = await seedAgent(companyId, {
+        name: "Shared Start", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-shared",
+    });
+    const starts: string[] = [];
+    let releaseSharedStart!: () => void;
+    const sharedStartGate = new Promise<void>((resolve) => { releaseSharedStart = resolve; });
+    const startDeps = {
+        docker: async () => ({ code: 200, data: {} }),
+        start: async (containerId: string) => {
+            starts.push(containerId);
+            if (starts.length === 1) await sharedStartGate;
+        },
+    };
+    let stopEntered!: () => void;
+    const stopEnteredP = new Promise<void>((resolve) => { stopEntered = resolve; });
+    let releaseStop!: () => void;
+    const stopGate = new Promise<void>((resolve) => { releaseStop = resolve; });
+    const stopping = stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-shared" }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+            stopEntered();
+            await stopGate;
+        },
+        startDeps,
+    });
+    await stopEnteredP;
+    const [fresh] = await db.select().from(schema.agents).where(eq(schema.agents.id, agent.id));
+    const shared = startAgentRuntime({ companyId, actor, agent: fresh }, startDeps);
+    for (let i = 0; i < 100 && starts.length === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(starts.length, 1, "the shared start is running");
+    releaseStop();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(starts.length, 1, "the stop helper waits for the shared start");
+    releaseSharedStart();
+    const outcome = await stopping;
+    await shared;
+    assert.equal(outcome.action, "stopped");
+    assert.equal(outcome.action === "stopped" ? outcome.restart.action : null, "started");
+    assert.equal(starts.length, 2, "the container is started again after the stop finished");
+    assert.deepEqual(starts, ["cid-shared", "cid-shared"]);
+    assert.equal(inFlightRuntimeWork().starts, 0, "the start map is empty afterwards");
+});
+
+maybe("the in-flight runtime maps are emptied after an error", async () => {
+    await resetDb();
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { recreateHermesContainer, inFlightRuntimeWork } = await import("@/lib/hermes-provisioning");
+    const { startAgentRuntime } = await import("@/lib/agent-lifecycle");
+    const { humanActor } = await import("@/lib/audit");
+    const agent = await seedAgent(companyId, {
+        name: "Flight Error", provider: "hermes", deploymentMode: "local", operatingState: "active", containerId: "cid-err",
+    });
+    await assert.rejects(
+        () => recreateHermesContainer(agent.id, { image: "test/image:latest", deps: { ensureImage: async () => { throw new Error("pull boom"); } } }),
+        /pull boom/,
+    );
+    assert.equal(inFlightRuntimeWork().recreates, 0, "the recreate flight is removed after an error");
+    const failed = await startAgentRuntime({ companyId, actor: humanActor(userId), agent }, {
+        docker: async () => { throw new Error("docker down"); },
+    });
+    assert.equal(failed.action, "failed");
+    assert.equal(inFlightRuntimeWork().starts, 0, "the start flight is removed after an error");
+});
+
+maybe("recreateHermesContainer marks runtimeRecreate when provisioning fails after removal and the agent is deactivated", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { recreateHermesContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Recreate Marker", provider: "hermes", deploymentMode: "local", operatingState: "active", containerId: "cid-old",
+    });
+    const result = await recreateHermesContainer(agent.id, {
+        image: "test/image:latest",
+        deps: {
+            ensureImage: async () => ({ ok: true }),
+            stop: async () => undefined,
+            remove: async () => undefined,
+            provision: async () => {
+                await db.update(schema.agents).set({ operatingState: "deactivated" }).where(eq(schema.agents.id, agent.id));
+                return { success: false, message: "provision failed", outputs: [] };
+            },
+        },
+    });
+    assert.equal(result.success, false);
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row?.metadataJson as { runtimeRecreate?: unknown } | null)?.runtimeRecreate, true, "the marker tells the next reactivation to recreate");
+});
+
+maybe("stopAgentRuntime and the boot reconciler skip the stop for an agent reactivated in between", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { stopAgentRuntime } = await import("@/lib/agent-lifecycle");
+    const { reconcileManagedHermesRuntimes } = await import("@/lib/hermes-provisioning");
+    const { humanActor } = await import("@/lib/audit");
+
+    const stopped = await seedAgent(companyId, {
+        name: "Back On", provider: "hermes", deploymentMode: "local", operatingState: "active", containerId: "cid-back-on",
+    });
+    let stopCalls = 0;
+    const outcome = await stopAgentRuntime(
+        { companyId, actor: humanActor(userId), agent: { ...stopped, operatingState: "deactivated" } },
+        { stop: async () => { stopCalls += 1; } },
+    );
+    assert.equal(outcome.action, "none");
+    assert.equal(stopCalls, 0, "stopAgentRuntime does not stop a reactivated agent");
+
+    const reconciled = await seedAgent(companyId, {
+        name: "Reconciled", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-reconcile",
+    });
+    let reconcileStops = 0;
+    const result = await reconcileManagedHermesRuntimes({
+        inspect: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, reconciled.id));
+            return { code: 200, data: { State: { Running: true } } };
+        },
+        stop: async () => { reconcileStops += 1; },
+        sleep: async () => undefined,
+    });
+    assert.equal(reconcileStops, 0, "the reconciler does not stop a container whose agent was reactivated meanwhile");
+    assert.equal(result.stopped, 0);
+});
+
+maybe("runtime starts in flight are shared across separately bundled copies of the module", async () => {
+    const { shareRuntimeStart } = await import("@/lib/hermes-provisioning");
+    const holder = globalThis as unknown as { __emperorRuntimeFlights?: { starts: Map<string, unknown> } };
+    let finish: (value: { action: "started" }) => void = () => undefined;
+    const running = shareRuntimeStart("flight-check", () => new Promise((resolve) => { finish = resolve; }));
+    assert.equal(holder.__emperorRuntimeFlights?.starts.has("flight-check"), true);
+    finish({ action: "started" });
+    assert.deepEqual(await running, { action: "started" });
+    assert.equal(holder.__emperorRuntimeFlights?.starts.has("flight-check"), false);
+});
+
+maybe("joining a recreate or start that fails runs its own once", async () => {
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const { recreateHermesContainer, shareRuntimeStart, inFlightRuntimeWork } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, { name: "Joined Failure", provider: "hermes", deploymentMode: "local", operatingState: "active" });
+    let provisions = 0;
+    let entered!: () => void;
+    const enteredP = new Promise<void>((resolve) => { entered = resolve; });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const deps = {
+        ensureImage: async () => ({ ok: true as const }),
+        stop: async () => undefined,
+        remove: async () => undefined,
+        provision: async () => {
+            provisions += 1;
+            if (provisions > 1) return { success: true, message: "started", outputs: [], containerId: "cid-2", containerName: "name-2" };
+            entered();
+            await gate;
+            return { success: false, message: "was deactivated while its runtime was starting", outputs: [] };
+        },
+    };
+    const first = recreateHermesContainer(agent.id, { image: "test/image:latest", deps });
+    await enteredP;
+    const second = recreateHermesContainer(agent.id, { image: "test/image:latest", deps });
+    release();
+    assert.equal((await first).success, false);
+    assert.equal((await second).success, true, "the joiner ran its own recreate");
+    assert.equal(provisions, 2);
+
+    let runs = 0;
+    const failing = async () => { runs += 1; await new Promise((resolve) => setTimeout(resolve, 5)); return { action: "failed" as const, message: "down" }; };
+    const outcomes = await Promise.all([shareRuntimeStart("joined", failing), shareRuntimeStart("joined", failing)]);
+    assert.deepEqual(outcomes.map((o) => o.action), ["failed", "failed"]);
+    assert.equal(runs, 2, "retried once, not for ever");
+    assert.deepEqual(inFlightRuntimeWork(), { recreates: 0, starts: 0 });
+});
+
+maybe("the wait after a failed stop ends on the wall clock when Docker is slow to answer", async (t) => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, { name: "Slow Docker", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-slow" });
+    const realNow = Date.now.bind(Date);
+    let skew = 0;
+    t.mock.method(Date, "now", () => realNow() + skew);
+    let inspects = 0;
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-slow" }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+            throw new Error("timeout");
+        },
+        inspect: async () => { inspects += 1; skew += 30_000; return { code: 200, data: { State: { Running: true } } }; },
+        sleep: async () => undefined,
+        restartRuntime: async () => { throw new Error("must not restart a running container"); },
+    });
+    assert.deepEqual(outcome, { action: "stopped", restart: { action: "none" } });
+    assert.ok(inspects <= 4, `gave up after ${inspects} slow inspects`);
 });

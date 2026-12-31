@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -466,24 +466,38 @@ maybe("socket: one job at a time; busy requeues; offline queue runs on reconnect
     }
 });
 
-maybe("busy: a fresh busy ack requeues without spending attempts; an old one fails; host commands never fail from busy", async () => {
+maybe("busy: the give-up clock counts from the first busy answer; host commands never fail from busy", async () => {
     const s = await world();
     const { hostId } = await pairedHost(s);
     const db = await getDb();
     const { runtimeHostJobs } = await getSchema();
-    const { sql } = await import("drizzle-orm");
+    const { eq, sql } = await import("drizzle-orm");
     const { applyAck } = await import("@/lib/runtime-hosts/store");
-    const [fresh] = await db.insert(runtimeHostJobs).values({ companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1 }).returning();
-    const requeued = await applyAck(hostId, { type: "ack", jobId: fresh.id, accepted: false, reason: "busy" });
-    assert.equal(requeued?.status, "queued");
-    assert.equal(requeued?.attempts, 0, "busy takes back the dispatch attempt");
+    const { JOB_BUSY_GIVE_UP_MS } = await import("@/lib/runtime-hosts/job-state");
+    // Created 20 minutes ago: the first busy answer still requeues (waiting offline does not count).
     const [old] = await db.insert(runtimeHostJobs).values({
-        companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1, createdAt: sql`now() - interval '16 minutes'`,
+        companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1, createdAt: sql`now() - interval '20 minutes'`,
     }).returning();
-    const failed = await applyAck(hostId, { type: "ack", jobId: old.id, accepted: false, reason: "busy" });
-    assert.equal(failed?.status, "failed", "busy gives up after 15 minutes");
+    const requeuedOld = await applyAck(hostId, { type: "ack", jobId: old.id, accepted: false, reason: "busy" });
+    assert.equal(requeuedOld?.status, "queued", "a job created 20 minutes ago is requeued on its first busy");
+    assert.equal(requeuedOld?.attempts, 0, "busy takes back the dispatch attempt");
+
+    mock.timers.enable({ apis: ["Date"] });
+    try {
+        const [fresh] = await db.insert(runtimeHostJobs).values({ companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1 }).returning();
+        const requeued = await applyAck(hostId, { type: "ack", jobId: fresh.id, accepted: false, reason: "busy" });
+        assert.equal(requeued?.status, "queued");
+        assert.equal(requeued?.attempts, 0, "busy takes back the dispatch attempt");
+        await db.update(runtimeHostJobs).set({ status: "sent", sentAt: sql`now()` }).where(eq(runtimeHostJobs.id, fresh.id));
+        mock.timers.tick(JOB_BUSY_GIVE_UP_MS + 1);
+        const failed = await applyAck(hostId, { type: "ack", jobId: fresh.id, accepted: false, reason: "busy" });
+        assert.equal(failed?.status, "failed", "busy gives up once busy lasts over 15 minutes");
+    } finally {
+        mock.timers.reset();
+    }
+
     const [stop] = await db.insert(runtimeHostJobs).values({
-        companyId: s.companyId, hostId, command: "stop_agent", status: "sent", attempts: 3, createdAt: sql`now() - interval '1 hour'`,
+        companyId: s.companyId, hostId, command: "stop_agent", status: "sent", attempts: 3,
     }).returning();
     const kept = await applyAck(hostId, { type: "ack", jobId: stop.id, accepted: false, reason: "busy" });
     assert.equal(kept?.status, "queued", "stop_agent never fails from busy");

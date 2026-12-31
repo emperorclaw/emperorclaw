@@ -52,17 +52,23 @@ Its row, memory, chats, files and runtime profile stay.
   started. The boot reconciler, recreate and restart skip or refuse a deactivated agent. An offline
   machine gets the stop when it returns; a queued opposite job is cancelled.
 - The stop sweep, the boot reconciler and deactivation share one helper: it re-reads the state
-  before stopping and again after, restarting the runtime when it was reactivated meanwhile.
+  before stopping and again after, restarting the runtime when it was reactivated meanwhile. A stop
+  that errors after a reactivation waits for Docker to finish it, then restarts once the container
+  has stopped; a still-running container is left alone and no stop failure is recorded.
+- One start or recreate runs per agent at a time in the app process; a start that must run because
+  a stop just finished waits for an earlier start, then runs its own. A start re-reads the agent row
+  when its turn comes and leaves a deactivated or deleted agent alone.
 - A `start_agent` waits while the agent is `paused` too (`deactivated` is the only state that cancels
   it). `queueAgentRuntimeSwitch` locks the agent row and re-checks its current state, so a late
   stop after a reactivation changes nothing and returns `not_needed`.
-- A busy host requeues jobs without spending their attempts (giving up after 15 min; stop, start and
-  removal never fail from busy). While the boot reconciler owns the machine's job slot, the daemon
-  yields 45 s after a host command was answered busy; checks and starts are guarded by one lock.
+- A busy host requeues jobs without spending their attempts; the 15 min give-up counts from the
+  first busy answer, not from when the job was created (stop, start and removal never fail from
+  busy). While the boot reconciler owns the machine's job slot, the daemon yields 45 s after a host
+  command was answered busy; checks and starts are guarded by one lock.
 - A deactivation race that left a managed container gone marks the agent `runtimeRecreate`; the next
   reactivation recreates the container. A failed start is kept on `metadataJson.runtimeStart`, shown
   on the agent page with a retry (reactivating an active agent with that failure retries it), and
-  cleared on success or deactivation.
+  cleared on success (including a successful provision) or deactivation.
 
 ### Host commands
 

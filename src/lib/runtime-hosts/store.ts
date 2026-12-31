@@ -23,7 +23,7 @@ import { planAdoption, type AdoptionAgent } from "./adoption";
 import { COMMAND_DEADLINE_SEC, PROVISION_MEMORY_MIB, hostCommandsFrom, isHostCommand, redactJobArgs, validateCommandArgs, type HostCommand } from "./commands";
 import {
     HOST_OFFLINE_AFTER_MS, JOB_ACK_TIMEOUT_MS, JOB_DEADLINE_GRACE_MS, JOB_LOST_AFTER_MS, JOB_QUEUE_EXPIRY_MS,
-    MAX_JOB_ATTEMPTS, WAIT_FOR_HOST_COMMANDS, jobEventSources, nextJobStatus, type JobEvent, type JobStatus,
+    MAX_JOB_ATTEMPTS, WAIT_FOR_HOST_COMMANDS, isTerminalJobStatus, jobEventSources, nextJobStatus, type JobEvent, type JobStatus,
 } from "./job-state";
 
 /** The pool or an open transaction: token settlement runs in the transaction that moves the job. */
@@ -126,7 +126,7 @@ export async function consumePairing(input: PairInput): Promise<{ ok: true; host
             await tx.update(agents).set({ runtimeHostId: null }).where(inArray(agents.runtimeHostId, previousIds));
             canceled = await tx.update(runtimeHostJobs).set({ status: "canceled", error: "host re-paired", finishedAt: sql`now()`, updatedAt: sql`now()` })
                 .where(and(inArray(runtimeHostJobs.hostId, previousIds), inArray(runtimeHostJobs.status, ["queued", "sent", "running"]))).returning();
-            for (const job of canceled) await settleJobTokens(job, null, tx);
+            for (const job of canceled) { forgetBusyClock(job.id); await settleJobTokens(job, null, tx); }
         }
         const [host] = await tx.insert(runtimeHosts).values({
             companyId: pairing.companyId,
@@ -225,7 +225,7 @@ export async function revokeHost(companyId: string, hostId: string, userId: stri
         // Pending removals go too: with the host revoked nobody can run them (the UI says so).
         canceled = await tx.update(runtimeHostJobs).set({ status: "canceled", error: "host revoked", finishedAt: sql`now()`, updatedAt: sql`now()` })
             .where(and(eq(runtimeHostJobs.hostId, hostId), inArray(runtimeHostJobs.status, ["queued", "sent", "running"]))).returning();
-        for (const job of canceled) await settleJobTokens(job, null, tx);
+        for (const job of canceled) { forgetBusyClock(job.id); await settleJobTokens(job, null, tx); }
         return row;
     });
     if (!host) return null;
@@ -586,7 +586,7 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                 if (!agent || agent.deletedAt || agent.operatingState === "deactivated") {
                     const [gone] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: !agent || agent.deletedAt ? "the agent was deleted" : "the agent is deactivated", finishedAt: sql`now()`, updatedAt: sql`now()` })
                         .where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
-                    if (gone) canceled.push(gone);
+                    if (gone) { forgetBusyClock(gone.id); canceled.push(gone); }
                     continue;
                 }
                 // Memory may have gone since the hire: a fresh heartbeat (< 2 min) that is short fails it clearly.
@@ -597,7 +597,7 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                         status: "failed", error: `Not enough free memory on the host now (${beat.mem} MB free, a new agent needs ${need} MB)`,
                         finishedAt: sql`now()`, updatedAt: sql`now()`,
                     }).where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
-                    if (short) canceled.push(short);
+                    if (short) { forgetBusyClock(short.id); canceled.push(short); }
                     continue;
                 }
                 const minted = await mintAgentRuntimeToken({ companyId: next.companyId, agentId: agent.id, name: hostProvisionTokenName(next.id), executor: tx });
@@ -624,7 +624,7 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                         : next.command === "stop_agent" ? "the agent is no longer deactivated" : "the agent is deactivated";
                     const [skipped] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: reason, finishedAt: sql`now()`, updatedAt: sql`now()` })
                         .where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
-                    if (skipped) canceled.push(skipped);
+                    if (skipped) { forgetBusyClock(skipped.id); canceled.push(skipped); }
                     continue;
                 }
             }
@@ -701,6 +701,14 @@ async function applyJobOutcome(job: RuntimeHostJobRow, executor: Executor): Prom
     }
 }
 
+// First busy answer per job, so the give-up clock counts busy time, not queue
+// time. One app process holds it; a restart only resets the clock.
+const firstBusyAt = new Map<string, number>();
+
+function forgetBusyClock(jobId: string): void {
+    firstBusyAt.delete(jobId);
+}
+
 /** Move a job by an event, only from the states the event applies to. */
 async function transition(jobId: string, hostId: string, event: JobEvent, extra: Partial<typeof runtimeHostJobs.$inferInsert> = {},
     reportedTokenSha256?: string | null): Promise<RuntimeHostJobRow | null> {
@@ -725,6 +733,7 @@ async function transition(jobId: string, hostId: string, event: JobEvent, extra:
         if (row && terminal) await settleJobOutcome(row, reportedTokenSha256, tx);
         return row;
     });
+    if (updated && (terminal || updated.status === "running")) forgetBusyClock(jobId);
     if (updated && terminal) await auditJobFinished(updated);
     return updated ?? null;
 }
@@ -745,13 +754,21 @@ async function auditJobFinished(job: RuntimeHostJobRow): Promise<void> {
 }
 
 export async function applyAck(hostId: string, frame: AckFrame): Promise<RuntimeHostJobRow | null> {
-    const [job] = await db.select({ attempts: runtimeHostJobs.attempts, command: runtimeHostJobs.command, createdAt: runtimeHostJobs.createdAt })
+    const [job] = await db.select({ attempts: runtimeHostJobs.attempts, command: runtimeHostJobs.command, status: runtimeHostJobs.status })
         .from(runtimeHostJobs).where(and(eq(runtimeHostJobs.id, frame.jobId), eq(runtimeHostJobs.hostId, hostId))).limit(1);
     if (!job) return null;
     const reason = redactHostText(frame.reason, 200);
+    let busyMs = 0;
+    if (!frame.accepted && reason === "busy") {
+        const now = Date.now();
+        const first = firstBusyAt.get(frame.jobId);
+        if (first === undefined) firstBusyAt.set(frame.jobId, now);
+        else busyMs = now - first;
+    } else if (isTerminalJobStatus(job.status)) {
+        forgetBusyClock(frame.jobId);
+    }
     return transition(frame.jobId, hostId, {
-        type: "ack", accepted: frame.accepted, reason, attempts: job.attempts, command: job.command,
-        ageMs: Date.now() - job.createdAt.getTime(),
+        type: "ack", accepted: frame.accepted, reason, attempts: job.attempts, command: job.command, busyMs,
     }, frame.accepted ? {} : { error: reason ?? "refused by the host" });
 }
 
@@ -863,7 +880,7 @@ export async function sweepRuntimeHosts(): Promise<SweepResult | null> {
         const expired = await tx.update(runtimeHostJobs).set({ status: "canceled", error: "expired in the queue (the host was not reachable)", finishedAt: sql`now()`, updatedAt: sql`now()` }).where(and(
             eq(runtimeHostJobs.status, "queued"), notInArray(runtimeHostJobs.command, [...WAIT_FOR_HOST_COMMANDS]), sql`${runtimeHostJobs.createdAt} < ${at(JOB_QUEUE_EXPIRY_MS)}`,
         )).returning();
-        for (const job of [...failed, ...timedOut, ...lost, ...expired]) await settleJobOutcome(job, null, tx);
+        for (const job of [...failed, ...timedOut, ...lost, ...expired]) { forgetBusyClock(job.id); await settleJobOutcome(job, null, tx); }
         // Belt and braces: no provisioning token outlives a job that did not succeed, or its agent.
         const orphanTokens = await tx.execute(sql`
             UPDATE company_tokens t SET revoked_at = now()
@@ -938,7 +955,7 @@ export async function cancelQueuedJobsForAgent(companyId: string, agentId: strin
             eq(runtimeHostJobs.companyId, companyId), eq(runtimeHostJobs.agentId, agentId), eq(runtimeHostJobs.status, "queued"),
             ne(runtimeHostJobs.command, "remove_agent"),
         )).returning();
-        for (const job of rows) await settleJobOutcome(job, null, tx);
+        for (const job of rows) { forgetBusyClock(job.id); await settleJobOutcome(job, null, tx); }
         return rows;
     });
     for (const job of canceled) await auditJobFinished(job);

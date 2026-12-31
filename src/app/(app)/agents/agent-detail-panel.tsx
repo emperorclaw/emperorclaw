@@ -72,6 +72,11 @@ export function StopRetryButton({ busy, onClick }: { busy: boolean; onClick: () 
     );
 }
 
+/** After a start retry, keep the banner copy only for a failed start; a success is just the toast. */
+export function runtimeStartNoticeAfterRetry(runtime: AgentRuntimeOutcomeView | undefined, notice: string | null): string | null {
+    return runtime?.action === "failed" ? notice : null;
+}
+
 /** Retry button shown on an agent whose runtime start failed (idempotent reactivate). */
 export function StartRetryButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
     const t = useTranslations("agents.detail");
@@ -421,7 +426,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
             if (body.agent) setData((prev) => prev ? { ...prev, agent: { ...prev.agent, ...(body.agent as typeof prev.agent) } } : prev);
             setReloadKey((key) => key + 1);
             const notice = runtimeMessage(body.runtime, "start");
-            setRuntimeStartNotice(notice);
+            setRuntimeStartNotice(runtimeStartNoticeAfterRetry(body.runtime, notice));
             if (body.runtime?.action === "failed") toast.error(notice ?? t("startRetryFailed"));
             else toast.success(notice ?? t("runtimeStarted"));
         } catch (error) {
@@ -529,6 +534,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                 outputs: result.outputs || [],
             });
             if (result.success) {
+                setRuntimeStartNotice(null);
                 // Started is not online: the status turns Online once Hermes connects.
                 toast.success(t("recreatedToast"), { description: t("recreatedToastHint") });
                 const refreshed = await fetch(`/api/agents/${agent.id}`).then((r) => r.json()).catch(() => null);

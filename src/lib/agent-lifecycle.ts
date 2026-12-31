@@ -5,7 +5,7 @@ import { SYSTEM_ACTOR, recordAgentChange, recordAudit, type AuditActor } from "@
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { VISIBLE_OPEN_TASK_STATES } from "@/lib/task-state";
 import { taskTitle } from "@/lib/emperor-entities";
-import { HERMES_IMAGE, recreateHermesContainer, stopDeactivatedContainer, type DeactivatedStopDeps } from "@/lib/hermes-provisioning";
+import { HERMES_IMAGE, recreateHermesContainer, shareRuntimeStart, stopDeactivatedContainer, type DeactivatedStopDeps } from "@/lib/hermes-provisioning";
 import { dockerCall, startContainer } from "@/lib/docker";
 import { queueAgentRuntimeSwitch } from "@/lib/runtime-hosts/agent-jobs";
 import { runtimeRecreateRequested, runtimeStartFailureOf, runtimeStopFailureOf } from "@/lib/runtime-setup";
@@ -212,6 +212,8 @@ export type StartAgentRuntimeDeps = {
     docker?: (method: "GET", path: string) => Promise<{ code: number; data: unknown }>;
     start?: (containerId: string) => Promise<void>;
     recreate?: typeof recreateHermesContainer;
+    /** The start is needed because a stop just ended at this time: do not reuse an earlier start. */
+    afterStopAt?: number;
 };
 
 /** Start the agent's runtime after a reactivation commits: best effort, reported to the UI. */
@@ -230,6 +232,13 @@ export async function startAgentRuntime(
             return { action: "failed", message: error instanceof Error ? error.message : "Could not queue the start on the host" };
         }
     }
+    return shareRuntimeStart(agent.id, () => startLocalAgentRuntime(agent.id, deps), deps.afterStopAt !== undefined ? { afterStopAt: deps.afterStopAt } : {});
+}
+
+/** The local container branch of a start, on a fresh agent row read when its turn comes. */
+async function startLocalAgentRuntime(agentId: string, deps: StartAgentRuntimeDeps): Promise<AgentRuntimeOutcome> {
+    const [agent] = await db.select().from(agents).where(and(eq(agents.id, agentId), isNull(agents.deletedAt))).limit(1);
+    if (!agent || agent.operatingState === "deactivated") return { action: "none" };
     const docker = deps.docker ?? dockerCall;
     const start = deps.start ?? startContainer;
     const recreate = deps.recreate ?? recreateHermesContainer;
@@ -274,6 +283,12 @@ async function persistRuntimeStopOutcome(agentId: string, runtime: AgentRuntimeO
     const failed = runtime.action === "failed";
     const hadFailure = Boolean(runtimeStopFailureOf(previousMetadata));
     if (!failed && !hadFailure) return null;
+    if (failed) {
+        // A reactivated (or deleted) agent must not get a stop failure on its page.
+        const [current] = await db.select({ operatingState: agents.operatingState }).from(agents)
+            .where(and(eq(agents.id, agentId), isNull(agents.deletedAt))).limit(1);
+        if (!current || current.operatingState !== "deactivated") return null;
+    }
     const runtimeStop = failed ? { failed: true, message: runtime.message, at: new Date().toISOString() } : null;
     const [updated] = await db.update(agents).set({
         metadataJson: sql`COALESCE(${agents.metadataJson}, '{}'::jsonb) || ${JSON.stringify({ runtimeStop })}::jsonb`,
@@ -445,8 +460,8 @@ export async function reactivateAgent(input: {
  * reactivated (the stop sweep's race recovery). Uses the same start path as reactivation. An
  * agent that is deactivated again (or deleted) is left alone.
  */
-export async function restartReactivatedAgentRuntime(agentId: string): Promise<AgentRuntimeOutcome> {
+export async function restartReactivatedAgentRuntime(agentId: string, deps: StartAgentRuntimeDeps = {}): Promise<AgentRuntimeOutcome> {
     const [agent] = await db.select().from(agents).where(and(eq(agents.id, agentId), isNull(agents.deletedAt))).limit(1);
     if (!agent || agent.operatingState === "deactivated") return { action: "none" };
-    return startAgentRuntime({ companyId: agent.companyId, actor: SYSTEM_ACTOR, agent });
+    return startAgentRuntime({ companyId: agent.companyId, actor: SYSTEM_ACTOR, agent }, deps);
 }

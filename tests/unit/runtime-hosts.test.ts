@@ -190,12 +190,12 @@ test("job state: the happy path", () => {
 });
 
 test("job state: busy and missing acks requeue until the attempts run out", () => {
-    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", ageMs: 1 }), "queued");
-    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: MAX_JOB_ATTEMPTS, command: "restart_agent", ageMs: 1 }), "queued", "busy never spends attempts");
-    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", ageMs: JOB_BUSY_GIVE_UP_MS }), "queued");
-    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", ageMs: JOB_BUSY_GIVE_UP_MS + 1 }), "failed", "busy gives up after 15 minutes");
+    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", busyMs: 1 }), "queued");
+    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: MAX_JOB_ATTEMPTS, command: "restart_agent", busyMs: 1 }), "queued", "busy never spends attempts");
+    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", busyMs: JOB_BUSY_GIVE_UP_MS }), "queued");
+    assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: 1, command: "restart_agent", busyMs: JOB_BUSY_GIVE_UP_MS + 1 }), "failed", "busy gives up after 15 minutes of busy answers");
     for (const command of WAIT_FOR_HOST_COMMANDS) {
-        assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: MAX_JOB_ATTEMPTS, command, ageMs: JOB_BUSY_GIVE_UP_MS * 10 }), "queued", `${command} never fails from busy`);
+        assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "busy", attempts: MAX_JOB_ATTEMPTS, command, busyMs: JOB_BUSY_GIVE_UP_MS * 10 }), "queued", `${command} never fails from busy`);
     }
     assert.equal(nextJobStatus("sent", { type: "ack", accepted: false, reason: "invalid_args", attempts: 1 }), "failed");
     assert.equal(nextJobStatus("sent", { type: "ack_timeout", attempts: 1 }), "queued");

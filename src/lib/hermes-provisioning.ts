@@ -8,7 +8,7 @@ import { CUSTOM_LLM_PROVIDER, DOCKER_HOST_ALIAS, llmEndpointHost, parseLlmSecret
 import { COPILOT_PROVIDER, COPILOT_TOKEN_ENV } from "@/lib/copilot-provider";
 import { appVersion } from "@/lib/app-version";
 import type { RuntimeSetupRecord } from "@/lib/runtime-setup";
-import type { AgentRuntimeOutcome } from "@/lib/agent-lifecycle";
+import type { AgentRuntimeOutcome, StartAgentRuntimeDeps } from "@/lib/agent-lifecycle";
 import { hermesContainerName, hermesSafeName, hermesVolumeName } from "@/lib/hermes-names";
 import { buildAgentInstructions } from "@/lib/agent-instructions";
 import { HERMES_CONFIG_DEFAULTS_ENV, hermesConfigDefaultsEnvValue } from "@/lib/hermes-profile-defaults";
@@ -510,6 +510,7 @@ export async function provisionHermesContainer(
         }
 
         await clearRuntimeRecreate(agent.id).catch(() => undefined);
+        await clearRuntimeStartFailure(agent.id).catch(() => undefined);
         return {
             success: true,
             // Started is not connected: the agent shows Online once Hermes checks in.
@@ -525,6 +526,63 @@ export async function provisionHermesContainer(
     }
 }
 
+// One app process owns the Docker socket, so in-process maps are enough to
+// keep one recreate or start per agent at a time. They live on globalThis:
+// Next.js bundles instrumentation (the stop sweep, the boot reconciler) and
+// route handlers separately, so each would otherwise hold its own copy.
+type RuntimeFlights = {
+    recreates: Map<string, { image: string; promise: Promise<ProvisionHermesContainerResult> }>;
+    starts: Map<string, { startedAt: number; promise: Promise<AgentRuntimeOutcome> }>;
+};
+const flightsHolder = globalThis as unknown as { __emperorRuntimeFlights?: RuntimeFlights };
+const runtimeFlights = (flightsHolder.__emperorRuntimeFlights ??= { recreates: new Map(), starts: new Map() });
+const recreatesInFlight = runtimeFlights.recreates;
+const startsInFlight = runtimeFlights.starts;
+
+/** Test inspection: how many recreate and start flights are in flight. */
+export function inFlightRuntimeWork(): { recreates: number; starts: number } {
+    return { recreates: recreatesInFlight.size, starts: startsInFlight.size };
+}
+
+/**
+ * Run one local container start per agent at a time. A caller that must start
+ * again after a stop (`afterStopAt`) waits for an earlier start that began
+ * before the stop ended, then runs its own start: the earlier one may have
+ * started a container that the stop has since stopped. A caller that joined a
+ * start that did not succeed runs its own once: that start may have failed for
+ * a reason the caller has since removed (a deactivation, now undone).
+ */
+export function shareRuntimeStart(
+    agentId: string,
+    run: () => Promise<AgentRuntimeOutcome>,
+    opts: { afterStopAt?: number; joinedFailure?: boolean } = {},
+): Promise<AgentRuntimeOutcome> {
+    const existing = startsInFlight.get(agentId);
+    if (existing) {
+        const mustStartAgain = opts.afterStopAt !== undefined && existing.startedAt <= opts.afterStopAt;
+        if (!mustStartAgain) {
+            if (opts.joinedFailure) return existing.promise;
+            const again = (): Promise<AgentRuntimeOutcome> => shareRuntimeStart(agentId, run, { ...opts, joinedFailure: true });
+            return existing.promise.then((outcome: AgentRuntimeOutcome) => (outcome.action === "failed" || outcome.action === "none" ? again() : outcome), again);
+        }
+        return existing.promise.catch(() => undefined).then(() => shareRuntimeStart(agentId, run, opts));
+    }
+    const flight = {} as { startedAt: number; promise: Promise<AgentRuntimeOutcome> };
+    flight.startedAt = Date.now();
+    flight.promise = run().finally(() => {
+        if (startsInFlight.get(agentId) === flight) startsInFlight.delete(agentId);
+    });
+    startsInFlight.set(agentId, flight);
+    return flight.promise;
+}
+
+export type RecreateHermesDeps = {
+    ensureImage?: (image: string, outputs: SetupOutput[]) => Promise<{ ok: true } | { ok: false; message: string }>;
+    stop?: (containerId: string, timeoutSec: number) => Promise<void>;
+    remove?: (containerId: string, force: boolean) => Promise<void>;
+    provision?: typeof provisionHermesContainer;
+};
+
 /**
  * Shared "recreate this agent's runtime" primitive: stop+remove any existing
  * sibling container (best-effort), re-provision from the current DB row with
@@ -538,7 +596,34 @@ export async function provisionHermesContainer(
  */
 export async function recreateHermesContainer(
     agentId: string,
-    opts: { image?: string } = {},
+    opts: { image?: string; deps?: Partial<RecreateHermesDeps>; joinedFailure?: boolean } = {},
+): Promise<ProvisionHermesContainerResult> {
+    const image = opts.image || HERMES_IMAGE;
+    const existing = recreatesInFlight.get(agentId);
+    if (existing) {
+        if (existing.image === image) {
+            if (opts.joinedFailure) return existing.promise;
+            // Joined a recreate that did not succeed: run our own once (see shareRuntimeStart).
+            const joined = await existing.promise.catch(() => null);
+            return joined?.success ? joined : recreateHermesContainer(agentId, { ...opts, joinedFailure: true });
+        }
+        // A recreate for another image is running: let it settle, then run ours.
+        await existing.promise.catch(() => undefined);
+        return recreateHermesContainer(agentId, opts);
+    }
+    const flight = {} as { image: string; promise: Promise<ProvisionHermesContainerResult> };
+    flight.image = image;
+    flight.promise = recreateHermesContainerNow(agentId, image, opts.deps ?? {}).finally(() => {
+        if (recreatesInFlight.get(agentId) === flight) recreatesInFlight.delete(agentId);
+    });
+    recreatesInFlight.set(agentId, flight);
+    return flight.promise;
+}
+
+async function recreateHermesContainerNow(
+    agentId: string,
+    image: string,
+    deps: Partial<RecreateHermesDeps>,
 ): Promise<ProvisionHermesContainerResult> {
     const [agent] = await db.select().from(agents).where(
         and(eq(agents.id, agentId), isNull(agents.deletedAt))
@@ -552,11 +637,13 @@ export async function recreateHermesContainer(
     }
 
     const outputs: SetupOutput[] = [];
-    const image = opts.image || HERMES_IMAGE;
+    const stop = deps.stop ?? stopContainer;
+    const remove = deps.remove ?? removeContainer;
+    const provision = deps.provision ?? provisionHermesContainer;
 
     // Pull BEFORE touching the running container: if the image is not
     // available, the agent keeps its current runtime instead of losing it.
-    const pulled = await ensureHermesImage(image, outputs);
+    const pulled = await (deps.ensureImage ?? ensureHermesImage)(image, outputs);
     if (!pulled.ok) {
         return { success: false, message: `${pulled.message} The current runtime was left running.`, outputs };
     }
@@ -569,14 +656,14 @@ export async function recreateHermesContainer(
 
     if (agent.containerId) {
         try {
-            await stopContainer(agent.containerId, HERMES_STOP_TIMEOUT_SECONDS);
+            await stop(agent.containerId, HERMES_STOP_TIMEOUT_SECONDS);
             outputs.push({ command: `docker stop ${agent.containerId.slice(0, 12)}`, stdout: "Stopped", stderr: "", exitCode: 0 });
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Unknown error";
             outputs.push({ command: `docker stop ${agent.containerId.slice(0, 12)}`, stdout: "", stderr: `Warning: ${msg}`, exitCode: 0 });
         }
         try {
-            await removeContainer(agent.containerId, true);
+            await remove(agent.containerId, true);
             oldRemoved = true;
             outputs.push({ command: `docker rm ${agent.containerId.slice(0, 12)}`, stdout: "Removed", stderr: "", exitCode: 0 });
         } catch (err) {
@@ -594,7 +681,7 @@ export async function recreateHermesContainer(
     const { rawToken, tokenHash } = await mintAgentSetupToken(agent.companyId, safeName, agent.id);
 
     // The image was pulled above; pulling it again only repeated the registry round trip.
-    const result = await provisionHermesContainer({ agent, apiToken: rawToken, safeName, role, image, imageReady: true });
+    const result = await provision({ agent, apiToken: rawToken, safeName, role, image, imageReady: true });
     result.outputs = [...outputs, ...result.outputs];
 
     try {
@@ -694,70 +781,129 @@ export type DeactivatedStopDeps = {
     stop?: (containerId: string, timeoutSec: number) => Promise<void>;
     /** Test seam and hook: the reactivation path that starts a container again. */
     restartRuntime?: (agentId: string) => Promise<DeactivatedStopRestartOutcome>;
+    inspect?: (containerId: string) => Promise<{ code: number; data: unknown }>;
+    sleep?: (ms: number) => Promise<void>;
+    /** Forwarded to the default restart's start path. */
+    startDeps?: StartAgentRuntimeDeps;
 };
 export type DeactivatedStopOutcome =
     | { action: "skipped" }
     | { action: "failed"; message: string }
     | { action: "stopped"; restart: DeactivatedStopRestartOutcome };
-export type DeactivatedStopSweepDeps = DeactivatedStopDeps & {
-    inspect?: (containerId: string) => Promise<{ code: number; data: unknown }>;
-};
+export type DeactivatedStopSweepDeps = DeactivatedStopDeps;
+
+const STOP_POLL_INTERVAL_MS = 2000;
+
+/** Poll inspect until the container is not running (or gone), for at most HERMES_STOP_TIMEOUT_SECONDS + 15 s. */
+async function waitForContainerStopped(
+    containerId: string,
+    inspect: (containerId: string) => Promise<{ code: number; data: unknown }>,
+    sleep: (ms: number) => Promise<void>,
+): Promise<boolean> {
+    const limitMs = (HERMES_STOP_TIMEOUT_SECONDS + 15) * 1000;
+    // Wall clock too: a hung Docker makes each inspect slow, not only the sleeps.
+    const deadline = Date.now() + limitMs;
+    let elapsed = 0;
+    for (;;) {
+        let running = true;
+        try {
+            const { code, data } = await inspect(containerId);
+            running = code === 200 && (data as { State?: { Running?: boolean } }).State?.Running === true;
+        } catch {
+            running = true;
+        }
+        if (!running) return true;
+        if (elapsed >= limitMs || Date.now() >= deadline) return false;
+        const wait = Math.min(STOP_POLL_INTERVAL_MS, limitMs - elapsed);
+        await sleep(wait);
+        elapsed += wait;
+    }
+}
+
+async function restartAfterReactivation(
+    agentId: string,
+    name: string,
+    deps: DeactivatedStopDeps,
+    restartAfter: number,
+): Promise<DeactivatedStopRestartOutcome> {
+    reconcileLog(`${name} was reactivated while stopping; starting it again`);
+    const restartRuntime = deps.restartRuntime ?? (async (id: string) => {
+        const { restartReactivatedAgentRuntime } = await import("@/lib/agent-lifecycle");
+        return restartReactivatedAgentRuntime(id, { ...deps.startDeps, afterStopAt: restartAfter });
+    });
+    try {
+        const outcome = await restartRuntime(agentId);
+        if (outcome.action === "failed") {
+            const message = outcome.message ?? "Could not start the container";
+            await recordRuntimeStartFailure(agentId, message).catch(() => undefined);
+            reconcileLog(`restart ${name} after reactivation failed: ${message}`);
+            return { action: "failed", message };
+        }
+        if (outcome.action === "started" || outcome.action === "queued") {
+            await clearRuntimeStartFailure(agentId).catch(() => undefined);
+            reconcileLog(`started ${name} again after reactivation`);
+        }
+        return outcome;
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        await recordRuntimeStartFailure(agentId, message).catch(() => undefined);
+        reconcileLog(`restart ${name} after reactivation failed: ${message}`);
+        return { action: "failed", message };
+    }
+}
 
 /**
  * Stop one deactivated agent's container, re-reading the state first so a
  * reactivation that landed meanwhile is never stopped. After the stop, a
  * reactivated (and not deleted) agent is started again through the same start
  * path the reactivation uses; a failed restart leaves a retryable record.
+ * A stop that throws after a reactivation waits for Docker to finish it and
+ * starts the container again once it has stopped.
  */
 export async function stopDeactivatedContainer(
     input: { agentId: string; name: string; containerId: string },
     deps: DeactivatedStopDeps = {},
 ): Promise<DeactivatedStopOutcome> {
     const stop = deps.stop ?? stopContainer;
-    const restartRuntime = deps.restartRuntime ?? (async (agentId: string) => {
-        const { restartReactivatedAgentRuntime } = await import("@/lib/agent-lifecycle");
-        return restartReactivatedAgentRuntime(agentId);
-    });
-    const [current] = await db.select({ operatingState: agents.operatingState }).from(agents)
-        .where(and(eq(agents.id, input.agentId), isNull(agents.deletedAt))).limit(1);
-    if (!current || current.operatingState !== "deactivated") {
+    const inspect = deps.inspect ?? ((containerId: string) => dockerCall("GET", `/containers/${containerId}/json`));
+    const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const readState = async (): Promise<string | null> => {
+        const [row] = await db.select({ operatingState: agents.operatingState }).from(agents)
+            .where(and(eq(agents.id, input.agentId), isNull(agents.deletedAt))).limit(1);
+        return row?.operatingState ?? null;
+    };
+    if ((await readState()) !== "deactivated") {
         reconcileLog(`skipped stopping ${input.name}: no longer deactivated`);
         return { action: "skipped" };
     }
+    let stopError: string | null = null;
     try {
         await stop(input.containerId, HERMES_STOP_TIMEOUT_SECONDS);
     } catch (err) {
-        return { action: "failed", message: err instanceof Error ? err.message : String(err) };
+        stopError = err instanceof Error ? err.message : String(err);
     }
-    reconcileLog(`stopped ${input.name} (deactivated)`);
-    await clearRuntimeStopFailure(input.agentId).catch(() => undefined);
-    let restart: DeactivatedStopRestartOutcome = { action: "none" };
-    const [after] = await db.select({ operatingState: agents.operatingState }).from(agents)
-        .where(and(eq(agents.id, input.agentId), isNull(agents.deletedAt))).limit(1);
-    if (after && after.operatingState !== "deactivated") {
-        reconcileLog(`${input.name} was reactivated while stopping; starting it again`);
-        try {
-            const outcome = await restartRuntime(input.agentId);
-            if (outcome.action === "failed") {
-                const message = outcome.message ?? "Could not start the container";
-                restart = { action: "failed", message };
-                await recordRuntimeStartFailure(input.agentId, message).catch(() => undefined);
-                reconcileLog(`restart ${input.name} after reactivation failed: ${message}`);
-            } else if (outcome.action === "started" || outcome.action === "queued") {
-                restart = outcome;
-                await clearRuntimeStartFailure(input.agentId).catch(() => undefined);
-                reconcileLog(`started ${input.name} again after reactivation`);
-            } else {
-                restart = outcome;
-            }
-        } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            restart = { action: "failed", message };
-            await recordRuntimeStartFailure(input.agentId, message).catch(() => undefined);
-            reconcileLog(`restart ${input.name} after reactivation failed: ${message}`);
+    if (stopError !== null) {
+        const afterError = await readState();
+        // Still deactivated (or deleted): the runtime must stay stopped, so report the failure.
+        if (afterError === null || afterError === "deactivated") {
+            return { action: "failed", message: stopError };
         }
+        reconcileLog(`${input.name} was reactivated while its stop failed; waiting for the container to stop`);
+        const stopped = await waitForContainerStopped(input.containerId, inspect, sleep);
+        if (!stopped) {
+            reconcileLog(`${input.name} is still running after its failed stop; leaving it running`);
+            await clearRuntimeStopFailure(input.agentId).catch(() => undefined);
+            return { action: "stopped", restart: { action: "none" } };
+        }
+    } else {
+        reconcileLog(`stopped ${input.name} (deactivated)`);
     }
-    return { action: "stopped", restart };
+    await clearRuntimeStopFailure(input.agentId).catch(() => undefined);
+    const after = await readState();
+    if (after === null || after === "deactivated") {
+        return { action: "stopped", restart: { action: "none" } };
+    }
+    return { action: "stopped", restart: await restartAfterReactivation(input.agentId, input.name, deps, Date.now()) };
 }
 
 /**
@@ -844,6 +990,7 @@ const RECONCILE_DELAY_MS = 30_000;
 let reconcileStarted = false;
 
 export type ReconcileResult = { checked: number; recreated: number; stopped: number; failed: number; skipped: string | null };
+export type ReconcileDeps = Pick<DeactivatedStopDeps, "stop" | "inspect" | "sleep" | "startDeps">;
 
 function reconcileLog(message: string): void {
     console.log(`[hermes-reconcile] ${message}`);
@@ -856,12 +1003,13 @@ function reconcileLog(message: string): void {
  * Serial (one agent at a time) and fail-open per agent. The image is pulled
  * once up front; if it is unavailable, nothing is touched.
  */
-export async function reconcileManagedHermesRuntimes(): Promise<ReconcileResult> {
+export async function reconcileManagedHermesRuntimes(deps: ReconcileDeps = {}): Promise<ReconcileResult> {
     const result: ReconcileResult = { checked: 0, recreated: 0, stopped: 0, failed: 0, skipped: null };
-    if (!isDocker() || !fs.existsSync(DOCKER_SOCKET)) {
+    if (!deps.inspect && (!isDocker() || !fs.existsSync(DOCKER_SOCKET))) {
         result.skipped = "no Docker socket";
         return result;
     }
+    const inspect = deps.inspect ?? ((containerId: string) => dockerCall("GET", `/containers/${containerId}/json`));
     const managed = await db.select({ id: agents.id, name: agents.name, containerId: agents.containerId, operatingState: agents.operatingState })
         .from(agents)
         .where(and(
@@ -874,13 +1022,13 @@ export async function reconcileManagedHermesRuntimes(): Promise<ReconcileResult>
     for (const agent of managed) {
         result.checked += 1;
         try {
-            const { code, data } = await dockerCall("GET", `/containers/${agent.containerId}/json`);
+            const { code, data } = await inspect(agent.containerId!);
             // A missing container is left to Recreate Runtime: the operator may have removed it.
             if (code !== 200) continue;
             // A deactivated agent's container must not keep running: retry the stop.
             if (agent.operatingState === "deactivated") {
                 if ((data as { State?: { Running?: boolean } }).State?.Running === true) {
-                    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: agent.containerId! });
+                    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: agent.containerId! }, deps);
                     if (outcome.action === "failed") {
                         result.failed += 1;
                         reconcileLog(`stop ${agent.name} failed: ${outcome.message}`);

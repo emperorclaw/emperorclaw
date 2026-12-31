@@ -6,7 +6,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { FailedRuntimeJobs, failedRuntimeJobs, type FailedRuntimeJob } from "../../src/app/(app)/agents/computers/computers-client";
-import { StartRetryButton, StopRetryButton } from "../../src/app/(app)/agents/agent-detail-panel";
+import { StartRetryButton, StopRetryButton, runtimeStartNoticeAfterRetry } from "../../src/app/(app)/agents/agent-detail-panel";
 import { runtimeRecreateRequested, runtimeStartFailureOf, runtimeStopFailureOf } from "../../src/lib/runtime-setup";
 import { restActingAgentRef } from "../../src/lib/action-policy";
 
@@ -65,6 +65,13 @@ test("a failed start is read from metadata and offered a retry in both locales",
     assert.match(enBusy, /Starting again/);
     const zh = render(createElement(StartRetryButton, { busy: false, onClick: () => {} }), "zh-CN");
     assert.match(zh, /再次尝试启动/);
+});
+
+test("a start retry keeps the banner copy only when the start failed", () => {
+    assert.equal(runtimeStartNoticeAfterRetry({ action: "failed", message: "boom" }, "Start failed: boom"), "Start failed: boom");
+    assert.equal(runtimeStartNoticeAfterRetry({ action: "started" }, "Runtime started"), null, "a success clears the banner; the toast says it started");
+    assert.equal(runtimeStartNoticeAfterRetry({ action: "none" }, "old notice"), null);
+    assert.equal(runtimeStartNoticeAfterRetry(undefined, "old notice"), null);
 });
 
 test("GET /objectives?agentId= is a subject read; POST /objectives still acts as the agent", () => {
