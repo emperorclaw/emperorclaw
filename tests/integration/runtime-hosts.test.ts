@@ -417,6 +417,7 @@ maybe("socket: one job at a time; busy requeues; offline queue runs on reconnect
         // The host says busy (another job of its own runs): back to the queue.
         host.send({ type: "ack", jobId: first, accepted: false, reason: "busy" });
         await waitForJob(first, "queued");
+        assert.equal((await jobRow(first)).attempts, 0, "a busy requeue takes back the dispatch attempt");
 
         // The host goes away; jobs stay queued.
         host.ws.close();
@@ -463,6 +464,30 @@ maybe("socket: one job at a time; busy requeues; offline queue runs on reconnect
     } finally {
         await h.close();
     }
+});
+
+maybe("busy: a fresh busy ack requeues without spending attempts; an old one fails; host commands never fail from busy", async () => {
+    const s = await world();
+    const { hostId } = await pairedHost(s);
+    const db = await getDb();
+    const { runtimeHostJobs } = await getSchema();
+    const { sql } = await import("drizzle-orm");
+    const { applyAck } = await import("@/lib/runtime-hosts/store");
+    const [fresh] = await db.insert(runtimeHostJobs).values({ companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1 }).returning();
+    const requeued = await applyAck(hostId, { type: "ack", jobId: fresh.id, accepted: false, reason: "busy" });
+    assert.equal(requeued?.status, "queued");
+    assert.equal(requeued?.attempts, 0, "busy takes back the dispatch attempt");
+    const [old] = await db.insert(runtimeHostJobs).values({
+        companyId: s.companyId, hostId, command: "restart_agent", status: "sent", attempts: 1, createdAt: sql`now() - interval '16 minutes'`,
+    }).returning();
+    const failed = await applyAck(hostId, { type: "ack", jobId: old.id, accepted: false, reason: "busy" });
+    assert.equal(failed?.status, "failed", "busy gives up after 15 minutes");
+    const [stop] = await db.insert(runtimeHostJobs).values({
+        companyId: s.companyId, hostId, command: "stop_agent", status: "sent", attempts: 3, createdAt: sql`now() - interval '1 hour'`,
+    }).returning();
+    const kept = await applyAck(hostId, { type: "ack", jobId: stop.id, accepted: false, reason: "busy" });
+    assert.equal(kept?.status, "queued", "stop_agent never fails from busy");
+    assert.equal(kept?.attempts, 2, "busy takes back one attempt");
 });
 
 maybe("shared gateway safety: with no or stale topology the server sends no idle policy; force only when the admin chose it", async () => {

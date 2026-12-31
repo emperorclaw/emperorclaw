@@ -18,7 +18,7 @@ for extra in (BRIDGE_DIR, Path(__file__).resolve().parent):
 from emperor_hostd import commands  # noqa: E402
 from emperor_hostd.commands import CommandRefused, Plan  # noqa: E402
 from emperor_hostd.config import HostdConfig  # noqa: E402
-from emperor_hostd.connection import DaemonContext, INVENTORY_AFTER, HostSession, run_daemon  # noqa: E402
+from emperor_hostd.connection import DaemonContext, INVENTORY_AFTER, HostSession, _reconcile_worker, run_daemon  # noqa: E402
 from emperor_hostd.inventory import build_hello, build_inventory  # noqa: E402
 from emperor_hostd.protocol import Redactor  # noqa: E402
 from emperor_hostd.runner import JobRunner, JobStore  # noqa: E402
@@ -386,6 +386,128 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(stop_calls, [["/bin/bash", installer, "stop", "bo"]],
                          "the host job finishes first, then only the still-wanted profile is stopped")
         self.assertNotIn("stop_complete", viktor_record, "a record whose stopped flag was cleared is skipped")
+
+
+class ReconcileRaceTests(unittest.TestCase):
+    def _daemon_ctx(self, home: FakeHome, executor: InstantExecutor):
+        cfg = HostdConfig("https://emperor.example.com", JOB_B, HOST_TOKEN)
+        red = Redactor([HOST_TOKEN])
+        runner = JobRunner(JobStore(home.paths.jobs_dir), executor, red)
+        return DaemonContext(paths=home.paths, config=cfg, runner=runner, redactor=red,
+                             hello=lambda jobs: build_hello(home.paths, jobs, fingerprint="f" * 64),
+                             inventory=lambda: build_inventory(home.paths, cfg.origin, red, run=fake_units({}, {})),
+                             poll_interval=0.01), runner
+
+    def _staying_executor(self, home: FakeHome, starts: list[list[str]]) -> InstantExecutor:
+        executor = InstantExecutor(home.paths)
+        def start(unit, argv, log_path, exit_path, keep_pythonpath=False):
+            starts.append(list(argv))
+            executor.started.append((unit, list(argv)))
+            Path(log_path).write_text("", encoding="utf-8")
+        executor.start = start  # type: ignore[method-assign]
+        return executor
+
+    def test_a_job_refused_as_busy_during_reconcile_is_accepted_before_a_second_reconcile_stop_starts(self):
+        async def scenario():
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                home = FakeHome(tmp)
+                write(home.paths.records_dir / "bo.env", 'status="active"\ntopology="shared"\nstopped="1"\n')
+                starts: list[list[str]] = []
+                executor = self._staying_executor(home, starts)
+                ctx, runner = self._daemon_ctx(home, executor)
+                t = FakeTransport([])
+                session = HostSession(t, ctx)
+
+                async def no_sleep(_):
+                    await asyncio.sleep(0.001)
+
+                worker = asyncio.create_task(_reconcile_worker(ctx, no_sleep))
+                try:
+                    loop = asyncio.get_running_loop()
+                    end = loop.time() + 2
+                    while not starts and loop.time() < end:
+                        await asyncio.sleep(0.01)
+                    self.assertEqual(len(starts), 1, "reconcile started its stop")
+                    reconcile_job = runner.active()
+                    self.assertTrue(reconcile_job and reconcile_job.get("internal"))
+                    frame = {"type": "command", "jobId": JOB_A, "command": "restart_agent",
+                             "args": {"profile": "viktor"}, "deadlineSec": 300}
+                    await session.handle_command(frame)
+                    self.assertEqual(t.of("ack")[-1].get("accepted"), False)
+                    self.assertEqual(t.of("ack")[-1].get("reason"), "busy")
+                    self.assertTrue(ctx.host_command_pending)
+                    # The reconcile stop ends; the worker yields instead of starting another stop.
+                    write(runner.store.path(reconcile_job["jobId"], "exit"), "0\n")
+                    end = loop.time() + 2
+                    while ctx.reconcile_running and loop.time() < end:
+                        await asyncio.sleep(0.01)
+                    await asyncio.sleep(0.05)
+                    self.assertEqual(len(starts), 1, "the yield window keeps the slot free")
+                    # The server re-sends the host command: now it is accepted.
+                    await session.handle_command(frame)
+                    self.assertEqual(t.of("ack")[-1].get("accepted"), True, "accepted on its next send")
+                    self.assertFalse(ctx.host_command_pending)
+                    self.assertEqual(runner.active()["jobId"], JOB_A)
+                    await asyncio.sleep(0.05)
+                    self.assertEqual(len(starts), 2, "no second reconcile stop starts beside the host job")
+                    self.assertIn("restart", starts[1])
+                    self.assertTrue(any("viktor" in arg for arg in starts[1]))
+                finally:
+                    worker.cancel()
+                    await asyncio.gather(worker, return_exceptions=True)
+        asyncio.run(scenario())
+
+    def test_a_host_job_arriving_while_the_worker_scans_pending_profiles_never_runs_beside_a_reconcile_stop(self):
+        import threading
+        async def scenario():
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                home = FakeHome(tmp)
+                write(home.paths.records_dir / "bo.env", 'status="active"\ntopology="shared"\nstopped="1"\n')
+                starts: list[list[str]] = []
+                executor = self._staying_executor(home, starts)
+                ctx, runner = self._daemon_ctx(home, executor)
+                t = FakeTransport([])
+                session = HostSession(t, ctx)
+                original_pending = commands.pending_stop_profiles
+                scan_started = threading.Event()
+                release_scan = threading.Event()
+                def slow_pending(paths):
+                    scan_started.set()
+                    release_scan.wait(5)
+                    return original_pending(paths)
+                commands.pending_stop_profiles = slow_pending
+
+                async def no_sleep(_):
+                    await asyncio.sleep(0.001)
+
+                worker = asyncio.create_task(_reconcile_worker(ctx, no_sleep))
+                try:
+                    loop = asyncio.get_running_loop()
+                    end = loop.time() + 2
+                    while not scan_started.is_set() and loop.time() < end:
+                        await asyncio.sleep(0.01)
+                    self.assertTrue(scan_started.is_set(), "the worker reached the pending scan")
+                    frame = {"type": "command", "jobId": JOB_A, "command": "restart_agent",
+                             "args": {"profile": "viktor"}, "deadlineSec": 300}
+                    await session.handle_command(frame)
+                    self.assertEqual(t.of("ack")[-1].get("accepted"), True, "the host job starts while the worker scans")
+                    self.assertEqual(runner.active()["jobId"], JOB_A)
+                    release_scan.set()
+                    await asyncio.sleep(0.05)
+                    self.assertEqual(len(starts), 1, "the worker does not start a reconcile stop beside the host job")
+                    self.assertTrue(any("viktor" in arg for arg in starts[0]))
+                    write(runner.store.path(JOB_A, "exit"), "0\n")
+                    runner.poll(runner.store.load(JOB_A))
+                    end = loop.time() + 2
+                    while len(starts) < 2 and loop.time() < end:
+                        await asyncio.sleep(0.01)
+                    self.assertEqual(len(starts), 2, "the reconcile stop runs after the host job ended")
+                    self.assertIn("bo", starts[1])
+                finally:
+                    commands.pending_stop_profiles = original_pending
+                    worker.cancel()
+                    await asyncio.gather(worker, return_exceptions=True)
+        asyncio.run(scenario())
 
 
 class SessionTests(unittest.TestCase):

@@ -18,7 +18,8 @@ import { hireReadiness } from "./hire";
 import { JOB_QUEUE_EXPIRY_MS, isTerminalJobStatus } from "./job-state";
 import { hireFactsOf } from "./serialize";
 import {
-    getHost, hostCommandsOf, latestProvisionJob, pendingProvisionMiB, queueJob, takenProfiles, type RuntimeHostJobRow, type RuntimeHostRow,
+    getHost, hostCommandsOf, insertQueuedJob, latestProvisionJob, notifyJobQueued, pendingProvisionMiB, queueJob, takenProfiles,
+    type QueueJobInput, type RuntimeHostJobRow, type RuntimeHostRow,
 } from "./store";
 
 export class HostJobError extends Error {
@@ -204,11 +205,14 @@ export async function queueAgentRemoval(input: {
 
 export type HostSwitchOutcome =
     | { status: "queued"; jobId: string; hostId: string; hostName: string; hostOnline: boolean; needsUpdate: boolean }
-    | { status: "not_on_host" | "host_gone" };
+    | { status: "not_on_host" | "host_gone" | "not_needed" };
 
 /**
  * Queue stop_agent / start_agent for an agent on its host (deactivate and
- * reactivate). A queued opposite job is canceled first; the key is unique per
+ * reactivate). The agent row is locked first: the switch proceeds only while
+ * the agent's current state wants it (stop while deactivated, start while not
+ * deactivated and not deleted), otherwise nothing changes and it returns
+ * not_needed. A queued opposite job is canceled first; the key is unique per
  * change, so a later switch queues a new job. The job is queued even when the
  * daemon does not advertise the command (needsUpdate: true), to wait for an
  * updated machine; dispatch re-checks the agent's current state.
@@ -226,40 +230,55 @@ export async function queueAgentRuntimeSwitch(input: {
     const plan = planHostCommand(command, { profile: agent.runtimeProfile, agentId: agent.id });
     if (!plan.ok) throw new HostJobError(plan.status, plan.error);
     const opposite = command === "stop_agent" ? "start_agent" : "stop_agent";
-    const superseded = await db.update(runtimeHostJobs).set({
-        status: "canceled", error: `superseded by ${command}`, finishedAt: sql`now()`, updatedAt: sql`now()`,
-    }).where(and(
-        eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.agentId, agent.id),
-        eq(runtimeHostJobs.command, opposite), eq(runtimeHostJobs.status, "queued"),
-    )).returning();
-    for (const job of superseded) {
+    const needsUpdate = !hostSupports(hostCommandsOf(host), command);
+    const queuedInput: QueueJobInput = {
+        companyId: input.companyId, hostId: host.id, agentId: agent.id, command, args: plan.args,
+        idempotencyKey: `${command}:${agent.id}:${randomUUID()}`, userId: input.userId,
+    };
+    const outcome = await db.transaction(async (tx) => {
+        // Lock the agent row first and decide from its current state, never the caller's snapshot.
+        const [current] = await tx.select({ operatingState: agents.operatingState, deletedAt: agents.deletedAt }).from(agents)
+            .where(and(eq(agents.id, agent.id), eq(agents.companyId, input.companyId))).for("update").limit(1);
+        const wanted = Boolean(current && !current.deletedAt && (command === "stop_agent"
+            ? current.operatingState === "deactivated"
+            : current.operatingState !== "deactivated"));
+        if (!wanted) return null;
+        const superseded = await tx.update(runtimeHostJobs).set({
+            status: "canceled", error: `superseded by ${command}`, finishedAt: sql`now()`, updatedAt: sql`now()`,
+        }).where(and(
+            eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.agentId, agent.id),
+            eq(runtimeHostJobs.command, opposite), eq(runtimeHostJobs.status, "queued"),
+        )).returning();
+        // Repeated deactivate calls must not pile up stop jobs while one is open.
+        if (command === "stop_agent") {
+            const [openStop] = await tx.select().from(runtimeHostJobs).where(and(
+                eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.hostId, host.id),
+                eq(runtimeHostJobs.agentId, agent.id), eq(runtimeHostJobs.command, "stop_agent"),
+                inArray(runtimeHostJobs.status, ["queued", "sent", "running"]),
+            )).orderBy(desc(runtimeHostJobs.createdAt)).limit(1);
+            if (openStop) {
+                return {
+                    outcome: { status: "queued" as const, jobId: openStop.id, hostId: host.id, hostName: host.name, hostOnline: host.status === "online", needsUpdate },
+                    superseded, queued: null,
+                };
+            }
+        }
+        const inserted = await insertQueuedJob(queuedInput, tx);
+        if (inserted.conflict) throw new HostJobError(409, "Could not queue the change");
+        return {
+            outcome: { status: "queued" as const, jobId: inserted.job.id, hostId: host.id, hostName: host.name, hostOnline: host.status === "online", needsUpdate },
+            superseded, queued: { conflict: false as const, job: inserted.job, created: inserted.created },
+        };
+    });
+    if (!outcome) return { status: "not_needed" };
+    // Audits and the socket nudge only after the transaction committed.
+    for (const job of outcome.superseded) {
         await recordAudit({
             companyId: input.companyId, actor: SYSTEM_ACTOR, action: "runtime_host.job_finished",
             target: { type: "runtime_host", id: job.hostId },
             after: { command: job.command, jobId: job.id, agentId: job.agentId, status: job.status },
         });
     }
-    // Repeated deactivate calls must not pile up stop jobs while one is open.
-    if (command === "stop_agent") {
-        const [openStop] = await db.select().from(runtimeHostJobs).where(and(
-            eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.hostId, host.id),
-            eq(runtimeHostJobs.agentId, agent.id), eq(runtimeHostJobs.command, "stop_agent"),
-            inArray(runtimeHostJobs.status, ["queued", "sent", "running"]),
-        )).orderBy(desc(runtimeHostJobs.createdAt)).limit(1);
-        if (openStop) {
-            return {
-                status: "queued", jobId: openStop.id, hostId: host.id, hostName: host.name,
-                hostOnline: host.status === "online", needsUpdate: !hostSupports(hostCommandsOf(host), command),
-            };
-        }
-    }
-    const queued = await queueJob({
-        companyId: input.companyId, hostId: host.id, agentId: agent.id, command, args: plan.args,
-        idempotencyKey: `${command}:${agent.id}:${randomUUID()}`, userId: input.userId,
-    });
-    if (queued.conflict) throw new HostJobError(409, "Could not queue the change");
-    return {
-        status: "queued", jobId: queued.job.id, hostId: host.id, hostName: host.name,
-        hostOnline: host.status === "online", needsUpdate: !hostSupports(hostCommandsOf(host), command),
-    };
+    if (outcome.queued?.created) await notifyJobQueued(queuedInput, outcome.queued.job);
+    return outcome.outcome;
 }

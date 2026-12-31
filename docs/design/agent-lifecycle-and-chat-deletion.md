@@ -51,6 +51,18 @@ Its row, memory, chats, files and runtime profile stay.
 - Runtime: a connected machine gets `stop_agent` / `start_agent`; a hosted container is stopped and
   started. The boot reconciler, recreate and restart skip or refuse a deactivated agent. An offline
   machine gets the stop when it returns; a queued opposite job is cancelled.
+- The stop sweep, the boot reconciler and deactivation share one helper: it re-reads the state
+  before stopping and again after, restarting the runtime when it was reactivated meanwhile.
+- A `start_agent` waits while the agent is `paused` too (`deactivated` is the only state that cancels
+  it). `queueAgentRuntimeSwitch` locks the agent row and re-checks its current state, so a late
+  stop after a reactivation changes nothing and returns `not_needed`.
+- A busy host requeues jobs without spending their attempts (giving up after 15 min; stop, start and
+  removal never fail from busy). While the boot reconciler owns the machine's job slot, the daemon
+  yields 45 s after a host command was answered busy; checks and starts are guarded by one lock.
+- A deactivation race that left a managed container gone marks the agent `runtimeRecreate`; the next
+  reactivation recreates the container. A failed start is kept on `metadataJson.runtimeStart`, shown
+  on the agent page with a retry (reactivating an active agent with that failure retries it), and
+  cleared on success or deactivation.
 
 ### Host commands
 

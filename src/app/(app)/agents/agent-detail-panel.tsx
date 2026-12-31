@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { runtimeSetupOf, runtimeStopFailureOf } from "@/lib/runtime-setup";
+import { runtimeSetupOf, runtimeStartFailureOf, runtimeStopFailureOf } from "@/lib/runtime-setup";
 import { providerTroubleHeadlineCopy, providerTroubleLabel, providerTroubleLabelCopy, type ProviderTrouble } from "@/lib/provider-trouble";
 import { useCopy } from "@/lib/i18n/use-copy";
 import { AgentDirectChat } from "@/components/agent-direct-chat";
@@ -68,6 +68,16 @@ export function StopRetryButton({ busy, onClick }: { busy: boolean; onClick: () 
     return (
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClick}>
             {busy ? t("stoppingAgain") : t("tryStoppingAgain")}
+        </Button>
+    );
+}
+
+/** Retry button shown on an agent whose runtime start failed (idempotent reactivate). */
+export function StartRetryButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+    const t = useTranslations("agents.detail");
+    return (
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClick}>
+            {busy ? t("startingAgain") : t("tryStartingAgain")}
         </Button>
     );
 }
@@ -256,7 +266,9 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
     const [deactivateOpen, setDeactivateOpen] = useState(false);
     const [reactivating, setReactivating] = useState(false);
     const [stoppingAgain, setStoppingAgain] = useState(false);
+    const [startingAgain, setStartingAgain] = useState(false);
     const [runtimeNotice, setRuntimeNotice] = useState<string | null>(null);
+    const [runtimeStartNotice, setRuntimeStartNotice] = useState<string | null>(null);
     const [recreateResult, setRecreateResult] = useState<{ success: boolean; message: string; outputs: SetupOutputEntry[] } | null>(null);
     const [pricingOpts, setPricingOpts] = useState<{ model: string; label: string; provider: string; inputPricePer1k: number; outputPricePer1k: number; active: boolean }[]>([]);
 
@@ -305,6 +317,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
     const { sessions, runs, threads, directChatMode } = data;
     const agent = { ...data.agent, operatingState: operatingState ?? data.agent.operatingState };
     const runtimeStopFailure = runtimeStopFailureOf(agent.metadataJson);
+    const runtimeStartFailure = runtimeStartFailureOf(agent.metadataJson);
     // An agent that is not online needs setup first, so its configuration opens by default.
     const defaultTab = agent.status === "online" ? "overview" : "config";
     const initialTab = (requestedTab && TAB_ALIASES.get(requestedTab)) || defaultTab;
@@ -387,10 +400,34 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
             const notice = runtimeMessage(body.runtime, "start");
             toast.success(t("reactivatedToast"), notice ? { description: notice } : undefined);
             setRuntimeNotice(null);
+            setRuntimeStartNotice(null);
         } catch (error) {
             toast.error(error instanceof Error ? error.message : t("reactivateFailed"));
         } finally {
             setReactivating(false);
+        }
+    };
+
+    const retryStartRuntime = async () => {
+        if (startingAgain) return;
+        setStartingAgain(true);
+        try {
+            const res = await fetch(`/api/agents/${agent.id}/reactivate`, { method: "POST" });
+            const body = await res.json().catch(() => ({})) as { error?: string; agent?: Record<string, unknown>; runtime?: AgentRuntimeOutcomeView };
+            if (!res.ok) {
+                toast.error(body.error || t("startRetryFailed"));
+                return;
+            }
+            if (body.agent) setData((prev) => prev ? { ...prev, agent: { ...prev.agent, ...(body.agent as typeof prev.agent) } } : prev);
+            setReloadKey((key) => key + 1);
+            const notice = runtimeMessage(body.runtime, "start");
+            setRuntimeStartNotice(notice);
+            if (body.runtime?.action === "failed") toast.error(notice ?? t("startRetryFailed"));
+            else toast.success(notice ?? t("runtimeStarted"));
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : t("startRetryFailed"));
+        } finally {
+            setStartingAgain(false);
         }
     };
 
@@ -424,6 +461,7 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
         setReloadKey((key) => key + 1);
         onOperatingStateChange?.(agent.id, "deactivated");
         setRuntimeNotice(runtimeMessage(result.runtime, "stop"));
+        setRuntimeStartNotice(null);
         toast.success(t("deactivatedToast"));
     };
 
@@ -660,6 +698,21 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
                             <Button type="button" size="sm" variant="outline" disabled={reactivating} onClick={() => void reactivate()}>
                                 {reactivating ? t("reactivating") : t("reactivate")}
                             </Button>
+                        )}
+                    </div>
+                </div>
+            )}
+            {!isDeactivated(agent) && (runtimeStartFailure || runtimeStartNotice) && (
+                <div className="border-b border-amber-500/25 bg-amber-500/[0.06] px-4 py-3 sm:px-5" role="status">
+                    <div className="flex flex-wrap items-start gap-3">
+                        <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+                        <div className="min-w-0 flex-1 space-y-1">
+                            <p className="text-xs text-amber-200">
+                                {runtimeStartNotice ?? (runtimeStartFailure ? t("runtimeStartFailed", { message: runtimeStartFailure.message }) : null)}
+                            </p>
+                        </div>
+                        {canWrite && runtimeStartFailure && (
+                            <StartRetryButton busy={startingAgain} onClick={() => void retryStartRuntime()} />
                         )}
                     </div>
                 </div>

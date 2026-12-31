@@ -2,8 +2,9 @@
 // conditional UPDATEs so concurrent instances never move a job twice.
 //
 //   queued --dispatch--> sent --ack(accepted)--> running --result--> succeeded | failed
-//     ^                   |  \--ack(busy) / no ack in 30 s (attempts < 3)--> queued
-//     |                   \--ack(refused) / no ack after 3 attempts--> failed
+//     ^                   |  \--ack(busy) while younger than 15 min / no ack in 30 s (attempts < 3)--> queued
+//     |                   \--ack(busy) after 15 min / ack(refused) / no ack after 3 attempts--> failed
+//     |                      (stop_agent, start_agent and remove_agent never fail from busy)
 //   queued --cancel/expire--> canceled          (a queued remove_agent never expires)
 //   running --past deadline + 60 s--> timed_out
 //   sent | running --host gone 15 min / unknown to the host after reconnect--> lost
@@ -20,6 +21,8 @@ export const ACTIVE_JOB_STATUSES: readonly JobStatus[] = ["sent", "running"];
 export const MAX_JOB_ATTEMPTS = 3;
 /** A sent job without an ack in this time goes back to the queue. */
 export const JOB_ACK_TIMEOUT_MS = 30_000;
+/** A job refused as busy gives up after this long in the queue. */
+export const JOB_BUSY_GIVE_UP_MS = 15 * 60_000;
 /** Grace after the deadline before a running job times out. */
 export const JOB_DEADLINE_GRACE_MS = 60_000;
 /** A host silent this long is offline. */
@@ -47,7 +50,7 @@ export function statusWhenHostLost(command: string): "lost" | "queued" {
 
 export type JobEvent =
     | { type: "dispatch" }
-    | { type: "ack"; accepted: boolean; reason?: string | null; attempts: number }
+    | { type: "ack"; accepted: boolean; reason?: string | null; attempts: number; command?: string; ageMs?: number }
     | { type: "result"; ok: boolean }
     | { type: "ack_timeout"; attempts: number }
     | { type: "deadline" }
@@ -70,7 +73,10 @@ export function nextJobStatus(current: JobStatus, event: JobEvent): JobStatus | 
             if (current !== "sent" && current !== "running") return null;
             if (event.accepted) return "running";
             if (current === "running") return null; // a late refusal never undoes a running job
-            if (event.reason === "busy") return event.attempts < MAX_JOB_ATTEMPTS ? "queued" : "failed";
+            if (event.reason === "busy") {
+                if (event.command && WAIT_FOR_HOST_COMMANDS.includes(event.command)) return "queued";
+                return (event.ageMs ?? 0) > JOB_BUSY_GIVE_UP_MS ? "failed" : "queued";
+            }
             return "failed";
         case "result":
             return current === "sent" || current === "running" ? (event.ok ? "succeeded" : "failed") : null;

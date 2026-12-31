@@ -5,10 +5,10 @@ import { SYSTEM_ACTOR, recordAgentChange, recordAudit, type AuditActor } from "@
 import { broadcastMcpEvent } from "@/lib/pubsub";
 import { VISIBLE_OPEN_TASK_STATES } from "@/lib/task-state";
 import { taskTitle } from "@/lib/emperor-entities";
-import { HERMES_IMAGE, HERMES_STOP_TIMEOUT_SECONDS, recreateHermesContainer } from "@/lib/hermes-provisioning";
-import { dockerCall, startContainer, stopContainer } from "@/lib/docker";
+import { HERMES_IMAGE, recreateHermesContainer, stopDeactivatedContainer, type DeactivatedStopDeps } from "@/lib/hermes-provisioning";
+import { dockerCall, startContainer } from "@/lib/docker";
 import { queueAgentRuntimeSwitch } from "@/lib/runtime-hosts/agent-jobs";
-import { runtimeStopFailureOf } from "@/lib/runtime-setup";
+import { runtimeRecreateRequested, runtimeStartFailureOf, runtimeStopFailureOf } from "@/lib/runtime-setup";
 
 export { agentStandstill, isPaused, resolveOperatingPauseRequest } from "@/lib/agent-operating-state";
 export type { OperatingState } from "@/lib/agent-operating-state";
@@ -182,7 +182,10 @@ export type AgentRuntimeOutcome =
     | { action: "failed"; message: string };
 
 /** Stop the agent's runtime after a deactivation commits: best effort, reported to the UI. */
-async function stopAgentRuntime(input: { companyId: string; actor: AuditActor; agent: typeof agents.$inferSelect }): Promise<AgentRuntimeOutcome> {
+export async function stopAgentRuntime(
+    input: { companyId: string; actor: AuditActor; agent: typeof agents.$inferSelect },
+    deps: DeactivatedStopDeps = {},
+): Promise<AgentRuntimeOutcome> {
     const { companyId, agent } = input;
     const userId = input.actor.type === "human" ? input.actor.id : null;
     if (agent.runtimeHostId && agent.runtimeProfile) {
@@ -195,18 +198,27 @@ async function stopAgentRuntime(input: { companyId: string; actor: AuditActor; a
         }
     }
     if (agent.containerId) {
-        try {
-            await stopContainer(agent.containerId, HERMES_STOP_TIMEOUT_SECONDS);
-            return { action: "stopped" };
-        } catch (error) {
-            return { action: "failed", message: error instanceof Error ? error.message : "Could not stop the container" };
-        }
+        const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: agent.containerId }, deps);
+        if (outcome.action === "skipped") return { action: "none" };
+        if (outcome.action === "failed") return { action: "failed", message: outcome.message };
+        if (outcome.restart.action === "failed") return { action: "failed", message: outcome.restart.message };
+        if (outcome.restart.action === "started" || outcome.restart.action === "queued") return outcome.restart;
+        return { action: "stopped" };
     }
     return { action: "none" };
 }
 
+export type StartAgentRuntimeDeps = {
+    docker?: (method: "GET", path: string) => Promise<{ code: number; data: unknown }>;
+    start?: (containerId: string) => Promise<void>;
+    recreate?: typeof recreateHermesContainer;
+};
+
 /** Start the agent's runtime after a reactivation commits: best effort, reported to the UI. */
-async function startAgentRuntime(input: { companyId: string; actor: AuditActor; agent: typeof agents.$inferSelect }): Promise<AgentRuntimeOutcome> {
+export async function startAgentRuntime(
+    input: { companyId: string; actor: AuditActor; agent: typeof agents.$inferSelect },
+    deps: StartAgentRuntimeDeps = {},
+): Promise<AgentRuntimeOutcome> {
     const { companyId, agent } = input;
     const userId = input.actor.type === "human" ? input.actor.id : null;
     if (agent.runtimeHostId && agent.runtimeProfile) {
@@ -218,17 +230,38 @@ async function startAgentRuntime(input: { companyId: string; actor: AuditActor; 
             return { action: "failed", message: error instanceof Error ? error.message : "Could not queue the start on the host" };
         }
     }
+    const docker = deps.docker ?? dockerCall;
+    const start = deps.start ?? startContainer;
+    const recreate = deps.recreate ?? recreateHermesContainer;
+    const localHermes = !agent.runtimeHostId && agent.provider === "hermes" && agent.deploymentMode === "local";
+    const recreateOnReactivate = localHermes && runtimeRecreateRequested(agent.metadataJson);
     if (agent.containerId) {
         try {
-            // A container left on an older image is recreated on the current one instead.
-            const inspected = await dockerCall("GET", `/containers/${agent.containerId}/json`);
-            const current = inspected.code === 200 ? (inspected.data as { Config?: { Image?: string } }).Config?.Image : null;
-            if (inspected.code === 200 && current && current !== HERMES_IMAGE) {
-                const recreated = await recreateHermesContainer(agent.id, { image: HERMES_IMAGE });
+            if (recreateOnReactivate) {
+                const recreated = await recreate(agent.id, { image: HERMES_IMAGE });
                 return recreated.success ? { action: "started" } : { action: "failed", message: recreated.message };
             }
-            await startContainer(agent.containerId);
+            // A container left on an older image is recreated on the current one instead.
+            const inspected = await docker("GET", `/containers/${agent.containerId}/json`);
+            if (inspected.code === 404 && localHermes) {
+                const recreated = await recreate(agent.id, { image: HERMES_IMAGE });
+                return recreated.success ? { action: "started" } : { action: "failed", message: recreated.message };
+            }
+            const current = inspected.code === 200 ? (inspected.data as { Config?: { Image?: string } }).Config?.Image : null;
+            if (inspected.code === 200 && current && current !== HERMES_IMAGE) {
+                const recreated = await recreate(agent.id, { image: HERMES_IMAGE });
+                return recreated.success ? { action: "started" } : { action: "failed", message: recreated.message };
+            }
+            await start(agent.containerId);
             return { action: "started" };
+        } catch (error) {
+            return { action: "failed", message: error instanceof Error ? error.message : "Could not start the container" };
+        }
+    }
+    if (recreateOnReactivate) {
+        try {
+            const recreated = await recreate(agent.id, { image: HERMES_IMAGE });
+            return recreated.success ? { action: "started" } : { action: "failed", message: recreated.message };
         } catch (error) {
             return { action: "failed", message: error instanceof Error ? error.message : "Could not start the container" };
         }
@@ -248,6 +281,18 @@ async function persistRuntimeStopOutcome(agentId: string, runtime: AgentRuntimeO
     return updated ?? null;
 }
 
+/** Keep the last failed start on the agent so its page can offer a retry; clear it once a start works. */
+async function persistRuntimeStartOutcome(agentId: string, runtime: AgentRuntimeOutcome, previousMetadata: unknown): Promise<typeof agents.$inferSelect | null> {
+    const failed = runtime.action === "failed";
+    const hadFailure = Boolean(runtimeStartFailureOf(previousMetadata));
+    if (!failed && !hadFailure) return null;
+    const runtimeStart = failed ? { failed: true, message: runtime.message, at: new Date().toISOString() } : null;
+    const [updated] = await db.update(agents).set({
+        metadataJson: sql`COALESCE(${agents.metadataJson}, '{}'::jsonb) || ${JSON.stringify({ runtimeStart })}::jsonb`,
+    }).where(eq(agents.id, agentId)).returning();
+    return updated ?? null;
+}
+
 /**
  * Deactivate an agent. One transaction: set the state, cancel open chat work
  * and queue an agent-wide kill, pause live objectives and its active
@@ -261,7 +306,7 @@ export async function deactivateAgent(input: {
     agentId: string;
     actor: AuditActor;
     reason?: string | null;
-}): Promise<{ agent: typeof agents.$inferSelect; changed: boolean; runtime: AgentRuntimeOutcome }> {
+}, deps: DeactivatedStopDeps = {}): Promise<{ agent: typeof agents.$inferSelect; changed: boolean; runtime: AgentRuntimeOutcome }> {
     const reason = cleanReason(input.reason);
     const now = new Date();
     const result = await db.transaction(async (tx) => {
@@ -275,6 +320,7 @@ export async function deactivateAgent(input: {
             operatingStateChangedAt: now,
             operatingStateChangedBy: input.actor.type === "human" && input.actor.id ? input.actor.id : null,
             operatingStateReason: reason,
+            metadataJson: sql`COALESCE(${agents.metadataJson}, '{}'::jsonb) || '{"runtimeStart":null}'::jsonb`,
         }).where(and(eq(agents.id, input.agentId), eq(agents.companyId, input.companyId))).returning();
         const { cancelAllAgentWork } = await import("@/lib/agent-control");
         const { ensureDirectThread } = await import("@/lib/control-plane");
@@ -316,7 +362,7 @@ export async function deactivateAgent(input: {
     if (!result.changed) {
         // Idempotent state write, but a stop that failed (or was never done)
         // is retried each time deactivate is called.
-        const runtime = await stopAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent });
+        const runtime = await stopAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent }, deps);
         const agent = await persistRuntimeStopOutcome(result.agent.id, runtime, result.agent.metadataJson).catch(() => null);
         return { agent: agent ?? result.agent, changed: false, runtime };
     }
@@ -331,7 +377,7 @@ export async function deactivateAgent(input: {
     for (const message of result.messages) {
         void broadcastMcpEvent(input.companyId, { type: "thread_message", threadId: message.threadId, message }).catch(() => {});
     }
-    const runtime = await stopAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent });
+    const runtime = await stopAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent }, deps);
     const agent = await persistRuntimeStopOutcome(result.agent.id, runtime, result.agent.metadataJson).catch(() => null);
     return { agent: agent ?? result.agent, changed: true, runtime };
 }
@@ -346,14 +392,16 @@ export async function reactivateAgent(input: {
     companyId: string;
     agentId: string;
     actor: AuditActor;
-}): Promise<{ agent: typeof agents.$inferSelect; changed: boolean; runtime: AgentRuntimeOutcome }> {
+}, deps: StartAgentRuntimeDeps = {}): Promise<{ agent: typeof agents.$inferSelect; changed: boolean; runtime: AgentRuntimeOutcome }> {
     const now = new Date();
     const result = await db.transaction(async (tx) => {
         const [agent] = await tx.select().from(agents).where(and(
             eq(agents.id, input.agentId), eq(agents.companyId, input.companyId), isNull(agents.deletedAt),
         )).for("update").limit(1);
         if (!agent) throw new AgentLifecycleError("agent_not_found", "Agent not found", 404);
-        if (agent.operatingState !== "deactivated") return { agent, changed: false as const, before: agent, messages: [] as (typeof threadMessages.$inferSelect)[] };
+        if (agent.operatingState !== "deactivated") {
+            return { agent, changed: false as const, before: agent, messages: [] as (typeof threadMessages.$inferSelect)[], retryStart: Boolean(runtimeStartFailureOf(agent.metadataJson)) };
+        }
         const [updated] = await tx.update(agents).set({
             operatingState: "active",
             operatingStateChangedAt: now,
@@ -368,9 +416,14 @@ export async function reactivateAgent(input: {
             eq(threadMessages.deliveryState, "queued"),
             sql`${threadMessages.metadataJson}->'runtimeControl'->>'action' = 'kill'`,
         )).returning();
-        return { agent: updated, changed: true as const, before: agent, messages: cancelled };
+        return { agent: updated, changed: true as const, before: agent, messages: cancelled, retryStart: false };
     });
-    if (!result.changed) return { agent: result.agent, changed: false, runtime: { action: "none" } };
+    if (!result.changed) {
+        if (!result.retryStart) return { agent: result.agent, changed: false, runtime: { action: "none" } };
+        const runtime = await startAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent }, deps);
+        const agent = await persistRuntimeStartOutcome(result.agent.id, runtime, result.agent.metadataJson).catch(() => null);
+        return { agent: agent ?? result.agent, changed: false, runtime };
+    }
     await recordAudit({
         companyId: input.companyId, actor: input.actor, action: "agent.reactivated",
         target: { type: "agent", id: input.agentId },
@@ -382,8 +435,9 @@ export async function reactivateAgent(input: {
     for (const message of result.messages) {
         void broadcastMcpEvent(input.companyId, { type: "thread_message", threadId: message.threadId, message }).catch(() => {});
     }
-    const runtime = await startAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent });
-    return { agent: result.agent, changed: true, runtime };
+    const runtime = await startAgentRuntime({ companyId: input.companyId, actor: input.actor, agent: result.agent }, deps);
+    const agent = await persistRuntimeStartOutcome(result.agent.id, runtime, result.agent.metadataJson).catch(() => null);
+    return { agent: agent ?? result.agent, changed: true, runtime };
 }
 
 /**

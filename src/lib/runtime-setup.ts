@@ -25,3 +25,17 @@ export function runtimeStopFailureOf(metadata: unknown): RuntimeStopRecord | nul
     if (record.failed !== true || typeof record.message !== "string" || typeof record.at !== "string") return null;
     return { failed: true, message: record.message, at: record.at };
 }
+
+/** The last failed start of the agent's runtime, kept on metadata_json.runtimeStart. */
+export function runtimeStartFailureOf(metadata: unknown): RuntimeStopRecord | null {
+    const value = metadata && typeof metadata === "object" ? (metadata as Record<string, unknown>).runtimeStart : null;
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    if (record.failed !== true || typeof record.message !== "string" || typeof record.at !== "string") return null;
+    return { failed: true, message: record.message, at: record.at };
+}
+
+/** A deactivation race left the managed container gone; reactivation must create it again. */
+export function runtimeRecreateRequested(metadata: unknown): boolean {
+    return Boolean(metadata && typeof metadata === "object" && (metadata as Record<string, unknown>).runtimeRecreate === true);
+}

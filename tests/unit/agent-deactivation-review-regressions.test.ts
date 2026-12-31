@@ -27,6 +27,21 @@ test("the managed-runtime reconciler stops a running container of a deactivated 
     const start = source.indexOf("export async function reconcileManagedHermesRuntimes");
     const body = source.slice(start, source.indexOf("/**", start + 10));
     assert.match(body, /agent\.operatingState === "deactivated"/);
-    assert.match(body, /State\?\.Running === true[\s\S]*stopContainer\(agent\.containerId/);
+    assert.match(body, /State\?\.Running === true[\s\S]*stopDeactivatedContainer\(/);
     assert.ok(!/ne\(agents\.operatingState, "deactivated"\)/.test(body), "deactivated agents are inspected, not filtered out");
+});
+
+test("every deactivated-container stop goes through the shared helper", () => {
+    const provisioning = read("src/lib/hermes-provisioning.ts");
+    const lifecycle = read("src/lib/agent-lifecycle.ts");
+    assert.match(provisioning, /export async function stopDeactivatedContainer/);
+    const sweepStart = provisioning.indexOf("export async function stopDeactivatedManagedContainers");
+    const sweep = provisioning.slice(sweepStart, provisioning.indexOf("// ---- Startup reconciler", sweepStart));
+    assert.match(sweep, /stopDeactivatedContainer\(/, "the sweep uses the helper");
+    const reconcileStart = provisioning.indexOf("export async function reconcileManagedHermesRuntimes");
+    const reconcile = provisioning.slice(reconcileStart, provisioning.indexOf("/**", reconcileStart + 10));
+    assert.match(reconcile, /stopDeactivatedContainer\(/, "the reconciler uses the helper");
+    const stopStart = lifecycle.indexOf("export async function stopAgentRuntime");
+    const stopRuntime = lifecycle.slice(stopStart, lifecycle.indexOf("export type StartAgentRuntimeDeps", stopStart));
+    assert.match(stopRuntime, /stopDeactivatedContainer\(/, "stopAgentRuntime uses the helper");
 });

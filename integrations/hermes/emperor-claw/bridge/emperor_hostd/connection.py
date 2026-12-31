@@ -53,6 +53,8 @@ INVENTORY_AFTER = frozenset({"provision_agent", "remove_agent", "stop_agent", "s
 PROGRESS_PACE_SEC = 0.07
 #: Poll gap of the startup reconcile worker while it waits for the job slot or a job to end.
 RECONCILE_POLL_SEC = 0.5
+#: After a host command was refused busy during reconcile, the worker yields this long before the next stop.
+RECONCILE_YIELD_SEC = 45.0
 
 
 class HostClosed(Exception):
@@ -149,12 +151,21 @@ class DaemonContext:
     poll_interval: float = 1.0
     #: True while the startup reconcile owns the single job slot (host commands answer busy).
     reconcile_running: bool = False
+    #: A host command answered busy during reconcile: the worker yields before its next stop.
+    host_command_pending: bool = False
+    #: Created on the running loop: checks and starts of both paths are atomic.
+    _job_lock: Optional[asyncio.Lock] = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.hello is None:
             self.hello = lambda jobs: build_hello(self.paths, jobs)
         if self.inventory is None:
             self.inventory = lambda: build_inventory(self.paths, self.config.origin, self.redactor)
+
+    def job_lock(self) -> asyncio.Lock:
+        if self._job_lock is None:
+            self._job_lock = asyncio.Lock()
+        return self._job_lock
 
 
 class _Stop(Exception):
@@ -286,8 +297,14 @@ class HostSession:
         if self.welcome and self.welcome.upgrade_required:
             await self.send(ack(job_id, False, "upgrade_required"))
             return
-        active = runner.active()
-        if active or self.ctx.reconcile_running:
+        async with self.ctx.job_lock():
+            if runner.active() or self.ctx.reconcile_running:
+                if self.ctx.reconcile_running:
+                    self.ctx.host_command_pending = True
+                busy = True
+            else:
+                busy = False
+        if busy:
             await self.send(ack(job_id, False, "busy"))
             return
         command = str(frame.get("command", ""))
@@ -306,25 +323,41 @@ class HostSession:
         except (TypeError, ValueError):
             deadline = 300
         log.info("job %s: %s", job_id, plan.summary)
-        if plan.argv is None:
-            ok = True
-            if plan.discard_profile:
-                # A profile a setup made but the installer never recorded: removed here, in-process.
-                try:
-                    done = await asyncio.to_thread(commands.discard_profile, self.ctx.paths, plan.discard_profile, bool(plan.args.get("purge", True)))
-                    plan = dataclasses.replace(plan, summary=f"{plan.summary}: {done}")
-                except OSError as exc:
-                    ok = False
-                    plan = dataclasses.replace(plan, summary=f"{plan.summary}: failed ({type(exc).__name__})")
-            job = runner.finish_inline(job_id, plan, ok=ok)
+        inline = plan.argv is None
+        job: Optional[dict[str, Any]] = None
+        async with self.ctx.job_lock():
+            # Re-check under the lock: the reconcile worker may have taken the slot meanwhile.
+            if runner.active() or self.ctx.reconcile_running:
+                if self.ctx.reconcile_running:
+                    self.ctx.host_command_pending = True
+                busy = True
+            else:
+                busy = False
+                self.ctx.host_command_pending = False
+                if inline:
+                    ok = True
+                    if plan.discard_profile:
+                        # A profile a setup made but the installer never recorded: removed here, in-process.
+                        try:
+                            done = await asyncio.to_thread(commands.discard_profile, self.ctx.paths, plan.discard_profile, bool(plan.args.get("purge", True)))
+                            plan = dataclasses.replace(plan, summary=f"{plan.summary}: {done}")
+                        except OSError as exc:
+                            ok = False
+                            plan = dataclasses.replace(plan, summary=f"{plan.summary}: failed ({type(exc).__name__})")
+                    job = runner.finish_inline(job_id, plan, ok=ok)
+                else:
+                    job = await asyncio.to_thread(runner.start, job_id, plan, deadline)
+        if busy:
+            await self.send(ack(job_id, False, "busy"))
+            return
+        if inline:
             await self.send(ack(job_id, True))
             if plan.command == "refresh_inventory" or plan.command in INVENTORY_AFTER:
                 await self.send_inventory()
             await self.send(runner.result_frame(job))
             return
-        job = await asyncio.to_thread(runner.start, job_id, plan, deadline)
         await self.send(ack(job_id, True))
-        if job.get("state") == "done":
+        if job is not None and job.get("state") == "done":
             await self.send(runner.result_frame(job))
 
 
@@ -368,6 +401,7 @@ async def _reconcile_worker(ctx: DaemonContext, sleep: Callable[[float], Awaitab
     """
     attempts: dict[str, int] = {}
     retry_at: dict[str, float] = {}
+    yield_deadline: Optional[float] = None
     while True:
         try:
             active = ctx.runner.active()
@@ -375,16 +409,33 @@ async def _reconcile_worker(ctx: DaemonContext, sleep: Callable[[float], Awaitab
                 # Adopt an internal job left running by a previous daemon process, or just wait.
                 if active.get("internal") and not ctx.reconcile_running:
                     profile = str((active.get("args") or {}).get("profile") or "")
-                    ctx.reconcile_running = True
-                    try:
-                        ok, summary = await _follow_internal_job(ctx, active, sleep)
-                    finally:
-                        ctx.reconcile_running = False
-                    if profile:
-                        _record_reconcile_outcome(profile, ok, summary, attempts, retry_at)
+                    adopted = False
+                    async with ctx.job_lock():
+                        current = ctx.runner.active()
+                        if (current is not None and current.get("jobId") == active.get("jobId")
+                                and current.get("internal") and not ctx.reconcile_running):
+                            ctx.reconcile_running = True
+                            adopted = True
+                    if adopted:
+                        try:
+                            ok, summary = await _follow_internal_job(ctx, active, sleep)
+                        finally:
+                            ctx.reconcile_running = False
+                        if profile:
+                            _record_reconcile_outcome(profile, ok, summary, attempts, retry_at)
+                        if ctx.host_command_pending:
+                            yield_deadline = time.monotonic() + RECONCILE_YIELD_SEC
+                        continue
+                await sleep(RECONCILE_POLL_SEC)
+                continue
+            if yield_deadline is not None:
+                # A host command was refused busy during the last attempt: give the server's next send the slot.
+                if not ctx.host_command_pending or time.monotonic() >= yield_deadline:
+                    yield_deadline = None
+                    ctx.host_command_pending = False
                 else:
                     await sleep(RECONCILE_POLL_SEC)
-                continue
+                    continue
             pending = await asyncio.to_thread(commands.pending_stop_profiles, ctx.paths)
             for name in list(retry_at):
                 if name not in pending:
@@ -404,19 +455,35 @@ async def _reconcile_worker(ctx: DaemonContext, sleep: Callable[[float], Awaitab
             profile = ready[0]
             ok = False
             summary = ""
-            ctx.reconcile_running = True
+            started_job: Optional[dict[str, Any]] = None
+            async with ctx.job_lock():
+                # Re-check under the lock: a host job may have arrived during the pending scan.
+                if ctx.runner.active() is not None or ctx.reconcile_running:
+                    started_job = None
+                else:
+                    ctx.reconcile_running = True
+                    try:
+                        plan = commands.reconcile_stop_plan(ctx.paths, profile)
+                        if plan is not None:
+                            job_id = str(uuid.uuid4())
+                            started_job = await asyncio.to_thread(ctx.runner.start, job_id, plan, commands.RECONCILE_JOB_DEADLINE_SEC)
+                            log.info("startup reconcile: queued stop of %s (job %s)", profile, job_id)
+                        else:
+                            attempts.pop(profile, None)
+                            retry_at.pop(profile, None)
+                    except BaseException:
+                        ctx.reconcile_running = False
+                        raise
+                    if started_job is None:
+                        ctx.reconcile_running = False
+            if started_job is None:
+                continue
             try:
-                plan = commands.reconcile_stop_plan(ctx.paths, profile)
-                if plan is None:
-                    attempts.pop(profile, None)
-                    retry_at.pop(profile, None)
-                    continue
-                job_id = str(uuid.uuid4())
-                job = await asyncio.to_thread(ctx.runner.start, job_id, plan, commands.RECONCILE_JOB_DEADLINE_SEC)
-                log.info("startup reconcile: queued stop of %s (job %s)", profile, job_id)
-                ok, summary = await _follow_internal_job(ctx, job, sleep)
+                ok, summary = await _follow_internal_job(ctx, started_job, sleep)
             finally:
                 ctx.reconcile_running = False
+            if ctx.host_command_pending:
+                yield_deadline = time.monotonic() + RECONCILE_YIELD_SEC
             _record_reconcile_outcome(profile, ok, summary, attempts, retry_at)
         except asyncio.CancelledError:
             raise

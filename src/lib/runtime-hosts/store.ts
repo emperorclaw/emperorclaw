@@ -28,7 +28,7 @@ import {
 
 /** The pool or an open transaction: token settlement runs in the transaction that moves the job. */
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Executor = typeof db | Tx;
+export type Executor = typeof db | Tx;
 
 /** A time `ms` before the database clock (the sweeper never trusts the app clock). */
 const ago = (ms: number) => sql`now() - make_interval(secs => ${Math.round(ms / 1000)})`;
@@ -474,8 +474,15 @@ export type QueueJobInput = {
  * socket. A key reused for another host, command or agent is a conflict.
  */
 export async function queueJob(input: QueueJobInput): Promise<{ conflict: false; job: RuntimeHostJobRow; created: boolean } | { conflict: true }> {
+    const result = await insertQueuedJob(input, db);
+    if (!result.conflict && result.created) await notifyJobQueued(input, result.job);
+    return result;
+}
+
+/** Insert the job row in the given executor (a transaction for callers that lock first). No nudge or audit. */
+export async function insertQueuedJob(input: QueueJobInput, executor: Executor = db): Promise<{ conflict: false; job: RuntimeHostJobRow; created: boolean } | { conflict: true }> {
     if ((input.command === "restart_agent" || input.command === "provision_agent") && input.agentId) {
-        const [agent] = await db.select({ operatingState: agents.operatingState }).from(agents).where(and(
+        const [agent] = await executor.select({ operatingState: agents.operatingState }).from(agents).where(and(
             eq(agents.id, input.agentId), eq(agents.companyId, input.companyId),
         )).limit(1);
         if (agent?.operatingState === "deactivated") {
@@ -492,30 +499,32 @@ export async function queueJob(input: QueueJobInput): Promise<{ conflict: false;
         idempotencyKey: input.idempotencyKey ?? null,
         requestedByUserId: input.userId,
     };
-    const inserted = await db.insert(runtimeHostJobs).values(values).onConflictDoNothing().returning();
+    const inserted = await executor.insert(runtimeHostJobs).values(values).onConflictDoNothing().returning();
     let job = inserted[0];
     const created = Boolean(job);
     if (!job && input.idempotencyKey) {
-        [job] = await db.select().from(runtimeHostJobs).where(and(
+        [job] = await executor.select().from(runtimeHostJobs).where(and(
             eq(runtimeHostJobs.companyId, input.companyId), eq(runtimeHostJobs.idempotencyKey, input.idempotencyKey),
         )).limit(1);
     }
     if (!job) throw new Error("job insert failed");
     if (!created && (job.hostId !== input.hostId || job.command !== input.command || job.agentId !== input.agentId
         || canonicalArgs(job.argsJson) !== canonicalArgs(values.argsJson))) return { conflict: true };
-    if (created) {
-        await notifyHost({ kind: "job", hostId: input.hostId });
-        await recordAudit({
-            companyId: input.companyId, actor: humanActor(input.userId), action: "runtime_host.job_queued",
-            target: { type: "runtime_host", id: input.hostId },
-            after: {
-                command: input.command, jobId: job.id, agentId: input.agentId, profile: input.args.profile, target: input.args.target,
-                ...(input.command === "provision_agent" ? { gateway: input.args.gateway, llmProvider: input.args.llmProvider, model: input.args.model } : {}),
-                ...(input.command === "remove_agent" ? { purge: input.args.purge } : {}),
-            },
-        });
-    }
     return { conflict: false, job, created };
+}
+
+/** After the insert committed: nudge the socket holder, then audit the queued job. */
+export async function notifyJobQueued(input: QueueJobInput, job: RuntimeHostJobRow): Promise<void> {
+    await notifyHost({ kind: "job", hostId: input.hostId });
+    await recordAudit({
+        companyId: input.companyId, actor: humanActor(input.userId), action: "runtime_host.job_queued",
+        target: { type: "runtime_host", id: input.hostId },
+        after: {
+            command: input.command, jobId: job.id, agentId: input.agentId, profile: input.args.profile, target: input.args.target,
+            ...(input.command === "provision_agent" ? { gateway: input.args.gateway, llmProvider: input.args.llmProvider, model: input.args.model } : {}),
+            ...(input.command === "remove_agent" ? { purge: input.args.purge } : {}),
+        },
+    });
 }
 
 export type ClaimedJob = {
@@ -608,11 +617,11 @@ export async function claimNextJob(hostId: string): Promise<ClaimedJob | null> {
                 }
                 const wants = Boolean(agent && !agent.deletedAt && (next.command === "stop_agent"
                     ? agent.operatingState === "deactivated"
-                    : agent.operatingState === "active"));
+                    : agent.operatingState !== "deactivated"));
                 if (!wants) {
                     const reason = !agent || agent.deletedAt
                         ? "the agent no longer exists"
-                        : next.command === "stop_agent" ? "the agent is no longer deactivated" : "the agent is not active";
+                        : next.command === "stop_agent" ? "the agent is no longer deactivated" : "the agent is deactivated";
                     const [skipped] = await tx.update(runtimeHostJobs).set({ status: "canceled", error: reason, finishedAt: sql`now()`, updatedAt: sql`now()` })
                         .where(and(eq(runtimeHostJobs.id, next.id), eq(runtimeHostJobs.status, "queued"))).returning();
                     if (skipped) canceled.push(skipped);
@@ -700,6 +709,8 @@ async function transition(jobId: string, hostId: string, event: JobEvent, extra:
     const next = nextJobStatus(job.status as JobStatus, event);
     if (!next) return null;
     const terminal = ["succeeded", "failed", "timed_out", "canceled", "lost"].includes(next);
+    // Dispatch added one attempt; a busy requeue takes it back so missing acks keep their three tries.
+    const busyRequeue = event.type === "ack" && !event.accepted && event.reason === "busy" && next === "queued";
     // The status change, the job's tokens and the agent's host link move together.
     const updated = await db.transaction(async (tx) => {
         const [row] = await tx.update(runtimeHostJobs).set({
@@ -708,6 +719,7 @@ async function transition(jobId: string, hostId: string, event: JobEvent, extra:
             ...(next === "running" && !job.startedAt ? { startedAt: sql`now()` } : {}),
             ...(terminal ? { finishedAt: sql`now()` } : {}),
             ...(next === "queued" ? { sentAt: null, deadlineAt: null } : {}),
+            ...(busyRequeue ? { attempts: sql`GREATEST(${runtimeHostJobs.attempts} - 1, 0)` } : {}),
             ...extra,
         }).where(and(eq(runtimeHostJobs.id, jobId), eq(runtimeHostJobs.status, job.status), inArray(runtimeHostJobs.status, jobEventSources(event)))).returning();
         if (row && terminal) await settleJobOutcome(row, reportedTokenSha256, tx);
@@ -733,11 +745,14 @@ async function auditJobFinished(job: RuntimeHostJobRow): Promise<void> {
 }
 
 export async function applyAck(hostId: string, frame: AckFrame): Promise<RuntimeHostJobRow | null> {
-    const [job] = await db.select({ attempts: runtimeHostJobs.attempts }).from(runtimeHostJobs).where(and(eq(runtimeHostJobs.id, frame.jobId), eq(runtimeHostJobs.hostId, hostId))).limit(1);
+    const [job] = await db.select({ attempts: runtimeHostJobs.attempts, command: runtimeHostJobs.command, createdAt: runtimeHostJobs.createdAt })
+        .from(runtimeHostJobs).where(and(eq(runtimeHostJobs.id, frame.jobId), eq(runtimeHostJobs.hostId, hostId))).limit(1);
     if (!job) return null;
     const reason = redactHostText(frame.reason, 200);
-    return transition(frame.jobId, hostId, { type: "ack", accepted: frame.accepted, reason, attempts: job.attempts },
-        frame.accepted ? {} : { error: reason ?? "refused by the host" });
+    return transition(frame.jobId, hostId, {
+        type: "ack", accepted: frame.accepted, reason, attempts: job.attempts, command: job.command,
+        ageMs: Date.now() - job.createdAt.getTime(),
+    }, frame.accepted ? {} : { error: reason ?? "refused by the host" });
 }
 
 export async function applyProgress(hostId: string, frame: ProgressFrame): Promise<boolean> {

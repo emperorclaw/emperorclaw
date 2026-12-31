@@ -108,6 +108,8 @@ maybe("provisioning stores containerId before a post-start failure so the reconc
     const [row] = await db.select().from(schema.agents).where(eq(schema.agents.id, agent.id));
     assert.equal(row.containerId, fakeId, "the container is stored before the start/stop can fail");
     assert.ok(row.containerName, "containerName is stored too");
+    assert.equal((row.metadataJson as { runtimeRecreate?: unknown } | null)?.runtimeRecreate, true,
+        "a deactivation during start leaves a recreate marker for the next reactivation");
 });
 
 maybe("the lifecycle stop retry stops running deactivated containers, is bounded and never overlaps", async () => {
@@ -124,7 +126,9 @@ maybe("the lifecycle stop retry stops running deactivated containers, is bounded
     assert.equal(inspectCalls, 0, "no Docker call when there is nothing to retry");
 
     for (let i = 0; i < 12; i += 1) {
+        // Deterministic ids: the first batch of ten always includes cid-0 (the stopped one).
         await seedAgent(companyId, {
+            id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
             name: `Retry ${i}`, provider: "hermes", deploymentMode: "local", operatingState: "deactivated",
             containerId: `cid-${i}`,
         });
@@ -325,6 +329,167 @@ maybe("system notices recorded while deactivated stay cancelled and never reach 
     for (const notice of notices) assert.ok(!ids.includes(notice.id), `a ${notice.deliveryState} notice never reaches sync`);
     const [row] = await db.select().from(schema.threadMessages).where(eq(schema.threadMessages.id, notices[0].id));
     assert.equal(row.deliveryState, "cancelled");
+});
+
+maybe("the shared deactivated stop helper never stops a container whose agent was reactivated first", async () => {
+    await resetDb();
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Skip Stop", provider: "hermes", deploymentMode: "local", operatingState: "active", containerId: "cid-skip-stop",
+    });
+    let stops = 0;
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-skip-stop" }, {
+        stop: async () => { stops += 1; },
+    });
+    assert.equal(outcome.action, "skipped");
+    assert.equal(stops, 0, "a reactivation before the stop wins");
+});
+
+maybe("the shared deactivated stop helper restarts a container reactivated during the stop", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Mid Stop", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-mid-stop",
+        metadataJson: { runtimeStop: { failed: true, message: "old failure", at: "2026-01-01T00:00:00.000Z" } },
+    });
+    let stops = 0;
+    const restarted: string[] = [];
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-mid-stop" }, {
+        stop: async () => {
+            stops += 1;
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+        },
+        restartRuntime: async (agentId) => {
+            restarted.push(agentId);
+            return { action: "started" };
+        },
+    });
+    assert.equal(stops, 1);
+    assert.equal(outcome.action, "stopped");
+    assert.equal(outcome.action === "stopped" ? outcome.restart.action : null, "started");
+    assert.deepEqual(restarted, [agent.id], "the runtime is started again after the race");
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row?.metadataJson as { runtimeStop?: unknown } | null)?.runtimeStop ?? null, null, "the stop failure is cleared");
+});
+
+maybe("reactivation recreates a local Hermes container lost to a deactivation race, and leaves hand-made agents alone", async () => {
+    await resetDb();
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { startAgentRuntime } = await import("@/lib/agent-lifecycle");
+    const { humanActor } = await import("@/lib/audit");
+    const actor = humanActor(userId);
+    const okRecreate = async () => ({ success: true, message: "ok", outputs: [] });
+
+    const marked = await seedAgent(companyId, {
+        name: "Marked", provider: "hermes", deploymentMode: "local", operatingState: "deactivated",
+        metadataJson: { runtimeRecreate: true },
+    });
+    const recreated: string[] = [];
+    const started = await startAgentRuntime({ companyId, actor, agent: marked }, {
+        recreate: async (id) => { recreated.push(id); return okRecreate(); },
+    });
+    assert.equal(started.action, "started");
+    assert.deepEqual(recreated, [marked.id], "a marker with no container recreates it");
+
+    const lost = await seedAgent(companyId, {
+        name: "Lost", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-404",
+    });
+    const recreatedLost: string[] = [];
+    const from404 = await startAgentRuntime({ companyId, actor, agent: lost }, {
+        docker: async () => ({ code: 404, data: {} }),
+        recreate: async (id) => { recreatedLost.push(id); return okRecreate(); },
+    });
+    assert.equal(from404.action, "started");
+    assert.deepEqual(recreatedLost, [lost.id], "a container Docker answers 404 for is recreated");
+
+    const handMade = await seedAgent(companyId, {
+        name: "Hand", provider: "hermes", deploymentMode: "local", operatingState: "deactivated",
+    });
+    let handRecreated = 0;
+    const none = await startAgentRuntime({ companyId, actor, agent: handMade }, {
+        recreate: async () => { handRecreated += 1; return okRecreate(); },
+    });
+    assert.equal(none.action, "none");
+    assert.equal(handRecreated, 0, "no container and no marker: set up by hand, nothing to start");
+});
+
+maybe("provisioning success clears the runtimeRecreate marker", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const { provisionHermesContainer } = await import("@/lib/hermes-provisioning");
+    const agent = await seedAgent(companyId, {
+        name: "Clear Marker", provider: "hermes", deploymentMode: "local", operatingState: "active",
+        metadataJson: { runtimeRecreate: true },
+    });
+    const result = await provisionHermesContainer({
+        agent, apiToken: "tok", safeName: "clear-marker", role: "operator", image: "test/image:latest", imageReady: true,
+        deps: {
+            getOwnNetworkAndAppHostname: async () => ({ networkMode: "bridge", appHostname: "127.0.0.1", appPort: 1 }),
+            fetch: (async () => ({ ok: true, status: 200 })) as unknown as typeof fetch,
+            dockerVolumeCreate: async () => undefined,
+            createHermesContainer: async () => "cid-clear-marker",
+            startContainer: async () => undefined,
+        },
+    });
+    assert.equal(result.success, true, result.message);
+    const [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row?.metadataJson as { runtimeRecreate?: unknown } | null)?.runtimeRecreate ?? null, null, "the marker is cleared");
+});
+
+maybe("reactivation records a failed start; retrying from active clears it; deactivation clears it", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { deactivateAgent, reactivateAgent } = await import("@/lib/agent-lifecycle");
+    const { humanActor } = await import("@/lib/audit");
+    const actor = humanActor(userId);
+    const agent = await seedAgent(companyId, {
+        name: "Start Fail", provider: "hermes", deploymentMode: "local", operatingState: "deactivated", containerId: "cid-start-fail",
+    });
+    const failed = await reactivateAgent({ companyId, agentId: agent.id, actor }, {
+        docker: async () => { throw new Error("docker down"); },
+    });
+    assert.equal(failed.changed, true);
+    assert.equal(failed.runtime.action, "failed");
+    let [row] = await db.select({ operatingState: schema.agents.operatingState, metadataJson: schema.agents.metadataJson })
+        .from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal(row.operatingState, "active");
+    const runtimeStart = (row.metadataJson as { runtimeStart?: { failed?: boolean; message?: string } } | null)?.runtimeStart;
+    assert.equal(runtimeStart?.failed, true, "reactivation keeps the failed start");
+    assert.match(runtimeStart?.message ?? "", /docker down/);
+
+    let starts = 0;
+    const retried = await reactivateAgent({ companyId, agentId: agent.id, actor }, {
+        docker: async () => ({ code: 200, data: {} }),
+        start: async () => { starts += 1; },
+    });
+    assert.equal(retried.changed, false, "an active agent is not written again");
+    assert.equal(retried.runtime.action, "started");
+    assert.equal(starts, 1, "the failure is retried through the start path");
+    [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row.metadataJson as { runtimeStart?: unknown } | null)?.runtimeStart ?? null, null, "the failure is cleared on success");
+
+    const noop = await reactivateAgent({ companyId, agentId: agent.id, actor }, { start: async () => { starts += 1; } });
+    assert.equal(noop.runtime.action, "none");
+    assert.equal(starts, 1, "without a failed start it stays a no-op");
+
+    await db.update(schema.agents).set({
+        metadataJson: { runtimeStart: { failed: true, message: "old", at: "2026-01-01T00:00:00.000Z" } },
+    }).where(eq(schema.agents.id, agent.id));
+    const off = await deactivateAgent({ companyId, agentId: agent.id, actor }, { stop: async () => undefined });
+    assert.equal(off.changed, true);
+    [row] = await db.select({ metadataJson: schema.agents.metadataJson }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal((row.metadataJson as { runtimeStart?: unknown } | null)?.runtimeStart ?? null, null, "deactivation clears the failed start");
 });
 
 maybe("goals auth errors use mcpAuthErrorResponse and GET /objectives?agentId= reads a deactivated subject", async () => {

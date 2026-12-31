@@ -29,6 +29,7 @@ maybe("stop_agent / start_agent queue, cancel the opposite, re-check state befor
     const { claimNextJob, applyAck, applyResult, listHosts, retryRemoval, getJob } = await import("@/lib/runtime-hosts/store");
 
     // Offline host that does not advertise the command: still queued, reported honestly.
+    await db.update(schema.agents).set({ operatingState: "deactivated" }).where(eq(schema.agents.id, agent.id));
     const stop1 = await queueAgentRuntimeSwitch({
         companyId, userId, command: "stop_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
     });
@@ -36,6 +37,7 @@ maybe("stop_agent / start_agent queue, cancel the opposite, re-check state befor
     if (stop1.status !== "queued") return;
     assert.equal(stop1.needsUpdate, true);
     assert.equal(stop1.hostOnline, true);
+    await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
     const start1 = await queueAgentRuntimeSwitch({
         companyId, userId, command: "start_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
     });
@@ -83,7 +85,7 @@ maybe("stop_agent / start_agent queue, cancel the opposite, re-check state befor
     assert.equal(canceled, null, "the stale start is not dispatched");
     const staleStart = (await getJob(companyId, start2.jobId))!.job;
     assert.equal(staleStart.status, "canceled");
-    assert.match(String(staleStart.error), /not active/);
+    assert.match(String(staleStart.error), /deactivated/);
     const afterSkip = (await listHosts(companyId)).flatMap((h) => h.activeJobs);
     assert.ok(!afterSkip.some((j) => j.id === start2.jobId), "a skipped stop/start job leaves the host card");
 
@@ -131,6 +133,72 @@ maybe("raw host jobs refuse stop_agent/start_agent, and a deactivated agent cann
         actAs(null);
     }
     void schema; void bearer;
+});
+
+maybe("a start_agent dispatched for a paused agent still runs; deactivated again it is canceled", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const host = await seedHost(companyId, ["provision_agent", "remove_agent", "restart_agent", "refresh_inventory"]);
+    await db.update(schema.runtimeHosts).set({ status: "offline" }).where(eq(schema.runtimeHosts.id, host.id));
+    const agent = await seedAgent(companyId, { name: "Paused Start", provider: "hermes", runtimeHostId: host.id, runtimeProfile: "pausedstart" });
+    const { queueAgentRuntimeSwitch } = await import("@/lib/runtime-hosts/agent-jobs");
+    const { claimNextJob, getJob } = await import("@/lib/runtime-hosts/store");
+    const start1 = await queueAgentRuntimeSwitch({
+        companyId, userId, command: "start_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
+    });
+    assert.equal(start1.status, "queued");
+    if (start1.status !== "queued") return;
+    // Resumed then paused: paused still means the runtime should run.
+    await db.update(schema.agents).set({ operatingState: "paused" }).where(eq(schema.agents.id, agent.id));
+    await db.update(schema.runtimeHosts).set({
+        status: "online", inventoryJson: { commands: ["provision_agent", "remove_agent", "restart_agent", "refresh_inventory", "stop_agent", "start_agent"], profiles: [] },
+    }).where(eq(schema.runtimeHosts.id, host.id));
+    const claimed = await claimNextJob(host.id);
+    assert.equal(claimed?.job.command, "start_agent", "a paused agent keeps its queued start");
+    assert.equal(claimed?.job.id, start1.jobId);
+
+    // Deactivated again: a queued start is canceled.
+    await db.update(schema.runtimeHostJobs).set({ status: "succeeded", finishedAt: new Date() }).where(eq(schema.runtimeHostJobs.id, start1.jobId));
+    await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+    const start2 = await queueAgentRuntimeSwitch({
+        companyId, userId, command: "start_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
+    });
+    assert.equal(start2.status, "queued");
+    if (start2.status !== "queued") return;
+    await db.update(schema.agents).set({ operatingState: "deactivated" }).where(eq(schema.agents.id, agent.id));
+    assert.equal(await claimNextJob(host.id), null);
+    const stale = (await getJob(companyId, start2.jobId))!.job;
+    assert.equal(stale.status, "canceled");
+    assert.match(String(stale.error), /deactivated/);
+});
+
+maybe("a late stop requested with stale state after a reactivation leaves the queued start untouched", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const host = await seedHost(companyId, ["provision_agent", "remove_agent", "restart_agent", "refresh_inventory", "stop_agent", "start_agent"]);
+    const agent = await seedAgent(companyId, { name: "Late Stop", provider: "hermes", runtimeHostId: host.id, runtimeProfile: "latestop" });
+    const { queueAgentRuntimeSwitch } = await import("@/lib/runtime-hosts/agent-jobs");
+    const { getJob } = await import("@/lib/runtime-hosts/store");
+    const start = await queueAgentRuntimeSwitch({
+        companyId, userId, command: "start_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
+    });
+    assert.equal(start.status, "queued");
+    if (start.status !== "queued") return;
+    // A stale deactivation side effect asks for a stop after the agent is already active again.
+    const lateStop = await queueAgentRuntimeSwitch({
+        companyId, userId, command: "stop_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
+    });
+    assert.equal(lateStop.status, "not_needed", "the current agent state rejects the stale stop");
+    const jobs = await db.select().from(schema.runtimeHostJobs).where(eq(schema.runtimeHostJobs.agentId, agent.id));
+    assert.equal(jobs.length, 1, "no stop job was inserted");
+    const startRow = (await getJob(companyId, start.jobId))!.job;
+    assert.equal(startRow.status, "queued", "the queued start is untouched");
 });
 
 maybe("calling deactivate again on a deactivated agent retries the runtime stop", async () => {

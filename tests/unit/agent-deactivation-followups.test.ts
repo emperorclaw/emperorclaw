@@ -6,8 +6,8 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { FailedRuntimeJobs, failedRuntimeJobs, type FailedRuntimeJob } from "../../src/app/(app)/agents/computers/computers-client";
-import { StopRetryButton } from "../../src/app/(app)/agents/agent-detail-panel";
-import { runtimeStopFailureOf } from "../../src/lib/runtime-setup";
+import { StartRetryButton, StopRetryButton } from "../../src/app/(app)/agents/agent-detail-panel";
+import { runtimeRecreateRequested, runtimeStartFailureOf, runtimeStopFailureOf } from "../../src/lib/runtime-setup";
 import { restActingAgentRef } from "../../src/lib/action-policy";
 
 const root = path.join(__dirname, "..", "..");
@@ -50,6 +50,21 @@ test("the deactivated banner offers a stop retry only when the runtime stop fail
     assert.match(enBusy, /Stopping again/);
     const zh = render(createElement(StopRetryButton, { busy: false, onClick: () => {} }), "zh-CN");
     assert.match(zh, /再次尝试停止/);
+});
+
+test("a failed start is read from metadata and offered a retry in both locales", () => {
+    assert.equal(runtimeStartFailureOf({ runtimeStart: { failed: true, message: "start failed", at: "2026-01-01T00:00:00.000Z" } })?.message, "start failed");
+    assert.equal(runtimeStartFailureOf({ runtimeStart: null }), null);
+    assert.equal(runtimeStartFailureOf({ runtimeStop: { failed: true, message: "stop failed", at: "2026-01-01T00:00:00.000Z" } }), null);
+    assert.equal(runtimeRecreateRequested({ runtimeRecreate: true }), true);
+    assert.equal(runtimeRecreateRequested({ runtimeRecreate: null }), false);
+    assert.equal(runtimeRecreateRequested({}), false);
+    const en = render(createElement(StartRetryButton, { busy: false, onClick: () => {} }), "en");
+    assert.match(en, /Try starting again/);
+    const enBusy = render(createElement(StartRetryButton, { busy: true, onClick: () => {} }), "en");
+    assert.match(enBusy, /Starting again/);
+    const zh = render(createElement(StartRetryButton, { busy: false, onClick: () => {} }), "zh-CN");
+    assert.match(zh, /再次尝试启动/);
 });
 
 test("GET /objectives?agentId= is a subject read; POST /objectives still acts as the agent", () => {
