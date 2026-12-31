@@ -312,6 +312,18 @@ maybe("a reply resolves the newer follow-ups the agent read during the turn, and
     const again = await (await reply()).json();
     assert.equal(again.message_id, json.message_id, "the stored reply's id, not a duplicate");
     assert.deepEqual(await states(), expected);
+
+    // The same words answering another message are not a duplicate when they cover a
+    // follow-up: dropping them would make the agent work on it again.
+    const next = await post("another report");
+    const nextRead = await post("and send it to Ana");
+    const sameWords = await (await send.POST(makeRequest("http://localhost/api/mcp/messages/send", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "Idempotency-Key": `emp-${next.id}` },
+        body: { text: "El informe.", thread_id: thread.id, agentId: agent.id, replyToMessageId: next.id, readDuringTurnMessageIds: [nextRead.id] },
+    }))).json();
+    assert.ok(sameWords.message_id && sameWords.message_id !== json.message_id);
+    assert.deepEqual(sameWords.resolvedMessageIds, [nextRead.id]);
 });
 
 maybe("loadLiveRuns returns running and just-finished runs of a thread with their steps", async () => {

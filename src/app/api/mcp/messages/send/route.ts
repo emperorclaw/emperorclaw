@@ -166,7 +166,10 @@ export async function POST(req: NextRequest) {
         // text in this thread within the last 2 minutes. This is a real fix —
         // it prevents token-wasting duplicate messages from being stored at all.
         const key = effectiveAgentId && thread_id ? dedupKey(effectiveAgentId, thread_id, text) : null;
-        if (key && wasRecentlySent(key, idempotencyKey)) {
+        // Not for a keyed reply that read follow-ups: dropping it would leave them
+        // open and the runtime would work on them again.
+        const settlesFollowUps = Boolean(idempotencyKey) && ack !== true && Boolean(readDuringTurnMessageIds?.length);
+        if (key && !settlesFollowUps && wasRecentlySent(key, idempotencyKey)) {
             return NextResponse.json(
                 { ok: true, message_id: null, thread_id, deduplicated: true },
             );
