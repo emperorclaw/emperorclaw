@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 
 /**
  * Writing to an agent while it works: "Add to current work" is the default only
@@ -10,12 +10,21 @@ import { test, expect, type Page } from "@playwright/test";
 const EMAIL = process.env.E2E_EMAIL ?? "admin@acme.com";
 const PASSWORD = process.env.E2E_PASSWORD ?? "password123";
 
-async function openBusyChat(page: Page, midTurnFollowUps: boolean) {
+// One sign-in for the file: the server allows 10 a minute per account.
+let session: Awaited<ReturnType<BrowserContext["cookies"]>> | null = null;
+
+async function login(page: Page) {
+    if (session) return page.context().addCookies(session);
     await page.goto("/login");
     await page.locator('input[type="email"]').fill(EMAIL);
     await page.locator('input[type="password"]').fill(PASSWORD);
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 45_000 });
+    session = await page.context().cookies();
+}
+
+async function openBusyChat(page: Page, midTurnFollowUps: boolean) {
+    await login(page);
 
     const { agents } = (await (await page.request.get("/api/agents")).json()) as { agents: { id: string; name: string; use: string }[] };
     const agent = agents.find((a) => a.use === "full");
