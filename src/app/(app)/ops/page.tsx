@@ -4,6 +4,7 @@ import { agents, companies, opsEvents, runtimeNodes, users } from "@/db/schema";
 import { getTranslations } from "next-intl/server";
 import { OpsCard, OpsSection, OpsTable, getOpsFormat } from "./ui";
 import { UpdatePanel } from "@/components/update-panel";
+import { AutoUpdateCard } from "@/components/auto-update-card";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,7 @@ export default async function OpsOverviewPage() {
             </div>
 
             <UpdatePanel />
+            <AutoUpdateCard />
 
             <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
                 <OpsSection

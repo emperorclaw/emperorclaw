@@ -28,10 +28,17 @@ export async function register() {
         startLifecycleMonitor();
         // Managed Hermes runtimes follow the app's release: the new server
         // recreates out-of-date containers in the background after boot.
-        const { startManagedHermesReconciler, startHermesImagePrefetch } = await import('./lib/hermes-provisioning');
+        const { startManagedHermesReconciler, startHermesImagePrefetch, startAgentNetworkBoot } = await import('./lib/hermes-provisioning');
+        // Attach the app to the agents network immediately, before any reconcile delay.
+        startAgentNetworkBoot();
+        // Remove updater helper containers that already finished a swap.
+        const { cleanupFinishedUpdaters } = await import('./lib/self-update/start');
+        void cleanupFinishedUpdaters().catch(() => {});
         startManagedHermesReconciler();
         // Download the runtime image now, so the first hire does not wait on it.
         startHermesImagePrefetch();
+        const { startAutoUpdateScheduler } = await import('./lib/auto-update');
+        startAutoUpdateScheduler();
         // Schema management lives in Drizzle migrations (npm run db:migrate);
         // the former runtime DDL was folded into migration 0023.
     }

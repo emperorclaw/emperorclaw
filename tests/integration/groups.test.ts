@@ -252,6 +252,25 @@ maybe("an interrupted hiring request retains one profile and its original creden
     assert.equal((await db.select().from(agents).where(eq(agents.companyId, companyId))).length, 1);
 });
 
+maybe("a worker copied from a limited agent is limited to the same people from the start", async () => {
+    await resetDb();
+    const { companyId, userId } = await seedCompanyWithToken();
+    const { inheritedHiringAccess, reserveHermesHiringProfile } = await import("@/lib/hermes-hiring-profile");
+    const db = await getDb(); const { agents, agentAccess, users } = await getSchema(); const { eq } = await import("drizzle-orm");
+    const [guest] = await db.insert(users).values({ email: "hiring-guest@example.test", passwordHash: "x" }).returning();
+    const hire = async (access: string, name: string) => {
+        const [source] = await db.insert(agents).values({ companyId, name: `${name} source`, role: "Developer", provider: "hermes", access, ownerUserId: userId }).returning();
+        if (access !== "owner") await db.insert(agentAccess).values({ agentId: source.id, userId: guest.id, companyId });
+        const { agent } = await reserveHermesHiringProfile({ companyId, name, role: "Developer", provider: "hermes", deploymentMode: "local" }, undefined, await inheritedHiringAccess(source));
+        const people = await db.select().from(agentAccess).where(eq(agentAccess.agentId, agent.id));
+        return { access: agent.access, ownerUserId: agent.ownerUserId, people: people.map(row => row.userId) };
+    };
+    assert.deepEqual(await hire("people", "Shared"), { access: "people", ownerUserId: userId, people: [guest.id] });
+    assert.deepEqual(await hire("owner", "Private"), { access: "owner", ownerUserId: userId, people: [] });
+    // An open source leaves the new worker as before: open, with nobody's list copied.
+    assert.deepEqual(await hire("everyone", "Open"), { access: "everyone", ownerUserId: null, people: [] });
+});
+
 maybe("agent mentions with invisible separators wake the exact group member through sync", async () => {
     await resetDb();
     const {companyId,userId,rawToken}=await seedCompanyWithToken();

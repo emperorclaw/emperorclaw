@@ -58,7 +58,7 @@ New-Item -ItemType Directory -Force "$InstallDir\scripts" | Out-Null
 Set-Location $InstallDir
 if (-not (Test-Path '.git')) {
     $baseUrl = 'https://raw.githubusercontent.com/emperorclaw/emperorclaw/main'
-    foreach ($file in @('docker-compose.yml', 'Caddyfile', '.env.example', 'install.sh', 'install.ps1', 'scripts/update.sh', 'scripts/update.ps1', 'scripts/backup-db.sh', 'scripts/backup-db.ps1')) {
+    foreach ($file in @('docker-compose.yml', 'Caddyfile', '.env.example', 'install.sh', 'install.ps1', 'scripts/update.sh', 'scripts/update.ps1', 'scripts/backup-db.sh', 'scripts/backup-db.ps1', 'scripts/rotate-db-password.sh', 'scripts/rotate-db-password.ps1')) {
         Invoke-WebRequest "$baseUrl/$file" -OutFile "$file.download" -UseBasicParsing
         Move-Item -Force "$file.download" $file
     }

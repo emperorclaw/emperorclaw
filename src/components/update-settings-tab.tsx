@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { IconArrowUp, IconDownload, IconExternalLink, IconRefresh, IconServer, IconTerminal2 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "next-intl";
+import { AutoUpdateCard } from "@/components/auto-update-card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -129,6 +130,8 @@ export function UpdateSettingsTab() {
                     </div>
                 </div>
             </div>
+
+            <AutoUpdateCard />
 
             {/* Update available banner */}
             {data.isUpdateAvailable && (

@@ -237,11 +237,87 @@ license text is included in `THIRD_PARTY_NOTICES.md`.
 
 ## Updating From The Dashboard
 
-The **Settings → Updates** action can replace the running application container
-and automatically run database migrations. It intentionally preserves the old
-container configuration. For releases that add Compose services or volumes,
-such as the Google Drive mirror, run the shell upgrade once so the host also
-receives the new `docker-compose.yml` and scripts.
+**Update** on the Ops page downloads the new image, backs up the bundled
+Postgres and replaces the application container. A short-lived helper container
+does the swap, waits up to 10 minutes for the new version to become healthy,
+and puts the previous version back if it does not. Volumes, environment and
+Compose configuration are kept.
+
+Database migrations are not undone when the previous version comes back. The
+backup is in `backups/` inside the storage volume.
+
+It needs access to the Docker socket, which the bundled Compose file provides.
+For releases that add Compose services or volumes, such as the Google Drive
+mirror, run the shell upgrade once so the host also receives the new
+`docker-compose.yml` and scripts.
+
+> The dashboard update in 0.46.5 and earlier could stop the application without
+> starting the new version. Leave those versions with the shell upgrade at the
+> top of this page. If it already happened, `docker compose up -d` starts the
+> application again.
+
+## Automatic Updates
+
+Turn on **Automatic updates** under Settings → Updates and choose an hour. It
+is off by default. When a new release is out, EmperorClaw updates itself at that
+hour with the same backup and rollback as above. Agents that EmperorClaw runs
+move to the matching version after the application starts.
+
+- A version that failed or was rolled back is not tried again; the next one is.
+- If the server was off at the chosen hour, the update runs about a day after
+  the release was first seen.
+- The last 5 pre-update backups are kept, and images no container uses any more
+  are removed.
+- It waits while less than 5 GB of disk is free.
+- It is unavailable when the image is pinned to a version, when Watchtower
+  already updates the application, and outside Docker.
+
+## Agent Network
+
+Agents that EmperorClaw runs use their own Docker network, named
+`emperor-agents-<project>`. They reach the application there, but not Postgres
+or the other containers of the Compose project. Existing agents move to it on
+the first start after the upgrade, and `docker-compose.yml` does not change.
+
+On Docker Desktop (Windows and macOS) containers can still reach ports published
+on the host, and Compose publishes Postgres on `127.0.0.1:5433`. There, the
+database password is what keeps agents out, so change it if it is still the
+default.
+
+An agent whose custom model endpoint is a container on the application's network
+(for example `http://ollama:11434`) stays on that network so it keeps working.
+
+`EMPEROR_AGENT_NETWORK` on the `app` service changes this:
+
+- unset: the separate network described above
+- `legacy`: new agents join the application's network, as before
+- any other value: an existing Docker network with that name
+
+Versions 0.46.5 and earlier do not know this network. If you go back to one,
+reconnect each agent with
+`docker network connect <application network> <agent container>`.
+
+## Change The Default Database Password
+
+Older installations may still use the default password `emperor`. It keeps
+working, and the Updates page says when it is in use. To change it, from the
+installation folder:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/scripts/rotate-db-password.sh -o scripts/rotate-db-password.sh
+bash scripts/rotate-db-password.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+iwr https://raw.githubusercontent.com/emperorclaw/emperorclaw/main/scripts/rotate-db-password.ps1 -OutFile scripts\rotate-db-password.ps1
+.\scripts\rotate-db-password.ps1
+```
+
+The script changes it in Postgres and in the environment file, and recreates the
+containers (about a minute of downtime). Data is kept. If the application does
+not come back, it restores the previous password.
 
 ## Rolling Back 0.20 (Access)
 

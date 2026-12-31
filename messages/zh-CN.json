@@ -6285,6 +6285,27 @@
     "currentUnavailable": "当前：{label}——已停用或未包含在定价中",
     "noMatches": "没有匹配的活跃模型"
   },
+  "autoUpdate": {
+    "title": "自动更新",
+    "description": "每天在您选择的时间自动安装新版本。更新前会备份数据库；如果新版本无法启动，将恢复到之前的版本。由 EmperorClaw 运行的智能体也会一并更新。",
+    "hour": "更新时间",
+    "saveFailed": "无法保存自动更新设置",
+    "unavailable": {
+      "no-docker": "仅当 EmperorClaw 在 Docker 中运行时可用。",
+      "no-socket": "EmperorClaw 无法连接 Docker，因此无法自行更新。",
+      "pinned": "此安装固定在某个版本，因此每次更新由您决定。",
+      "watchtower": "Watchtower 已在更新此安装。"
+    },
+    "last": {
+      "succeeded": "上次更新：从 {from} 到 {to}。",
+      "rolled-back": "从 {from} 到 {to} 的更新未能启动，已恢复 {from}。",
+      "failed": "从 {from} 到 {to} 的更新失败。"
+    },
+    "password": {
+      "title": "数据库仍在使用默认密码",
+      "description": "在安装目录中运行以下命令进行更换。应用会重启，您的数据会保留。"
+    }
+  },
   "updatePanel": {
     "checkFailed": "检查更新失败",
     "confirm": "将 EmperorClaw 从 v{current} 更新到 v{latest}？这将重启服务器。",
@@ -6299,7 +6320,15 @@
       "pm2-restart": "重启服务器",
       "find-container": "定位容器",
       "inspect-container": "捕获配置",
+      "resolve-image": "解析目标镜像",
+      "check-updater": "检查运行中的更新助手",
+      "backup-db": "备份数据库",
+      "digest-before": "记录当前镜像",
+      "digest-after": "记录拉取的镜像",
+      "version-guard": "检查镜像版本",
       "pull-image": "拉取最新镜像",
+      "already-up-to-date": "已是最新",
+      "launch-helper": "启动更新助手",
       "create-container": "创建替换容器",
       "stop-old": "停止旧容器",
       "start-new": "启动新容器",
@@ -6311,7 +6340,11 @@
     "checking": "正在检查……",
     "check": "检查",
     "update": "更新",
-    "confirmTitle": "更新 EmperorClaw？"
+    "confirmTitle": "更新 EmperorClaw？",
+    "updateInProgress": "正在更新……",
+    "updateSucceeded": "更新成功。",
+    "updateRolledBack": "更新已回滚：之前的版本正在运行。",
+    "updateFailed": "更新失败。"
   },
   "runTimeline": {
     "noSteps": "未记录任何步骤。",

@@ -4,7 +4,7 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $global:installerFixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $target = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Force "$global:installerFixtureRoot/scripts" | Out-Null
-foreach ($file in @('install.ps1', 'install.sh', '.env.example', 'docker-compose.yml', 'Caddyfile', 'scripts/update.sh', 'scripts/update.ps1', 'scripts/backup-db.sh', 'scripts/backup-db.ps1')) {
+foreach ($file in @('install.ps1', 'install.sh', '.env.example', 'docker-compose.yml', 'Caddyfile', 'scripts/update.sh', 'scripts/update.ps1', 'scripts/backup-db.sh', 'scripts/backup-db.ps1', 'scripts/rotate-db-password.sh', 'scripts/rotate-db-password.ps1')) {
     Copy-Item (Join-Path $repoRoot $file) (Join-Path $global:installerFixtureRoot $file)
 }
 function global:docker {

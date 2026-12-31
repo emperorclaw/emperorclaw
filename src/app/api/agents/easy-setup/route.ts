@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
         const results: AgentBatchResult[] = [];
         for (const spec of specs) {
             try {
-                results.push(await hireHermesAgent({ companyId, name: spec.name, role: spec.role, sourceAgentId: body.sourceAgentId, doctrineJson: spec.doctrineJson, requestId: spec.requestId, actor: humanActor(ctx.userId) }));
+                results.push(await hireHermesAgent({ companyId, name: spec.name, role: spec.role, sourceAgentId: body.sourceAgentId, doctrineJson: spec.doctrineJson, requestId: spec.requestId, accessFrom: "caller", actor: humanActor(ctx.userId) }));
             } catch (err) {
                 results.push({ name: spec.name, agentId: null, success: false, message: err instanceof HermesHiringError ? err.message : "Could not create this agent profile. Retry provisioning.", outputs: [] });
             }

@@ -224,6 +224,17 @@ export type OwnNetworkAndAppHostname = {
 };
 
 /**
+ * Pick the app's primary network, ignoring the agents network regardless of
+ * the order Docker returns networks in.
+ */
+export function chooseOwnNetwork(networkNames: string[], agentsNetworkName?: string | null): string {
+    const candidates = networkNames.filter(
+        (name) => name !== agentsNetworkName && !name.startsWith("emperor-agents-"),
+    );
+    return candidates[0] ?? networkNames[0] ?? "bridge";
+}
+
+/**
  * Mirrors the network-detection logic already used in dockerUpdateSelf():
  * inspect our own container, pull the first Docker network name (falling
  * back to "bridge"), and derive our own container name (stripping the
@@ -236,7 +247,9 @@ export async function getOwnNetworkAndAppHostname(): Promise<OwnNetworkAndAppHos
     const ns = (info.NetworkSettings ?? {}) as Record<string, unknown>;
     const nets = (ns.Networks ?? {}) as Record<string, unknown>;
     const netNames = Object.keys(nets);
-    const networkMode = netNames[0] ?? "bridge";
+    const configured = process.env.EMPEROR_AGENT_NETWORK?.trim();
+    const agentsNetwork = configured && configured.toLowerCase() !== "legacy" ? configured : null;
+    const networkMode = chooseOwnNetwork(netNames, agentsNetwork);
     const appHostname = ((info.Name as string) ?? "").replace(/^\//, "");
     return { networkMode, appHostname, appPort: 3000 };
 }

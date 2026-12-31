@@ -325,7 +325,10 @@ class ReconcileTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(calls, [["/bin/bash", installer, "stop", "bo"]] * 2,
                          "each attempt is a runner job; the failed lock is retried, not dropped")
-        self.assertIn(commands.reconcile_backoff_delay(0), sleeps, "the failed stop backed off before retrying")
+        # The worker sleeps what is left of the backoff, so a clock tick may already have passed.
+        backoff = commands.reconcile_backoff_delay(0)
+        self.assertGreater(max(sleeps), backoff / 2, "the failed stop backed off before retrying")
+        self.assertLessEqual(max(sleeps), backoff, "the first retry uses the first backoff step")
         self.assertIn('stop_complete="1"', record)
         self.assertEqual(len(jobs), 2)
         self.assertTrue(all(job.get("internal") for job in jobs), "internal reconcile jobs are marked internal")

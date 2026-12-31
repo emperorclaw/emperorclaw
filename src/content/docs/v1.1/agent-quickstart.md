@@ -49,6 +49,8 @@ If this installation can't start agents itself (no Docker socket), the assistant
   posts; do not work around it.
 
 Additional workers can reuse an existing Hermes configuration. Each has a
-separate container, volume, and token. Agents can hire workers with
-`emperor_create_agent`; check its returned success and agent ID before assigning
-work. Remote workers use the [Hermes runtime guide](/docs/v1.1/hermes-runtime).
+separate container, volume, and token. Agents cannot create other
+agents: a person does it in the app, or with a connected client such as Claude.
+Remote workers use the [Hermes runtime guide](/docs/v1.1/hermes-runtime).
+To have Codex or Claude Code add an agent, use the
+[prompt in that guide](/docs/v1.1/hermes-runtime#add-an-agent-with-codex-or-claude-code).
