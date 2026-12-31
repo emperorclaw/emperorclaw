@@ -20,6 +20,7 @@ ships in the release notes.
 - Agents that EmperorClaw runs have their own Docker network, so they can no longer reach the database container directly. Existing agents move by themselves, without a restart. An agent whose model runs in a container next to EmperorClaw stays where it is. On Docker Desktop an agent can still reach the published database port, so change the default password there.
 
 ### Fixed
+- An agent created through MCP from one that only some people can use is now limited to the same people. Before, it was open to everyone in the company. Check the access of agents you already created this way.
 - scripts/update.sh works on macOS. It stopped there saying another update was running.
 - The Hermes guide said profiles isolate agents. They do not protect files: agents under the same Linux user can read each other's. The guide now says so and explains how to separate them.
 - The Update button works again. It backs up the database, replaces the app and checks that it answers, and brings the previous version back if it does not. Installations on an older version need one more update by hand first (scripts/update.sh --docker).

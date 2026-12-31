@@ -359,7 +359,7 @@ Job: [WHAT IT SHOULD DO]
 Read AGENTS.md in https://github.com/emperorclaw/emperorclaw first and follow it.
 
 1. Look before you change anything: is EmperorClaw running in Docker, which version is it, and which agents exist? Tell me what you found.
-2. Let EmperorClaw create the agent, so it gets its own container, volume and token. Use the create_agent MCP tool with deploymentMode "local" and an existing agent as sourceAgentId, and tell me first which model and access scope the new agent will inherit, and wait for my OK. If not everyone may use that source agent, do not create it this way: tell me to use Agents > Add agent, because the new agent would be open to the whole company. If you are not connected to its MCP server, or there is no agent yet, tell me what to click in Agents > Add agent instead.
+2. Let EmperorClaw create the agent, so it gets its own container, volume and token. Use the create_agent MCP tool with deploymentMode "local" and an existing agent as sourceAgentId, and tell me first which model, data scope and access (who can use it) the new agent will inherit, and wait for my OK. If you are not connected to its MCP server, or there is no agent yet, tell me what to click in Agents > Add agent instead.
 3. Do not create a container or a Hermes profile yourself. Do not share a volume or a profiles folder between agents, and do not give an agent the Docker socket.
 4. Never print a token or key, and never ask me to paste one into this chat.
 5. Check that the agent is online (it can take a minute) and answers a direct message.
@@ -378,7 +378,7 @@ Hermes is the only supported local runtime. In **Agents → Add agent → This s
 
 Agents cannot create other agents. No API key needs to appear in prompts or tool results. Check the returned `success` and `agentId`; failed provisioning leaves an offline profile that can be retried through local setup. Container startup is reported separately from online status, which is confirmed by runtime heartbeats.
 
-MCP clients with a company token can call `create_agent` with `deploymentMode: "local"`, `sourceAgentId`, `name`, `role`, and optionally `doctrineJson` (a mapping of doctrine filenames to text). An agent's own token is refused. Who can use the source agent is not inherited: the new agent is open to everyone in the company until an admin changes its access. REST clients use the same fields with `POST /api/mcp/agents`. Local hiring requires the Docker installation with its socket mounted. Remote integrations remain available.
+MCP clients with a company token can call `create_agent` with `deploymentMode: "local"`, `sourceAgentId`, `name`, `role`, and optionally `doctrineJson` (a mapping of doctrine filenames to text). An agent's own token is refused. The new agent also inherits who can use the source agent: its access, its owner and its list of people. Before 0.47.0 it was open to everyone in the company. REST clients use the same fields with `POST /api/mcp/agents`. Local hiring requires the Docker installation with its socket mounted. Remote integrations remain available.
 
 ## Persistent objectives
 

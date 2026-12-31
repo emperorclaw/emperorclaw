@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         if (parsed.data.deploymentMode === "local") {
             const sourceAgentId = companyToken.agentId || parsed.data.sourceAgentId;
             if (!sourceAgentId) return NextResponse.json({ error: "sourceAgentId is required" }, { status: 400 });
-            const result = await hireHermesAgent({ companyId, name: parsed.data.name, role: parsed.data.role ?? undefined, sourceAgentId, doctrineJson: parsed.data.doctrineJson, actor: mcpActor(companyToken.agentId, companyToken.id) });
+            const result = await hireHermesAgent({ companyId, name: parsed.data.name, role: parsed.data.role ?? undefined, sourceAgentId, doctrineJson: parsed.data.doctrineJson, accessFrom: "inherit", actor: mcpActor(companyToken.agentId, companyToken.id) });
             await saveIdempotencyResponse(companyId, "/api/mcp/agents", requestHash, result);
             return NextResponse.json(result, { status: 201 });
         }

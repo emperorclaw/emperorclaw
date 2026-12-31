@@ -76,7 +76,7 @@ export function registerAgentTools(server: McpServer, companyId: string, callerA
 
     server.registerTool("create_agent", {
         title: "Create Agent",
-        description: "Add an agent to this company. To get a running agent, pass deploymentMode=local and sourceAgentId: Emperor creates a Hermes worker in its own container, with its own volume and token. Without deploymentMode=local this only registers a record and nothing runs. The new agent inherits the source's model and data scope but not who can use it: it is open to everyone in the company, so do not use a source whose access is not 'everyone'. An agent's own token cannot call this. Do not build the container or a Hermes profile by hand, and do not put several agents in one container: they could read each other's files. Use this to add a new AI worker to the roster — not for the human operator's own account.",
+        description: "Add an agent to this company. To get a running agent, pass deploymentMode=local and sourceAgentId: Emperor creates a Hermes worker in its own container, with its own volume and token. Without deploymentMode=local this only registers a record and nothing runs. The new agent inherits the source's model, data scope and who can use it (its access, owner and people list); the result's access field says which. An agent's own token cannot call this. Do not build the container or a Hermes profile by hand, and do not put several agents in one container: they could read each other's files. Use this to add a new AI worker to the roster — not for the human operator's own account.",
         inputSchema: {
             deploymentMode: z.enum(["remote", "local"]).optional(),
             sourceAgentId: z.string().uuid().optional().describe("Hermes agent whose stored LLM configuration to reuse for local hiring; credentials stay server-side"),
@@ -94,7 +94,7 @@ export function registerAgentTools(server: McpServer, companyId: string, callerA
             if (deploymentMode === "local") {
                 sourceAgentId = callerAgentId || sourceAgentId;
                 if (!sourceAgentId) throw new Error("sourceAgentId is required for local Hermes hiring");
-                return jsonResult(await hireHermesAgent({ companyId, name, role, sourceAgentId, doctrineJson, actor: mcpActor(callerAgentId, tokenId, operatorUserId) }));
+                return jsonResult(await hireHermesAgent({ companyId, name, role, sourceAgentId, doctrineJson, accessFrom: "inherit", actor: mcpActor(callerAgentId, tokenId, operatorUserId) }));
             }
             const agent = await createAgentForCompany({ companyId, name, role, skillsJson, llmProvider, llmModel, actorType: "mcp", actor: mcpActor(callerAgentId, tokenId, operatorUserId) });
             return jsonResult({ message: "Agent registered", agent });

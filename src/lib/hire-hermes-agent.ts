@@ -1,5 +1,5 @@
 import fs from "fs";
-import { reserveHermesHiringProfile, retainedHermesHiringResult, HermesHiringError } from "@/lib/hermes-hiring-profile";
+import { inheritedHiringAccess, reserveHermesHiringProfile, retainedHermesHiringResult, HermesHiringError } from "@/lib/hermes-hiring-profile";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { agents } from "@/db/schema";
@@ -16,6 +16,8 @@ export async function hireHermesAgent(input: {
     sourceAgentId: string;
     doctrineJson?: Record<string, string>;
     requestId?: string;
+    /** Who can use it: 'inherit' copies the source's access; 'caller' leaves it to whoever hires (the dashboard asks the person). */
+    accessFrom: "inherit" | "caller";
     /** Who hired it, for the activity log. */
     actor?: AuditActor;
 }) {
@@ -34,7 +36,7 @@ export async function hireHermesAgent(input: {
         llmApiKeyEncrypted: source.llmApiKeyEncrypted, llmApiKeyVersion: source.llmApiKeyVersion,
         scopeJson: source.scopeJson,
         doctrineJson: input.doctrineJson ?? {}, status: "offline",
-    }, input.requestId);
+    }, input.requestId, input.accessFrom === "inherit" ? await inheritedHiringAccess(source) : null);
     const { agent } = reserved;
     if (!reserved.created) return retainedHermesHiringResult(agent);
     const safeName = hermesSafeName(name);
@@ -49,8 +51,8 @@ export async function hireHermesAgent(input: {
         }
         await recordRuntimeSetup(agent.id, result).catch(() => undefined);
         await recordAudit({ companyId: input.companyId, actor: input.actor ?? SYSTEM_ACTOR, action: "agent.created", target: { type: "agent", id: agent.id }, after: agent });
-        return { agentId: agent.id, name, success: result.success, message: result.message, outputs: result.outputs };
+        return { agentId: agent.id, name, access: agent.access, success: result.success, message: result.message, outputs: result.outputs };
     } catch (error) {
-        return { agentId: agent.id, name, success: false, message: error instanceof HermesHiringError ? error.message : "Profile created, but runtime setup could not finish. Retry this runtime from Agents.", outputs: [] };
+        return { agentId: agent.id, name, access: agent.access, success: false, message: error instanceof HermesHiringError ? error.message : "Profile created, but runtime setup could not finish. Retry this runtime from Agents.", outputs: [] };
     }
 }
