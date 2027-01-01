@@ -928,3 +928,126 @@ maybe("the wait after a failed stop ends on the wall clock when Docker is slow t
     assert.deepEqual(outcome, { action: "stopped", restart: { action: "none" } });
     assert.ok(inspects <= 4, `gave up after ${inspects} slow inspects`);
 });
+
+maybe("a successful deactivated stop settles the agent offline and cancels its open run and typing", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq, and } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, {
+        name: "Settled", provider: "hermes", deploymentMode: "local",
+        operatingState: "deactivated", status: "online", lastSeenAt: new Date(), containerId: "cid-settled",
+    });
+    const lastSeenAt = agent.lastSeenAt!;
+    const [run] = await db.insert(schema.agentRuns).values({
+        id: randomUUID(), companyId, agentId: agent.id, status: "running",
+        startedAt: new Date(Date.now() - 12_000), triggerKind: "message",
+    }).returning();
+    const { ensureDirectThread } = await import("@/lib/control-plane");
+    const thread = await ensureDirectThread(companyId, agent.id);
+    const participantCond = and(
+        eq(schema.threadParticipants.threadId, thread.id),
+        eq(schema.threadParticipants.participantType, "agent"),
+        eq(schema.threadParticipants.participantId, agent.id),
+    );
+    await db.update(schema.threadParticipants).set({ typingUntil: new Date(Date.now() + 60_000), currentActivity: "Working" }).where(participantCond);
+
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-settled" }, {
+        stop: async () => undefined,
+    });
+    assert.equal(outcome.action, "stopped");
+
+    const [row] = await db.select().from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal(row.status, "offline");
+    assert.equal(row.lastSeenAt?.getTime(), lastSeenAt.getTime(), "lastSeenAt is not touched");
+
+    const [runRow] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    assert.equal(runRow.status, "cancelled");
+    assert.ok(runRow.endedAt, "the run has an end time");
+    assert.equal(runRow.exitReason, "agent_deactivated");
+    assert.ok((runRow.durationMs ?? -1) >= 0, "duration is non-negative");
+
+    const [participant] = await db.select().from(schema.threadParticipants).where(participantCond);
+    assert.equal(participant.typingUntil, null);
+    assert.equal(participant.currentActivity, null);
+
+    const { loadAgentActivity } = await import("@/lib/agent-activity");
+    const [activity] = await loadAgentActivity(companyId, { viewerUserId: userId, agentIds: [agent.id] });
+    assert.equal(activity.state, "offline");
+    assert.equal(activity.run, null);
+    assert.ok(activity.lastSeenAt, "lastSeenAt is still reported");
+});
+
+maybe("a failed deactivated stop leaves the agent online and its run running", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, {
+        name: "Stop Failed", provider: "hermes", deploymentMode: "local",
+        operatingState: "deactivated", status: "online", lastSeenAt: new Date(), containerId: "cid-stop-failed",
+    });
+    const [run] = await db.insert(schema.agentRuns).values({
+        id: randomUUID(), companyId, agentId: agent.id, status: "running",
+        startedAt: new Date(Date.now() - 5_000), triggerKind: "message",
+    }).returning();
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-stop-failed" }, {
+        stop: async () => { throw new Error("docker stop failed"); },
+    });
+    assert.equal(outcome.action, "failed");
+    const [row] = await db.select({ status: schema.agents.status }).from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal(row.status, "online");
+    const [runRow] = await db.select({ status: schema.agentRuns.status, endedAt: schema.agentRuns.endedAt }).from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    assert.equal(runRow.status, "running");
+    assert.equal(runRow.endedAt, null);
+});
+
+maybe("a reactivation during the deactivated stop leaves the agent and its run untouched", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq, and } = await import("drizzle-orm");
+    const { companyId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, {
+        name: "Reactivated At Stop", provider: "hermes", deploymentMode: "local",
+        operatingState: "deactivated", status: "online", lastSeenAt: new Date(), containerId: "cid-reactivated-at-stop",
+    });
+    const [run] = await db.insert(schema.agentRuns).values({
+        id: randomUUID(), companyId, agentId: agent.id, status: "running",
+        startedAt: new Date(Date.now() - 5_000), triggerKind: "message",
+    }).returning();
+    const { ensureDirectThread } = await import("@/lib/control-plane");
+    const thread = await ensureDirectThread(companyId, agent.id);
+    const participantCond = and(
+        eq(schema.threadParticipants.threadId, thread.id),
+        eq(schema.threadParticipants.participantType, "agent"),
+        eq(schema.threadParticipants.participantId, agent.id),
+    );
+    await db.update(schema.threadParticipants).set({ typingUntil: new Date(Date.now() + 60_000), currentActivity: "Working" }).where(participantCond);
+
+    const { stopDeactivatedContainer } = await import("@/lib/hermes-provisioning");
+    const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: "cid-reactivated-at-stop" }, {
+        stop: async () => {
+            await db.update(schema.agents).set({ operatingState: "active" }).where(eq(schema.agents.id, agent.id));
+        },
+        restartRuntime: async () => ({ action: "started" }),
+    });
+    assert.equal(outcome.action, "stopped");
+    assert.equal(outcome.action === "stopped" ? outcome.restart.action : null, "started");
+
+    const [row] = await db.select({ operatingState: schema.agents.operatingState, status: schema.agents.status })
+        .from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal(row.operatingState, "active");
+    assert.equal(row.status, "online", "the status is not settled offline");
+    const [runRow] = await db.select({ status: schema.agentRuns.status, endedAt: schema.agentRuns.endedAt })
+        .from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    assert.equal(runRow.status, "running");
+    assert.equal(runRow.endedAt, null);
+    const [participant] = await db.select({ typingUntil: schema.threadParticipants.typingUntil })
+        .from(schema.threadParticipants).where(participantCond);
+    assert.ok(participant.typingUntil, "the typing line is not cleared for a reactivated agent");
+});

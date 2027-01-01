@@ -450,3 +450,25 @@ maybe("a malformed runs cursor is treated as no cursor", async () => {
     const valid = parseRunsCursor(encodeRunsCursor({ startedAt: new Date(), id: randomUUID() }));
     assert.ok(valid);
 });
+
+maybe("a run closed because its agent was stopped still takes its late result, other cancelled runs do not", async () => {
+    await resetDb();
+    const db = await getDb();
+    const { agentRuns } = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { STOPPED_RUN_EXIT_REASON } = await import("@/lib/agent-presence");
+    const { companyId } = await seedCompanyWithToken();
+    const agent = await seedAgent(companyId, { name: "Late Runner" });
+    const token = await tokenForAgent(companyId, agent.id);
+    for (const [exitReason, status] of [[STOPPED_RUN_EXIT_REASON, "failed"], ["user_stop", "cancelled"]] as const) {
+        const id = randomUUID();
+        await db.insert(agentRuns).values({
+            id, companyId, agentId: agent.id, status: "cancelled", exitReason,
+            startedAt: new Date(Date.now() - 10_000), endedAt: new Date(Date.now() - 5_000), triggerKind: "message",
+        });
+        await finishRun(token, id, { status: "failed", inputTokens: 120, outputTokens: 30 });
+        const [row] = await db.select().from(agentRuns).where(eq(agentRuns.id, id));
+        assert.equal(row.status, status, exitReason);
+        assert.equal(row.inputTokens, status === "failed" ? 120 : null, exitReason);
+    }
+});

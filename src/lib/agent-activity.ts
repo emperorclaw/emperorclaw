@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agentRuns, agents, messageThreads, runtimeNodes, tasks, threadMessages, threadParticipants } from "@/db/schema";
 import { OFFLINE_AFTER_MS } from "@/lib/agent-health";
+import { isStopped } from "@/lib/agent-operating-state";
 import { bridgeUpdateState, normalizeBridgeVersion, type BridgeUpdateState } from "@/lib/hermes-bridge-version";
 import { buildRunLive, loadRunEventsTail, type RunCurrent, type RunLiveUsage, type RunStep } from "@/lib/run-events";
 import { taskTitle } from "@/lib/emperor-entities";
@@ -290,7 +291,14 @@ export async function loadAgentActivity(companyId: string, options: {
         if (options.agentIds.length === 0) return [];
         agentConds.push(inArray(agents.id, [...options.agentIds]));
     }
-    const agentRows = await db.select({ id: agents.id, lastSeenAt: agents.lastSeenAt, provider: agents.provider, deploymentMode: agents.deploymentMode }).from(agents).where(and(...agentConds));
+    const agentRows = await db.select({
+        id: agents.id,
+        lastSeenAt: agents.lastSeenAt,
+        provider: agents.provider,
+        deploymentMode: agents.deploymentMode,
+        operatingState: agents.operatingState,
+        status: agents.status,
+    }).from(agents).where(and(...agentConds));
     if (agentRows.length === 0) return [];
     const ids = agentRows.map((a) => a.id);
 
@@ -421,7 +429,7 @@ export async function loadAgentActivity(companyId: string, options: {
         const task = taskByAgent.get(a.id);
         const last = lastRuns.get(a.id);
         const msg = lastMessages.get(a.id);
-        const online = Boolean(a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < OFFLINE_AFTER_MS);
+        const online = !isStopped(a) && Boolean(a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < OFFLINE_AFTER_MS);
         // An open run on a runtime that stopped checking in is almost surely
         // dead (the lost-run closer only catches it after hours): no timer.
         const run = online || l ? running.get(a.id) : undefined;

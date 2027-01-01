@@ -19,6 +19,7 @@ import { db } from "@/db";
 import { agents, companies, companyTokens, runtimeHostJobEvents, runtimeHostJobs, runtimeHostPairings, runtimeHosts, runtimeNodes } from "@/db/schema";
 import { recordAudit, recordAudits, humanActor, SYSTEM_ACTOR, type RecordAuditInput } from "@/lib/audit";
 import { HOST_PROVISION_TOKEN_PREFIX, hostProvisionTokenName, mintAgentRuntimeToken, revokeAgentRuntimeTokens } from "@/lib/agent-runtime-tokens";
+import { settleStoppedAgent } from "@/lib/agent-presence";
 import { planAdoption, type AdoptionAgent } from "./adoption";
 import { COMMAND_DEADLINE_SEC, PROVISION_MEMORY_MIB, hostCommandsFrom, isHostCommand, redactJobArgs, validateCommandArgs, type HostCommand } from "./commands";
 import {
@@ -735,6 +736,9 @@ async function transition(jobId: string, hostId: string, event: JobEvent, extra:
     });
     if (updated && (terminal || updated.status === "running")) forgetBusyClock(jobId);
     if (updated && terminal) await auditJobFinished(updated);
+    if (updated && updated.command === "stop_agent" && updated.status === "succeeded" && updated.agentId) {
+        await settleStoppedAgent(updated.agentId).catch((error) => console.error("Could not mark the stopped agent offline:", error));
+    }
     return updated ?? null;
 }
 

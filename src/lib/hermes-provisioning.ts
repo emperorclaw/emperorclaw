@@ -7,6 +7,7 @@ import { decryptSecretPayload } from "@/lib/secrets";
 import { CUSTOM_LLM_PROVIDER, DOCKER_HOST_ALIAS, llmEndpointHost, parseLlmSecret } from "@/lib/llm-endpoint";
 import { COPILOT_PROVIDER, COPILOT_TOKEN_ENV } from "@/lib/copilot-provider";
 import { appVersion } from "@/lib/app-version";
+import { settleStoppedAgent } from "@/lib/agent-presence";
 import type { RuntimeSetupRecord } from "@/lib/runtime-setup";
 import type { AgentRuntimeOutcome, StartAgentRuntimeDeps } from "@/lib/agent-lifecycle";
 import { hermesContainerName, hermesSafeName, hermesVolumeName } from "@/lib/hermes-names";
@@ -901,6 +902,9 @@ export async function stopDeactivatedContainer(
     await clearRuntimeStopFailure(input.agentId).catch(() => undefined);
     const after = await readState();
     if (after === null || after === "deactivated") {
+        if (stopError === null && after === "deactivated") {
+            await settleStoppedAgent(input.agentId).catch(() => undefined);
+        }
         return { action: "stopped", restart: { action: "none" } };
     }
     return { action: "stopped", restart: await restartAfterReactivation(input.agentId, input.name, deps, Date.now()) };
@@ -963,6 +967,7 @@ export async function stopDeactivatedManagedContainers(deps: DeactivatedStopSwee
                 if (code !== 200) continue;
                 if ((data as { State?: { Running?: boolean } }).State?.Running !== true) {
                     await clearRuntimeStopFailure(agent.id).catch(() => undefined);
+                    await settleStoppedAgent(agent.id).catch(() => undefined);
                     continue;
                 }
                 const outcome = await stopDeactivatedContainer({ agentId: agent.id, name: agent.name, containerId: agent.containerId! }, deps);
@@ -1038,6 +1043,7 @@ export async function reconcileManagedHermesRuntimes(deps: ReconcileDeps = {}): 
                     }
                 } else {
                     await clearRuntimeStopFailure(agent.id).catch(() => undefined);
+                    await settleStoppedAgent(agent.id).catch(() => undefined);
                 }
                 continue;
             }

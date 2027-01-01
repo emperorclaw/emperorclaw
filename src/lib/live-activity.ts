@@ -372,7 +372,7 @@ export interface BridgeBadgeCopy {
 
 /** Badge copy for a runtime's bridge version. Managed agents update by recreating the runtime. */
 export function bridgeBadgeCopy(state: BridgeBadgeState, version: string | null, managed: boolean): BridgeBadgeCopy {
-    const update = managed ? "Recreate the runtime to update." : "Run `emperor-hermes update`.";
+    const update = managed ? "Recreate the runtime to update." : "Download the new emperor-hermes.sh, then run `emperor-hermes update`.";
     switch (state) {
         case "current":
             return { label: version ? `Bridge ${version}` : "Bridge current", tone: "ok", hint: "The runtime bridge is up to date.", showGuide: false };

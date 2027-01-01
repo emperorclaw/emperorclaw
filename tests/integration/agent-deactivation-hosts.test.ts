@@ -234,3 +234,41 @@ maybe("calling deactivate again on a deactivated agent retries the runtime stop"
     if (third.runtime.action !== "queued") return;
     assert.notEqual(third.runtime.jobId, first.runtime.jobId, "a failed stop is retried with a new job");
 });
+
+maybe("a succeeded stop_agent host job settles the agent offline and cancels its open run", async () => {
+    await resetDb();
+    const db = await getDb();
+    const schema = await getSchema();
+    const { eq } = await import("drizzle-orm");
+    const { companyId, userId } = await seedCompanyWithToken();
+    const host = await seedHost(companyId, ["provision_agent", "remove_agent", "restart_agent", "refresh_inventory", "stop_agent", "start_agent"]);
+    const agent = await seedAgent(companyId, {
+        name: "Hosted Stop", provider: "hermes", runtimeHostId: host.id, runtimeProfile: "hostedstop",
+        operatingState: "deactivated", status: "online", lastSeenAt: new Date(),
+    });
+    const lastSeenAt = agent.lastSeenAt!;
+    const [run] = await db.insert(schema.agentRuns).values({
+        id: randomUUID(), companyId, agentId: agent.id, status: "running",
+        startedAt: new Date(Date.now() - 8_000), triggerKind: "message",
+    }).returning();
+
+    const { queueAgentRuntimeSwitch } = await import("@/lib/runtime-hosts/agent-jobs");
+    const { claimNextJob, applyAck, applyResult } = await import("@/lib/runtime-hosts/store");
+    const stop = await queueAgentRuntimeSwitch({
+        companyId, userId, command: "stop_agent", agent: { id: agent.id, runtimeHostId: host.id, runtimeProfile: agent.runtimeProfile },
+    });
+    assert.equal(stop.status, "queued");
+    if (stop.status !== "queued") return;
+    const claimed = await claimNextJob(host.id);
+    assert.equal(claimed?.job.command, "stop_agent");
+    await applyAck(host.id, { type: "ack", jobId: claimed!.job.id, accepted: true });
+    await applyResult(host.id, { type: "result", jobId: claimed!.job.id, ok: true });
+
+    const [row] = await db.select().from(schema.agents).where(eq(schema.agents.id, agent.id));
+    assert.equal(row.status, "offline");
+    assert.equal(row.lastSeenAt?.getTime(), lastSeenAt.getTime(), "lastSeenAt is not touched");
+    const [runRow] = await db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    assert.equal(runRow.status, "cancelled");
+    assert.ok(runRow.endedAt, "the run has an end time");
+    assert.equal(runRow.exitReason, "agent_deactivated");
+});

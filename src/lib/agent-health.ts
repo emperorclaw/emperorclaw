@@ -4,7 +4,7 @@ import { agents, messageThreads, tasks, threadMessages, threadParticipants } fro
 import { copy, type CodedCopy } from "@/lib/coded-copy";
 import { isCreditsFailureText } from "@/lib/failure-cause";
 import { mentionedAgentIds } from "@/lib/message-routing";
-import { agentStandstill } from "@/lib/agent-operating-state";
+import { agentStandstill, isStopped } from "@/lib/agent-operating-state";
 import { SLA_TRACKED_TASK_STATES } from "@/lib/task-state";
 
 const OPEN_STATES = new Set<string>(SLA_TRACKED_TASK_STATES);
@@ -298,7 +298,7 @@ export async function computeCompanyHealth(companyId: string, options: { agentId
         const openTasks = open.length;
         const overdueTasks = open.filter((t) => t.slaDueAt && t.slaDueAt.getTime() < now.getTime()).length;
         const doneTasks = own.filter((t) => t.state === "done" && t.updatedAt.getTime() >= since.getTime()).length;
-        const online = Boolean(a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < OFFLINE_AFTER_MS);
+        const online = !isStopped(a) && Boolean(a.lastSeenAt && now.getTime() - a.lastSeenAt.getTime() < OFFLINE_AFTER_MS);
         // Only the latest failure counts, and only until the agent answers again
         // (credits topped up): a stale 402 must not pin a recovered agent down.
         const providerIssue = s.lastFailure && s.lastFailure.at > s.lastReplyAt ? providerIssueFromReason(s.lastFailure.reason) : null;

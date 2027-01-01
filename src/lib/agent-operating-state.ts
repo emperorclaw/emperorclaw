@@ -19,6 +19,11 @@ export function isDeactivated(agent: OperatingStateLike | null | undefined): boo
     return agent?.operatingState === "deactivated";
 }
 
+/** The agent is deactivated and its process is known to be stopped. */
+export function isStopped(agent: { operatingState?: string | null; status?: string | null } | null | undefined): boolean {
+    return agent?.operatingState === "deactivated" && agent?.status === "offline";
+}
+
 /** Why an agent cannot take work right now, or null when it can. */
 export function agentStandstill(agent: OperatingStateLike | null | undefined): "paused" | "deactivated" | "budget" | null {
     if (!agent) return null;

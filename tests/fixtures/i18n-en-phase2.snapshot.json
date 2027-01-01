@@ -1545,7 +1545,7 @@
     },
     "bridge": {
       "updateManaged": "Recreate the runtime to update.",
-      "updateSelf": "Run `emperor-hermes update`.",
+      "updateSelf": "Download the new emperor-hermes.sh, then run `emperor-hermes update`.",
       "currentVersion": "Bridge {version}",
       "current": "Bridge current",
       "currentHint": "The runtime bridge is up to date.",

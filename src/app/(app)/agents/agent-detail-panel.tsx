@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -254,6 +254,15 @@ export function AgentDetailPanel({ agentId, agentName, runtime = null, operating
 
         return () => { cancelled = true; };
     }, [agentId, reloadKey, t]);
+
+    // A change made elsewhere (for example deactivated from the list's context menu)
+    // reloads the details without the loading spinner.
+    const lastOperatingState = useRef(operatingState);
+    useEffect(() => {
+        if (lastOperatingState.current === operatingState) return;
+        lastOperatingState.current = operatingState;
+        setReloadKey((key) => key + 1);
+    }, [operatingState]);
 
     // ALL hooks must be called before any conditional return
     const [editingProvider, setEditingProvider] = useState(false);

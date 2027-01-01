@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agentStandstill, isPaused, resolveOperatingPauseRequest } from "../../src/lib/agent-operating-state";
+import { agentStandstill, isPaused, isStopped, resolveOperatingPauseRequest } from "../../src/lib/agent-operating-state";
 import { withholdsPausedWork } from "../../src/lib/realtime-delivery";
 
 test("isPaused reads the person's operating state, never the budget meter", () => {
@@ -8,6 +8,16 @@ test("isPaused reads the person's operating state, never the budget meter", () =
     assert.equal(isPaused({ operatingState: "active", budgetStatus: "paused" }), false);
     assert.equal(isPaused({ operatingState: "deactivated", budgetStatus: "active" }), false);
     assert.equal(isPaused(null), false);
+});
+
+test("isStopped needs both deactivated and offline status", () => {
+    assert.equal(isStopped({ operatingState: "deactivated", status: "offline" }), true);
+    assert.equal(isStopped({ operatingState: "deactivated", status: "online" }), false);
+    assert.equal(isStopped({ operatingState: "active", status: "offline" }), false);
+    assert.equal(isStopped({ operatingState: "paused", status: "offline" }), false);
+    assert.equal(isStopped({}), false);
+    assert.equal(isStopped(null), false);
+    assert.equal(isStopped(undefined), false);
 });
 
 test("agentStandstill names the cause once, deactivated first", () => {

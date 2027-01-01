@@ -147,11 +147,12 @@ export function DeactivateAgentDialog({
                         />
                     </label>
                     {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
+                    {saving && <p role="status" className="text-xs text-zinc-300">{t("stopping")}</p>}
                 </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>{tc("cancel")}</Button>
                     <Button type="button" variant="destructive" onClick={() => void submit()} disabled={saving}>
-                        {t("confirm")}
+                        {saving ? t("deactivating") : t("confirm")}
                     </Button>
                 </DialogFooter>
             </DialogContent>

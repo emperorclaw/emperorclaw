@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agentRuns } from "@/db/schema";
+import { STOPPED_RUN_EXIT_REASON } from "@/lib/agent-presence";
 import { resolveBoundAgentId, verifyMcpToken } from "@/lib/mcp";
 import { mcpAuthErrorResponse } from "@/lib/mcp-auth-response";
 import { mcpActingAgentId, mcpTokenMayUseMessageId } from "@/lib/thread-access";
@@ -134,7 +135,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             .where(and(
                 eq(agentRuns.id, id),
                 eq(agentRuns.companyId, companyId),
-                inArray(agentRuns.status, ["running", "lost"]),
+                // A run closed because its agent was stopped still takes its late result.
+                or(
+                    inArray(agentRuns.status, ["running", "lost"]),
+                    and(eq(agentRuns.status, "cancelled"), eq(agentRuns.exitReason, STOPPED_RUN_EXIT_REASON)),
+                ),
                 // A bound token can only move a run it owns.
                 ...(boundAgentId ? [eq(agentRuns.agentId, boundAgentId)] : []),
             ))
