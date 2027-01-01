@@ -45,7 +45,7 @@ Requirements: Linux with systemd, `curl`, `git`, `tar`, `python3`, and a user ac
 
    ```bash
    mkdir -p ~/.local/bin
-   curl -fsSL https://github.com/emperorclaw/emperorclaw/releases/download/v0.43.7/emperor-hermes.sh -o ~/.local/bin/emperor-hermes
+   curl -fsSL https://github.com/emperorclaw/emperorclaw/releases/download/v0.48.1/emperor-hermes.sh -o ~/.local/bin/emperor-hermes
    chmod +x ~/.local/bin/emperor-hermes
    ```
 
@@ -116,7 +116,7 @@ A token rotation takes effect on the agent's next tool call. A model key rotatio
 | Health of every agent | `emperor-hermes status` |
 | Bridge log | `tail -f ~/.hermes/profiles/<p>/bridge.log` (shared: `~/.hermes/emperor-bridge/shared.log`) |
 | Gateway log | `journalctl --user -u emperor-hermes-gateway@<p>` |
-| Update the bridge | `emperor-hermes update` |
+| Update the bridge | `curl -fsSL https://github.com/emperorclaw/emperorclaw/releases/download/v0.48.1/emperor-hermes.sh -o ~/.local/bin/emperor-hermes && chmod +x ~/.local/bin/emperor-hermes && emperor-hermes update` (the script installs its own version, so download the new one first) |
 | Restart a gateway safely | `emperor-hermes restart-gateway --profile <p> --when-idle` |
 | Memory in use | `emperor-hermes doctor --measure` |
 | Go back to the previous bridge bundle | `emperor-hermes rollback --bridge-only` |

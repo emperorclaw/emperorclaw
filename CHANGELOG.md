@@ -11,6 +11,13 @@ ships in the release notes.
 
 ## [Unreleased]
 
+## [0.48.1] - 2027-01-01
+
+### Fixed
+- Agents on connected computers can be updated to this version. 0.48.0 did not offer them the update, so they could not read new messages while working, and deactivating them did not stop their process. On each computer, download the 0.48.1 emperor-hermes.sh over the old one and then run emperor-hermes update: the old script alone installs the old version again.
+- When EmperorClaw stops a deactivated agent's process, the agent shows as offline right away. Before, it could keep showing Online and Working for several minutes.
+- The Deactivate window says that an answer in progress is cancelled, and shows that it is stopping the agent while you wait.
+
 ## [0.48.0] - 2026-12-31
 
 ### Added

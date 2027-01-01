@@ -197,7 +197,7 @@ class TurnRunnerSteerTests(unittest.IsolatedAsyncioTestCase):
 
         link = Link()
         runner = TurnRunner(link, Sessions(), Store(), Sink(),
-                            agent=AgentIdentity("a1", "Agent", "rt", "0.43.7", None),
+                            agent=AgentIdentity("a1", "Agent", "rt", "0.48.1", None),
                             config=TurnConfig(rpc_timeout_s=7), logger=__import__("logging").getLogger("test"))
         turn = Turn(thread_id="t1", trigger_id="m0", text="hi", api_text="hi", policy=SessionPolicy(system_prompt="x"),
                     message_ids=("m0",), agent_id="a1")
